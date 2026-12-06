@@ -1,67 +1,67 @@
 ---
 name: gm-apicontracts
-description: Gera specs/API_CONTRACTS.md e specs/ERROR_CATALOG.md a partir do DATA_MODEL.md e das RNs em REQUIREMENTS.md — endpoints, request/response, validações e erros de API previstos.
+description: Generates specs/API_CONTRACTS.md and specs/ERROR_CATALOG.md from DATA_MODEL.md and the RNs in REQUIREMENTS.md — endpoints, request/response, validations and foreseen API errors.
 requires: [file, ask]
 degrades:
   ask: chat-stop
 kit:
   checkpoints: post-write validate
 ---
-# gm-apicontracts — Contratos de API
+# gm-apicontracts — API Contracts
 
-Gera `<Produto>/specs/API_CONTRACTS.md` e `<Produto>/specs/ERROR_CATALOG.md`
-a partir do modelo de dados e das regras de negócio.
+Generates `<Produto>/specs/API_CONTRACTS.md` and `<Produto>/specs/ERROR_CATALOG.md`
+from the data model and the business rules.
 
-## Referências
+## References
 
-- Entidade RN (seções `## RN-NNN — <título>`): FORMAT §7.2
-- Layout do workspace (pasta `specs/`): FORMAT §2
+- RN entity (`## RN-NNN — <title>` sections): FORMAT §7.2
+- Workspace layout (`specs/` folder): FORMAT §2
 
-## Resolução de caminhos
+## Path resolution
 
-Os artefatos do workspace seguem o layout do FORMAT §2 — a saída fica em
-`specs/API_CONTRACTS.md` e `specs/ERROR_CATALOG.md`.
+Workspace artifacts follow the FORMAT §2 layout — output goes to
+`specs/API_CONTRACTS.md` and `specs/ERROR_CATALOG.md`.
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do workspace (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Workspaces ainda não adotados continuam legíveis
-durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check first
+the new path (e.g., `specs/DATA_MODEL.md`); if it does not exist, use the
+legacy path at the workspace root (e.g., `DATA_MODEL.md`). When **WRITING/GENERATING**, use
+the new path always. Workspaces not yet adopted remain readable
+during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<Produto>/specs/DATA_MODEL.md` (essencial — entidades, campos, tipos; fallback: raiz do workspace)
-- `<Produto>/REQUIREMENTS.md` §5 (Regras de Negócio) e §7 (Casos de Uso)
-- `<Produto>/reverse/LEGACY_CONTEXT.md` (se existir, para endpoints existentes; fallback: raiz do workspace)
+- `<Produto>/specs/DATA_MODEL.md` (essential — entities, fields, types; fallback: workspace root)
+- `<Produto>/REQUIREMENTS.md` §5 (Business Rules) and §7 (Use Cases)
+- `<Produto>/reverse/LEGACY_CONTEXT.md` (if it exists, for existing endpoints; fallback: workspace root)
 
-## Gera (downstream)
+## Generates (downstream)
 
 - `<Produto>/specs/API_CONTRACTS.md`
 - `<Produto>/specs/ERROR_CATALOG.md`
 
-## Nunca edita
+## Never edits
 
 - `REQUIREMENTS.md`
 - `DATA_MODEL.md`
-- `golmet.index.json` (único escritor é o kit)
+- `golmet.index.json` (the kit is the only writer)
 
-## Capacidades
+## Capabilities
 
-- `file` — ler DATA_MODEL.md, REQUIREMENTS.md, LEGACY_CONTEXT.md e escrever API_CONTRACTS.md, ERROR_CATALOG.md
-- `ask` — para ambiguidades de contrato (sem ask nativo: pergunte no chat e PARE — nunca adivinhe)
+- `file` — read DATA_MODEL.md, REQUIREMENTS.md, LEGACY_CONTEXT.md and write API_CONTRACTS.md, ERROR_CATALOG.md
+- `ask` — for contract ambiguities (no native ask: ask in chat and STOP — never guess)
 
-## Modo de erro
+## Error mode
 
-`strict` — se os contratos não forem gerados, o fluxo de UI spec não pode prosseguir.
+`strict` — if the contracts are not generated, the UI spec flow cannot proceed.
 
-## Propagação de confiança (legado)
+## Confidence propagation (legacy)
 
-- Afirmações derivadas de RN induzida de engenharia reversa **herdam a marca de confiança da RN de origem** (campo `**Confiança:**` em REQUIREMENTS.md).
-- Escala: Alta → 🟢 CONFIRMADO · Média → 🟡 INFERIDO · Baixa → 🔴 GAP.
-- **Regra de ouro:** na dúvida, nível mais baixo.
-- Quando disponível, anexe a evidência da análise reversa (`[arquivo:linha @hash]`) — **afirmação sem evidência nunca recebe 🟢**.
+- Claims derived from an RN induced by reverse engineering **inherit the confidence mark of the source RN** (the `**Confiança:**` field in REQUIREMENTS.md).
+- Scale: High → 🟢 CONFIRMED · Medium → 🟡 INFERRED · Low → 🔴 GAP.
+- **Golden rule:** when in doubt, the lower level.
+- When available, attach the reverse-analysis evidence (`[file:line @hash]`) — **a claim without evidence never gets 🟢**.
 
-## Formato de commit
+## Commit format
 
 ```
 docs: add api contracts and error catalog for <produto>
@@ -69,114 +69,114 @@ docs: add api contracts and error catalog for <produto>
 
 ## Workflow
 
-> **Regra de idioma:** Documentos no idioma do cliente (padrão PT-BR). Títulos de seção, descrições, mensagens de erro e nomes amigáveis no idioma combinado. Apenas identificadores técnicos (códigos HTTP, nomes de campos JSON, chaves de enum, notação Mermaid) permanecem no original.
+> **Language rule:** Documents in the client's language (PT-BR default). Section titles, descriptions, error messages and friendly names in the agreed language. Only technical identifiers (HTTP codes, JSON field names, enum keys, Mermaid notation) stay in the original.
 >
-> **Regra de nomenclatura de colunas de banco:** Ao documentar colunas de tabelas (ex.: em seções de tabela de auditoria, mapeamento de campos, ou referências a DATA_MODEL.md), os nomes das colunas DEVEM estar em **MAIÚSCULAS** conforme as convenções do container (ex.: `CTR_DTH_INC`, não `ctr_dth_inc` nem `dataHora`). Isso aplica-se a qualquer referência a coluna de banco no API_CONTRACTS.md ou ERROR_CATALOG.md.
+> **Database column naming rule:** When documenting table columns (e.g., in audit table sections, field mappings, or references to DATA_MODEL.md), column names MUST be in **UPPERCASE** per the container conventions (e.g., `CTR_DTH_INC`, not `ctr_dth_inc` nor `dataHora`). This applies to any database column reference in API_CONTRACTS.md or ERROR_CATALOG.md.
 
-### Fase 1 — Descobrir a API de destino
+### Phase 1 — Discover the target API
 
-Antes de modelar endpoints, identifique **qual é o projeto de API correto** onde os endpoints serão implementados:
+Before modeling endpoints, identify **which is the correct API project** where the endpoints will be implemented:
 
-1. Leia `PROJECT_CHARTER.md` §1.1 — repos do produto com branch e HEAD (FORMAT §7.1)
-2. Procure no sistema de arquivos por projetos de API relacionados aos repos registrados:
-   - Busque em diretórios vizinhos pelo repo de API do produto (ex.: `<nome>-API/`)
-   - Busque por marcadores da stack (arquivos de configuração de aplicação, definições de rota/route) para entender o padrão de URL
-3. **Regra de precedência**: a API dedicada do produto é a fonte da verdade para base URL.
-4. Use `LEGACY_CONTEXT.md` apenas como **referência** de endpoints que já existem no legado — não como padrão para a nova API
+1. Read `PROJECT_CHARTER.md` §1.1 — product repos with branch and HEAD (FORMAT §7.1)
+2. Search the filesystem for API projects related to the registered repos:
+   - Search neighboring directories for the product's API repo (e.g., `<name>-API/`)
+   - Search for stack markers (application configuration files, route definitions) to understand the URL pattern
+3. **Precedence rule**: the product's dedicated API is the source of truth for the base URL.
+4. Use `LEGACY_CONTEXT.md` only as a **reference** for endpoints that already exist in the legacy — not as the pattern for the new API
 
-### Fase 1b — Aprender com workspaces irmãos
+### Phase 1b — Learn from sibling workspaces
 
-Antes de modelar, verifique se há outros workspaces do mesmo container de organização e aprenda suas convenções:
+Before modeling, check whether other workspaces of the same organization container exist and learn their conventions:
 
-1. Busque por `specs/API_CONTRACTS.md` em workspaces existentes (fallback: raiz do workspace)
-2. Extraia **convenções gerais** da organização:
-   - Formato de URL (com/sem prefixo `/api`)
-   - Envelope de erro (array vs objeto)
-   - Paginação (offset vs cursor-based)
-   - Formato de datas (ISO, MM/YYYY, contextual)
-   - Códigos HTTP padrão
-   - Headers customizados (Include-Fields, Exclude-Fields)
-3. Documente essas convenções na seção "Convenções Gerais" do `API_CONTRACTS.md`
-4. Se workspaces irmãos existirem e usarem padrões diferentes do que você planeja, priorize consistência com o projeto existente
+1. Search for `specs/API_CONTRACTS.md` in existing workspaces (fallback: workspace root)
+2. Extract the organization's **general conventions**:
+   - URL format (with/without the `/api` prefix)
+   - Error envelope (array vs object)
+   - Pagination (offset vs cursor-based)
+   - Date format (ISO, MM/YYYY, contextual)
+   - Standard HTTP codes
+   - Custom headers (Include-Fields, Exclude-Fields)
+3. Document these conventions in the "General Conventions" section of `API_CONTRACTS.md`
+4. If sibling workspaces exist and use patterns different from what you plan, prioritize consistency with the existing project
 
-### Fase 2 — Modelar contratos
+### Phase 2 — Model contracts
 
-5. Leia `DATA_MODEL.md` — tabelas, colunas, tipos, PKs, FKs, valores de enum (comentários nas colunas como `1=Bloquear, 2=Apenas Avisar`)
-6. Leia `REQUIREMENTS.md §5` — RNs em EARS que viram validações de API
-7. Leia `REQUIREMENTS.md §7` — casos de uso que viram endpoints
-8. Leia `LEGACY_CONTEXT.md` (se existir) — endpoints existentes como referência apenas
-9. Para cada endpoint, defina:
-   - Método HTTP e path
-   - Request body/params (campos, tipos, obrigatoriedade)
-   - Response body (estrutura, campos, envelope)
+5. Read `DATA_MODEL.md` — tables, columns, types, PKs, FKs, enum values (column comments like `1=Block, 2=Warn only`)
+6. Read `REQUIREMENTS.md` §5 — EARS RNs that become API validations
+7. Read `REQUIREMENTS.md` §7 — use cases that become endpoints
+8. Read `LEGACY_CONTEXT.md` (if it exists) — existing endpoints as reference only
+9. For each endpoint, define:
+   - HTTP method and path
+   - Request body/params (fields, types, requiredness)
+   - Response body (structure, fields, envelope)
    - Status codes
-   - Validações de campo (derivadas de RNs EARS)
-   - **"Usado em"** — qual tela/componente/funcionalidade consume o endpoint
-10. Para cada coluna com valores fixos em DATA_MODEL.md, crie uma seção **Value Objects (Enums)** nas Convenções Gerais
-11. Para cada validação de RN, registre o erro correspondente em ERROR_CATALOG.md
-12. Escreva `specs/API_CONTRACTS.md` e `specs/ERROR_CATALOG.md`
-13. Rode `golmet validate` (checkpoint post-write) — ou anote a pendência se o kit não estiver disponível
+   - Field validations (derived from EARS RNs)
+   - **"Used in"** — which screen/component/feature consumes the endpoint
+10. For each column with fixed values in DATA_MODEL.md, create a **Value Objects (Enums)** section in General Conventions
+11. For each RN validation, register the corresponding error in ERROR_CATALOG.md
+12. Write `specs/API_CONTRACTS.md` and `specs/ERROR_CATALOG.md`
+13. Run `golmet validate` (post-write checkpoint) — or note the pending item if the kit is not available
 
-### Decisão de Paginação
+### Pagination Decision
 
-Para cada endpoint de listagem, decidir entre:
+For each listing endpoint, decide between:
 
-| Estratégia | Quando usar |
+| Strategy | When to use |
 |------------|-------------|
-| **Sem paginação** (array direto) | Volumes pequenos e estáticos (< 100 registros, sem crescimento) |
-| **Cursor-based** | Listas grandes, crescimento contínuo, scroll infinito, dados mutáveis (inserção/remoção frequente) |
-| **Offset-based** (page/size) | Listas com paginação manual (controles "Anterior/Próximo"), dados estáveis durante a sessão |
+| **No pagination** (direct array) | Small, static volumes (< 100 records, no growth) |
+| **Cursor-based** | Large lists, continuous growth, infinite scroll, mutable data (frequent insertion/removal) |
+| **Offset-based** (page/size) | Lists with manual pagination ("Previous/Next" controls), data stable during the session |
 
-Se o volume estimado não estiver claro no DATA_MODEL.md ou REQUIREMENTS.md, use `ask` para perguntar.
+If the estimated volume is not clear in DATA_MODEL.md or REQUIREMENTS.md, use `ask` to ask.
 
-### Envelope de Resposta
+### Response Envelope
 
-| Tipo de resposta | Envelope |
+| Response type | Envelope |
 |-----------------|----------|
-| Recurso único | Retornado **diretamente**, sem envelope |
-| Lista paginada | `{ content, nextCursor/offset, hasNext/totalPages }` |
-| Lista não paginada | Array direto `[]` |
+| Single resource | Returned **directly**, no envelope |
+| Paginated list | `{ content, nextCursor/offset, hasNext/totalPages }` |
+| Unpaginated list | Direct array `[]` |
 
-### Datas
+### Dates
 
-O formato varia por contexto semântico do campo:
+The format varies by the field's semantic context:
 
-| Contexto | Formato | Exemplo |
+| Context | Format | Example |
 |----------|---------|--------|
-| Data de evento (criação, ocorrência de negócio) | `YYYY-MM-DD` | `2026-08-01` |
-| Data de vigência (início, fim) | `YYYY-MM-DD` | `2026-12-31` |
-| Data mês/ano (fabricação, validade) | `MM/YYYY` | `01/2026` |
-| Timestamp (auditoria) | `YYYY-MM-DDTHH:mm:ssZ` | `2026-08-01T10:30:00Z` |
+| Event date (creation, business occurrence) | `YYYY-MM-DD` | `2026-08-01` |
+| Validity date (start, end) | `YYYY-MM-DD` | `2026-12-31` |
+| Month/year date (manufacturing, expiry) | `MM/YYYY` | `01/2026` |
+| Timestamp (audit) | `YYYY-MM-DDTHH:mm:ssZ` | `2026-08-01T10:30:00Z` |
 
-Mapear cada campo de data ao formato correspondente conforme seu contexto de negócio. NÃO usar ISO genérico para tudo.
+Map each date field to the corresponding format per its business context. Do NOT use generic ISO for everything.
 
 ## Template — API_CONTRACTS.md
 
 ```markdown
-# Contratos de API — [Nome do Sistema]
+# API Contracts — [System Name]
 
-> **Derivado de:** DATA_MODEL.md, REQUIREMENTS.md (RN-001, RN-002)
-> **Última atualização:** DD/MM/AAAA
+> **Derived from:** DATA_MODEL.md, REQUIREMENTS.md (RN-001, RN-002)
+> **Last updated:** DD/MM/YYYY
 
 ---
 
-## Convenções Gerais
+## General Conventions
 
-### URL Base
+### Base URL
 
-[Base URL conforme padrão do projeto. Ex: `/api` sem prefixo de versão, ou outra convenção adotada.]
+[Base URL following the project convention. E.g., `/api` without a version prefix, or another adopted convention.]
 
-### Formato de Datas
+### Date Format
 
-| Contexto | Formato |
+| Context | Format |
 |----------|---------|
-| Datas de evento | `YYYY-MM-DD` (ISO 8601) |
-| Datas mês/ano | `MM/YYYY` |
+| Event dates | `YYYY-MM-DD` (ISO 8601) |
+| Month/year dates | `MM/YYYY` |
 | Timestamps | `YYYY-MM-DDTHH:mm:ssZ` |
 
-### Envelope de Resposta — Listagens com Paginação
+### Response Envelope — Paginated Listings
 
-[Cursor-based ou offset, decidido conforme workflow de paginação]
+[Cursor-based or offset, decided per the pagination workflow]
 
 ```json
 {
@@ -186,229 +186,229 @@ Mapear cada campo de data ao formato correspondente conforme seu contexto de neg
 }
 ```
 
-### Envelope de Resposta — Recurso Único
+### Response Envelope — Single Resource
 
-Recursos individuais são retornados diretamente, sem envelope:
+Individual resources are returned directly, without an envelope:
 
 ```json
-{ "id": 12345, "campo": "valor" }
+{ "id": 12345, "field": "value" }
 ```
 
-### Envelope de Erro
+### Error Envelope
 
-Sempre um array, mesmo para erro único:
+Always an array, even for a single error:
 
 ```json
 [
   {
     "id": null,
-    "message": "Descrição do erro",
-    "field": "nomeDoCampo",
+    "message": "Error description",
+    "field": "fieldName",
     "detail": null
   }
 ]
 ```
 
-Para erros de validação com múltiplos campos:
+For validation errors with multiple fields:
 
 ```json
 [
-  { "id": null, "message": "Campo obrigatório", "field": "categoriaId", "detail": null },
-  { "id": null, "message": "Data inválida", "field": "data", "detail": null }
+  { "id": null, "message": "Required field", "field": "categoriaId", "detail": null },
+  { "id": null, "message": "Invalid date", "field": "data", "detail": null }
 ]
 ```
 
-### Paginação (Parâmetros)
+### Pagination (Parameters)
 
-| Parâmetro | Tipo | Padrão | Descrição |
+| Parameter | Type | Default | Description |
 |-----------|------|--------|-----------|
-| `cursor` | string | `null` | Cursor para próxima página (Base64 do último ID) |
-| `limit` | integer | `50` | Itens por página (max 100) |
+| `cursor` | string | `null` | Cursor for the next page (Base64 of the last ID) |
+| `limit` | integer | `50` | Items per page (max 100) |
 
-### Códigos HTTP Utilizados
+### HTTP Codes Used
 
-| Código | Situação |
+| Code | Situation |
 |--------|----------|
-| `200 OK` | Leitura bem-sucedida |
-| `201 Created` | Recurso criado com sucesso |
-| `204 No Content` | Exclusão bem-sucedida |
-| `400 Bad Request` | Erro de validação dos dados enviados |
-| `404 Not Found` | Recurso não encontrado |
-| `409 Conflict` | Conflito de dados |
-| `422 Unprocessable Entity` | Regra de negócio violada |
-| `500 Internal Server Error` | Erro genérico do servidor |
+| `200 OK` | Successful read |
+| `201 Created` | Resource created successfully |
+| `204 No Content` | Successful deletion |
+| `400 Bad Request` | Validation error in the submitted data |
+| `404 Not Found` | Resource not found |
+| `409 Conflict` | Data conflict |
+| `422 Unprocessable Entity` | Business rule violated |
+| `500 Internal Server Error` | Generic server error |
 
 ### Value Objects (Enums)
 
-Para cada campo do tipo enum/integer com valores fixos, documentar os valores possíveis e seus significados:
+For each enum/integer field with fixed values, document the possible values and their meanings:
 
 ```markdown
 #### TipoAcao
 
-| Código | Descrição | Efeito |
+| Code | Description | Effect |
 |---|---|---|
-| 1 | Bloquear | Impede a operação |
-| 2 | Apenas Avisar | Não bloqueia, apenas registra observação |
+| 1 | Block | Prevents the operation |
+| 2 | Warn only | Does not block, only records an observation |
 
 #### TipoMovimentacao
 
-| Código | Descrição |
+| Code | Description |
 |---|---|
-| 1 | Entrada (Recebimento) |
-| 2 | Saída (Envio) |
-| 3 | Ambos (Entrada e Saída) |
+| 1 | Inbound (Receipt) |
+| 2 | Outbound (Dispatch) |
+| 3 | Both (Inbound and Outbound) |
 ```
 
-**Como derivar:** Das colunas da DATA_MODEL.md com valores fixos comentados (ex: `1=Bloquear, 2=Apenas Avisar`) e dos conceitos de domínio em REQUIREMENTS.md §4.
+**How to derive:** From DATA_MODEL.md columns with commented fixed values (e.g., `1=Block, 2=Warn only`) and from the domain concepts in REQUIREMENTS.md §4.
 
-### Glossário de Tipos
+### Type Glossary
 
-| Tipo | Significado | Uso |
+| Type | Meaning | Usage |
 |---|---|---|
-| Long | Inteiro 64 bits | IDs de entidades |
-| Integer | Inteiro 32 bits | IDs pequenos, enums, FKs |
-| String(N) | Texto com N caracteres | Códigos, descrições |
-| Boolean | Verdadeiro/Falso | Flags |
+| Long | 64-bit integer | Entity IDs |
+| Integer | 32-bit integer | Small IDs, enums, FKs |
+| String(N) | Text with N characters | Codes, descriptions |
+| Boolean | True/False | Flags |
 
 ---
 
-## 1. [Nome do Grupo: Dados Mestres / Operações / ...]
+## 1. [Group Name: Master Data / Operations / ...]
 
-Todos os endpoints desta seção são `GET` sem corpo de requisição. Endpoints sem paginação retornam arrays completos (volumes pequenos e estáticos). Endpoints com paginação usam [cursor-based/offset].
+All endpoints in this section are `GET` without a request body. Endpoints without pagination return full arrays (small, static volumes). Endpoints with pagination use [cursor-based/offset].
 
 ---
 
-### 1.1 [Nome do Recurso]
+### 1.1 [Resource Name]
 
 ```
 GET /[path]
 ```
 
-**Paginação:** [cursor-based / offset / nenhuma]
+**Pagination:** [cursor-based / offset / none]
 
 **Query Params:**
 
-| Parâmetro | Tipo | Obrigatório | Descrição |
+| Parameter | Type | Required | Description |
 |-----------|------|-------------|-----------|
-| `param1` | string | Não | Filtro... |
+| `param1` | string | No | Filter... |
 
 **Header Params:**
 
-| Parâmetro | Tipo | Obrigatório | Descrição |
+| Parameter | Type | Required | Description |
 |-----------|------|-------------|-----------|
-| `Include-Fields` | string (CSV) | Não | Lista de campos a retornar |
-| `Exclude-Fields` | string (CSV) | Não | Lista de campos a não retornar |
+| `Include-Fields` | string (CSV) | No | List of fields to return |
+| `Exclude-Fields` | string (CSV) | No | List of fields to not return |
 
-**Resposta `200 OK`:**
+**Response `200 OK`:**
 
 ```json
 [
-  { "id": 1, "campo": "valor" }
+  { "id": 1, "field": "value" }
 ]
 ```
 
-**Usado em:** [Tela/Componente que consome este endpoint]
+**Used in:** [Screen/Component that consumes this endpoint]
 
 ---
 
-## 2. [Nome do Grupo: Operações]
+## 2. [Group Name: Operations]
 
-### 2.1 [Método] /[path]
+### 2.1 [Method] /[path]
 
-**RNs relacionadas:** RN-001, RN-002
+**Related RNs:** RN-001, RN-002
 
 **Request:**
 
 ```json
 {
-  "campo": "tipo (obrigatório/opcional)"
+  "field": "type (required/optional)"
 }
 ```
 
-| Campo | Tipo | Obrigatório | Descrição |
+| Field | Type | Required | Description |
 |-------|------|-------------|-----------|
-| campo | String | Sim | Descrição |
+| field | String | Yes | Description |
 
 **Response 201:**
 
 ```json
 {
   "id": 1,
-  "campo": "valor"
+  "field": "value"
 }
 ```
 
 **Status codes:**
 
-| Código | Condição |
+| Code | Condition |
 |--------|----------|
-| 201 | Recurso criado com sucesso |
-| 400 | Campo obrigatório ausente |
-| 422 | Regra de negócio violada (ver ERROR_CATALOG.md) |
+| 201 | Resource created successfully |
+| 400 | Required field missing |
+| 422 | Business rule violated (see ERROR_CATALOG.md) |
 
-**Validações:**
+**Validations:**
 
-| Condição | Erro | HTTP |
+| Condition | Error | HTTP |
 |----------|------|------|
-| Campo obrigatório ausente | "Campo obrigatório: {field}" | 400 |
-| Regra de negócio violada | Mensagem específica | 422 |
+| Required field missing | "Required field: {field}" | 400 |
+| Business rule violated | Specific message | 422 |
 
-**Usado em:** [Tela/Componente]
+**Used in:** [Screen/Component]
 
 ---
 
-## 3. Padrões Comuns
+## 3. Common Patterns
 
-### 3.1 Datas
+### 3.1 Dates
 
-| Contexto | Formato |
+| Context | Format |
 |----------|---------|
-| [contexto 1] | `YYYY-MM-DD` |
-| [contexto 2] | `MM/YYYY` |
+| [context 1] | `YYYY-MM-DD` |
+| [context 2] | `MM/YYYY` |
 ```
 
 ## Template — ERROR_CATALOG.md
 
 ```markdown
-# Catálogo de Erros — [Nome do Sistema]
+# Error Catalog — [System Name]
 
-> Erros de API previstos em contrato. Incidentes de suporte imprevistos
-> vão em KNOWN_ERRORS.md (se o workspace o mantiver — fronteira: contrato
-> previsto vs incidente real).
+> API errors foreseen in contract. Unforeseen support incidents
+> go in KNOWN_ERRORS.md (if the workspace maintains it — boundary: contract-
+> foreseen vs real incident).
 
 ---
 
-## 1. Erros de Validação (400)
+## 1. Validation Errors (400)
 
-| Código | Campo | Mensagem | RN | HTTP |
+| Code | Field | Message | RN | HTTP |
 |--------|-------|----------|----|------|
-| ERR-001 | nome | Campo obrigatório | RN-001 | 400 |
-| ERR-002 | email | Formato de email inválido | RN-002 | 400 |
+| ERR-001 | nome | Required field | RN-001 | 400 |
+| ERR-002 | email | Invalid email format | RN-002 | 400 |
 
-## 2. Erros de Negócio (422)
+## 2. Business Errors (422)
 
-| Código | Campo | Mensagem | RN | HTTP |
+| Code | Field | Message | RN | HTTP |
 |--------|-------|----------|----|------|
-| ERR-010 | dataVencimento | Registro vencido | RN-003 | 422 |
-| ERR-011 | quantidade | Mínimo 1 quantidade > 0 | RN-004 | 422 |
+| ERR-010 | dataVencimento | Expired record | RN-003 | 422 |
+| ERR-011 | quantidade | Minimum 1, quantity > 0 | RN-004 | 422 |
 
-## 3. Erros de Recurso (404)
+## 3. Resource Errors (404)
 
-| Código | Campo | Mensagem | RN | HTTP |
+| Code | Field | Message | RN | HTTP |
 |--------|-------|----------|----|------|
-| ERR-020 | id | Recurso não encontrado | — | 404 |
+| ERR-020 | id | Resource not found | — | 404 |
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Nenhuma API de destino encontrada**: pergunte via `ask` onde os endpoints serão implementados antes de modelar — não assuma o monorepo legado como base URL. Sem ask nativo: pergunte no chat e PARE — nunca adivinhe.
-- **Workspaces irmãos com convenções conflitantes**: priorize a consistência com o projeto existente; persistindo o conflito, documente a decisão na seção "Convenções Gerais".
-- **DATA_MODEL.md sem colunas com valores fixos comentados**: não invente enums — documente apenas os Value Objects deriváveis das colunas comentadas e dos conceitos de §4 de REQUIREMENTS.md.
-- **Volume de listagem indefinido**: use `ask` para decidir a estratégia de paginação (sem paginação / cursor / offset) em vez de escolher arbitrariamente.
-- **Endpoint existente só no legado**: documente-o como referência vinda de LEGACY_CONTEXT.md — não vira contrato da nova API.
+- **No target API found**: ask via `ask` where the endpoints will be implemented before modeling — do not assume the legacy monorepo as the base URL. No native ask: ask in chat and STOP — never guess.
+- **Sibling workspaces with conflicting conventions**: prioritize consistency with the existing project; if the conflict persists, document the decision in the "General Conventions" section.
+- **DATA_MODEL.md without commented fixed-value columns**: do not invent enums — document only the Value Objects derivable from the commented columns and from the §4 concepts of REQUIREMENTS.md.
+- **Undefined listing volume**: use `ask` to decide the pagination strategy (no pagination / cursor / offset) instead of choosing arbitrarily.
+- **Endpoint existing only in the legacy**: document it as a reference coming from LEGACY_CONTEXT.md — it does not become a contract of the new API.
 
 ---
 
 compatibility: multi-engine
 
-> **Degradação de checkpoints:** o checkpoint `post-write: validate` depende do kit golmet disponível. Sem o kit, a skill continua funcionando — o checkpoint vira "rode `golmet validate` manualmente" após a escrita.
+> **Checkpoint degradation:** the `post-write: validate` checkpoint depends on the golmet kit being available. Without the kit, the skill keeps working — the checkpoint becomes "run `golmet validate` manually" after writing.

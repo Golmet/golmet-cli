@@ -1,213 +1,216 @@
 ---
 name: gm-adopt
-description: Conduz a adoção do formato GOLMET por um workspace existente — handshake de 7 passos com o kit (dry-run → julgamento → gates → apply → validate tolerant → correção → strict), agente conduz e kit executa.
+description: Leads the adoption of the GOLMET format by an existing workspace — 7-step handshake with the kit (dry-run → judgment → gates → apply → validate tolerant → correction → strict), agent leads and kit executes.
 requires: [file, shell, kit]
 degrades:
   ask: chat-stop
 kit:
   checkpoints: each-step validate
 ---
-# gm-adopt — Adoção do formato GOLMET por um workspace existente
+# gm-adopt — GOLMET format adoption for an existing workspace
 
-Conduz a migração de um workspace de produto já existente (documentação
-prévia em qualquer arranjo) para o FORMAT GOLMET, usando o handshake do kit.
-A regra central: **agente conduz, kit executa** — o agente investiga, propõe
-e pergunta gates (julgamento); o kit executa os transforms determinísticos e
-valida (único escritor do índice e do scaffold).
+Leads the migration of an existing product workspace (prior documentation in
+any arrangement) to the GOLMET FORMAT, using the kit handshake. The central
+rule: **agent leads, kit executes** — the agent investigates, proposes and
+asks gates (judgment); the kit executes the deterministic transforms and
+validates (sole writer of the index and the scaffold).
 
-## Referências
+## References
 
-- Estados e transições de cada entidade: FORMAT §7 (§7.1 Charter — §7.9 Candidate)
-- Gramática de evidência: FORMAT §5
-- Erros estruturados com `fix:`: FORMAT §11
-- Enforcement de dois níveis (H/S): FORMAT §9
+- States and transitions of each entity: FORMAT §7 (§7.1 Charter — §7.9 Candidate)
+- Evidence grammar: FORMAT §5
+- Structured errors with `fix:`: FORMAT §11
+- Two-level enforcement (H/S): FORMAT §9
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<Produto>/PROJECT_CHARTER.md` e demais documentos existentes do workspace (read-only nesta fase)
-- Repos de código registrados no charter — para re-pin de evidências (hash atual)
-- `golmet.yaml` do workspace (se já existir)
+- `<Product>/PROJECT_CHARTER.md` and the other existing workspace documents (read-only in this phase)
+- Code repos registered in the charter — for evidence re-pin (current hash)
+- The workspace `golmet.yaml` (if it already exists)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `golmet.yaml` + `golmet.index.json` — SEMPRE via kit (`golmet adopt --apply`), nunca escritos diretos pelo agente
-- Editações cirúrgicas na prosa (diretivas `> estado:`, evidências com hash, front matter do charter) — escritas pelo agente, validadas pelo kit
-- Tabela de acompanhamento da migração por produto (registro do dono e do estado)
+- `golmet.yaml` + `golmet.index.json` — ALWAYS via the kit (`golmet adopt --apply`), never written directly by the agent
+- Surgical edits to the prose (directives `> estado:`, hash-backed evidence, charter front matter) — written by the agent, validated by the kit
+- Migration tracking table per product (record of the owner and the state)
 
-## Nunca edita
+## Never edits
 
-- `golmet.index.json` — único escritor é o kit (D2); o agente edita a diretiva na prosa e o kit recompõe o índice
-- Decisões de negócio sem gate — nenhum estado muda sem confirmação humana quando há dúvida razoável
-- A prosa além do que a adoção exige — migração não é reescrita de conteúdo
+- `golmet.index.json` — the sole writer is the kit (D2); the agent edits the directive in the prose and the kit rebuilds the index
+- Business decisions without a gate — no state changes without human confirmation when there is reasonable doubt
+- The prose beyond what adoption requires — migration is not content rewriting
 
-## Capacidades
+## Capabilities
 
-- `file` — ler a prosa existente, editar diretivas/evidências/front matter
-- `shell` — rodar os comandos do kit (`golmet adopt`, `golmet validate`, `golmet doctor`) e consultar o Git dos repos (hash/HEAD para re-pin de evidência)
-- `kit` — o kit é pré-condição operacional desta skill (comandos `adopt`/`validate`/`doctor`); sem o kit instalado, instrua a instalação e interrompa — não improvise transform manual
-- `ask` — gates de confirmação humana (sem ask nativo: pergunte no chat e PARE — nunca adivinhe)
+- `file` — read the existing prose, edit directives/evidence/front matter
+- `shell` — run the kit commands (`golmet adopt`, `golmet validate`, `golmet doctor`) and query the repos' Git (hash/HEAD for evidence re-pin)
+- `kit` — the kit is an operational precondition of this skill (`adopt`/`validate`/`doctor` commands); without the kit installed, instruct installation and stop — never improvise a manual transform
+- `ask` — human confirmation gates (no native ask: ask in the chat and STOP — never guess)
 
-## Modo de erro
+## Error mode
 
-`strict` — julgamento pendente não é resolvido por inferência; cada gate sem
-resposta interrompe o passo com a pendência registrada. Nunca rode `--apply`
-com gates não confirmados (modo assistido). Erros estruturados do kit trazem
-`fix:` — siga a correção sugerida no loop.
+`strict` — a pending judgment is never resolved by inference; each unanswered
+gate interrupts the step with the pending item recorded. Never run `--apply`
+with unconfirmed gates (assisted mode). The kit's structured errors carry
+`fix:` — follow the suggested correction in the loop.
 
-## O handshake (7 passos)
+## The handshake (7 steps)
 
-A unidade de migração é o **PRODUTO** (workspace), não a pessoa — cada produto
-atravessa quando o dono opta; convivência de workspaces em janela de migração
-é estado normal, não exceção.
+The migration unit is the **PRODUCT** (workspace), not the person — each
+product crosses over when its owner opts in; coexistence of workspaces in a
+migration window is normal state, not exception.
 
 ```
-1. KIT     golmet adopt --dry-run      → relatório de conformidade (leitura pura, ZERO escrita)
-2. AGENTE  conduz: prioriza lacunas, investiga código para re-pinar evidências,
-           propõe estados (superseded por qual? ready pode?) — julgamento
-3. HUMANO  confirma gates (ask/PR): charter confirmed? RN vira dropped? normalizar layout?
+1. KIT     golmet adopt --dry-run      → conformance report (pure read, ZERO writes)
+2. AGENT   leads: prioritizes gaps, investigates code to re-pin evidence,
+           proposes states (superseded by which? ready or not?) — judgment
+3. HUMAN   confirms gates (ask/PR): charter confirmed? RN becomes dropped? normalize layout?
 4. KIT     golmet adopt --apply --charter-status confirmed --keep-legacy-layouts
-           → executa o transform determinístico das escolhas DECLARADAS (golmet.yaml + índice)
-5. KIT     golmet validate --tolerant  → ponte da janela (regras de evidência degradadas a AVISO)
-6. AGENTE  corrige o que o validate apontou — loop do kit (agente escreve, kit checa)
-7. CI      validate --strict entra na Action do produto SÓ quando o dono declara a migração
-           concluída (gate humano, registrado na tabela de acompanhamento)
+           → executes the deterministic transform of the DECLARED choices (golmet.yaml + index)
+5. KIT     golmet validate --tolerant  → window bridge (evidence rules degraded to WARNING)
+6. AGENT   fixes what validate flagged — kit loop (agent writes, kit checks)
+7. CI      validate --strict enters the product's Action ONLY when the owner declares the
+           migration complete (human gate, recorded in the tracking table)
 ```
 
-### Passo 1 — Dry-run (leitura pura)
+### Step 1 — Dry-run (pure read)
 
-Rode `golmet adopt --dry-run` no workspace. O relatório lista: charters sem
-`status:`, evidências sem hash, RNs active sem evidência parseável, IDs
-duplicados, variantes legadas de layout detectadas (ex.: feature dentro de
-pasta própria). **Nenhuma escrita acontece neste passo.** Apresente o
-relatório ao dono do produto em linguagem direta: o que está conforme, o que
-precisa de julgamento, o que o kit resolve sozinho.
+Run `golmet adopt --dry-run` on the workspace. The report lists: charters
+without `status:`, evidence without hash, active RNs without parseable
+evidence, duplicated IDs, legacy layout variants detected (e.g. a feature in
+its own folder). **No writes happen in this step.** Present the report to
+the product owner in direct language: what is compliant, what needs
+judgment, what the kit resolves on its own.
 
-### Passo 2 — Condução (julgamento do agente)
+### Step 2 — Steering (agent judgment)
 
-Com o relatório em mãos, conduza a priorização:
+With the report in hand, steer the prioritization:
 
-- **Priorize lacunas** que bloqueiam o `--apply` (front matter do charter
-  ausente, IDs duplicados) antes das cosméticas.
-- **Re-pin de evidências:** para cada evidência sem hash ou stale, investigue
-  o código no repo (Git) e monte a evidência canônica
-  `[caminho:linha @hash]` — o kit NUNCA escolhe hash sozinho (re-pin é
-  julgamento: qual é a linha certa que sustenta a RN?).
-- **Proponha estados:** para cada RN/PEND/CR/ADR da prosa antiga, proponha a
-  diretiva inicial (`> estado: draft`, `> estado: open`, ...) e, onde houver
-  regra substituída, proponha `> estado: superseded → RN-XXX` — a escolha do
-  sucessor é do agente, a confirmação é humana.
-- Marque o que é mecânico (kit resolve no `--apply`) vs o que precisa de
-  decisão (vira gate no passo 3).
+- **Prioritize gaps** that block the `--apply` (missing charter front
+  matter, duplicated IDs) before the cosmetic ones.
+- **Evidence re-pin:** for each piece of evidence without hash or stale,
+  investigate the code in the repo (Git) and build the canonical evidence
+  `[path:line @hash]` — the kit NEVER picks the hash on its own (re-pin is
+  judgment: which is the right line supporting the RN?).
+- **Propose states:** for each RN/PEND/CR/ADR in the old prose, propose the
+  initial directive (`> estado: draft`, `> estado: open`, ...) and, where a
+  rule is superseded, propose `> estado: superseded → RN-XXX` — choosing the
+  successor is the agent's job, confirming it is human.
+- Mark what is mechanical (the kit resolves it in the `--apply`) vs what
+  needs a decision (becomes a gate in step 3).
 
-### Passo 3 — Gates humanos
+### Step 3 — Human gates
 
-Confirme via `ask` (sem ask nativo: pergunte no chat e PARE — nunca adivinhe)
-— agrupe TODOS os gates pendentes num único bloco de perguntas:
+Confirm via `ask` (no native ask: ask in the chat and STOP — never guess)
+— group ALL pending gates into a single question block:
 
-- Charter pode nascer `confirmed`? (pré-condição FORMAT §7.1: §1 registra
-  cada repo com path + branch + HEAD congelado)
-- RNs fora de vigor: `dropped` (com motivo no corpo) ou `superseded` (citando
-  a sucessora)? `dropped` nunca reverte.
-- Variantes legadas de layout: normalizar agora ou manter (o validate aceita
-  ambas e recomenda a normalização)?
-- RNs sem evidência suficiente: permanecem `draft` (exigência H4 só atinge
-  `active`) ou ficam na worklist do passo 6?
+- May the charter be born `confirmed`? (FORMAT §7.1 precondition: §1
+  registers each repo with path + branch + frozen HEAD)
+- RNs out of force: `dropped` (with reason in the body) or `superseded`
+  (citing the successor)? `dropped` never reverts.
+- Legacy layout variants: normalize now or keep (validate accepts both and
+  recommends normalization)?
+- RNs without sufficient evidence: remain `draft` (the H4 requirement only
+  hits `active`) or go to the step 6 worklist?
 
-Nenhum gate confirmado, nenhum `--apply`.
+No gate confirmed, no `--apply`.
 
-### Passo 4 — Apply (kit executa)
+### Step 4 — Apply (kit executes)
 
-Com os gates confirmados, rode o apply declarando as escolhas:
+With the gates confirmed, run the apply declaring the choices:
 
 ```
 golmet adopt --apply --charter-status confirmed --keep-legacy-layouts
 ```
 
-O kit executa o transform determinístico das escolhas DECLARADAS: cria
-`golmet.yaml` + `golmet.index.json` a partir da prosa. O agente nunca escreve
-índice nem scaffold direto — se faltou uma escolha no apply, volta ao passo 3
-e re-aplica, nunca edita o índice à mão.
+The kit executes the deterministic transform of the DECLARED choices: it
+creates `golmet.yaml` + `golmet.index.json` from the prose. The agent never
+writes the index or the scaffold directly — if a choice was missing in the
+apply, go back to step 3 and re-apply; never edit the index by hand.
 
-### Passo 5 — Validate tolerant (ponte da janela)
+### Step 5 — Validate tolerant (window bridge)
 
-Rode `golmet validate --tolerant`: regras de evidência (H4/H7) ficam
-degradadas a AVISO com worklist enquanto o produto está na janela de
-migração. Isso permite o produto seguir vivo durante a adoção sem bloquear
-todo o fluxo por lacunas ainda não resolvidas.
+Run `golmet validate --tolerant`: evidence rules (H4/H7) stay degraded to
+WARNING with a worklist while the product is in the migration window. This
+lets the product stay alive during adoption without blocking the whole flow
+over still-unresolved gaps.
 
-### Passo 6 — Loop de correção
+### Step 6 — Correction loop
 
-Para cada item da worklist do tolerant: o agente corrige a prosa (diretiva,
-evidência com hash re-pinado, front matter), o kit valida de novo. Repita até
-a worklist de itens bloqueantes esvaziar. Erros estruturados trazem `fix:` —
-siga-o. **Checkpoint de kit (`each-step: validate`):** cada passo que escreve
-prosa é seguido de `golmet validate` — nunca acumule muitas edições sem
-validar.
+For each item on the tolerant worklist: the agent fixes the prose
+(directive, evidence with re-pinned hash, front matter), the kit validates
+again. Repeat until the worklist of blocking items empties. Structured
+errors carry `fix:` — follow it. **Kit checkpoint (`each-step: validate`):**
+every step that writes prose is followed by `golmet validate` — never
+accumulate many edits without validating.
 
-### Passo 7 — Strict (gate de conclusão)
+### Step 7 — Strict (completion gate)
 
-Quando o dono declara a migração concluída (gate humano), o
-`golmet validate --strict` entra na Action/CI do produto — a partir daí as
-regras de evidência voltam a ser HARD. O kit não impõe prazo: o gate é
-humano e registrado na tabela de acompanhamento.
+When the owner declares the migration complete (human gate), the
+`golmet validate --strict` enters the product's Action/CI — from then on the
+evidence rules become HARD again. The kit imposes no deadline: the gate is
+human and recorded in the tracking table.
 
-## Modo assistido vs não-assistido
+## Assisted vs unassisted mode
 
-| Modo | Como funciona |
+| Mode | How it works |
 |---|---|
-| **Assistido** (padrão) | Agente conduz os 7 passos com gates humanos em cada decisão de julgamento |
-| **Não-assistido** | `golmet adopt --apply` sem agente funciona (quem só quer entrar rápido): julgamentos pendentes ficam no relatório do kit e o `validate` lista as lacunas restantes — o dono resolve depois, ainda com gate humano para concluir |
+| **Assisted** (default) | The agent leads the 7 steps with human gates at every judgment decision |
+| **Unassisted** | `golmet adopt --apply` without an agent works (for those who just want in fast): pending judgments stay in the kit's report and the `validate` lists the remaining gaps — the owner resolves them later, still with a human gate to conclude |
 
-Esta skill opera o modo assistido. Se o operador pedir não-assistido,
-aponte o comando direto e não rode gates — mas nunca declare a migração
-concluída (passo 7) sem confirmação humana.
+This skill operates the assisted mode. If the operator asks for
+unassisted, point to the direct command and do not run gates — but never
+declare the migration complete (step 7) without human confirmation.
 
-## Tabela de acompanhamento por produto
+## Per-product tracking table
 
-Mantenha (no registro do time/dono da janela de migração) o estado de cada
-produto:
+Keep (in the migration window team/owner's record) the state of each
+product:
 
-| Produto | Dono | Estado (convivendo · migrado · cortado) |
+| Product | Owner | State (coexisting · migrated · cut off) |
 |---|---|---|
-| *(produto)* | *(dono)* | convivendo |
+| *(product)* | *(owner)* | coexisting |
 
-- **convivendo** — na janela: tolerant ativo, strict ainda não entrou
-- **migrado** — dono declarou conclusão; strict no CI
-- **cortado** — legado do formato anterior removido (remoção física do
-  workflow anterior só após desuso comprovado, nunca calendário)
+- **coexisting** — in the window: tolerant active, strict not yet in
+- **migrated** — owner declared completion; strict in CI
+- **cut off** — legacy of the previous format removed (physical removal of
+  the previous workflow only after proven disuse, never calendar)
 
-## Prova pós-migração
+## Post-migration proof
 
-Antes de declarar concluído, rode `golmet doctor` e confirme: paridade de
-comportamento com o fluxo anterior (mesmos estados, mesmas regras), `format`
-version coerente, capacidades de kit (`kit.jev`/`kit.graph`) declaradas
-presentes ou degradadas com aviso, e zero erros no validate strict.
+Before declaring completion, run `golmet doctor` and confirm: behavioral
+parity with the previous flow (same states, same rules), coherent `format`
+version, kit capabilities (`kit.jev`/`kit.graph`) declared present or
+degraded with warning, and zero errors in the validate strict.
 
-## Casos de Borda
+## Edge Cases
 
-- **Workspace sem charter** — o adopt cria o scaffold mínimo; o charter nasce
-  `draft` e só sobe a `confirmed` no gate do passo 3 (com §1.1 preenchida).
-- **IDs duplicados na prosa antiga** — o kit reporta; a desambiguação é do
-  agente (IDs são únicos e imutáveis — H2): renomear seção com ID quebra a
-  história; se dois conteúdos dividiam um ID, separe e cite a proveniência.
-- **Evidência apontando para repo fora do charter** — H7 exige que o hash
-  resolva em exatamente 1 repo do charter §1; corrija o charter (gate) ou
-  a evidência antes do apply.
-- **Produto sem dono definido** — não comece: a adoção é opt-in por produto
-  com dono; registre a pendência e siga para o próximo produto.
-- **Kit ausente ou versão antiga** — interrompa com instrução de
-  instalação/atualização (`golmet update`); nunca simule o transform na mão.
-- **Perguntas sem resposta** — registre a pendência e interrompa o passo;
-  retomada recomeça do dry-run (idempotente, leitura pura).
+- **Workspace without a charter** — adopt creates the minimal scaffold; the
+  charter is born `draft` and only rises to `confirmed` at the step 3 gate
+  (with §1.1 filled in).
+- **Duplicated IDs in the old prose** — the kit reports it; disambiguation
+  is the agent's job (IDs are unique and immutable — H2): renaming a section
+  with an ID breaks the history; if two contents shared an ID, separate
+  them and cite the provenance.
+- **Evidence pointing to a repo outside the charter** — H7 requires the hash
+  to resolve in exactly 1 charter §1 repo; fix the charter (gate) or the
+  evidence before the apply.
+- **Product without a defined owner** — do not start: adoption is opt-in
+  per product with an owner; record the pending item and move on to the
+  next product.
+- **Kit missing or old version** — stop with installation/update
+  instructions (`golmet update`); never simulate the transform by hand.
+- **Unanswered questions** — record the pending item and interrupt the
+  step; resumption restarts from the dry-run (idempotent, pure read).
 
-## Formato de commit
+## Commit format
 
 ```
-docs: adopt golmet format for <produto> (dry-run → apply → tolerant)
+docs: adopt golmet format for <product> (dry-run → apply → tolerant)
 ```
 
 ---
 
 compatibility: multi-engine
 
-> **Degradação de checkpoints:** os checkpoints `each-step: validate` dependem do kit golmet disponível — sem o kit esta skill NÃO opera (o transform determinístico é papel exclusivo do kit; o agente nunca o simula). Instale/atualize o kit (`golmet update`) antes de conduzir a adoção.
+> **Checkpoint degradation:** the `each-step: validate` checkpoints depend on the golmet kit being available — without the kit this skill does NOT operate (the deterministic transform is the kit's exclusive role; the agent never simulates it). Install/update the kit (`golmet update`) before leading the adoption.

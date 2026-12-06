@@ -1,193 +1,193 @@
 ---
 name: gm-scope
-description: Gera delivery/SCOPE_AGREEMENT.md — acordo de escopo com o cliente em linguagem de negócio, unificando escopo, RNs confirmadas, mudanças e status de aprovação.
+description: Generates delivery/SCOPE_AGREEMENT.md — scope agreement with the client in business language, unifying scope, confirmed RNs, changes and approval status.
 requires: [file]
 kit:
   checkpoints: post-write validate
 ---
-# gm-scope — Acordo de Escopo com o Cliente
+# gm-scope — Scope Agreement with the Client
 
-Gera `<Produto>/delivery/SCOPE_AGREEMENT.md` — um documento vivo em
-linguagem de negócio que serve como contrato de comprometimento entre
-a equipe técnica e o cliente.
+Generates `<Produto>/delivery/SCOPE_AGREEMENT.md` — a living document in
+business language that serves as a commitment contract between
+the technical team and the client.
 
-## Referências
+## References
 
-- Entidades RN/CR/PEND (fonte do conteúdo): FORMAT §7.2/§7.4/§7.3
-- Layout do workspace (pasta `delivery/`): FORMAT §2
+- RN/CR/PEND entities (content source): FORMAT §7.2/§7.4/§7.3
+- Workspace layout (`delivery/` folder): FORMAT §2
 
-## Resolução de caminhos
+## Path resolution
 
-Os artefatos do workspace seguem o layout do FORMAT §2 — a saída fica em
+Workspace artifacts follow the FORMAT §2 layout — the output goes to
 `delivery/SCOPE_AGREEMENT.md`.
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do workspace (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Workspaces ainda não adotados continuam legíveis
-durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check first
+the new path (e.g., `specs/DATA_MODEL.md`); if it does not exist, use the legacy
+path at the workspace root (e.g., `DATA_MODEL.md`). When **WRITING/GENERATING**, use
+always the new path. Workspaces not yet adopted remain readable
+during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<Produto>/PROJECT_CHARTER.md` (identificação, escopo, riscos)
-- `<Produto>/REQUIREMENTS.md` (RNs, PENDs, decisões)
-- `<Produto>/CHANGE_REQUESTS.md` (mudanças solicitadas e aprovadas; fallback: raiz)
-- `<Produto>/CHANGELOG.md` (histórico de adições/alterações)
-- Documentos de linguagem do usuário (se existirem, para vocabulário)
-- `<Produto>/delivery/SCOPE_AGREEMENT.md` (se existir, para merge incremental; fallback: raiz)
+- `<Produto>/PROJECT_CHARTER.md` (identification, scope, risks)
+- `<Produto>/REQUIREMENTS.md` (RNs, PENDs, decisions)
+- `<Produto>/CHANGE_REQUESTS.md` (requested and approved changes; fallback: root)
+- `<Produto>/CHANGELOG.md` (history of additions/changes)
+- User-language documents (if any, for vocabulary)
+- `<Produto>/delivery/SCOPE_AGREEMENT.md` (if it exists, for incremental merge; fallback: root)
 
-## Gera (downstream)
+## Generates (downstream)
 
 - `<Produto>/delivery/SCOPE_AGREEMENT.md`
 
-## Nunca edita
+## Never edits
 
 - `REQUIREMENTS.md`
 - `PROJECT_CHARTER.md`
-- Nenhum documento técnico ou de requisitos
-- `golmet.index.json` (único escritor é o kit)
+- No technical or requirements document
+- `golmet.index.json` (the kit is the only writer)
 
-## Capacidades
+## Capabilities
 
-- `file` — ler documentos upstream e escrever SCOPE_AGREEMENT.md
-- **Esta skill NÃO declara `ask`:** sem pergunta interativa, dúvidas de conteúdo são registradas como pendência no próprio documento (seção §6) — nunca invente aprovação ou conteúdo.
+- `file` — read upstream documents and write SCOPE_AGREEMENT.md
+- **This skill does NOT declare `ask`:** without interactive questioning, content doubts are recorded as pending items in the document itself (section §6) — never invent approval or content.
 
-## Modo de erro
+## Error mode
 
-`continue` — se falhar, loga warning. É documento de comunicação, não
-bloqueia o fluxo técnico.
+`continue` — on failure, log a warning. It is a communication document and does
+not block the technical flow.
 
-## Algoritmo
+## Algorithm
 
-1. Leia REQUIREMENTS.md, `CHANGE_REQUESTS.md`, CHANGELOG.md e o SCOPE_AGREEMENT.md existente (se houver)
-2. Traduza RNs e mudanças para linguagem de negócio — sem IDs internos visíveis no texto principal (IDs só na seção de rastreamento)
-3. Se o documento existe, faça merge incremental (seções adicionam itens, CRs aprovados refletem, pendências resolvidas saem); se não, gere todas as seções do template
-4. Atualize a data e o status da versão (`proposta` | `vigente`)
-5. Escreva `delivery/SCOPE_AGREEMENT.md`
-6. Rode `golmet validate` (checkpoint post-write) — ou anote a pendência se o kit não estiver disponível
+1. Read REQUIREMENTS.md, `CHANGE_REQUESTS.md`, CHANGELOG.md and the existing SCOPE_AGREEMENT.md (if any)
+2. Translate RNs and changes into business language — no internal IDs visible in the main text (IDs only in the traceability section)
+3. If the document exists, do an incremental merge (sections add items, approved CRs are reflected, resolved pending items are removed); if not, generate all template sections
+4. Update the date and the version status (`proposed` | `active`)
+5. Write `delivery/SCOPE_AGREEMENT.md`
+6. Run `golmet validate` (post-write checkpoint) — or note the pending item if the kit is unavailable
 
-## Formato de commit
+## Commit format
 
 ```
 docs: update scope agreement for <produto>
 ```
 
-## Regras
+## Rules
 
-1. **Linguagem de negócio** — NUNCA use EARS, termos técnicos ou IDs
-   internos (RN-XXX) no texto principal. Use paráfrases claras.
-   Os IDs internos devem ficar em nota de rodapé ou coluna separada
-   apenas na seção de rastreamento.
+1. **Business language** — NEVER use EARS, technical terms or internal
+   IDs (RN-XXX) in the main text. Use clear paraphrases.
+   Internal IDs go in a footnote or a separate column
+   only in the traceability section.
 
-2. **Mercado-alvo da linguagem:** o stakeholder de negócio que aprovou
-   o projeto — não o usuário final, não o desenvolvedor.
+2. **Target audience of the language:** the business stakeholder who approved
+   the project — not the end user, not the developer.
 
-3. **Última versão sempre substitui a anterior** — o SCOPE_AGREEMENT.md
-   é o documento mais atualizado. Não mantém versões históricas no
-   mesmo arquivo (o CHANGELOG.md cuida disso).
+3. **The latest version always replaces the previous one** — SCOPE_AGREEMENT.md
+   is the most up-to-date document. It does not keep historical versions in
+   the same file (CHANGELOG.md takes care of that).
 
-4. **Se existir, faça merge incremental** — preserve seções que o
-   cliente já aprovou, adicione apenas o novo lote.
+4. **If it exists, do an incremental merge** — preserve the sections the
+   client already approved, add only the new batch.
 
 ## Template — SCOPE_AGREEMENT.md
 
 ```markdown
-# Acordo de Escopo — [Nome do Sistema]
+# Scope Agreement — [System Name]
 
-> **Cliente:** [nome do contratante]
-> **Última atualização:** DD/MM/AAAA
-> **Status da versão:** proposta | vigente
+> **Client:** [contractor name]
+> **Last updated:** DD/MM/YYYY
+> **Version status:** proposed | active
 
 ---
 
-## 1. Objetivo do Projeto
+## 1. Project Objective
 
-[parágrafo em linguagem de negócio — o problema que o sistema resolve]
+[paragraph in business language — the problem the system solves]
 
-## 2. O Que Será Entregue
+## 2. What Will Be Delivered
 
-### 2.1 [Tema/Funcionalidade 1]
+### 2.1 [Theme/Feature 1]
 
-- Item de escopo em linguagem clara
-- Item de escopo em linguagem clara
+- Scope item in clear language
+- Scope item in clear language
 
-### 2.2 [Tema/Funcionalidade 2]
+### 2.2 [Theme/Feature 2]
 
-- Item de escopo em linguagem clara
+- Scope item in clear language
 
-## 3. O Que Não Está no Escopo
+## 3. What Is Not in Scope
 
-- Item fora do escopo
-- Item fora do escopo
+- Out-of-scope item
+- Out-of-scope item
 
-## 4. Regras de Negócio Confirmadas
+## 4. Confirmed Business Rules
 
-| # | Regra | Status |
+| # | Rule | Status |
 |---|---|---|
-| 1 | [descrição em linguagem de negócio] | ✅ confirmada |
-| 2 | [descrição em linguagem de negócio] | 🔄 alterada em DD/MM |
+| 1 | [description in business language] | ✅ confirmed |
+| 2 | [description in business language] | 🔄 changed on DD/MM |
 
-> Os detalhes técnicos de cada regra estão em REQUIREMENTS.md.
+> The technical details of each rule are in REQUIREMENTS.md.
 
-## 5. Mudanças em Andamento
+## 5. Changes in Progress
 
-| # | Mudança | Status | Data |
+| # | Change | Status | Date |
 |---|---|---|---|
-| — | Nenhuma mudança pendente | — | — |
+| — | No pending change | — | — |
 
-## 6. Pendências e Definições Futuras
+## 6. Pending Items and Future Decisions
 
-| Item | Previsão |
+| Item | Expected by |
 |---|---|
-| [pendência](/dúvida) | [data ou vazio] |
+| [pending item](/question) | [date or empty] |
 
-## 7. Riscos e Premissas
+## 7. Risks and Assumptions
 
-- [premissa/risco relevante para o cliente]
+- [assumption/risk relevant to the client]
 
 ---
 
-> Este documento é enviado ao cliente para leitura e aprovação verbal.
-> Não substitui contrato formal — é uma ferramenta de alinhamento contínuo.
+> This document is sent to the client for reading and verbal approval.
+> It does not replace a formal contract — it is a continuous alignment tool.
 ```
 
-## Seções que mudam a cada execução
+## Sections that change on each run
 
-Na primeira execução, gere todas as seções do template.
-Nas execuções seguintes (merge incremental):
+On the first run, generate all template sections.
+On subsequent runs (incremental merge):
 
-- **§2 e §4** — adicione novos itens sem remover os existentes.
-  Se uma RN foi alterada por CR, marque como `🔄 alterada` em vez de
-  reescrever.
-- **§5** — CRs com status `pending` entram como pendentes; CRs
-  `approved` entram como "em implementação"; CRs `implemented` são
-  movidos para o CHANGELOG (seção §4 com status `✅ confirmada`).
-- **§6** — PENDs resolvidas desde a última execução são removidas
-  (diretiva `> estado: resolved → ...` na fonte).
+- **§2 and §4** — add new items without removing the existing ones.
+  If an RN was changed by a CR, mark it as `🔄 changed` instead of
+  rewriting.
+- **§5** — CRs with `pending` status enter as pending; `approved` CRs
+  enter as "in implementation"; `implemented` CRs are
+  moved to the CHANGELOG (§4 section with `✅ confirmed` status).
+- **§6** — PENDs resolved since the last run are removed
+  (`> estado: resolved → ...` directive in the source).
 
-## Exemplo de §4 (RNs em linguagem de negócio)
+## Example of §4 (RNs in business language)
 
 ```markdown
-## 4. Regras de Negócio Confirmadas
+## 4. Confirmed Business Rules
 
-| # | Regra | Status |
+| # | Rule | Status |
 |---|---|---|
-| 1 | Todo cliente cadastrado deve ter um responsável vinculado | ✅ confirmada |
-| 2 | O sistema deve validar o documento do responsável no cadastro | ✅ confirmada |
-| 3 | Quando um atendimento é agendado, o cliente recebe notificação com a data | ✅ confirmada |
-| 4 | Atendimentos podem ser registrados offline e sincronizam automaticamente | 🔄 alterada em DD/MM |
+| 1 | Every registered client must have a linked responsible party | ✅ confirmed |
+| 2 | The system must validate the responsible party's document at registration | ✅ confirmed |
+| 3 | When an appointment is scheduled, the client receives a notification with the date | ✅ confirmed |
+| 4 | Appointments can be recorded offline and sync automatically | 🔄 changed on DD/MM |
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Primeira execução** — gere todas as seções do template; não deixe seções vazias sem o placeholder.
-- **CR implementado** — mova a mudança para a seção de mudanças confirmadas com status `✅ confirmada` e remova das pendentes.
-- **CR pendente** — mantenha como pendente; não antecipe aprovação.
-- **RN alterada por CR** — marque `🔄 alterada em DD/MM` em vez de reescrever a linha.
-- **PEND resolvida desde a última execução** — remova da seção de pendências.
+- **First run** — generate all template sections; do not leave empty sections without the placeholder.
+- **Implemented CR** — move the change to the confirmed-changes section with `✅ confirmed` status and remove it from pending.
+- **Pending CR** — keep it as pending; do not anticipate approval.
+- **RN changed by a CR** — mark `🔄 changed on DD/MM` instead of rewriting the line.
+- **PEND resolved since the last run** — remove it from the pending section.
 
 ---
 
 compatibility: multi-engine
 
-> **Degradação de checkpoints:** o checkpoint `post-write: validate` depende do kit golmet disponível. Sem o kit, a skill continua funcionando — o checkpoint vira "rode `golmet validate` manualmente" após a escrita.
+> **Checkpoint degradation:** the `post-write: validate` checkpoint depends on the golmet kit being available. Without the kit, the skill keeps working — the checkpoint becomes "run `golmet validate` manually" after writing.

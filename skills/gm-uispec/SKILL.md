@@ -1,177 +1,177 @@
 ---
 name: gm-uispec
-description: Gera specs/UI_SPEC.md a partir das RNs em REQUIREMENTS.md — telas, componentes, fluxos de navegação, validações de frontend e regras de exibição condicional.
+description: Generates specs/UI_SPEC.md from the RNs in REQUIREMENTS.md — screens, components, navigation flows, frontend validations and conditional display rules.
 requires: [file, ask]
 degrades:
   ask: chat-stop
 ---
-# gm-uispec — Especificação de UI
+# gm-uispec — UI Specification
 
-Gera `<Produto>/specs/UI_SPEC.md` com a especificação de interface
-derivada das regras de negócio e casos de uso.
+Generates `<Product>/specs/UI_SPEC.md` with the interface specification
+derived from the business rules and use cases.
 
-## Referências
+## References
 
-- Entidade RN (seções `## RN-NNN — <título>`): FORMAT §7.2
-- Layout do workspace (pasta `specs/`): FORMAT §2
+- RN entity (`## RN-NNN — <title>` sections): FORMAT §7.2
+- Workspace layout (`specs/` folder): FORMAT §2
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<Produto>/REQUIREMENTS.md` (essencial — §2 Atores, §5 RNs, §7 Casos de Uso, §8 Saídas)
-- `<Produto>/specs/API_CONTRACTS.md` (se existir, para campos e validações; fallback: raiz do workspace)
-- `<Produto>/specs/DATA_MODEL.md` (se existir, para tabelas e colunas envolvidas; fallback: raiz do workspace)
-- `<Produto>/glossaries/` (se existir, para consistência terminológica; fallback: raiz do workspace)
+- `<Product>/REQUIREMENTS.md` (essential — §2 Actors, §5 RNs, §7 Use Cases, §8 Outputs)
+- `<Product>/specs/API_CONTRACTS.md` (if present, for fields and validations; fallback: workspace root)
+- `<Product>/specs/DATA_MODEL.md` (if present, for involved tables and columns; fallback: workspace root)
+- `<Product>/glossaries/` (if present, for terminological consistency; fallback: workspace root)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<Produto>/specs/UI_SPEC.md`
+- `<Product>/specs/UI_SPEC.md`
 
-## Nunca edita
+## Never edits
 
 - `REQUIREMENTS.md`
 - `API_CONTRACTS.md`
 - `DATA_MODEL.md`
-- `golmet.index.json` (único escritor é o kit)
+- `golmet.index.json` (the kit is the only writer)
 
-## Capacidades
+## Capabilities
 
-- `file` — ler REQUIREMENTS.md, API_CONTRACTS.md, DATA_MODEL.md e escrever UI_SPEC.md
-- `ask` — para ambiguidades de layout ou comportamento visual (sem ask nativo: pergunte no chat e PARE — nunca adivinhe)
+- `file` — read REQUIREMENTS.md, API_CONTRACTS.md, DATA_MODEL.md and write UI_SPEC.md
+- `ask` — for layout or visual behavior ambiguities (no native ask: ask in chat and STOP — never guess)
 
-## Modo de erro
+## Error mode
 
-`strict` — se a UI spec não for gerada, o time de frontend não tem input.
+`strict` — if the UI spec is not generated, the frontend team has no input.
 
-## Propagação de confiança (legado)
+## Confidence propagation (legacy)
 
-- Afirmações derivadas de RN induzida de engenharia reversa **herdam a marca de confiança da RN de origem** (campo `**Confiança:**` em REQUIREMENTS.md).
-- Escala: Alta → 🟢 CONFIRMADO · Média → 🟡 INFERIDO · Baixa → 🔴 GAP.
-- **Regra de ouro:** na dúvida, nível mais baixo.
-- Quando disponível, anexe a evidência da análise reversa (`[arquivo:linha @hash]`) — **afirmação sem evidência nunca recebe 🟢**.
+- Statements derived from RNs induced by reverse engineering **inherit the confidence mark of the source RN** (`**Confiança:**` field in REQUIREMENTS.md).
+- Scale: High → 🟢 CONFIRMED · Medium → 🟡 INFERRED · Low → 🔴 GAP.
+- **Golden rule:** when in doubt, the lower level.
+- When available, attach the reverse analysis evidence (`[file:line @hash]`) — **a statement without evidence never gets 🟢**.
 
-## Formato de commit
+## Commit format
 
 ```
-docs: add ui spec for <produto>
+docs: add ui spec for <product>
 ```
 
 ## Workflow
 
-1. Leia `REQUIREMENTS.md §2 (Atores e Permissões)` — identifique perfis de usuário
-2. Leia `REQUIREMENTS.md §5 (Regras de Negócio)` — identifique regras de exibição condicional
-3. Leia `REQUIREMENTS.md §7 (Casos de Uso)` — identifique fluxos de tela
-4. Leia `REQUIREMENTS.md §8 (Saídas e Integrações)` — identifique outputs visuais
-5. Leia `API_CONTRACTS.md` (se existir) — identifique campos e validações a espelhar no frontend
-6. Para cada ator, descreva:
-   - Telas disponíveis
-   - Fluxo de navegação entre telas
-   - Permissões por tela/ação
-7. Para cada fluxo, descreva:
-   - Componentes de tela (formulários, tabelas, modais)
-   - Campos com tipo de input (text, date, select, checkbox)
-   - Regras de exibição condicional (exibir/ocultar campo baseado em valor)
-   - Validações de frontend (derivadas de RNs)
-   - Estados (carregando, vazio, erro, sucesso)
-8. Escreva `specs/UI_SPEC.md`
-9. Aponte o próximo passo natural: fechado o conjunto de specs do workspace, a camada seguinte é a de features — proponha gerá-la com `gm-taskspec` (análise `analysis/RN-NNN — <título>/` + feature `delivery/<grupo>/RN-NNN — <título> — Feature.md`) ou confirme a ordem com o roteamento do perfil (se disponível).
+1. Read `REQUIREMENTS.md §2 (Actors and Permissions)` — identify user profiles
+2. Read `REQUIREMENTS.md §5 (Business Rules)` — identify conditional display rules
+3. Read `REQUIREMENTS.md §7 (Use Cases)` — identify screen flows
+4. Read `REQUIREMENTS.md §8 (Outputs and Integrations)` — identify visual outputs
+5. Read `API_CONTRACTS.md` (if present) — identify fields and validations to mirror in the frontend
+6. For each actor, describe:
+   - Available screens
+   - Navigation flow between screens
+   - Permissions per screen/action
+7. For each flow, describe:
+   - Screen components (forms, tables, modals)
+   - Fields with input type (text, date, select, checkbox)
+   - Conditional display rules (show/hide a field based on a value)
+   - Frontend validations (derived from RNs)
+   - States (loading, empty, error, success)
+8. Write `specs/UI_SPEC.md`
+9. Point to the natural next step: with the workspace spec set closed, the next layer is features — propose generating it with `gm-taskspec` (analysis `analysis/RN-NNN — <title>/` + feature `delivery/<group>/RN-NNN — <title> — Feature.md`) or confirm the order with the profile routing (if available).
 
 ## Template — UI_SPEC.md
 
 ```markdown
-# UI Specification — [Nome do Sistema]
+# UI Specification — [System Name]
 
-> **Derivado de:** REQUIREMENTS.md (RN-001, RN-002)
-> **Última atualização:** DD/MM/AAAA
+> **Derived from:** REQUIREMENTS.md (RN-001, RN-002)
+> **Last updated:** DD/MM/YYYY
 
 ---
 
-## 1. Atores e Telas
+## 1. Actors and Screens
 
-| Ator | Telas disponíveis | Fluxo inicial |
+| Actor | Available screens | Initial flow |
 |---|---|---|
-| [papel] | [lista de telas] | [tela de entrada] |
+| [role] | [screen list] | [entry screen] |
 
 ---
 
-## 2. [Tela 1 — Nome]
+## 2. [Screen 1 — Name]
 
-### 2.1 Acesso
+### 2.1 Access
 
-**Permissão:** [papel]
+**Permission:** [role]
 **URL:** /[path]
 
 ### 2.2 Layout
 
-[Descrição textual do layout, seções da tela]
+[Textual description of the layout, screen sections]
 
-### 2.3 Componentes
+### 2.3 Components
 
-| Componente | Tipo | Campos | Regras |
+| Component | Type | Fields | Rules |
 |---|---|---|---|
-| Formulário de cadastro | Form | campo1, campo2 | RN-001 |
-| Tabela de listagem | Table | coluna1, coluna2 | RN-002 |
+| Registration form | Form | field1, field2 | RN-001 |
+| Listing table | Table | column1, column2 | RN-002 |
 
-### 2.4 Campos do Formulário
+### 2.4 Form Fields
 
-| Campo | Input | Obrigatório | Validação | RN |
+| Field | Input | Required | Validation | RN |
 |---|---|---|---|---|
-| nome | text | Sim | max 100 chars | RN-001 |
-| data | date | Sim | >= data mínima | RN-002 |
-| tipo | select | Sim | options: [A, B, C] | RN-003 |
+| name | text | Yes | max 100 chars | RN-001 |
+| date | date | Yes | >= minimum date | RN-002 |
+| type | select | Yes | options: [A, B, C] | RN-003 |
 
-### 2.5 Regras de Exibição Condicional
+### 2.5 Conditional Display Rules
 
-| Condição | Ação | RN |
+| Condition | Action | RN |
 |---|---|---|
-| Se tipo = A | Exibir campo X | RN-001 |
-| Se propriedade habilitada | Exibir aba Detalhes | RN-002 |
+| If type = A | Show field X | RN-001 |
+| If property enabled | Show the Details tab | RN-002 |
 
-### 2.6 Estados
+### 2.6 States
 
-| Estado | Comportamento |
+| State | Behavior |
 |---|---|
-| Carregando | Skeleton/spinner |
-| Vazio | Mensagem "Nenhum registro encontrado" |
-| Erro | Toast com mensagem do erro |
-| Sucesso | Redirecionar para listagem |
+| Loading | Skeleton/spinner |
+| Empty | Message "No records found" |
+| Error | Toast with the error message |
+| Success | Redirect to the listing |
 
 ---
 
-## 3. [Tela 2 — Nome]
+## 3. [Screen 2 — Name]
 
 ...
 
 ---
 
-## 4. Fluxo de Navegação
+## 4. Navigation Flow
 
 ```
-[Tela 1] → [Tela 2] → [Tela 3]
+[Screen 1] → [Screen 2] → [Screen 3]
     ↓                      ↓
-[Erro]                [Sucesso]
+[Error]                [Success]
 ```
 
 ---
 
-## 5. Regras de UI Globais
+## 5. Global UI Rules
 
-| Regra | Descrição | RN |
+| Rule | Description | RN |
 |---|---|---|
-| Formatação de data | DD/MM/AAAA | — |
-| Moeda | Formato local da região (ex.: 1.234,56) | — |
-| Confirmação antes de excluir | Modal "Tem certeza?" | — |
+| Date format | DD/MM/YYYY | — |
+| Currency | Local region format (e.g., 1.234,56) | — |
+| Confirmation before deleting | Modal "Are you sure?" | — |
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Sem API_CONTRACTS.md** — derive campos e validações apenas de REQUIREMENTS.md e sinalize a ausência no cabeçalho (`Derivado de:`).
-- **Projeto API-only (sem UI)** — informe que a skill não se aplica ao workspace e encerre sem gerar arquivo.
-- **RN ambígua para layout/comportamento visual** — use `ask` antes de especificar (não invente interação). Sem ask nativo: pergunte no chat e PARE — nunca adivinhe.
-- **Regra de exibição condicional sem RN associada** — pergunte qual RN origina a regra; toda linha das seções de exibição deve referenciar uma RN-XXX.
-- **Ator sem permissão definida em REQUIREMENTS.md** — pergunte antes de criar tela para o ator.
+- **No API_CONTRACTS.md** — derive fields and validations from REQUIREMENTS.md only and flag the absence in the header (`Derived from:`).
+- **API-only project (no UI)** — report that the skill does not apply to the workspace and finish without generating a file.
+- **RN ambiguous for layout/visual behavior** — use `ask` before specifying (do not invent interaction). No native ask: ask in chat and STOP — never guess.
+- **Conditional display rule without an associated RN** — ask which RN originates the rule; every row of the display sections must reference an RN-XXX.
+- **Actor without a permission defined in REQUIREMENTS.md** — ask before creating a screen for the actor.
 
 ---
 
 compatibility: multi-engine
 
-> **Degradação de checkpoints:** esta skill não declara checkpoints de kit — funciona integralmente sem o kit presente.
+> **Checkpoint degradation:** this skill declares no kit checkpoints — it works fully without the kit present.

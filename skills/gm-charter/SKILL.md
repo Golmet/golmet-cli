@@ -1,6 +1,6 @@
 ---
 name: gm-charter
-description: Cria PROJECT_CHARTER.md a partir da primeira conversa com o cliente — modos completo (novo) e simplificado (projeto existente), com campos legado/sistema_existente/compliance.
+description: Creates PROJECT_CHARTER.md from the first conversation with the client — full (new) and simplified (existing project) modes, with legado/sistema_existente/compliance fields.
 requires: [file, ask]
 degrades:
   ask: chat-stop
@@ -9,421 +9,422 @@ kit:
 ---
 # gm-charter — Project Charter
 
-Gera `PROJECT_CHARTER.md` na raiz do workspace do produto a partir da
-primeira conversa com o cliente.
+Generates `PROJECT_CHARTER.md` at the product workspace root from the
+first conversation with the client.
 
-## Referências
+## References
 
-- Contrato do Charter (estados, pré-condições): FORMAT §7.1
-- Layout do workspace: FORMAT §2
+- Charter contract (states, preconditions): FORMAT §7.1
+- Workspace layout: FORMAT §2
 
-## Lê (upstream)
+## Reads (upstream)
 
-- Nenhum (primeiro documento do workspace)
-- Padrões acumulados de organizações (overlay de pack, se configurado no
-  `golmet.yaml` — condicional): ao levantar o escopo, consultar padrões
-  aplicáveis — especialmente padrões de **processo** (ex: existe produto-irmão
-  de domínio cujas features podem ser adaptadas?)
+- None (first document of the workspace)
+- Accumulated organization patterns (pack overlay, if configured in
+  `golmet.yaml` — conditional): when raising the scope, consult the
+  applicable patterns — especially **process** patterns (e.g.: is there a
+  sibling product in the domain whose features can be adapted?)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `PROJECT_CHARTER.md` (raiz do workspace `<Produto>/`)
+- `PROJECT_CHARTER.md` (root of the `<Product>/` workspace)
 
-## Nunca edita
+## Never edits
 
-- `golmet.index.json` — escrito só pelo kit
-- Nenhum documento anterior (charter é o primeiro documento)
+- `golmet.index.json` — written only by the kit
+- No previous document (the charter is the first document)
 
-## Capacidades
+## Capabilities
 
-- `ask` — coletar informações do cliente (sem ask nativo: pergunte no chat e
-  PARE — nunca adivinhe)
-- `file` — criar e ler arquivos do workspace
+- `ask` — collect client information (no native ask: ask in chat and
+  STOP — never guess)
+- `file` — create and read workspace files
 
-## Modo de erro
+## Error mode
 
-`strict` — se o charter não for gerado, o projeto não pode começar.
+`strict` — if the charter is not generated, the project cannot start.
 
-## Formato de commit
+## Commit format
 
 ```
-docs: add project charter for <nome>
+docs: add project charter for <name>
 ```
 
-## Estratégia de Perguntas
+## Question Strategy
 
-### Regras gerais
+### General rules
 
-1. **Agrupe perguntas relacionadas** — nunca pergunte um campo por vez.
-   Máximo de 3 blocos de perguntas para todo o intake.
+1. **Group related questions** — never ask one field at a time.
+   Maximum of 3 question blocks for the whole intake.
 
-2. **NUNCA inclua "Digitar agora", "Outro" ou "Custom" como opção.**
-   Interfaces de ask nativas já oferecem resposta livre; sem ask nativo,
-   pergunte no chat em formato aberto e PARE pela resposta.
+2. **NEVER include "Type now", "Other" or "Custom" as an option.**
+   Native ask interfaces already offer a free-text answer; without native ask,
+   ask in chat in open format and STOP for the answer.
 
-3. **Para campos de texto livre** (nome do projeto, cliente, patrocinador,
-   contexto, objetivo): forneça 2-3 exemplos ilustrativos como opções
-   para guiar o usuário, não para limitar. Ex:
+3. **For free-text fields** (project name, client, sponsor,
+   context, objective): provide 2-3 illustrative examples as options
+   to guide the user, not to limit them. E.g.:
 
    ```
-   // BOM: exemplos genéricos que orientam o formato
+   // GOOD: generic examples that guide the format
    ask:
-     header: "Nome do projeto"
+     header: "Project name"
      options:
-       - { label: "MeuApp", description: "Sistema de gestão interna" }
-       - { label: "MinhaOrg", description: "Plataforma da organização" }
-   // Se o usuário quiser outro nome, ele digita livremente
+       - { label: "MyApp", description: "Internal management system" }
+       - { label: "MyOrg", description: "Organization platform" }
+   // If the user wants another name, they type it freely
 
-   // RUIM: "Digitar agora" como opção
-   // RUIM: pergunta única "Qual o nome?" sem contexto
+   // BAD: "Type now" as an option
+   // BAD: single question "What is the name?" without context
    ```
 
-4. **Para perguntas categóricas** (tipo de projeto, sim/não): forneça
-   opções reais e mutuamente exclusivas. Ex:
+4. **For categorical questions** (project type, yes/no): provide
+   real, mutually exclusive options. E.g.:
 
    ```
    ask:
-     header: "Tipo de projeto"
+     header: "Project type"
      options:
-       - { label: "Greenfield", description: "Sistema novo, sem legado" }
-       - { label: "Migração", description: "Substituição de sistema existente" }
+       - { label: "Greenfield", description: "New system, no legacy" }
+       - { label: "Migration", description: "Replacement of an existing system" }
    ```
 
-5. **Use descrições contextuais** nas opções — em vez de "Sim"/"Não",
-   explique o que cada escolha significa.
+5. **Use contextual descriptions** in options — instead of "Yes"/"No",
+   explain what each choice means.
 
-### Modo simplificado para projetos existentes
+### Simplified mode for existing projects
 
-Quando o usuário já tem um projeto com código implementado ou em
-desenvolvimento, use este fluxo alternativo que pula os blocos 2 e 3
-(contexto/escopo e stakeholders) — eles serão preenchidos naturalmente
-durante a geração de REQUIREMENTS.md.
+When the user already has a project with implemented or in-development
+code, use this alternative flow that skips blocks 2 and 3
+(context/scope and stakeholders) — they will be filled naturally
+during REQUIREMENTS.md generation.
 
-#### Detecção
+#### Detection
 
-Se o usuário pedir "iniciar documentação de projeto existente", "aplicar
-GOLMET em projeto que já existe", "tenho código pronto", "meu projeto já
-está em desenvolvimento", ou similar, ative o modo simplificado.
+If the user asks for "start documentation of an existing project", "apply
+GOLMET to a project that already exists", "I have ready code", "my project
+is already in development", or similar, activate simplified mode.
 
-#### Fluxo simplificado (2 blocos no máximo)
+#### Simplified flow (2 blocks at most)
 
-**Bloco 1 — Identificação rápida** (1 pergunta):
-- Nome do projeto (com exemplos)
-- Repositório existente (URL ou nome)
-- Já existe REQUIREMENTS.md ou outros docs GOLMET? (Sim / Não)
+**Block 1 — Quick identification** (1 question):
+- Project name (with examples)
+- Existing repository (URL or name)
+- Is there already a REQUIREMENTS.md or other GOLMET docs? (Yes / No)
 
-**Bloco 2 — Contexto mínimo** (1 pergunta):
-- O que já foi implementado (resumo rápido, 1-2 linhas)
-- O que falta documentar
-- Se há sistema legado a documentar (produção / legado / novo)
-- Se o produto trata dado pessoal (Sim / Não — se sim, `compliance: true`
-  no charter)
+**Block 2 — Minimal context** (1 question):
+- What has already been implemented (quick summary, 1-2 lines)
+- What still needs documenting
+- Whether there is a legacy system to document (production / legacy / new)
+- Whether the product handles personal data (Yes / No — if yes,
+  `compliance: true` in the charter)
 
-#### Resultado
+#### Outcome
 
-- Crie o diretório do workspace `<Produto>/`
-- Gere PROJECT_CHARTER.md com `sistema_existente: true` no front matter
-- Se há sistema legado, recomende `gm-reverse` como próximo passo
-- Se não há, vá direto para `gm-requirements`
+- Create the workspace directory `<Product>/`
+- Generate PROJECT_CHARTER.md with `sistema_existente: true` in the front matter
+- If there is a legacy system, recommend `gm-reverse` as the next step
+- If there is not, go straight to `gm-requirements`
 
-#### Exemplo de Bloco 1 (modo simplificado)
-
-```
-ask:
-  header: "Projeto existente"
-  question: "Qual o nome do produto e quais repositórios ele possui?"
-  options:
-    - { label: "MeuApp", description: "Sistema de agendamento — repos: MeuApp-API, MeuApp-FE" }
-    - { label: "MinhaOrg", description: "Plataforma — repos: MinhaOrg-App, MinhaOrg-Web" }
-```
-
-#### Exemplo de Bloco 2 (modo simplificado)
+#### Block 1 example (simplified mode)
 
 ```
 ask:
-  header: "Contexto do projeto"
-  question: "O que já existe nesse projeto e o que falta documentar?"
+  header: "Existing project"
+  question: "What is the product name and which repositories does it have?"
   options:
-    - { label: "API pronta", description: "Backend implementado, falta documentar requisitos e contratos" }
-    - { label: "Sistema em produção", description: "Sistema vivo, preciso documentar o que existe para evolutiva" }
-    - { label: "Começando agora", description: "Tenho repo vazio, quero definir requisitos antes de codar" }
+    - { label: "MyApp", description: "Scheduling system — repos: MyApp-API, MyApp-FE" }
+    - { label: "MyOrg", description: "Platform — repos: MyOrg-App, MyOrg-Web" }
 ```
 
-### Blocos de perguntas (3 no máximo — fluxo completo)
-
-**Bloco 1 — Identificação e tipo** (1 pergunta):
-- Nome do projeto (com exemplos)
-- Cliente / contratante (texto livre)
-- Tipo de projeto (greenfield / migração / integração / documentação de sistema existente)
-- **Demanda registrada em tracker externo** (ex: `#123123`) — obrigatório
-  se o perfil usa tracker (recurso FULL; no perfil BASE registre `—`)
-- **Já existe repositório do projeto?** — se sim, registrar nome e URL
-- **O workspace documenta algo que já existe?** — sistema vivo/em produção,
-  código já implementado (Sim / Não — greenfield puro)
-- **O produto trata dado pessoal?** — coleta dados de usuários/cidadãos
-  (cadastro, contato, localização, pagamento, saúde...)? (Sim / Não).
-  **Se sim, marque `compliance: true` no charter** — gatilho do checklist
-  de proteção de dados via `gm-compliance`
-
-**Bloco 2 — Contexto e escopo** (1 pergunta):
-- Descrição do problema (texto livre com exemplos)
-- Principais funcionalidades (lista curta)
-- O que está fora do escopo
-
-**Bloco 3 — Stakeholders e riscos** (1 pergunta):
-- Patrocinador (sponsor), PO, lead técnico
-- Premissas importantes
-- Riscos percebidos
-
-### Origem do projeto (repositório / sistema existente)
-
-Se o usuário informar repositório existente ou que o workspace documenta algo
-já implementado (sistema vivo/em produção):
-
-1. **Registre TODOS os repositórios na §1 do charter** — tabela
-   `| Repo | Branch | HEAD |` (FORMAT §7.1: cada repo do produto com path,
-   branch e HEAD; o HEAD é congelado na confirmação do charter)
-2. **Marque na §5** a opção **Documentação de sistema existente** (não
-   greenfield puro)
-3. **Recomende `gm-reverse`** — o gatilho agora é `legado: true`
-   **ou** `sistema_existente: true` no front matter. Distinção:
-   - `legado` = sistema que será **substituído/migrado**
-   - `sistema_existente` = documentar sistema **vivo/em produção como está**
-4. **Nunca crie pastas por camada** — se o usuário pedir "criar doc da
-   MeuApp-API", pergunte se há frontend e crie o workspace `MeuApp/` unificado
-
-### Exemplo completo de Bloco 1
+#### Block 2 example (simplified mode)
 
 ```
 ask:
-  header: "Identificação"
-  question: "Qual o nome do produto e o cliente?"
+  header: "Project context"
+  question: "What already exists in this project and what still needs documenting?"
   options:
-    - { label: "MeuApp", description: "Sistema de agendamento — repos: MeuApp-API, MeuApp-FE" }
-    - { label: "MinhaOrg", description: "Plataforma central — repos: MinhaOrg-API, MinhaOrg-FE" }
+    - { label: "Ready API", description: "Backend implemented, requirements and contracts still need documenting" }
+    - { label: "System in production", description: "Live system, I need to document what exists for evolutions" }
+    - { label: "Starting now", description: "I have an empty repo, I want to define requirements before coding" }
 ```
 
-Após obter as respostas dos 3 blocos, escreva o charter.
-Não invente dados não fornecidos pelo usuário.
+### Question blocks (3 at most — full flow)
 
-## Regra de Escopo — Unidade é o Produto
+**Block 1 — Identification and type** (1 question):
+- Project name (with examples)
+- Client / contracting party (free text)
+- Project type (greenfield / migration / integration / documentation of an existing system)
+- **Demand recorded in an external tracker** (e.g.: `#123123`) — mandatory
+  if the profile uses a tracker (FULL feature; in the BASE profile record `—`)
+- **Does a project repository already exist?** — if yes, record name and URL
+- **Does the workspace document something that already exists?** — live
+  system/in production, code already implemented (Yes / No — pure greenfield)
+- **Does the product handle personal data?** — collects user/citizen data
+  (registration, contact, location, payment, health...)? (Yes / No).
+  **If yes, mark `compliance: true` in the charter** — trigger for the
+  data protection checklist via `gm-compliance`
 
-> **⚠️ REGRA FUNDAMENTAL:** Crie UM charter por **produto**, não por
-> **camada técnica**. Um produto pode ter N repos (API, FE, CORE, BATCHS,
-> etc.), mas as regras de negócio são do produto inteiro. Nunca criar
-> `MeuApp-API/` e `MeuApp-FE/` como projetos separados — o correto é
-> `MeuApp/` com todos os repos listados.
+**Block 2 — Context and scope** (1 question):
+- Problem description (free text with examples)
+- Main features (short list)
+- What is out of scope
 
-### Como aplicar
+**Block 3 — Stakeholders and risks** (1 question):
+- Sponsor, PO, technical lead
+- Important assumptions
+- Perceived risks
 
-1. Se o usuário pedir "criar doc da API X" ou "criar doc do frontend Y", pergunte se faz parte de um produto maior
-2. Se sim, crie o charter do **produto** (ex: `MeuApp/`) listando todos os repos
-3. Se não (projeto isolado, sem par), crie como produto único (ex: `Rapido/`)
-4. A §1 do charter deve listar todos os repos do produto
+### Project origin (repository / existing system)
 
-### Exemplo
+If the user informs an existing repository or that the workspace documents
+something already implemented (live system/in production):
+
+1. **Record ALL repositories in §1 of the charter** — table
+   `| Repo | Branch | HEAD |` (FORMAT §7.1: each product repo with path,
+   branch and HEAD; the HEAD is frozen at charter confirmation)
+2. **Mark in §5** the option **Documentation of an existing system** (not
+   pure greenfield)
+3. **Recommend `gm-reverse`** — the trigger is now `legado: true`
+   **or** `sistema_existente: true` in the front matter. Distinction:
+   - `legado` = a system that will be **replaced/migrated**
+   - `sistema_existente` = document a **live/in-production system as it is**
+4. **Never create folders per layer** — if the user asks to "create the doc
+   for MyApp-API", ask whether there is a frontend and create the unified
+   `MyApp/` workspace
+
+### Full Block 1 example
 
 ```
-Usuário: "criar doc do MeuApp API"
-Skill: "O MeuApp API faz parte de um produto maior? Há frontend ou outros componentes?"
-Usuário: "Sim, tem o MeuApp-FE também"
-Skill: cria MeuApp/PROJECT_CHARTER.md com a §1 listando MeuApp-API e MeuApp-FE
+ask:
+  header: "Identification"
+  question: "What is the product name and the client?"
+  options:
+    - { label: "MyApp", description: "Scheduling system — repos: MyApp-API, MyApp-FE" }
+    - { label: "MyOrg", description: "Core platform — repos: MyOrg-API, MyOrg-FE" }
+```
+
+After obtaining the answers from the 3 blocks, write the charter.
+Do not invent data not provided by the user.
+
+## Scope Rule — the Unit Is the Product
+
+> **⚠️ FUNDAMENTAL RULE:** create ONE charter per **product**, not per
+> **technical layer**. A product may have N repos (API, FE, CORE, BATCHS,
+> etc.), but the business rules belong to the whole product. Never create
+> `MyApp-API/` and `MyApp-FE/` as separate projects — the correct form is
+> `MyApp/` with all repos listed.
+
+### How to apply
+
+1. If the user asks to "create the doc for API X" or "create the doc for frontend Y", ask whether it is part of a larger product
+2. If yes, create the charter of the **product** (e.g.: `MyApp/`) listing all repos
+3. If not (isolated project, no sibling), create it as a single product (e.g.: `Quick/`)
+4. §1 of the charter must list all repos of the product
+
+### Example
+
+```
+User: "create the doc for the MyApp API"
+Skill: "Is the MyApp API part of a larger product? Is there a frontend or other components?"
+User: "Yes, there is also MyApp-FE"
+Skill: creates MyApp/PROJECT_CHARTER.md with §1 listing MyApp-API and MyApp-FE
 ```
 
 ## Workflow
 
-1. **Detecte o modo:** Se o projeto já existe (usuário menciona código pronto, repo existente, "aplicar GOLMET"), use o **modo simplificado** (2 blocos). Caso contrário, use o **fluxo completo** (3 blocos).
-2. **Verifique se é produto composto:** Se o usuário mencionar API + FE (ou outras camadas) para o mesmo produto, crie UM charter unificado. Pergunte se há mais componentes antes de criar.
-3. Pergunte usando os blocos correspondentes ao modo detectado (via `ask`; sem ask nativo, pergunte no chat e PARE — nunca adivinhe)
-4. Crie a pasta do workspace `<Produto>/` (nome do PRODUTO, não da camada)
-5. Escreva `PROJECT_CHARTER.md` com todos os repos listados na §1
-6. Liste os arquivos em `<Produto>/meetings/`, encontre o maior número sequencial no padrão `YYYY-MM-DD-NN.md` e escreva `<Produto>/meetings/YYYY-MM-DD-NN.md` (NN = próximo sequencial) com o resumo das informações coletadas + perguntas e respostas
-7. **Checkpoint de kit (`post-create: validate`):** após criar o charter, rode `golmet validate` no workspace e corrija o que apontar antes de seguir (o charter entra com `status: draft` — estado legal §7.1). Sem kit disponível, anote a pendência "rode golmet validate" para o próximo passo.
+1. **Detect the mode:** if the project already exists (the user mentions ready code, an existing repo, "apply GOLMET"), use **simplified mode** (2 blocks). Otherwise, use the **full flow** (3 blocks).
+2. **Check whether it is a composite product:** if the user mentions API + FE (or other layers) for the same product, create ONE unified charter. Ask whether there are more components before creating.
+3. Ask using the blocks corresponding to the detected mode (via `ask`; no native ask, ask in chat and STOP — never guess)
+4. Create the workspace folder `<Product>/` (name of the PRODUCT, not of the layer)
+5. Write `PROJECT_CHARTER.md` with all repos listed in §1
+6. List the files in `<Product>/meetings/`, find the highest sequential number in the `YYYY-MM-DD-NN.md` pattern and write `<Product>/meetings/YYYY-MM-DD-NN.md` (NN = next sequential) with the summary of the collected information + questions and answers
+7. **Kit checkpoint (`post-create: validate`):** after creating the charter, run `golmet validate` in the workspace and fix whatever it points out before proceeding (the charter enters with `status: draft` — legal state §7.1). Without the kit available, note the pending item "run golmet validate" for the next step.
 
 ## Template — PROJECT_CHARTER.md
 
 ```yaml
 ---
 status: draft
-# campos opcionais conforme respostas (FORMAT §7.1):
+# optional fields depending on answers (FORMAT §7.1):
 # legado: true
 # sistema_existente: true
 # compliance: true
 ---
 ```
 
-> **Regra de idioma:** Documentos em português brasileiro (PT-BR) por padrão;
-> siga o idioma do cliente. Títulos, descrições, perguntas e conteúdo do
-> charter no idioma combinado. Apenas identificadores técnicos (API, SOAP)
-> permanecem no original.
+> **Language rule:** documents in Brazilian Portuguese (PT-BR) by default;
+> follow the client's language. Titles, descriptions, questions and charter
+> content in the agreed language. Only technical identifiers (API, SOAP)
+> remain in the original.
 
 ```markdown
-# Termo de Abertura — [Nome do Sistema]
+# Project Charter — [System Name]
 
-## 1. Identificação
+## 1. Identification
 
-| Campo | Valor |
+| Field | Value |
 |---|---|
-| Nome do projeto | |
-| Cliente / contratante | |
-| Demanda (tracker externo, se houver) | — |
-| Repositórios | \`repo1\`, \`repo2\` — listar todos os repos do produto |
-| Data de início | DD/MM/AAAA |
+| Project name | |
+| Client / contracting party | |
+| Demand (external tracker, if any) | — |
+| Repositories | \`repo1\`, \`repo2\` — list all repos of the product |
+| Start date | DD/MM/YYYY |
 
-### §1.1 Repos (FORMAT §7.1 — HEAD congelado no `confirmed`)
+### §1.1 Repos (FORMAT §7.1 — HEAD frozen at `confirmed`)
 
 | Repo | Branch | HEAD |
 |---|---|---|
-| ../MeuApp-API | main | |
+| ../MyApp-API | main | |
 
-## 2. Contexto
+## 2. Context
 
-[Descrição do problema ou oportunidade, em linguagem de negócio]
+[Description of the problem or opportunity, in business language]
 
-## 3. Objetivo
+## 3. Objective
 
-[O que o projeto entrega, critério de sucesso, métricas]
+[What the project delivers, success criterion, metrics]
 
-## 4. Escopo
+## 4. Scope
 
-Dentro do escopo:
-
-- [item]
-
-Fora do escopo:
+In scope:
 
 - [item]
 
-## 5. Tipo de projeto
+Out of scope:
 
-- [ ] Novo sistema (greenfield)
-- [ ] Evolutiva / migração de sistema existente
-- [ ] Integração com terceiros
-- [ ] Documentação de sistema existente (sistema vivo/em produção, sem migração)
+- [item]
 
-**Legado:** ✅ Sim — sistema existente será analisado (`legado: true`)
-**Legado:** ❌ Não — projeto novo, sem sistema anterior
-**Sistema existente:** ✅ Sim — documentação de sistema vivo/em produção (`sistema_existente: true`)
-**Sistema existente:** ❌ Não — greenfield puro
+## 5. Project type
 
-**Compliance:** ✅ Sim — `compliance: true` (produto trata dado pessoal — checklist de proteção de dados obrigatório: `specs/COMPLIANCE.md`)
-**Compliance:** ❌ Não — produto não trata dado pessoal
+- [ ] New system (greenfield)
+- [ ] Evolution / migration of an existing system
+- [ ] Third-party integration
+- [ ] Documentation of an existing system (live system/in production, no migration)
+
+**Legacy:** ✅ Yes — an existing system will be analyzed (`legado: true`)
+**Legacy:** ❌ No — new project, no prior system
+**Existing system:** ✅ Yes — documentation of a live/in-production system (`sistema_existente: true`)
+**Existing system:** ❌ No — pure greenfield
+
+**Compliance:** ✅ Yes — `compliance: true` (the product handles personal data — mandatory data protection checklist: `specs/COMPLIANCE.md`)
+**Compliance:** ❌ No — the product does not handle personal data
 
 ## 6. Stakeholders
 
-| Papel | Nome | Contato |
+| Role | Name | Contact |
 |---|---|---|
-| PO / Negócio | | |
-| Lead técnico | | |
+| PO / Business | | |
+| Technical lead | | |
 
-## 7. Premissas
+## 7. Assumptions
 
-- [premissa]
+- [assumption]
 
-## 8. Riscos iniciais
+## 8. Initial risks
 
-- [risco, probabilidade, impacto, mitigação]
+- [risk, probability, impact, mitigation]
 ```
 
 ## Template — Meeting (Checkpoint)
 
-Arquivo: `<Produto>/meetings/YYYY-MM-DD-NN.md` (NN = próximo sequencial)
+File: `<Product>/meetings/YYYY-MM-DD-NN.md` (NN = next sequential)
 
 ```markdown
-# Intake — DD/MM/AAAA
+# Intake — DD/MM/YYYY
 
-**Resumo:** [descrição concisa do projeto e objetivos]
+**Summary:** [concise description of the project and objectives]
 
-## Perguntas e Respostas
+## Questions and Answers
 
-### [pergunta]
+### [question]
 
-**Resposta:** [resposta]
+**Answer:** [answer]
 ```
 
-## Regra de Localização de Artefatos
+## Artifact Location Rule
 
-**⚠️ REGRA ABSOLUTA: Artefatos GOLMET NUNCA devem ser criados em pastas de código fonte.**
+**⚠️ ABSOLUTE RULE: GOLMET artifacts must NEVER be created in source code folders.**
 
-### Contexto
+### Context
 
-Em workspaces com múltiplos repositórios (código e docs misturados), a sessão
-pode estar posicionada em qualquer repo. A skill DEVE detectar isso e
-redirecionar os artefatos para a pasta correta de documentação (o **workspace
-do produto** — `<Produto>/`, que pode conviver com os repos em uma pasta-mãe
-da organização).
+In workspaces with multiple repositories (code and docs mixed), the session
+may be positioned in any repo. The skill MUST detect this and
+redirect the artifacts to the correct documentation folder (the **product
+workspace** — `<Product>/`, which can coexist with the repos in an organization
+parent folder).
 
-### Detecção de Contexto
+### Context Detection
 
-Ao iniciar o intake, verifique se o diretório atual é:
-- Um repositório de código fonte (contém `src/`, `pom.xml`, `package.json`, `.csproj`, etc.)
-- Uma pasta-mãe com múltiplos repos (contém subpastas com nomes de projetos/repos)
-- Uma pasta dedicada de documentação (workspace de produto já existente, com `golmet.yaml`)
+When starting the intake, check whether the current directory is:
+- A source code repository (contains `src/`, `pom.xml`, `package.json`, `.csproj`, etc.)
+- A parent folder with multiple repos (contains subfolders with project/repo names)
+- A dedicated documentation folder (an existing product workspace, with `golmet.yaml`)
 
-### Pergunta de Localização (quando aplicável)
+### Location Question (when applicable)
 
-Se o diretório NÃO for uma pasta de documentação dedicada, pergunte:
+If the directory is NOT a dedicated documentation folder, ask:
 
 ```
 ask:
-  header: "Localização da documentação"
-  question: "Onde devo salvar os artefatos GOLMET deste projeto?"
+  header: "Documentation location"
+  question: "Where should I save the GOLMET artifacts of this project?"
   options:
-    - { label: "<pasta-de-produtos>/<produto>/", description: "Workspace dedicado de docs (recomendado)" }
-    - { label: "docs/<produto>/", description: "Pasta docs dentro do repo atual" }
+    - { label: "<products-folder>/<product>/", description: "Dedicated docs workspace (recommended)" }
+    - { label: "docs/<product>/", description: "docs folder inside the current repo" }
 ```
 
-### Regras de Salvamento
+### Save Rules
 
-| Cenário | Localização correta |
+| Scenario | Correct location |
 |---------|---------------------|
-| Diretório é pasta-mãe de produtos | `<pasta-de-produtos>/<Produto>/` |
-| Diretório é repo de código (ex: `MeuApp-API/`) | `<pasta-de-produtos>/<Produto>/` (unificar com outros repos do mesmo produto) |
-| Diretório já é workspace de produto (tem `golmet.yaml`) | `<Produto>/` (raiz — charter na raiz do workspace, FORMAT §2) |
+| Directory is a products parent folder | `<products-folder>/<Product>/` |
+| Directory is a code repo (e.g.: `MyApp-API/`) | `<products-folder>/<Product>/` (unify with the other repos of the same product) |
+| Directory is already a product workspace (has `golmet.yaml`) | `<Product>/` (root — charter at the workspace root, FORMAT §2) |
 
-> **Lembrete:** A unidade é o **produto**, não a camada. Se o diretório é `MeuApp-API/` mas existe `MeuApp-FE`, crie o workspace `MeuApp/`.
+> **Reminder:** the unit is the **product**, not the layer. If the directory is `MyApp-API/` but `MyApp-FE` exists, create the `MyApp/` workspace.
 
-### Nunca faça
+### Never do
 
-- ❌ Criar `PROJECT_CHARTER.md` na raiz de um repo de código
-- ❌ Criar `meetings/` na raiz de um repo de código
-- ❌ Misturar artefatos GOLMET com código fonte
-- ❌ Assumir que o diretório atual é o local correto para docs
-- ❌ Criar pastas separadas por camada (ex: `MeuApp-API/` e `MeuApp-FE/` como projetos distintos)
-- ❌ Escrever `golmet.index.json` (único escritor é o kit)
+- ❌ Create `PROJECT_CHARTER.md` at the root of a code repo
+- ❌ Create `meetings/` at the root of a code repo
+- ❌ Mix GOLMET artifacts with source code
+- ❌ Assume the current directory is the correct location for docs
+- ❌ Create folders split by layer (e.g.: `MyApp-API/` and `MyApp-FE/` as distinct projects)
+- ❌ Write `golmet.index.json` (the kit is the only writer)
 
-### Exemplo de fluxo correto
+### Example of the correct flow
 
 ```
-Usuário está em: <pasta-de-produtos>/MeuApp-API/
-Usuário pede: "iniciar doc do MeuApp"
+User is in: <products-folder>/MyApp-API/
+User asks: "start the MyApp doc"
 
-Skill detecta: diretório é repo de código (tem pom.xml)
-Skill pergunta: "O MeuApp API faz parte de um produto maior? Há frontend?"
-Usuário responde: "Sim, tem o MeuApp-FE"
-Skill pergunta: "Onde salvar?"
-Usuário escolhe: "<pasta-de-produtos>/MeuApp/"
+Skill detects: the directory is a code repo (has pom.xml)
+Skill asks: "Is the MyApp API part of a larger product? Is there a frontend?"
+User answers: "Yes, there is also MyApp-FE"
+Skill asks: "Where to save?"
+User chooses: "<products-folder>/MyApp/"
 
-Skill cria: <pasta-de-produtos>/MeuApp/PROJECT_CHARTER.md
-Skill cria: <pasta-de-produtos>/MeuApp/meetings/YYYY-MM-DD-NN.md
-Skill roda: golmet validate (checkpoint post-create)
+Skill creates: <products-folder>/MyApp/PROJECT_CHARTER.md
+Skill creates: <products-folder>/MyApp/meetings/YYYY-MM-DD-NN.md
+Skill runs: golmet validate (post-create checkpoint)
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **PROJECT_CHARTER.md já existe no workspace** — não recrie; informe e sugira atualizar via `gm-requirements` (novos requisitos) ou `gm-change-request` (mudança em requisito confirmado — se disponível no perfil).
-- **Usuário não sabe responder um campo** — não invente; registre como pendência no charter e siga (o campo pode ser preenchido depois).
-- **Nome de pasta duplicado** — pergunte uma variação de nome antes de criar `<Produto>/`.
-- **Workspace documenta sistema existente** — marque `sistema_existente: true` e recomende `gm-reverse` como próximo passo.
-- **Cliente sem demanda em tracker** — registre `—` (não informado) em vez de deixar vazio.
-- **Operador em dúvida sobre dado pessoal** — não marque `compliance: true` por omissão; registre como pendência no charter e recomende `gm-compliance` para decidir com o checklist.
-- **Projeto existente sem REQUIREMENTS.md** — ative modo simplificado; vá direto para `gm-requirements` após o charter.
-- **Projeto existente com REQUIREMENTS.md parcial** — ative modo simplificado; recomende `gm-requirements` para merge incremental.
-- **Diretório é repo de código fonte** — NUNCA crie artefatos GOLMET na raiz. Pergunte localização ou sugira `<pasta-de-produtos>/<Produto>/`.
-- **Usuário pede para criar por camada (API/FE)** — pergunte se faz parte de um produto maior. Se sim, crie o produto unificado. Se não (projeto isolado), crie como produto único.
+- **PROJECT_CHARTER.md already exists in the workspace** — do not recreate it; inform and suggest updating via `gm-requirements` (new requirements) or `gm-change-request` (change to a confirmed requirement — if available in the profile).
+- **User cannot answer a field** — do not invent; record it as a pending item in the charter and proceed (the field can be filled in later).
+- **Duplicate folder name** — ask for a name variation before creating `<Product>/`.
+- **Workspace documents an existing system** — mark `sistema_existente: true` and recommend `gm-reverse` as the next step.
+- **Client without a tracker demand** — record `—` (not informed) instead of leaving it empty.
+- **Operator unsure about personal data** — do not mark `compliance: true` by omission; record it as a pending item in the charter and recommend `gm-compliance` to decide with the checklist.
+- **Existing project without REQUIREMENTS.md** — activate simplified mode; go straight to `gm-requirements` after the charter.
+- **Existing project with a partial REQUIREMENTS.md** — activate simplified mode; recommend `gm-requirements` for incremental merge.
+- **Directory is a source code repo** — NEVER create GOLMET artifacts at the root. Ask for the location or suggest `<products-folder>/<Product>/`.
+- **User asks to create per layer (API/FE)** — ask whether it is part of a larger product. If yes, create the unified product. If not (isolated project), create it as a single product.
 
 ---
 
 compatibility: multi-engine
 
-> **Degradação de checkpoints:** o checkpoint `post-create: validate` depende do kit golmet disponível no workspace. Sem o kit, a skill continua funcionando — o checkpoint vira "rode `golmet validate` manualmente" e a pendência é anotada para o próximo passo.
+> **Checkpoint degradation:** the `post-create: validate` checkpoint depends on the golmet kit being available in the workspace. Without the kit, the skill keeps working — the checkpoint becomes "run `golmet validate` manually" and the pending item is noted for the next step.

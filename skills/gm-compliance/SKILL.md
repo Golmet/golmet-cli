@@ -1,196 +1,196 @@
 ---
 name: gm-compliance
-description: Checklist de proteção de dados (implementação de referência LGPD) para produtos que tratam dado pessoal — gera specs/COMPLIANCE.md com os 10 eixos do checklist.
+description: Data protection checklist (LGPD reference implementation) for products that process personal data — generates specs/COMPLIANCE.md with the 10 axes of the checklist.
 requires: [file, ask]
 degrades:
   ask: chat-stop
 kit:
   checkpoints: post-write validate
 ---
-# gm-compliance — Checklist de Proteção de Dados do Workspace
+# gm-compliance — Workspace Data Protection Checklist
 
-Gera `<Produto>/specs/COMPLIANCE.md` — o registro de conformidade de
-proteção de dados do produto, preenchido a partir das RNs, do modelo de
-dados e dos contratos de API. Pragmático: cobre o que um produto de software
-precisa responder a um fiscal ou a um titular — não é assessoria jurídica.
+Generates `<Product>/specs/COMPLIANCE.md` — the product's data protection
+compliance record, filled from the RNs, the data
+model and the API contracts. Pragmatic: covers what a software
+product needs to answer to an inspector or a data subject — it is not legal advice.
 
-**Implementação de referência: LGPD (Lei 13.709/2018 — Brasil).** Adapte os
-artigos citados à legislação de proteção de dados da jurisdição do produto;
-a estrutura dos 10 eixos vale para qualquer regime.
+**Reference implementation: LGPD (Lei 13.709/2018 — Brazil).** Adapt the
+cited articles to the data protection legislation of the product's jurisdiction;
+the structure of the 10 axes holds for any regime.
 
-## Referências
+## References
 
-- LGPD (Lei 13.709/2018) — artigos de base legal (Art. 7), sensíveis (Art. 11),
-  direitos do titular (Art. 18), segurança (Art. 46), relatório de impacto (Art. 38)
-- Campo opcional `compliance` do charter (gatilho): FORMAT §7.1
+- LGPD (Lei 13.709/2018) — legal basis articles (Art. 7), sensitive (Art. 11),
+  data subject rights (Art. 18), security (Art. 46), impact report (Art. 38)
+- Optional `compliance` charter field (trigger): FORMAT §7.1
 
-## Resolução de caminhos
+## Path resolution
 
-- **Raiz do workspace:** PROJECT_CHARTER.md, REQUIREMENTS.md
-- **`specs/`:** COMPLIANCE.md (este artefato), DATA_MODEL.md, API_CONTRACTS.md, UI_SPEC.md, SECURITY.md
-- **Regra de fallback:** ao LER, tente `specs/<artefato>.md`; se não existir, raiz. Ao ESCREVER, sempre `specs/`.
+- **Workspace root:** PROJECT_CHARTER.md, REQUIREMENTS.md
+- **`specs/`:** COMPLIANCE.md (this artifact), DATA_MODEL.md, API_CONTRACTS.md, UI_SPEC.md, SECURITY.md
+- **Fallback rule:** when READING, try `specs/<artifact>.md`; if absent, root. When WRITING, always `specs/`.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<Produto>/PROJECT_CHARTER.md` — flag `compliance: true` (gatilho) e contexto do produto
-- `<Produto>/REQUIREMENTS.md` — RNs (§6 Dados e Campos indica dado pessoal)
-- `<Produto>/specs/DATA_MODEL.md` — tabelas/colunas que persistem dado pessoal
-- `<Produto>/specs/API_CONTRACTS.md` — endpoints que expõem dado pessoal
-- `<Produto>/specs/UI_SPEC.md` — fluxos de aceite/consentimento na interface
-- `<Produto>/specs/SECURITY.md` — controles de segurança já especificados
-- `<Produto>/reverse/LEGACY_CONTEXT.md` — tratamento pré-existente (se houver)
+- `<Product>/PROJECT_CHARTER.md` — `compliance: true` flag (trigger) and product context
+- `<Product>/REQUIREMENTS.md` — RNs (§6 Data and Fields indicates personal data)
+- `<Product>/specs/DATA_MODEL.md` — tables/columns that persist personal data
+- `<Product>/specs/API_CONTRACTS.md` — endpoints exposing personal data
+- `<Product>/specs/UI_SPEC.md` — acceptance/consent flows in the interface
+- `<Product>/specs/SECURITY.md` — security controls already specified
+- `<Product>/reverse/LEGACY_CONTEXT.md` — pre-existing processing (if any)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<Produto>/specs/COMPLIANCE.md` — checklist preenchido
+- `<Product>/specs/COMPLIANCE.md` — filled checklist
 
-## Nunca edita
+## Never edits
 
-- REQUIREMENTS.md, DATA_MODEL.md, API_CONTRACTS.md ou qualquer artefato de origem
-- `golmet.index.json` (único escritor é o kit)
-- Se um eixo revelar RN nova ou mudança em RN confirmada → registre como
-  **candidato a RN/CR** no fim do relatório e oriente o roteamento para
-  `gm-requirements` (nunca edite requisitos diretamente)
+- REQUIREMENTS.md, DATA_MODEL.md, API_CONTRACTS.md or any source artifact
+- `golmet.index.json` (the kit is the only writer)
+- If an axis reveals a new RN or a change to a confirmed RN → record it as
+  an **RN/CR candidate** at the end of the report and route it to
+  `gm-requirements` (never edit requirements directly)
 
-## Capacidades
+## Capabilities
 
-- `file` — ler charter, REQUIREMENTS e specs; localizar artefatos do workspace; escrever specs/COMPLIANCE.md
-- `ask` — esclarecer dúvidas de tratamento com o operador (sem ask nativo: pergunte no chat e PARE — nunca adivinhe)
+- `file` — read charter, REQUIREMENTS and specs; locate workspace artifacts; write specs/COMPLIANCE.md
+- `ask` — clarify processing questions with the operator (no native ask: ask in chat and STOP — never guess)
 
-## Modo de erro
+## Error mode
 
-`interativo` — workspace sem `compliance: true` no charter → pergunte se o
-produto trata dado pessoal antes de gerar (evita COMPLIANCE.md fantasma).
-Artefato de origem ausente → preencha o eixo com `⚠️ Não verificável
-(<artefato> ausente)` e siga; nunca invente resposta. Dúvida jurídica real
-(ex: base legal ambígua entre interesse legítimo e consentimento) → marque
-`❓ A decidir` e recomende validação com o DPO/jurídico do cliente — a skill
-NUNCA decide base legal sozinha quando há dúvida razoável.
+`interactive` — workspace without `compliance: true` in the charter → ask whether the
+product processes personal data before generating (avoids a ghost COMPLIANCE.md).
+Missing source artifact → fill the axis with `⚠️ Not verifiable
+(<artifact> absent)` and continue; never invent an answer. Real legal doubt
+(e.g. legal basis ambiguous between legitimate interest and consent) → mark
+`❓ To decide` and recommend validation with the client's DPO/legal team — the skill
+NEVER decides the legal basis alone when there is reasonable doubt.
 
-## Algoritmo
+## Algorithm
 
-1. **Gatilho** — leia PROJECT_CHARTER.md: `compliance: true` presente (ou
-   operador pediu explicitamente)? Se ausente e o operador pediu, siga e
-   recomende atualizar o charter ao final.
-2. **Inventário** — varra REQUIREMENTS.md (§6), DATA_MODEL.md, API_CONTRACTS.md
-   e UI_SPEC.md e liste TODO tratamento de dado pessoal: tabela/coluna,
-   endpoint, tela/fluxo. Se nada tratar dado pessoal, gere o COMPLIANCE.md
-   com eixo 1 = "Não trata dado pessoal" e encerre (artefato negativo vale
-   como registro).
-3. **Preencha os 10 eixos** do checklist (abaixo), cada um com status
-   (✅ conforme / ⚠️ parcial / ❌ lacuna / ❓ a decidir / N/A) e evidência
-   (`[artefato:seção]`).
-4. **Plano de lacunas** — para cada ❌/⚠️, liste ação corretiva sugerida e
-   quem resolve (RN nova via gm-requirements, spec via skills de specs, decisão do cliente).
-5. Escreva `specs/COMPLIANCE.md`.
-6. Rode `golmet validate` (checkpoint post-write) — ou anote a pendência se o kit não estiver disponível.
+1. **Trigger** — read PROJECT_CHARTER.md: `compliance: true` present (or
+   the operator explicitly asked)? If absent and the operator asked, proceed and
+   recommend updating the charter at the end.
+2. **Inventory** — sweep REQUIREMENTS.md (§6), DATA_MODEL.md, API_CONTRACTS.md
+   and UI_SPEC.md and list EVERY personal data processing: table/column,
+   endpoint, screen/flow. If nothing processes personal data, generate the COMPLIANCE.md
+   with axis 1 = "Does not process personal data" and finish (a negative artifact counts
+   as a record).
+3. **Fill the 10 axes** of the checklist (below), each with status
+   (✅ compliant / ⚠️ partial / ❌ gap / ❓ to decide / N/A) and evidence
+   (`[artifact:section]`).
+4. **Gap plan** — for each ❌/⚠️, list the suggested corrective action and
+   who resolves it (new RN via gm-requirements, spec via the specs skills, client decision).
+5. Write `specs/COMPLIANCE.md`.
+6. Run `golmet validate` (post-write checkpoint) — or record the pending item if the kit is unavailable.
 
-## Os 10 eixos do checklist
+## The 10 axes of the checklist
 
-1. **Levantamento** — o produto trata dado pessoal? Quais categorias
-   (identificação, contato, financeiro, localização, uso do serviço)?
-   Inclui dado pessoal **sensível** (LGPD Art. 11: origem racial, religião,
-   saúde, biometria...)? O titular inclui **menor de idade** (consentimento
-   específico de responsável, Art. 14)?
-2. **Base legal por tratamento** — para cada categoria de tratamento,
-   qual base do Art. 7 (consentimento, obrigação legal, execução de
-   contrato, interesse legítimo...)? Sensíveis: só as bases do Art. 11.
-3. **Consentimento** — quando a base for consentimento: aceite **versionado**
-   (qual versão dos termos o titular aceitou, com timestamp)? **Granular**
-   (finalidades separadas, não pacote único)? **Revogável** (caminho tão
-   fácil quanto dar)? Padrão de referência: aceite versionado com
-   sincronização offline.
-4. **Minimização e finalidade** — cada campo coletado tem finalidade
-   declarada? Há coleta "por se um dia precisar" (violação do Art. 6, I e III)?
-5. **Retenção e descarte** — prazo de retenção definido por dado? O que
-   acontece com o dado após o fim da relação (exclusão, anonimização)?
-6. **Direitos do titular (Art. 18)** — existem fluxos/endpoints para
-   acesso, correção, exclusão, portabilidade e informação sobre
-   compartilhamento? Em qual RN/spec cada direito está coberto?
-7. **Segurança (Art. 46)** — criptografia em trânsito/repouso para dado
-   pessoal? Controle de acesso por papel? Log de acesso a dado pessoal?
-   (cruze com SECURITY.md — não duplique, referencie).
-8. **Registros** — há registro das operações de tratamento (RTD — registro
-   das operações, Art. 37)? Relatório de impacto (RIPD, Art. 38) é
-   necessário (tratamento de alto risco: sensível, monitoramento, escala)?
-9. **Terceiros e compartilhamento** — o dado é compartilhado com
-   processadores (nuvem, gateway de pagamento, analytics)? Há contrato de
-   operador (Art. 39)? Quem é o **controlador** e existe **DPO/encarregado**
-   (do cliente ou da organização)?
-10. **Internacionalização** — o dado sai do país (transferência
-    internacional, Art. 33)? Para qual jurisdição e com qual salvaguarda?
+1. **Survey** — does the product process personal data? Which categories
+   (identification, contact, financial, location, service usage)?
+   Does it include **sensitive** personal data (LGPD Art. 11: racial origin, religion,
+   health, biometrics...)? Does the data subject include **minors** (specific
+   guardian consent, Art. 14)?
+2. **Legal basis per processing** — for each processing category,
+   which Art. 7 basis (consent, legal obligation, contract
+   performance, legitimate interest...)? Sensitive: only the Art. 11 bases.
+3. **Consent** — when the basis is consent: **versioned** acceptance
+   (which terms version the subject accepted, with timestamp)? **Granular**
+   (separate purposes, not a single bundle)? **Revocable** (path as easy
+   as giving)? Reference pattern: versioned acceptance with
+   offline sync.
+4. **Minimization and purpose** — does every collected field have a declared
+   purpose? Is there collection "just in case it is needed one day" (violation of Art. 6, I and III)?
+5. **Retention and disposal** — is a retention period defined per data item? What
+   happens to the data after the relationship ends (deletion, anonymization)?
+6. **Data subject rights (Art. 18)** — are there flows/endpoints for
+   access, correction, deletion, portability and information about
+   sharing? Which RN/spec covers each right?
+7. **Security (Art. 46)** — encryption in transit/at rest for personal
+   data? Role-based access control? Access log for personal data?
+   (cross-check with SECURITY.md — do not duplicate, reference).
+8. **Records** — is there a record of the processing operations (RTD — record of
+   processing operations, Art. 37)? Is an impact report (RIPD, Art. 38)
+   needed (high-risk processing: sensitive, monitoring, scale)?
+9. **Third parties and sharing** — is the data shared with
+   processors (cloud, payment gateway, analytics)? Is there an operator
+   contract (Art. 39)? Who is the **controller** and is there a **DPO/officer**
+   (the client's or the organization's)?
+10. **Internationalization** — does the data leave the country (international
+    transfer, Art. 33)? To which jurisdiction and with which safeguard?
 
 ## Template — COMPLIANCE.md
 
 ```markdown
-# Compliance — Proteção de Dados — [Nome do Sistema]
+# Compliance — Data Protection — [System Name]
 
-> **Data:** DD/MM/AAAA
-> **Base de referência:** LGPD (Lei 13.709/2018) — adaptar à jurisdição local
-> **Gatilho:** charter `compliance: true` | demanda direta
-> **Veredito:** ✅ Conforme | ⚠️ Conforme com lacunas (N) | ❌ Não conforme (N)
+> **Date:** DD/MM/YYYY
+> **Reference framework:** LGPD (Lei 13.709/2018) — adapt to the local jurisdiction
+> **Trigger:** charter `compliance: true` | direct demand
+> **Verdict:** ✅ Compliant | ⚠️ Compliant with gaps (N) | ❌ Non-compliant (N)
 
-## 1. Levantamento de tratamento
+## 1. Processing survey
 
-| Dado | Categoria | Sensível? | Onde (tabela/endpoint/tela) | RN |
+| Data | Category | Sensitive? | Where (table/endpoint/screen) | RN |
 |---|---|---|---|---|
 
-**Titular inclui menor?** Sim | Não
-**Produto trata dado pessoal?** Sim | Não (artefato negativo — registro de que a análise foi feita)
+**Does the data subject include minors?** Yes | No
+**Does the product process personal data?** Yes | No (negative artifact — record that the analysis was performed)
 
-## 2. Base legal por tratamento
+## 2. Legal basis per processing
 
-| Tratamento | Base legal (Art. 7/11) | Justificativa | Status |
-|---|---|---|---|
+| Processing | Legal basis (Art. 7/11) | Justification | Status |
+|---|---|---|---|---|
 
-## 3. Consentimento
+## 3. Consent
 
-| Eixo | Status | Evidência |
+| Axis | Status | Evidence |
 |---|---|---|
-| Aceite versionado | | |
-| Granular por finalidade | | |
-| Revogável | | |
+| Versioned acceptance | | |
+| Granular by purpose | | |
+| Revocable | | |
 
-## 4. Minimização e finalidade
-## 5. Retenção e descarte
-## 6. Direitos do titular (Art. 18)
-## 7. Segurança (Art. 46)
-## 8. Registros (RTD / RIPD)
-## 9. Terceiros e compartilhamento
-## 10. Internacionalização
+## 4. Minimization and purpose
+## 5. Retention and disposal
+## 6. Data subject rights (Art. 18)
+## 7. Security (Art. 46)
+## 8. Records (RTD / RIPD)
+## 9. Third parties and sharing
+## 10. Internationalization
 
-## Plano de lacunas
+## Gap plan
 
-| # | Eixo | Lacuna | Ação corretiva | Resolve via |
+| # | Axis | Gap | Corrective action | Resolved via |
 |---|---|---|---|---|
 
-## Candidatos a RN/CR
+## RN/CR candidates
 
-- [lista de achados que exigem mudança em requisito — rotear via gm-requirements]
+- [list of findings that require a requirement change — route via gm-requirements]
 ```
 
-## Formato de commit
+## Commit format
 
 ```
-docs: compliance data-protection check for <produto>
+docs: compliance data-protection check for <product>
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Produto não trata dado pessoal** — gere o artefato negativo (eixo 1 +
-  declaração); ele registra que a análise foi feita e sustenta o checkpoint
-  de `golmet validate`.
-- **Charter sem flag `compliance`** — pergunte ao
-  operador antes de gerar; se sim, recomende adicionar `compliance: true`.
-- **Dado pessoal no legado** — cruze com LEGACY_CONTEXT.md; tratamento
-  pré-existente entra no inventário com a marcação "legado".
-- **Eixo não aplicável** — marque N/A com justificativa de 1 linha
-  (ex: sem transferência internacional).
-- **Conflito entre SECURITY.md e este checklist** — não decida; registre
-  no plano de lacunas e sinalize para as skills de specs do perfil.
+- **Product does not process personal data** — generate the negative artifact (axis 1 +
+  declaration); it records that the analysis was performed and sustains the
+  `golmet validate` checkpoint.
+- **Charter without the `compliance` flag** — ask the
+  operator before generating; if yes, recommend adding `compliance: true`.
+- **Personal data in the legacy** — cross-check with LEGACY_CONTEXT.md; pre-existing
+  processing enters the inventory tagged "legacy".
+- **Non-applicable axis** — mark N/A with a 1-line justification
+  (e.g. no international transfer).
+- **Conflict between SECURITY.md and this checklist** — do not decide; record
+  it in the gap plan and flag it to the profile's specs skills.
 
 ---
 
 compatibility: multi-engine
 
-> **Degradação de checkpoints:** o checkpoint `post-write: validate` depende do kit golmet disponível. Sem o kit, a skill continua funcionando — o checkpoint vira "rode `golmet validate` manualmente" após a escrita.
+> **Checkpoint degradation:** the `post-write: validate` checkpoint depends on the golmet kit being available. Without the kit, the skill keeps working — the checkpoint becomes "run `golmet validate` manually" after writing.

@@ -1,164 +1,164 @@
 ---
 name: gm-arch
-description: Gera specs/ARCHITECTURE.md e specs/SECURITY.md a partir do DATA_MODEL.md e das RNs técnicas — decisões arquiteturais, stack, padrões e análise de segurança.
+description: Generates specs/ARCHITECTURE.md and specs/SECURITY.md from DATA_MODEL.md and the technical RNs — architectural decisions, stack, patterns and security analysis.
 requires: [file, ask]
 degrades:
   ask: chat-stop
 kit:
   checkpoints: post-write validate
 ---
-# gm-arch — Arquitetura e Segurança
+# gm-arch — Architecture and Security
 
-Gera `<Produto>/specs/ARCHITECTURE.md` e `<Produto>/specs/SECURITY.md`
-com as decisões arquiteturais e análise de segurança do sistema.
+Generates `<Product>/specs/ARCHITECTURE.md` and `<Product>/specs/SECURITY.md`
+with the architectural decisions and security analysis of the system.
 
-## Referências
+## References
 
-- ADR (decisões arquiteturais registradas): FORMAT §7.8
-- Layout do workspace (pasta `specs/`): FORMAT §2
+- ADR (recorded architectural decisions): FORMAT §7.8
+- Workspace layout (`specs/` folder): FORMAT §2
 
-## Resolução de caminhos
+## Path resolution
 
-Os artefatos do workspace seguem o layout do FORMAT §2 — a saída fica em
-`specs/ARCHITECTURE.md` e `specs/SECURITY.md`.
+Workspace artifacts follow the FORMAT §2 layout — the output goes to
+`specs/ARCHITECTURE.md` and `specs/SECURITY.md`.
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do workspace (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Workspaces ainda não adotados continuam legíveis
-durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check first the
+new path (e.g.: `specs/DATA_MODEL.md`); if it does not exist, use the legacy
+path at the workspace root (e.g.: `DATA_MODEL.md`). When **WRITING/GENERATING**, use
+always the new path. Workspaces not yet adopted remain readable
+during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<Produto>/specs/DATA_MODEL.md` (tabelas, colunas, PKs, FKs, relacionamentos; fallback: raiz do workspace)
-- `<Produto>/REQUIREMENTS.md` §2 (atores e permissões), §3 (estrutura)
-- `<Produto>/DECISIONS.md` (se existir)
-- `<Produto>/specs/API_CONTRACTS.md` (se existir; fallback: raiz do workspace)
-- `<Produto>/reverse/LEGACY_CONTEXT.md` (se existir, para stack legada; fallback: raiz do workspace)
+- `<Product>/specs/DATA_MODEL.md` (tables, columns, PKs, FKs, relationships; fallback: workspace root)
+- `<Product>/REQUIREMENTS.md` §2 (actors and permissions), §3 (structure)
+- `<Product>/DECISIONS.md` (if it exists)
+- `<Product>/specs/API_CONTRACTS.md` (if it exists; fallback: workspace root)
+- `<Product>/reverse/LEGACY_CONTEXT.md` (if it exists, for a legacy stack; fallback: workspace root)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<Produto>/specs/ARCHITECTURE.md`
-- `<Produto>/specs/SECURITY.md`
+- `<Product>/specs/ARCHITECTURE.md`
+- `<Product>/specs/SECURITY.md`
 
-## Nunca edita
+## Never edits
 
 - `REQUIREMENTS.md`
 - `DATA_MODEL.md`
 - `DECISIONS.md`
-- `golmet.index.json` (único escritor é o kit)
+- `golmet.index.json` (the kit is the only writer)
 
-## Capacidades
+## Capabilities
 
-- `file` — ler documentos upstream e escrever ARCHITECTURE.md, SECURITY.md
-- `ask` — para decisões arquiteturais não definidas (sem ask nativo: pergunte no chat e PARE — nunca adivinhe)
+- `file` — read upstream documents and write ARCHITECTURE.md, SECURITY.md
+- `ask` — for undefined architectural decisions (no native ask: ask in chat and STOP — never guess)
 
-## Modo de erro
+## Error mode
 
-`skip` — se falhar, loga warning. Arquitetura é tier completo, não bloqueia o fluxo básico.
+`skip` — if it fails, log a warning. Architecture is a complete tier; it does not block the basic flow.
 
-## Algoritmo
+## Algorithm
 
-1. Leia `specs/DATA_MODEL.md` (fallback: raiz) — tabelas, PKs, FKs e relacionamentos definem volume e complexidade do backend.
-2. Leia `REQUIREMENTS.md` §2 (atores e permissões) e §3 (estrutura) — definem autenticação, autorização e módulos.
-3. Leia `DECISIONS.md`, `specs/API_CONTRACTS.md` e `reverse/LEGACY_CONTEXT.md` (se existirem) — ADRs, contratos e stack legada restringem as escolhas.
-4. Defina stack tecnológica, diagrama de arquitetura, padrões, módulos e fluxo de dados (template ARCHITECTURE.md).
-5. Derive a análise de segurança dos atores/permissões e dos dados do modelo (template SECURITY.md: autenticação, autorização, dados sensíveis, auditoria).
-6. Em decisão arquitetural não definida, use `ask` antes de escrever.
-7. Escreva `specs/ARCHITECTURE.md` e `specs/SECURITY.md`.
-8. Rode `golmet validate` (checkpoint post-write) — ou anote a pendência se o kit não estiver disponível.
-9. Aponte o próximo passo natural: fechado o conjunto de specs do workspace, a camada seguinte é a de features — proponha gerá-la com `gm-taskspec` (análise `analysis/RN-NNN — <título>/` + feature `delivery/<grupo>/RN-NNN — <título> — Feature.md`) ou confirme a ordem com o roteamento do perfil (se disponível).
+1. Read `specs/DATA_MODEL.md` (fallback: root) — tables, PKs, FKs and relationships define the volume and complexity of the backend.
+2. Read `REQUIREMENTS.md` §2 (actors and permissions) and §3 (structure) — they define authentication, authorization and modules.
+3. Read `DECISIONS.md`, `specs/API_CONTRACTS.md` and `reverse/LEGACY_CONTEXT.md` (if they exist) — ADRs, contracts and the legacy stack constrain the choices.
+4. Define the technology stack, architecture diagram, patterns, modules and data flow (ARCHITECTURE.md template).
+5. Derive the security analysis from the actors/permissions and the model data (SECURITY.md template: authentication, authorization, sensitive data, audit).
+6. For an undefined architectural decision, use `ask` before writing.
+7. Write `specs/ARCHITECTURE.md` and `specs/SECURITY.md`.
+8. Run `golmet validate` (post-write checkpoint) — or note the pending item if the kit is not available.
+9. Point to the natural next step: with the workspace spec set closed, the next layer is features — propose generating it with `gm-taskspec` (analysis `analysis/RN-NNN — <title>/` + feature `delivery/<group>/RN-NNN — <title> — Feature.md`) or confirm the order with the profile routing (if available).
 
-## Propagação de confiança (legado)
+## Confidence propagation (legacy)
 
-- Afirmações derivadas de RN induzida de engenharia reversa **herdam a marca de confiança da RN de origem** (campo `**Confiança:**` em REQUIREMENTS.md).
-- Escala: Alta → 🟢 CONFIRMADO · Média → 🟡 INFERIDO · Baixa → 🔴 GAP.
-- **Regra de ouro:** na dúvida, nível mais baixo.
-- Quando disponível, anexe a evidência da análise reversa (`[arquivo:linha @hash]`) — **afirmação sem evidência nunca recebe 🟢**.
+- Statements derived from an RN induced by reverse engineering **inherit the confidence mark of the source RN** (the `**Confidence:**` field in REQUIREMENTS.md).
+- Scale: High → 🟢 CONFIRMED · Medium → 🟡 INFERRED · Low → 🔴 GAP.
+- **Golden rule:** when in doubt, the lowest level.
+- When available, attach the reverse analysis evidence (`[file:line @hash]`) — **a statement without evidence never gets 🟢**.
 
-## Formato de commit
+## Commit format
 
 ```
-docs: add architecture and security for <produto>
+docs: add architecture and security for <product>
 ```
 
 ## Template — ARCHITECTURE.md
 
 ```markdown
-# Architecture — [Nome do Sistema]
+# Architecture — [System Name]
 
-> **Última atualização:** DD/MM/AAAA
+> **Last updated:** DD/MM/YYYY
 
 ---
 
-## 1. Stack Tecnológica
+## 1. Technology Stack
 
-| Camada | Tecnologia | Versão |
+| Layer | Technology | Version |
 |---|---|---|
 | Backend | | |
 | Frontend | | |
-| Banco | | |
+| Database | | |
 | Cache | | |
 
-## 2. Diagrama de Arquitetura
+## 2. Architecture Diagram
 
-[Descrição textual ou Mermaid diagram]
+[Textual description or Mermaid diagram]
 
-## 3. Padrões
+## 3. Patterns
 
-- [padrão de arquitetura, ex: Clean Architecture]
-- [padrão de código, ex: Repository + Service]
+- [architecture pattern, e.g.: Clean Architecture]
+- [code pattern, e.g.: Repository + Service]
 
-## 4. Módulos
+## 4. Modules
 
-| Módulo | Responsabilidade | Depende de |
+| Module | Responsibility | Depends on |
 |---|---|---|
 
-## 5. Fluxo de Dados
+## 5. Data Flow
 
-[Descrição do fluxo de dados entre módulos/sistemas externos]
+[Description of the data flow between modules/external systems]
 ```
 
 ## Template — SECURITY.md
 
 ```markdown
-# Security — [Nome do Sistema]
+# Security — [System Name]
 
-> **Última atualização:** DD/MM/AAAA
+> **Last updated:** DD/MM/YYYY
 
 ---
 
-## 1. Autenticação
+## 1. Authentication
 
-| Método | Provedor | Escopo |
+| Method | Provider | Scope |
 |---|---|---|
 
-## 2. Autorização
+## 2. Authorization
 
-| Papel | Permissões | RN |
+| Role | Permissions | RN |
 |---|---|---|
 
-## 3. Dados Sensíveis
+## 3. Sensitive Data
 
-| Campo | Classificação | Proteção |
+| Field | Classification | Protection |
 |---|---|---|
 
-## 4. Auditoria
+## 4. Audit
 
-| Tabela | O que audita | Retenção |
+| Table | What it audits | Retention |
 |---|---|---|
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Workspace sem backend próprio** (só consome APIs existentes): documente a stack de frontend e o consumo das APIs; não invente camada de backend — marque a dependência no fluxo de dados.
-- **Monolito vs micro-frontends**: se o projeto já usa micro-frontends (projetos irmãos), siga o padrão de federação existente; se for monolito legado, documente a estratégia de convivência/migração.
-- **Stack legada conflitante com a stack alvo (LEGACY_CONTEXT.md)**: registre a estratégia (ex: Strangler Fig) na seção de padrões — não omita o conflito.
-- **ADR conflitante sobre stack em DECISIONS.md**: resolva com `ask` antes de escrever e registre a decisão final no ARCHITECTURE.md.
-- **Dado sensível sem classificação em DATA_MODEL.md**: derive a classificação das RNs de §2/§3; se permanecer ambíguo, pergunte via `ask`.
+- **Workspace without its own backend** (only consumes existing APIs): document the frontend stack and the API consumption; do not invent a backend layer — mark the dependency in the data flow.
+- **Monolith vs micro-frontends**: if the project already uses micro-frontends (sibling projects), follow the existing federation pattern; if it is a legacy monolith, document the coexistence/migration strategy.
+- **Legacy stack conflicting with the target stack (LEGACY_CONTEXT.md)**: record the strategy (e.g.: Strangler Fig) in the patterns section — do not omit the conflict.
+- **Conflicting ADR about the stack in DECISIONS.md**: resolve with `ask` before writing and record the final decision in ARCHITECTURE.md.
+- **Sensitive data without classification in DATA_MODEL.md**: derive the classification from the §2/§3 RNs; if it remains ambiguous, ask via `ask`.
 
 ---
 
 compatibility: multi-engine
 
-> **Degradação de checkpoints:** o checkpoint `post-write: validate` depende do kit golmet disponível. Sem o kit, a skill continua funcionando — o checkpoint vira "rode `golmet validate` manualmente" após a escrita.
+> **Checkpoint degradation:** the `post-write: validate` checkpoint depends on the golmet kit being available. Without the kit, the skill keeps working — the checkpoint becomes "run `golmet validate` manually" after writing.
