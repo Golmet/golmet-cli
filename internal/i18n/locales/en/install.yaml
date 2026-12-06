@@ -143,7 +143,7 @@ install.param_not_accepted: "mcp %s does not accept a parameter (= %q) — use t
 install.wizard.profile_essencial_what: "kit coupled to the repository — 16 gm-* skills in the .golmet/ zone, versioned with the repo: whoever clones the project inherits the kit"
 install.wizard.profile_essencial_for: "teams that want the workflow versioned and shared — works on any agentic engine, installing nothing on the machine"
 install.wizard.profile_essencial_limitation: "no native agents (no spawnable subagent) — only the document core"
-install.wizard.profile_completo_what: "full experience on your machine — 126 components (agents + skills + rules) in the engine's native format, in the global config (personal, not versioned)"
+install.wizard.profile_completo_what: "full experience on your machine — 127 components (agents + skills + rules) in the engine's native format, in the global config (personal, not versioned)"
 install.wizard.profile_completo_for: "those who adopt the workflow as their personal working standard — requires an engine with native skills (opencode or claude-code); the wizard filters the list"
 install.wizard.profile_completo_limitation: "compatible only with opencode and claude-code (derived via SkillsDir) — on engines without native skills, use the essencial profile"
 install.wizard.profile_blurb_fmt: "%s — indicated for: %s — limitation: %s"

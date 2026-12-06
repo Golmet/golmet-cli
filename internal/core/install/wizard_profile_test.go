@@ -39,7 +39,7 @@ func TestWizardProfileChoicesCopy(t *testing.T) {
 	if !strings.Contains(choices[0].Limitation, "no native agents") {
 		t.Errorf("essencial.Limitation sem a limitação: %q", choices[0].Limitation)
 	}
-	if !strings.Contains(choices[1].What, "126 components") || !strings.Contains(choices[1].What, "global config") {
+	if !strings.Contains(choices[1].What, "127 components") || !strings.Contains(choices[1].What, "global config") {
 		t.Errorf("completo.What sem a experiência completa: %q", choices[1].What)
 	}
 	if !strings.Contains(choices[1].Limitation, "compatible only with opencode and claude-code") ||

@@ -18,7 +18,7 @@ da raiz (no modelo `org-repo`, o produto nem carrega zona própria). Sem a
 Organização, cada workspace é uma ilha: o validador funciona, mas nada se
 acumula entre projetos.
 
-**Perfil FULL** — as 126 componentes do workflow materializadas no engine.
+**Perfil FULL** — as 127 componentes do workflow materializadas no engine.
 Com o essencial, as 16 skills MINIMUM versionadas na zona do workspace dão o
 ciclo básico; com o FULL, a IA entra com os primários por domínio, os
 subagents de execução/QA, o roteamento de conhecimento e as skills de

@@ -6,7 +6,7 @@
 A primeira pergunta de quem adota o kit é "de onde vem o que a minha IA
 carrega?" — e a resposta é uma escala de quatro camadas, da mais fraca para
 a mais forte: **L0 embedded** (o subset MINIMUM dentro do binário — offline),
-**L1 FULL** (as 126 componentes do workflow, embarcadas), **L2 packs** (os
+**L1 FULL** (as 127 componentes do workflow, embarcadas), **L2 packs** (os
 overlays da organização e os state packs de conhecimento) e **L3 local** (as
 criações do operador). A precedência quando duas camadas fornecem o mesmo
 componente: **local > pack > full > minimum** — o seu ajuste fino vence, o
@@ -19,7 +19,7 @@ Quando o operador rodou `golmet install --engine opencode` (tutorial
 **perfil**. O `essencial` instala L0+MINIMUM na zona `.golmet/` do workspace —
 o kit fica versionado no repositório e a equipe herda ao clonar; funciona
 em qualquer engine agentic. O `completo` materializa o L1 FULL no engine —
-as 126 componentes (agents, skills, perfis, templates) vivem no Opencode, e
+as 127 componentes (agents, skills, perfis, templates) vivem no Opencode, e
 é o modo recomendado porque nada falta: a IA entra no workspace com o
 workflow inteiro.
 

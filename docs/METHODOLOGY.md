@@ -90,8 +90,8 @@ wherever the layers model appears.)*
 > aliases of the flags.
 
 **Zone counts (reconciled 2026-12):** the registry
-(`coredata/registry.yaml`) registers **126 components**; the FULL bodies
-live flat in `coredata/full/` — **124 canonical `<id>.md` bodies plus 6
+(`coredata/registry.yaml`) registers **127 components**; the FULL bodies
+live flat in `coredata/full/` — **125 canonical `<id>.md` bodies plus 6
 `<id>.agent.md` subagent variants** (§10.1) — plus the
 `gm-knowledge-graph/` asset subdir. The MINIMUM zone ships **exactly 16
 skills** (`coredata/minimum/gm-*/SKILL.md`). The former "93 components"

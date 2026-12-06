@@ -5,7 +5,7 @@
 The first question from anyone adopting the kit is "where does what my AI
 carries come from?" — and the answer is a scale of four layers, weakest to
 strongest: **L0 embedded** (the MINIMUM subset inside the binary — offline),
-**L1 FULL** (the 126 workflow components, embedded), **L2 packs** (the
+**L1 FULL** (the 127 workflow components, embedded), **L2 packs** (the
 organization overlays and the knowledge state packs) and **L3 local** (the
 operator's creations). When two layers provide the same component, the
 precedence is: **local > pack > full > minimum** — your fine-tuning wins, the
@@ -18,7 +18,7 @@ When the operator ran `golmet install --engine opencode` (tutorial
 **profile**. `essencial` installs L0+MINIMUM into the workspace `.golmet/`
 zone — the kit becomes versioned in the repository and the team inherits by
 cloning; it works on any agentic engine. `completo` materializes L1 FULL
-into the engine — the 126 components (agents, skills, profiles, templates)
+into the engine — the 127 components (agents, skills, profiles, templates)
 live in Opencode, and it is the recommended mode because nothing is
 missing: the AI enters the workspace with the whole workflow.
 

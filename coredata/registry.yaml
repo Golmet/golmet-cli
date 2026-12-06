@@ -1934,3 +1934,34 @@ items:
     evals: [fixture-001]
     body: full/gm-confluence-import.md
 
+  # ================= WAVE 13 (i18n — locale contribution pipeline over the `golmet i18n` engine; ARCHITECTURE-I18N §10) =================
+
+  - id: gm-i18n-locale
+    kind: skill
+    replaces: null          # new kit-native (locale contribution pipeline)
+    description: >-
+      Contribution and maintenance pipeline for locale packages of the
+      kit's CLI string catalog — `golmet i18n scaffold` creates the rich
+      package in the pack (`packs/<org>/i18n/<locale>/`: catalog seeded
+      with the EN text, manifest with source_hash, glossary, shared
+      overrides), translation runs key-by-key under the contract
+      (placeholders %s %d %w preserved verbatim and in order, ICU
+      one/other grammar kept with localized branch text, flags/IDs/§
+      anchors/machine keys and kit vocabulary never translate, glossary
+      mandatory), the `golmet i18n lint` gate must exit 0 (errors block;
+      ambiguous no-leak markers are advisory warnings), a NATIVE reviewer
+      (never the generator) samples values + glossary before `reviewed:
+      true`, recording goes by explicit path in the pack working copy +
+      `golmet pack update`, and the upstream PR (catalog+glossary+manifest
+      only — never overrides) is optional and confirm-gated. Maintenance
+      flow: `golmet i18n diff` → stale keys → re-translate → lint. Error
+      mode continue (partial translation usable — per-key fallback). Use
+      when the user asks for "contribuir locale", "traduzir o catálogo do
+      golmet", "novo locale no pack", "manter locale" or "i18n do kit".
+    domain: meta
+    invokes: [gm-pack-update]
+    requires: [file, edit, write, glob, grep, shell, ask]
+    degrades: [webfetch]
+    evals: [fixture-001]
+    body: full/gm-i18n-locale.md
+

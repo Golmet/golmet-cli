@@ -95,7 +95,7 @@ func TestWizardTTYDispatchNavigatesProfileFirstChoosesCompleto(t *testing.T) {
 	}
 	applyWizardKey(m, &step, keyBack) // volta ao perfil
 	applyWizardKey(m, &step, "?")
-	if !strings.Contains(m.ProfileNotice, "126 components") {
+	if !strings.Contains(m.ProfileNotice, "127 components") {
 		t.Errorf("`?` não trouxe o blurb do completo: %q", m.ProfileNotice)
 	}
 	applyWizardKey(m, &step, keyUp)
@@ -132,7 +132,7 @@ func TestWizardTTYDrawProfileStep(t *testing.T) {
 		"whoever clones the project inherits the kit",
 		"indicated for: teams that want the workflow versioned",
 		"limitation: no native agents (no spawnable subagent)",
-		"126 components (agents + skills + rules)",
+		"127 components (agents + skills + rules)",
 		"engine's native format",
 		"indicated for: those who adopt the workflow as their personal working standard",
 		"compatible only with opencode and claude-code",

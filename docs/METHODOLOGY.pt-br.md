@@ -61,8 +61,8 @@ sendo lido em dupla leitura pelos binários onde o modelo de camadas
 aparece.)*
 
 **Contagem das zonas (reconciliada em 2026-12):** o registry
-(`coredata/registry.yaml`) registra **126 componentes**; os corpos FULL
-vivem FLAT em `coredata/full/` — **124 corpos canônicos `<id>.md` mais 6
+(`coredata/registry.yaml`) registra **127 componentes**; os corpos FULL
+vivem FLAT em `coredata/full/` — **125 corpos canônicos `<id>.md` mais 6
 variantes `<id>.agent.md` de subagent** (§10.1) — mais o subdir de assets
 `gm-knowledge-graph/`. A zona MINIMUM embarca **exatamente 16 skills**
 (`coredata/minimum/gm-*/SKILL.md`). A contagem antiga de "93 componentes"

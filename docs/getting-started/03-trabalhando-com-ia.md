@@ -29,7 +29,7 @@ workspace, loads:
   QA, that nothing edits REQUIREMENTS.md without going through the
   requirement cycle.
 
-That is why the recommended mode is **FULL + Opencode**: in FULL, the 126
+That is why the recommended mode is **FULL + Opencode**: in FULL, the 127
 workflow components (agents, skills, profiles, templates) are in the
 engine. With the essential profile, the 16 MINIMUM skills live versioned in
 the workspace's `.golmet/` zone — the workflow works on any engine, with

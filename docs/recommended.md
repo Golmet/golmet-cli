@@ -18,7 +18,7 @@ belongs to the root (in the `org-repo` model, the product doesn't even
 carry its own zone). Without the Organization, each workspace is an island:
 the validator works, but nothing accumulates across projects.
 
-**FULL profile** — the 126 workflow components materialized into the engine.
+**FULL profile** — the 127 workflow components materialized into the engine.
 With the essential, the 16 MINIMUM skills versioned in the workspace zone give
 you the basic cycle; with FULL, the AI enters with the primaries by domain,
 the execution/QA subagents, the knowledge routing and the maintenance

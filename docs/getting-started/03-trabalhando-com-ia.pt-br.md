@@ -28,7 +28,7 @@ config do engine — e o engine, ao abrir no workspace, carrega:
   e QA, que nada edita o REQUIREMENTS.md sem passar pelo ciclo de
   requisito.
 
-É por isso que o modo recomendado é **FULL + Opencode**: no FULL, as 126
+É por isso que o modo recomendado é **FULL + Opencode**: no FULL, as 127
 componentes do workflow (agents, skills, perfis, templates) estão no
 engine. Com o perfil essencial, as 16 skills MINIMUM vivem versionadas na zona
 `.golmet/` do workspace — o workflow funciona em qualquer engine, com o
