@@ -10,8 +10,20 @@
 // Fallback de key: locale ativo → EN (base canônica) → marcador visível
 // "??<key>??" em T / fallback explícito em TDefault — nunca panica.
 //
-// Os catálogos são parseados uma única vez (sync.Once) a partir do embed;
-// falha de parse degrada para catálogo vazio (marcador), sem crash.
+// Além do embed, locales EXTRAS podem vir de um diretório em runtime:
+// env GOLMET_EXTRA_LOCALES_DIR (alias GOLMET_LOCALES_DIR — primeira
+// não-vazia vence). Cada *.yaml do diretório (não-recursivo) tem
+// nome-base lowercased = código do locale — ex.: es.yaml → es;
+// pt-BR.yaml → override do pt-BR embedado; en.yaml → override da base
+// EN (por design). Valores externos vencem os embedados para o mesmo
+// locale/key; keys ausentes caem na cadeia embedada (fallback EN).
+// Falha de leitura/parse de um arquivo = skip do arquivo (error mode
+// continue — nunca panica, nunca bloqueia os demais locales).
+//
+// Os catálogos são parseados uma única vez (sync.Once) a partir do embed
+// + diretório externo; falha de parse degrada para catálogo vazio
+// (marcador), sem crash. Reload() re-executa a carga completa (testes e
+// futuro reload de --locale).
 package i18n
 
 import (
@@ -19,6 +31,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 
@@ -33,6 +46,14 @@ const BaseLocale = "en"
 
 // EnvLocale - env var consultada na cadeia de resolução do locale.
 const EnvLocale = "GOLMET_LOCALE"
+
+// Diretório externo de locales extras (carregados em runtime sobre os
+// embedados). Primeira env não-vazia vence; nenhuma definida = skip
+// (sem erro).
+const (
+	EnvExtraLocalesDir = "GOLMET_EXTRA_LOCALES_DIR"
+	EnvLocalesDir      = "GOLMET_LOCALES_DIR" // alias aceito
+)
 
 // baseFiles - catálogo base por locale (fonte das keys). Locale novo =
 // nova linha + arquivo YAML base em locales/.
@@ -81,17 +102,95 @@ func parseCatalogs() {
 		}
 		catalogs[loc] = cat
 	}
+	mergeExternalCatalogs()
+}
+
+// extraLocalesDir devolve o diretório externo de locales extras: primeira
+// env não-vazia (EnvExtraLocalesDir → EnvLocalesDir alias); "" = sem
+// diretório (skip, sem erro).
+func extraLocalesDir() string {
+	for _, k := range []string{EnvExtraLocalesDir, EnvLocalesDir} {
+		if v := strings.TrimSpace(os.Getenv(k)); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+// externalLocaleName mapeia o nome-base do arquivo para o código do locale
+// no catálogo: lowercased, `_` → `-`, com pt-br → pt-BR (chave embedada
+// canônica). Demais codes voltam como vieram (es, ja, en, ...).
+func externalLocaleName(base string) string {
+	l := strings.ToLower(strings.TrimSpace(strings.ReplaceAll(base, "_", "-")))
+	if l == "pt-br" {
+		return "pt-BR"
+	}
+	return l
+}
+
+// mergeExternalCatalogs carrega *.yaml do diretório externo (não-recursivo):
+// nome-base do arquivo = código do locale (es.yaml → es; pt-BR.yaml →
+// override do pt-BR embedado; en.yaml → override da base EN — por design).
+// Valores externos vencem os embedados para o mesmo locale/key. Dir
+// inexistente/ilegível = no-op; falha de leitura/parse de um arquivo = skip
+// do arquivo (nunca panica, nunca bloqueia os demais locales).
+func mergeExternalCatalogs() {
+	dir := extraLocalesDir()
+	if dir == "" {
+		return
+	}
+	entries, err := os.ReadDir(dir) // dir inexistente → no-op
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(strings.ToLower(e.Name()), ".yaml") {
+			continue
+		}
+		loc := externalLocaleName(strings.TrimSuffix(e.Name(), filepath.Ext(e.Name())))
+		if loc == "" {
+			continue
+		}
+		data, rerr := os.ReadFile(filepath.Join(dir, e.Name()))
+		if rerr != nil {
+			continue
+		}
+		var m map[string]string
+		if uerr := yaml.Unmarshal(data, &m); uerr != nil || m == nil {
+			continue
+		}
+		cat, ok := catalogs[loc]
+		if !ok {
+			cat = map[string]string{}
+			catalogs[loc] = cat
+		}
+		for k, v := range m {
+			cat[k] = v
+		}
+	}
 }
 
 // load garante o parse único dos catálogos.
 func load() { loadOnce.Do(parseCatalogs) }
 
+// Reload força a recarga completa dos catálogos (embed + diretório externo
+// via env). Para testes e futuro reload de locale em runtime; chamador
+// único por design (startup CLI / testes — não à prova de T() concorrente).
+func Reload() {
+	loadOnce = sync.Once{}
+	load()
+}
+
 // normalize mapeia variantes de locale para os suportados: pt/pt-BR/pt_BR →
-// pt-BR; qualquer outra variante desconhecida → en (base canônica).
+// pt-BR; locale presente no catálogo (embedado ou externo) → sua chave
+// canônica; qualquer outra variante desconhecida → en (base canônica).
 func normalize(l string) string {
 	l = strings.ToLower(strings.TrimSpace(strings.ReplaceAll(l, "_", "-")))
 	if l == "pt" || l == "pt-br" {
 		return "pt-BR"
+	}
+	if _, ok := catalogs[l]; ok {
+		return l
 	}
 	return BaseLocale
 }

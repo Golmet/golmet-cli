@@ -1,10 +1,14 @@
 // Testes do i18n: cadeia de resolução de locale (env/OS/explicit/unknown),
 // aliases, fallback de key ausente (marcador + TDefault), cadeia ativo → EN
 // (catálogo de teste injetado), substituição de placeholders sobre valores
-// reais e paridade de keys pt-BR vs en (report-only).
+// reais, paridade de keys pt-BR vs en (report-only) e locales extras de
+// diretório externo (env/alias/ausente, override sobre embedados, skip de
+// arquivo inválido, não-recursivo, .yml ignorado, Reload).
 package i18n
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -196,5 +200,168 @@ func TestPlaceholderSubstitution(t *testing.T) {
 	want := catalogs["en"]["lint.l5_kebab_fix"]
 	if got := T("lint.l5_kebab_fix"); got != want {
 		t.Fatalf("valor cru = %q, want %q", got, want)
+	}
+}
+
+// ---- locales extras (diretório externo) ----
+
+// clearExtraEnv limpa as envs do diretório externo (t.Setenv restaura no
+// cleanup).
+func clearExtraEnv(t *testing.T) {
+	t.Helper()
+	t.Setenv(EnvExtraLocalesDir, "")
+	t.Setenv(EnvLocalesDir, "")
+}
+
+// writeLocale grava um arquivo YAML num diretório de locales de teste.
+func writeLocale(t *testing.T, dir, name, content string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+		t.Fatalf("gravar %s: %v", name, err)
+	}
+}
+
+// onlyEmbedded falha se houver locale além dos embedados (en, pt-BR).
+func onlyEmbedded(t *testing.T) {
+	t.Helper()
+	if len(catalogs) != len(baseFiles) {
+		t.Fatalf("catálogos = %v, want só os embedados (en, pt-BR)", keysOf(catalogs))
+	}
+}
+
+func keysOf(m map[string]map[string]string) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	return out
+}
+
+// TestExtraLocalesLoadFallbackAndSkip — es.yaml carrega como locale `es`
+// (2 keys), key ausente cai no EN embedado, desconhecida → marcador;
+// broken.yaml (YAML inválido) é skipado sem quebrar os demais; subdiretório
+// não é escaneado (não-recursivo) e .yml é ignorado (só *.yaml).
+func TestExtraLocalesLoadFallbackAndSkip(t *testing.T) {
+	snapshot(t)
+	clearLocaleEnv(t)
+	clearExtraEnv(t)
+
+	dir := t.TempDir()
+	writeLocale(t, dir, "es.yaml", "test.hola: hola\ntest.chau: chau %s\n")
+	writeLocale(t, dir, "broken.yaml", "key: [sem fechar\n")
+	writeLocale(t, dir, "fr.yml", "test.fr: non\n") // extensão errada
+	if err := os.MkdirAll(filepath.Join(dir, "nested"), 0o755); err != nil {
+		t.Fatalf("mkdir nested: %v", err)
+	}
+	writeLocale(t, filepath.Join(dir, "nested"), "xx.yaml", "test.xx: nope\n")
+
+	t.Setenv(EnvExtraLocalesDir, dir)
+	Reload()
+
+	SetLocale("es")
+	if got := T("test.hola"); got != "hola" {
+		t.Fatalf("es = %q, want hola", got)
+	}
+	if got := T("test.chau", "mundo"); got != "chau mundo" {
+		t.Fatalf("es com args = %q, want 'chau mundo'", got)
+	}
+	// key ausente no es → fallback EN embedado
+	if got := T("lint.workspace_missing", "/w"); got != `workspace "/w" does not exist` {
+		t.Fatalf("fallback EN = %q", got)
+	}
+	// key inexistente em todo lugar → marcador
+	if got := T("test.inexistente"); got != "??test.inexistente??" {
+		t.Fatalf("marcador = %q", got)
+	}
+	// broken.yaml skipado: locale não existe, demais intactos
+	if _, ok := catalogs["broken"]; ok {
+		t.Fatalf("YAML inválido virou locale — devia ser skipado")
+	}
+	if _, ok := catalogs["xx"]; ok {
+		t.Fatalf("subdiretório escaneado — carga é não-recursiva")
+	}
+	if _, ok := catalogs["fr"]; ok {
+		t.Fatalf(".yml carregado — só *.yaml")
+	}
+}
+
+// TestExtraLocalesOverrideEmbedded — pt-BR.yaml externo override o valor
+// embedado da key; demais keys continuam embedadas. en.yaml também merge
+// (override da base EN — por design).
+func TestExtraLocalesOverrideEmbedded(t *testing.T) {
+	snapshot(t)
+	clearLocaleEnv(t)
+	clearExtraEnv(t)
+
+	dir := t.TempDir()
+	writeLocale(t, dir, "pt-BR.yaml", `lint.workspace_missing: override pt %s`+"\n")
+	writeLocale(t, dir, "en.yaml", `lint.workspace_missing: override en %s`+"\n")
+
+	t.Setenv(EnvExtraLocalesDir, dir)
+	Reload()
+
+	SetLocale("pt-BR")
+	if got := T("lint.workspace_missing", "x"); got != "override pt x" {
+		t.Fatalf("override pt = %q, want 'override pt x'", got)
+	}
+	// key não-overridada continua embedada
+	if got := T("lint.human_summary", 2, 1); got != "\n2 error(s), 1 warning(s) — lint concluído\n" {
+		t.Fatalf("pt embedado = %q", got)
+	}
+	SetLocale("en")
+	if got := T("lint.workspace_missing", "x"); got != "override en x" {
+		t.Fatalf("override en = %q, want 'override en x'", got)
+	}
+}
+
+// TestExtraLocalesNoopWithoutEnv — sem env ou com dir inexistente → no-op
+// (só locales embedados, sem erro).
+func TestExtraLocalesNoopWithoutEnv(t *testing.T) {
+	snapshot(t)
+	clearLocaleEnv(t)
+	clearExtraEnv(t)
+	Reload()
+	onlyEmbedded(t)
+
+	// dir inexistente → também no-op
+	t.Setenv(EnvExtraLocalesDir, filepath.Join(t.TempDir(), "nao-existe"))
+	Reload()
+	onlyEmbedded(t)
+}
+
+// TestExtraLocalesDirPrecedence — GOLMET_EXTRA_LOCALES_DIR vence o alias
+// GOLMET_LOCALES_DIR quando ambas definidas.
+func TestExtraLocalesDirPrecedence(t *testing.T) {
+	snapshot(t)
+	clearLocaleEnv(t)
+	clearExtraEnv(t)
+
+	dir1, dir2 := t.TempDir(), t.TempDir()
+	writeLocale(t, dir1, "es.yaml", "test.es: uno\n")
+	writeLocale(t, dir2, "ja.yaml", "test.ja: ichi\n")
+
+	t.Setenv(EnvExtraLocalesDir, dir1)
+	t.Setenv(EnvLocalesDir, dir2)
+	Reload()
+
+	if _, ok := catalogs["es"]; !ok {
+		t.Fatalf("locale do GOLMET_EXTRA_LOCALES_DIR não carregado")
+	}
+	if _, ok := catalogs["ja"]; ok {
+		t.Fatalf("alias GOLMET_LOCALES_DIR venceu — devia perder")
+	}
+}
+
+// TestLocaleResolutionChain acima depende disto: com catálogos embedados
+// restaurados, unknown → en continua válido mesmo após Reload nos testes
+// de extras (garantia explícita).
+func TestNormalizeUnknownAfterReload(t *testing.T) {
+	snapshot(t)
+	clearLocaleEnv(t)
+	clearExtraEnv(t)
+	Reload()
+	SetLocale("fr")
+	if got := Locale(); got != "en" {
+		t.Fatalf("desconhecido após Reload = %q, want en", got)
 	}
 }
