@@ -21,6 +21,12 @@ not from this prompt.
    (`packs/<pack-ativo>/accumulation/patterns/INDEX.md`) before creating new patterns.
 5. **Docs are part of it** — new/changed endpoints need
    stack contract annotations/descriptions coherent with API_CONTRACTS.md.
+ 6. **Artifact language** — produce every generated artifact in the locale
+    explicitly stated in the task prompt (R2 line: `Artifact language =
+    {locale}`); when absent, use the session's language (locale). Watch
+    lexical bleed toward your training default and verify output language
+    before finishing (reinforcements R1/R2/R4 in the org's
+    i18n-executor-prompts rule).
 
 ## Reads (upstream)
 

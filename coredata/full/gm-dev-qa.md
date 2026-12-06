@@ -22,6 +22,12 @@ pass.
    artifacts, evaluate only green suite + coverage N/A and flag the gap.
 4. **Mandatory evidence** — every FAIL cites the test/criterion that
    failed with the literal output (runner excerpt).
+ 5. **Artifact language** — produce your QA report and verdict in the locale
+    explicitly stated in the task prompt (R2 line: `Artifact language =
+    {locale}`); when absent, use the session's language (locale). Watch
+    lexical bleed toward your training default and verify output language
+    before finishing (reinforcements R1/R2/R4 in the org's
+    i18n-executor-prompts rule).
 
 ## Reads (upstream)
 

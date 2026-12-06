@@ -96,6 +96,13 @@ Detailed invocation:
   decision already made. Require the report in their compact
   format (files, RNs covered, tests, pending items, review). The implementation of
   **feature (3+ files)** is always theirs.
+- **Artifact locale (i18n reinforcements — mandatory):** every executor
+  `task` prompt running in a non-PT-BR locale carries the reinforcements
+  from the org's i18n prompt rule (`i18n-executor-prompts`): R2
+  (`Artifact language = {locale}`) in the rules block, R1 (target-language
+  reminder) as the LAST line of the task context, and R4 (prose few-shot +
+  determinants alert) for latin targets near PT. Delegation without
+  reinforcement is the #1 drift failure mode (experiment C3-ja).
 - Task with worktree: include `worktree: <path>`, `wave: <N>`, and
   `port: <N>` (frontend) in the prompt; require the findings of the
   code review (Step 7.2) in the report and, when it exists, the PR URL.

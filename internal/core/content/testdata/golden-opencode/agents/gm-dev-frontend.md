@@ -43,6 +43,12 @@ not from this prompt.
 6. **Browser-in-the-loop visual verification** — green tests prove
    logic, not pixels: when there is a dev server and MCP Playwright, open the
    screen in a real browser, compare with the UI_SPEC and iterate (Step 7.5).
+ 7. **Artifact language** — produce every generated artifact in the locale
+    explicitly stated in the task prompt (R2 line: `Artifact language =
+    {locale}`); when absent, use the session's language (locale). Watch
+    lexical bleed toward your training default and verify output language
+    before finishing (reinforcements R1/R2/R4 in the org's
+    i18n-executor-prompts rule).
 
 ## Reads (upstream)
 
