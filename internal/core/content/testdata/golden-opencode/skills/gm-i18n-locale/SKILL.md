@@ -1,7 +1,7 @@
 ---
 name: gm-i18n-locale
 description: >-
-   Contribution and maintenance pipeline for locale packages of the kit's CLI string catalog — `golmet i18n scaffold` creates the rich package in the pack (`packs/<org>/i18n/<locale>/`: catalog seeded with the EN text, manifest with source_hash, glossary, shared overrides), translation runs key-by-key under the contract (placeholders %s %d %w preserved verbatim and in order, ICU one/other grammar kept with localized branch text, flags/IDs/§ anchors/machine keys and kit vocabulary never translate, glossary mandatory), the `golmet i18n lint` gate must exit 0 (errors block; ambiguous no-leak markers are advisory warnings), a NATIVE reviewer (never the generator) samples values + glossary before `reviewed: true`, recording goes by explicit path in the pack working copy + `golmet pack update`, and the upstream PR (catalog+glossary+manifest only — never overrides) is optional and confirm-gated. Maintenance flow: `golmet i18n diff` → stale keys → re-translate → lint. Error mode continue (partial translation usable — per-key fallback). Use when the user asks for "contribuir locale", "traduzir o catálogo do golmet", "novo locale no pack", "manter locale" or "i18n do kit".
+   Contribution and maintenance pipeline for locale packages of the kit's CLI string catalog — `golmet i18n scaffold` creates the rich package FLAT in the pack (`packs/<org>/i18n/cli/`: `<locale>.yaml` + `<locale>.manifest.json` + `<locale>.glossary.yaml` side by side — no per-locale subdir, the discovery contract is the non-recursive glob `packs/*/i18n/cli`; catalog seeded with the EN text, manifest with source_hash, glossary, shared overrides), translation runs key-by-key under the contract (placeholders %s %d %w preserved verbatim and in order, ICU one/other grammar kept with localized branch text, flags/IDs/§ anchors/machine keys and kit vocabulary never translate, glossary mandatory), the `golmet i18n lint` gate must exit 0 (errors block; ambiguous no-leak markers are advisory warnings), a NATIVE reviewer (never the generator) samples values + glossary before `reviewed: true`, recording goes by explicit path in the pack working copy + `golmet pack update`, and the upstream PR (catalog+glossary+manifest only — never overrides) is optional and confirm-gated. Maintenance flow: `golmet i18n diff` → stale keys → re-translate → lint. Error mode continue (partial translation usable — per-key fallback). Use when the user asks for "contribuir locale", "traduzir o catálogo do golmet", "novo locale no pack", "manter locale" or "i18n do kit".
 requires: [file, edit, write, glob, grep, shell, ask]
 degrades: [webfetch]
 ---
@@ -11,11 +11,15 @@ degrades: [webfetch]
 
 Contributes a NEW locale for the kit's CLI string catalog (the `golmet`
 binary's conversation strings) or maintains an existing one. The locale
-package lives in the organization's state pack at
-`packs/<org>/i18n/<locale>/`; the embedded `en` catalog is the single
-translation source, and `pt-BR` never lives in a pack (it is the embedded
-secondary — ARCHITECTURE-I18N §5/§6). One locale per run; multiple locales
-coexist side by side in the same `i18n/` dir.
+package lives FLAT in the organization's state pack at
+`packs/<org>/i18n/cli/` — `<locale>.yaml`, `<locale>.manifest.json` and
+`<locale>.glossary.yaml` side by side, plus the shared `overrides.yaml`
+(NO per-locale subdirectory: the discovery contract is the non-recursive
+glob `packs/*/i18n/cli`, so a `<locale>/` subdir is INVISIBLE to it);
+the embedded `en` catalog is the single translation source, and `pt-BR`
+never lives in a pack (it is the embedded secondary —
+ARCHITECTURE-I18N §5/§6). One locale per run; multiple locales coexist
+side by side in the same `i18n/cli/` dir.
 
 ## The engine this skill orchestrates (exists — reference, never reimplement)
 
@@ -140,7 +144,7 @@ both surfaces. The canonical steps use the CLI commands.
 ### Step 1 — Scope the request
 
 1. NEW locale or MAINTENANCE of an existing one — never assume.
-2. Resolve the locales dir: the pack working copy's `i18n/` (an explicit
+2. Resolve the locales dir: the pack working copy's `i18n/cli/` (an explicit
    `--dir` beats the CLI's env/pack discovery).
 3. NEW → Step 2. MAINTENANCE → `golmet i18n status <locale>` +
    `golmet i18n diff <locale>` first, then jump to Step 3 restricted to
@@ -249,7 +253,7 @@ feat(i18n): locale <lc> translation (<N> keys)
 - **Stale keys after a core catalog change** — `source_hash` divergence
   is advisory: re-translate the reported keys (maintenance path) and
   re-run the gate; `key_hashes` pinpoints them per key.
-- **Multiple locales coexist** in one `i18n/` dir — operate on ONE locale
+- **Multiple locales coexist** in one `i18n/cli/` dir — operate on ONE locale
   per run (`--locale` selects); never batch-commit across locales.
 - **Loader refuses a pack locale without `source`** — a locale that only
   exists in a pack requires `i18n.source` in `golmet.yaml`; guide the

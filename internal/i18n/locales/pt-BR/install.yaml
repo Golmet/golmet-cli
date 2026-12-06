@@ -7,7 +7,7 @@
 # install.health_* DEVEM continuar substrings dos templates
 # install.health_note_* nos DOIS locales (mcpHealthSnippet casa dentro dos
 # details dos adapters).
-install.profiles_blurb: "Perfis: essencial (kit do repositório — 16 skills gm-* na zona .golmet/ do workspace, versionadas com o repo · qualquer engine) · completo (experiência completa na máquina — 129 componentes no formato do engine · agents nativos só em opencode e claude-code)."
+install.profiles_blurb: "Perfis: essencial (kit do repositório — 16 skills gm-* na zona .golmet/ do workspace, versionadas com o repo · qualquer engine) · completo (experiência completa na máquina — 127 componentes no formato do engine · agents nativos só em opencode e claude-code)."
 
 install.full_no_target: "engine %q não possui diretório de skills e nenhum workspace foi informado — impossível determinar o destino do FULL (informe --workspace)"
 install.engine_unsupported: "engine %q não suportado"

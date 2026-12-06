@@ -26,6 +26,7 @@ package i18n
 
 import (
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -113,13 +114,14 @@ func DiscoverLocales(dir string) ([]LocalePack, error) {
 		}
 		if loc := strings.TrimSuffix(base, glossarySuffixKey(base)); loc != base {
 			// <locale>.glossary.yaml — satélite, processado depois do catálogo
-			lp := ensurePack(byLocale, loc, dir)
-			lp.GlossaryPath = filepath.Join(dir, name)
+			if lp := ensurePack(byLocale, loc, dir); lp != nil {
+				lp.GlossaryPath = filepath.Join(dir, name)
+			}
 			continue
 		}
-		loc := externalLocaleName(base)
-		if loc == "" {
-			continue
+		loc, lerr := ExternalLocaleName(base)
+		if lerr != nil {
+			continue // nome fora do contrato (§ choke point) — não é catálogo
 		}
 		lp := ensurePack(byLocale, loc, dir)
 		lp.CatalogPath = filepath.Join(dir, name)
@@ -159,9 +161,13 @@ func DiscoverLocales(dir string) ([]LocalePack, error) {
 }
 
 // ensurePack cria/recupera o pack do locale e fixa o formato default
-// (legacy até um manifest promover a rich).
+// (legacy até um manifest promover a rich). Nome inválido → nil (o caller
+// skipa — choke point do nome).
 func ensurePack(byLocale map[string]*LocalePack, locale, dir string) *LocalePack {
-	loc := externalLocaleName(locale)
+	loc, err := ExternalLocaleName(locale)
+	if err != nil {
+		return nil
+	}
 	if lp, ok := byLocale[loc]; ok {
 		return lp
 	}
@@ -235,13 +241,13 @@ func ValueHash(v string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// embeddedCatalog devolve uma CÓPIA do catálogo efetivo de um locale
-// embarcado (en/pt-BR — ou locale externo já fundido via env) para os
-// checks. Resolução por NOME CANÔNICO (sem fallback para en — unknown é
-// "não existe", não "vira en"). ok=false = locale inexistente.
+// embeddedCatalog devolve uma CÓPIA do catálogo EFETIVO de um locale
+// (embed + override externo via env — o que o runtime serve) para os
+// checks de leitura. Resolução por NOME CANÔNICO (sem fallback para en —
+// unknown é "não existe", não "vira en"). ok=false = locale inexistente.
 func embeddedCatalog(locale string) (map[string]string, bool) {
 	load()
-	cat, ok := catalogs[externalLocaleName(locale)]
+	cat, ok := catalogs[localeKey(locale)]
 	if !ok {
 		return nil, false
 	}
@@ -252,21 +258,40 @@ func embeddedCatalog(locale string) (map[string]string, bool) {
 	return out, true
 }
 
-// enCatalog — o catálogo EN EFETIVO (embedado + override externo via env,
-// por design do loader). Fonte de todos os checks de paridade.
+// enCatalog — o catálogo EN CANÔNICO: o embedado PURO, SEM o override
+// externo via env (freeze da referência). Um en.yaml hostil de pack pode
+// mudar o RENDER (runtime, por design do loader) mas NUNCA a referência:
+// cobertura/paridade/staleness dos checks, orphans de override e o seed
+// do scaffold computam sempre contra o EN embedado completo.
+// Fonte de todos os checks de paridade.
 func enCatalog() map[string]string {
-	cat, _ := embeddedCatalog(BaseLocale)
-	if cat == nil {
+	load()
+	cat, ok := reference[BaseLocale]
+	if !ok {
 		cat = map[string]string{}
 	}
-	return cat
+	out := make(map[string]string, len(cat))
+	for k, v := range cat {
+		out[k] = v
+	}
+	return out
 }
 
 // isEmbeddedLocale — o locale vive no binário (sem dir)? Resolução por
 // nome canônico (fr NÃO é embarcado só porque unknown cairia em en).
 func isEmbeddedLocale(locale string) bool {
-	l := externalLocaleName(locale)
+	l := localeKey(locale)
 	return l == BaseLocale || l == "pt-BR"
+}
+
+// hashEqual — comparação de hash em TEMPO CONSTANTE (o source_hash vem de
+// arquivo do pack, superfície hostile-adjacent): length guard antes do
+// compare, sem early-exit por conteúdo.
+func hashEqual(a, b string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1
 }
 
 // statForLocale computa o LocaleStat de um pacote descoberto (lint/status).
@@ -322,7 +347,7 @@ func statForLocale(lp *LocalePack, en map[string]string) LocaleStat {
 		st.CoreVersion = lp.Manifest.CoreVersion
 		rv := lp.Manifest.Reviewed
 		st.Reviewed = &rv
-		if lp.Manifest.SourceHash == CanonicalCatalogHash(en) {
+		if hashEqual(lp.Manifest.SourceHash, CanonicalCatalogHash(en)) {
 			st.Staleness = "ok"
 		} else {
 			st.Staleness = "stale"

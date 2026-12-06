@@ -23,6 +23,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode"
 )
 
 // LocaleStat — estado derivado de um locale (NUNCA versionado — computed,
@@ -95,7 +96,11 @@ func RunLint(opts LintOptions) (*Report, error) {
 	en := enCatalog()
 	want := ""
 	if strings.TrimSpace(opts.Locale) != "" {
-		want = externalLocaleName(opts.Locale)
+		w, werr := ExternalLocaleName(opts.Locale)
+		if werr != nil {
+			return nil, werr
+		}
+		want = w
 	}
 	rep := &Report{Dir: opts.Dir, ByCheck: map[string]int{}}
 	for _, lp := range packs {
@@ -153,6 +158,12 @@ func verbSignature(v string) []string {
 				i += end + 1
 				continue
 			}
+			// '{' sem fecho (catálogo hostil): byte literal isolado —
+			// avança 1 e segue o scan (mesmo padrão do resolvePlural).
+			// Sem isso o seg ficava "" com i+=0: loop infinito em
+			// status/lint/diff/doctor e nas tools MCP gm_i18n_*.
+			i++
+			continue
 		}
 		seg := v[i:]
 		if next := strings.IndexByte(v[i:], '{'); next >= 0 {
@@ -203,18 +214,25 @@ func verbsMatch(enV, locV string) bool {
 // legítima em outra língua plausível no valor (o/a são palavras de es/it;
 // "as" também é palavra inglesa — seeds EN não traduzidas disparam) →
 // severity warning consultivo; inequívocos → error (gate).
+//
+// stripped — o marcador em forma NFD-sem-marcas ("não"→"nao"): o valor
+// NFD-decomposto ou com zero-width não evade (§8b — hardening; a forma
+// pré-composta NFC casa o marcador original direto, e a decomposição
+// canônica é única, então o par original/stripped cobre as duas formas
+// sem normalização unicode completa — o pacote não tem deps externas).
 var noLeakMarkers = []struct {
 	marker    string
+	stripped  string
 	ambiguous bool
 }{
-	{"não", false},
-	{"você", false},
-	{"os", false},
-	{"deve", false},
-	{"arquivo", false},
-	{"as", true},
-	{"o", true},
-	{"a", true},
+	{"não", "nao", false},
+	{"você", "voce", false},
+	{"os", "os", false},
+	{"deve", "deve", false},
+	{"arquivo", "arquivo", false},
+	{"as", "as", true},
+	{"o", "o", true},
+	{"a", "a", true},
 }
 
 // latinCloseLocales — prefixos de locale alvo da checagem no-leak (latinos
@@ -231,6 +249,26 @@ var latinCloseLocales = map[string]bool{
 // marcador "os"/"as"). Com a borda Unicode, só vazamento real casa.
 func noLeakRe(marker string) *regexp.Regexp {
 	return regexp.MustCompile(`(?:^|[^\p{L}])` + regexp.QuoteMeta(marker) + `(?:[^\p{L}]|$)`)
+}
+
+// stripInvisibles — remove marcas de combinação (Mn) e zero-width
+// (U+200B..U+200D, U+FEFF) do VALOR antes do casamento: "nao"+U+0303
+// vira "nao" e "n\u200bão" vira "não" — as duas formas de evade do §8b
+// voltam à forma comparável (sem NFD completo: sem deps externas — o par
+// original/stripped dos marcadores cobre os dois lados).
+func stripInvisibles(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		if unicode.Is(unicode.Mn, r) {
+			continue
+		}
+		if r == 0x200B || r == 0x200C || r == 0x200D || r == 0xFEFF {
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
 }
 
 // ---- emissão de findings ----
@@ -289,10 +327,19 @@ func emitNoLeak(rep *Report, lp *LocalePack, st *LocaleStat) {
 	st.NoLeak = map[string]int{}
 	for _, mk := range noLeakMarkers {
 		re := noLeakRe(mk.marker)
+		reStripped := noLeakRe(mk.stripped)
 		count := 0
 		var ex []string
 		for k, v := range lp.Catalog {
-			if n := len(re.FindAllString(v, -1)); n > 0 {
+			// valor SEM marcas de combinação/zero-width (§8b): o NFD e o
+			// zero-width não evadem — casa o marcador original (forma NFC
+			// preservada no valor) OU a forma stripped ("nao").
+			nv := stripInvisibles(v)
+			n := len(re.FindAllString(nv, -1))
+			if mk.stripped != mk.marker {
+				n += len(reStripped.FindAllString(nv, -1))
+			}
+			if n > 0 {
 				count += n
 				if len(ex) < 5 {
 					ex = append(ex, k)
@@ -368,10 +415,12 @@ func emitStaleness(rep *Report, lp *LocalePack, st *LocaleStat) {
 		return
 	}
 	mf := lp.Manifest
-	if mf.Locale != "" && externalLocaleName(mf.Locale) != st.Locale {
-		rep.add(Finding{Check: "manifest", Severity: SeverityError, Locale: st.Locale,
-			Message: T("i18n.find.manifest_mismatch", mf.Locale, st.Locale),
-			Fix:     T("i18n.fix.manifest")})
+	if mf.Locale != "" {
+		if mfLoc, lerr := ExternalLocaleName(mf.Locale); lerr != nil || mfLoc != st.Locale {
+			rep.add(Finding{Check: "manifest", Severity: SeverityError, Locale: st.Locale,
+				Message: T("i18n.find.manifest_mismatch", mf.Locale, st.Locale),
+				Fix:     T("i18n.fix.manifest")})
+		}
 	}
 	if mf.SourceHash == "" {
 		rep.add(Finding{Check: "staleness", Severity: SeverityWarning, Locale: st.Locale,

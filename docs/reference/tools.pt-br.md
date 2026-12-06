@@ -10,14 +10,14 @@
 
 ## Duas interfaces, um kit
 
-Estas 15 tools são o **caminho da IA**: dentro do Opencode (com `golmet mcp`
+Estas 19 tools são o **caminho da IA**: dentro do Opencode (com `golmet mcp`
 registrado), os agentes atuam sobre o kit **por meio dessas tools** - os
 guardas (confirm, dry-run) são aplicados nesse caminho. O **caminho humano**
 é o CLI no terminal
 ([commands.pt-br.md](commands.pt-br.md)) - as mesmas operações, desenhadas
 para gestão direta.
 
-O servidor MCP (`golmet mcp`) expõe **15 tools** `gm_*` - o mesmo kit que as
+O servidor MCP (`golmet mcp`) expõe **19 tools** `gm_*` - o mesmo kit que as
 skills agentic usam, direto pelo protocolo. Regra transversal de mutação: as
 tools de MUTAÇÃO (`gm_update`, `gm_pack_update`, `gm_pack_publish`,
 `gm_upgrade`) exigem `confirm=true` - sem o confirm elas falham com a
@@ -41,6 +41,10 @@ o preview lista sem aplicar.
 | `gm_pack_list` | packs | O inventário dos packs instalados (id, kind overlay/state). Read-only |
 | `gm_pack_publish` | pack | Sobe a maturidade acumulada do state pack para o repo da organização (o commit do WIP + o push — manual por design, o SEU confirm aplica). Parâmetros: `message`, `confirm`, `pack`, `home`. **Mutaçâo - exige `confirm=true`** (sem confirm: o PREVIEW da subida proposta) |
 | `gm_upgrade` | binário | O self-update do binário do kit: `check=true` read-only → `confirm=true` aplica. **Mutaçâo - exige `confirm=true`** (o binário sob gestão npm → orienta `npm update -g golmet-cli`) |
+| `gm_i18n_status` | pacotes de locale | O payload do `golmet i18n status` - cobertura, keys em fallback, staleness por locale (embarcados + dir). Parâmetros: `dir`, `locale`, `home`. Read-only |
+| `gm_i18n_lint` | pacotes de locale | O gate do `golmet i18n lint` - cobertura, paridade de placeholders, parse ICU, no-leak, glossário, overrides, staleness. Parâmetros: `dir`, `locale`, `home`. Read-only |
+| `gm_i18n_diff` | pacote de locale | O payload do `golmet i18n diff` - keys faltantes / stale / órfãs vs o catálogo EN atual. Parâmetros: `locale`, `dir`, `home`. Read-only |
+| `gm_i18n_scaffold` | pacote de locale | Escreve o pacote rich de locale (`<locale>.yaml` + manifest + glossário + overrides compartilhado). Parâmetros: `locale`, `dir`, `confirm`, `home`. **Mutaçâo - exige `confirm=true` para sobrescrever pacote existente** |
 
 ## Convenções transversais
 

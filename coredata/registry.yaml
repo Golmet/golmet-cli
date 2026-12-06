@@ -1941,7 +1941,10 @@ items:
     description: >-
       Contribution and maintenance pipeline for locale packages of the
       kit's CLI string catalog — `golmet i18n scaffold` creates the rich
-      package in the pack (`packs/<org>/i18n/<locale>/`: catalog seeded
+      package FLAT in the pack (`packs/<org>/i18n/cli/`: `<locale>.yaml` +
+      `<locale>.manifest.json` + `<locale>.glossary.yaml` side by side —
+      no per-locale subdir, the discovery contract is the non-recursive
+      glob `packs/*/i18n/cli`; catalog seeded
       with the EN text, manifest with source_hash, glossary, shared
       overrides), translation runs key-by-key under the contract
       (placeholders %s %d %w preserved verbatim and in order, ICU

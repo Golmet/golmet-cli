@@ -25,8 +25,10 @@ func snapshot(t *testing.T) {
 	saveExplicit, saveCurrent := explicit, current
 	mu.RUnlock()
 	saveCatalogs := catalogs
+	saveReference := reference
 	t.Cleanup(func() {
 		catalogs = saveCatalogs
+		reference = saveReference
 		mu.Lock()
 		explicit, current = saveExplicit, saveCurrent
 		mu.Unlock()

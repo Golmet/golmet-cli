@@ -40,7 +40,9 @@ var syntheticKeys = map[string]string{
 }
 
 // syntheticEN MERGEIA as keys sintéticas no EN real (estado restaurado no
-// cleanup) — as mensagens do engine (i18n.*) continuam resolvendo.
+// cleanup) — as mensagens do engine (i18n.*) continuam resolvendo. Injeta
+// no catálogo EFETIVO (render) E na REFERÊNCIA (freeze §6: os fixtures
+// espelham enCatalog(), que lê a referência pura).
 func syntheticEN(t *testing.T) {
 	t.Helper()
 	snapshot(t)
@@ -49,7 +51,15 @@ func syntheticEN(t *testing.T) {
 	for k, v := range syntheticKeys {
 		en[k] = v
 	}
-	catalogs[BaseLocale] = en
+	reference[BaseLocale] = en
+	cat := make(map[string]string, len(en))
+	for k, v := range catalogs[BaseLocale] {
+		cat[k] = v
+	}
+	for k, v := range syntheticKeys {
+		cat[k] = v
+	}
+	catalogs[BaseLocale] = cat
 }
 
 // writeFullLegacyLocale escreve <locale>.yaml com TODAS as keys do EN
@@ -82,7 +92,7 @@ func TestDiscoverLocalesLegacyAndRich(t *testing.T) {
 	writeTestFile(t, dir, "fr.manifest.json", `{"locale":"fr","format":"rich","source_hash":"abc"}`)
 	writeTestFile(t, dir, "fr.glossary.yaml", "file: fichier\n")
 	writeTestFile(t, dir, "overrides.yaml", "app.greeting: salut %s\n")
-	writeTestFile(t, dir, "broken.yaml", "key: [sem fechar\n")
+	writeTestFile(t, dir, "xx.yaml", "key: [sem fechar\n")    // nome válido, YAML quebrado
 	writeTestFile(t, dir, "it.glossary.yaml", "file: file\n") // glossário sem catálogo
 
 	packs, err := DiscoverLocales(dir)
@@ -93,7 +103,7 @@ func TestDiscoverLocalesLegacyAndRich(t *testing.T) {
 	for _, lp := range packs {
 		byLoc[lp.Locale] = lp
 	}
-	if len(byLoc) != 4 { // es, fr, it (só-glossário), broken (parse err)
+	if len(byLoc) != 4 { // es, fr, it (só-glossário), xx (parse err)
 		t.Fatalf("locales = %v", keysOfPacks(packs))
 	}
 	if byLoc["es"].Format != FormatLegacy {
@@ -111,8 +121,8 @@ func TestDiscoverLocalesLegacyAndRich(t *testing.T) {
 	if byLoc["fr"].Overrides["app.greeting"] != "salut %s" {
 		t.Errorf("overrides compartilhado não carregado: %+v", byLoc["fr"].Overrides)
 	}
-	if byLoc["broken"].Format != FormatLegacy || byLoc["broken"].ParseErr == nil {
-		t.Errorf("broken deveria existir com ParseErr (reportado, não skipado)")
+	if byLoc["xx"].Format != FormatLegacy || byLoc["xx"].ParseErr == nil {
+		t.Errorf("xx deveria existir com ParseErr (reportado, não skipado)")
 	}
 	if byLoc["it"].CatalogPath != "" {
 		t.Errorf("glossário sem catálogo não deveria virar catálogo: %+v", byLoc["it"])

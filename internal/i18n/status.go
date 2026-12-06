@@ -40,7 +40,11 @@ func RunStatus(dir, locale string) (*StatusReport, error) {
 	rep := &StatusReport{Dir: dir}
 	want := ""
 	if strings.TrimSpace(locale) != "" {
-		want = externalLocaleName(locale)
+		w, werr := ExternalLocaleName(locale)
+		if werr != nil {
+			return nil, werr
+		}
+		want = w
 	}
 	addStat := func(st LocaleStat) {
 		if want != "" && st.Locale != want {
@@ -83,7 +87,10 @@ func statForEmbedded(locale string, cat, en map[string]string) LocaleStat {
 // (rich OU legacy-flat — compatibilidade inegociável).
 func RunDiff(dir, locale string) (*DiffReport, error) {
 	en := enCatalog()
-	want := externalLocaleName(locale)
+	want, werr := ExternalLocaleName(locale)
+	if werr != nil {
+		return nil, werr
+	}
 	var (
 		cat map[string]string
 		st  LocaleStat

@@ -1844,22 +1844,12 @@ func lintL13Anchors(rep *Report, ws string, kitMode bool, configRoot string) {
 	}
 }
 
-// normalizeSectionLocale — espelho mínimo do externalLocaleName do engine
-// i18n (lowercase, `_`→`-`, pt-br→pt-BR): as keys do sections.yaml são
-// contratos próprios do gm_lint e o nome canônico tem que casar com o
-// sufixo de doc (<slug>.md) que o próprio repo usa.
-func normalizeSectionLocale(l string) string {
-	l = strings.ToLower(strings.TrimSpace(strings.ReplaceAll(l, "_", "-")))
-	if l == "pt-br" {
-		return "pt-BR"
-	}
-	return l
-}
-
 // loadSectionsYAML parseia o sections.yaml opcional da raiz: locale →
 // âncoras de seção esperadas. Ausente/vazio/sem locale com âncoras →
 // (nil, nil) — comportamento congelado; YAML ilegível → erro (o caller
-// reporta como finding L13 e segue SEM seções — never panic).
+// reporta como finding L13 e segue SEM seções — never panic). Locale fora
+// do contrato (§ choke point i18n.ExternalLocaleName — o mesmo do engine,
+// com pt_br→pt-BR) é dropado: não é doc de nenhum bucket.
 func loadSectionsYAML(path string) (map[string][]string, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -1877,7 +1867,11 @@ func loadSectionsYAML(path string) (map[string][]string, error) {
 		if len(anchors) == 0 {
 			continue
 		}
-		out[normalizeSectionLocale(loc)] = anchors
+		key, kerr := i18n.ExternalLocaleName(loc)
+		if kerr != nil {
+			continue
+		}
+		out[key] = anchors
 	}
 	if len(out) == 0 {
 		return nil, nil
@@ -1916,7 +1910,7 @@ func lintL13Sections(rep *Report, ws string, kitMode bool, configRoot string, se
 				return nil
 			}
 			if m := localeSuffixRe.FindStringSubmatch(strings.ToLower(filepath.Base(p))); m != nil {
-				if loc := normalizeSectionLocale(m[1]); sections[loc] != nil {
+				if loc, lerr := i18n.ExternalLocaleName(m[1]); lerr == nil && sections[loc] != nil {
 					byLocale[loc] = append(byLocale[loc], p)
 				}
 				return nil // sufixo de locale não declarado — não é doc de nenhum bucket

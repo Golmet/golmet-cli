@@ -5,7 +5,7 @@
 # translated. Coupling note: install.health_* markers MUST remain substrings
 # of the corresponding install.health_note_* templates in BOTH locales
 # (mcpHealthSnippet matches them inside adapter details).
-install.profiles_blurb: "Profiles: essencial (kit from the repository — 16 gm-* skills in the workspace .golmet/ zone, versioned with the repo · any engine) · completo (full experience on the machine — 129 components in the engine format · native agents only in opencode and claude-code)."
+install.profiles_blurb: "Profiles: essencial (kit from the repository — 16 gm-* skills in the workspace .golmet/ zone, versioned with the repo · any engine) · completo (full experience on the machine — 127 components in the engine format · native agents only in opencode and claude-code)."
 
 install.full_no_target: "engine %q has no skills directory and no workspace was informed — cannot determine the FULL destination (pass --workspace)"
 install.engine_unsupported: "engine %q is not supported"

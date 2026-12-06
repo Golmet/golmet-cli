@@ -3,11 +3,15 @@
 
 Contributes a NEW locale for the kit's CLI string catalog (the `golmet`
 binary's conversation strings) or maintains an existing one. The locale
-package lives in the organization's state pack at
-`packs/<org>/i18n/<locale>/`; the embedded `en` catalog is the single
-translation source, and `pt-BR` never lives in a pack (it is the embedded
-secondary — ARCHITECTURE-I18N §5/§6). One locale per run; multiple locales
-coexist side by side in the same `i18n/` dir.
+package lives FLAT in the organization's state pack at
+`packs/<org>/i18n/cli/` — `<locale>.yaml`, `<locale>.manifest.json` and
+`<locale>.glossary.yaml` side by side, plus the shared `overrides.yaml`
+(NO per-locale subdirectory: the discovery contract is the non-recursive
+glob `packs/*/i18n/cli`, so a `<locale>/` subdir is INVISIBLE to it);
+the embedded `en` catalog is the single translation source, and `pt-BR`
+never lives in a pack (it is the embedded secondary —
+ARCHITECTURE-I18N §5/§6). One locale per run; multiple locales coexist
+side by side in the same `i18n/cli/` dir.
 
 ## The engine this skill orchestrates (exists — reference, never reimplement)
 
@@ -132,7 +136,7 @@ both surfaces. The canonical steps use the CLI commands.
 ### Step 1 — Scope the request
 
 1. NEW locale or MAINTENANCE of an existing one — never assume.
-2. Resolve the locales dir: the pack working copy's `i18n/` (an explicit
+2. Resolve the locales dir: the pack working copy's `i18n/cli/` (an explicit
    `--dir` beats the CLI's env/pack discovery).
 3. NEW → Step 2. MAINTENANCE → `golmet i18n status <locale>` +
    `golmet i18n diff <locale>` first, then jump to Step 3 restricted to
@@ -241,7 +245,7 @@ feat(i18n): locale <lc> translation (<N> keys)
 - **Stale keys after a core catalog change** — `source_hash` divergence
   is advisory: re-translate the reported keys (maintenance path) and
   re-run the gate; `key_hashes` pinpoints them per key.
-- **Multiple locales coexist** in one `i18n/` dir — operate on ONE locale
+- **Multiple locales coexist** in one `i18n/cli/` dir — operate on ONE locale
   per run (`--locale` selects); never batch-commit across locales.
 - **Loader refuses a pack locale without `source`** — a locale that only
   exists in a pack requires `i18n.source` in `golmet.yaml`; guide the

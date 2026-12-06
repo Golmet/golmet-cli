@@ -41,7 +41,7 @@ func TestDocsReferenceCoversAllCommands(t *testing.T) {
 	}
 }
 
-// As 13 tools gm_* do MCP estão citadas em docs/reference/tools.md.
+// As 19 tools gm_* do MCP estão citadas em docs/reference/tools.md.
 // TestDocsReferenceCoversAllLintChecks trava a referência das camadas do
 // lint aos checks implementados: docs/reference/lint.pt-br.md cita todos os
 // IDs (L1, L3-L15 + L7-size) - camada nova sem doc = falha (a doc anda com
@@ -66,6 +66,7 @@ func TestDocsReferenceCoversAllMCPTools(t *testing.T) {
 		"gm_index", "gm_update", "gm_pack_update", "gm_pack_publish",
 		"gm_pack_list",
 		"gm_eval", "gm_eval_reports", "gm_jev_classify", "gm_upgrade",
+		"gm_i18n_status", "gm_i18n_lint", "gm_i18n_diff", "gm_i18n_scaffold",
 	} {
 		if !strings.Contains(doc, tool) {
 			t.Errorf("tool %q ausente de docs/reference/tools.md", tool)

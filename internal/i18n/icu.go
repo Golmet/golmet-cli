@@ -102,18 +102,18 @@ func TPlural(key string, count any, a ...any) string {
 func FormatPlural(v, locale string, count any, a []any) string {
 	if !hasPluralExpr(v) {
 		if len(rawVerbs(v)) == 0 {
-			return v
+			return sanitizeOutput(v)
 		}
 		return format(v, append([]any{count}, a...))
 	}
 	out, err := resolvePlural(v, locale, count)
 	if err != nil {
-		return v
+		return sanitizeOutput(v)
 	}
 	if len(a) > 0 {
-		return fmt.Sprintf(out, a...)
+		return sanitizeOutput(fmt.Sprintf(out, a...))
 	}
-	return out
+	return sanitizeOutput(out)
 }
 
 // ValidateICU valida TODAS as expressões plural de um valor (uso do lint —
@@ -157,7 +157,7 @@ func resolvePlural(v, locale string, count any) (string, error) {
 		if !ok {
 			return "", fmt.Errorf("icu: no branch for count %v in locale %s", count, locale)
 		}
-		b.WriteString(pluralCountRe.ReplaceAllString(branch.text, countString(count)))
+		b.WriteString(pluralCountRe.ReplaceAllLiteralString(branch.text, countString(count)))
 		i += consumed
 	}
 	return b.String(), nil

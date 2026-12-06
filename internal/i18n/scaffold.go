@@ -51,15 +51,17 @@ type ScaffoldReport struct {
 	Keys    int      `json:"keys"`              // keys semeadas (todas as do EN efetivo)
 }
 
-// Scaffold executa o pacote rich. Locale é normalizado (pt_br → pt-BR;
-// senão lowercased com hífen). En/pt-BR → erro (embarcados).
+// Scaffold executa o pacote rich. Locale passa pelo choke point do engine
+// (ExternalLocaleName: normaliza E valida — `../evil`, `a/b`, `..`,
+// `pt-BR!` são recusados com erro ANTES de virarem caminho/cabeçalho).
+// En/pt-BR → erro (embarcados).
 func Scaffold(opts ScaffoldOptions) (*ScaffoldReport, error) {
 	if strings.TrimSpace(opts.Dir) == "" {
 		return nil, fmt.Errorf("%s", T("i18n.err.no_locales_dir"))
 	}
-	loc := externalLocaleName(opts.Locale)
-	if loc == "" {
-		return nil, fmt.Errorf("%s", T("i18n.err.invalid_locale", opts.Locale))
+	loc, lerr := ExternalLocaleName(opts.Locale)
+	if lerr != nil {
+		return nil, lerr
 	}
 	if isEmbeddedLocale(loc) {
 		return nil, fmt.Errorf("%s", T("i18n.err.embedded_refused", loc))

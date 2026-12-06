@@ -1023,12 +1023,12 @@ func gmI18nScaffold(ctx context.Context, req *mcp.CallToolRequest, in i18nScaffo
 	}, nil
 }
 
-// canonicalLocale — o nome canônico do locale param (espelho mínimo do
-// externalLocaleName do engine) para a mensagem de erro de overwrite.
+// canonicalLocale — o nome canônico do locale param via o choke point do
+// engine (i18n.ExternalLocaleName — §5 DRY). Uso: mensagem de erro de
+// overwrite; nome inválido → o valor cru mesmo (só render de mensagem).
 func canonicalLocale(locale string) string {
-	l := strings.ToLower(strings.TrimSpace(strings.ReplaceAll(locale, "_", "-")))
-	if l == "pt-br" {
-		return "pt-BR"
+	if l, err := i18n.ExternalLocaleName(locale); err == nil {
+		return l
 	}
-	return l
+	return locale
 }

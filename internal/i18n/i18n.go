@@ -15,8 +15,11 @@
 // não-vazia vence). Cada *.yaml do diretório (não-recursivo) tem
 // nome-base lowercased = código do locale — ex.: es.yaml → es;
 // pt-BR.yaml → override do pt-BR embedado; en.yaml → override da base
-// EN (por design). Valores externos vencem os embedados para o mesmo
-// locale/key; keys ausentes caem na cadeia embedada (fallback EN).
+// EN no RENDER (por design). Valores externos vencem os embedados para o
+// mesmo locale/key; keys ausentes caem na cadeia embedada (fallback EN).
+// IMPORTANTE (freeze da referência): o override altera só o RENDER — a
+// REFERÊNCIA dos checks (cobertura/paridade/staleness/seed do scaffold)
+// é sempre o EN embedado PURO (enCatalog/localepack.go).
 // Falha de leitura/parse de um arquivo = skip do arquivo (error mode
 // continue — nunca panica, nunca bloqueia os demais locales).
 //
@@ -28,10 +31,12 @@ package i18n
 
 import (
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync"
 
@@ -65,7 +70,15 @@ var baseFiles = map[string]string{
 var (
 	loadOnce sync.Once
 	// catalogs — locale normalizado → key → valor (flat dot-notation).
+	// EFETIVO: embed + override externo via env (o que o RENDER serve).
 	catalogs map[string]map[string]string
+	// reference — o embedado PURO (sem o merge externo). É a REFERÊNCIA
+	// dos checks de paridade (cobertura/staleness/seed do scaffold/
+	// orphans de override): um en.yaml de pack altera o render (runtime,
+	// por design do loader) mas NUNCA a base canônica contra a qual os
+	// gates computam (freeze §6 — PR hostil de pack não substitui a
+	// referência nem envenena o seed).
+	reference map[string]map[string]string
 
 	mu       sync.RWMutex
 	explicit bool   // SetLocale já foi chamado? (env/OS só resolvem o default)
@@ -79,6 +92,7 @@ var (
 // marcador/fallback - nunca panica).
 func parseCatalogs() {
 	catalogs = make(map[string]map[string]string, len(baseFiles))
+	reference = make(map[string]map[string]string, len(baseFiles))
 	for loc, file := range baseFiles {
 		cat := map[string]string{}
 		if data, err := localeFS.ReadFile(file); err == nil {
@@ -100,6 +114,12 @@ func parseCatalogs() {
 				}
 			}
 		}
+		// cópia PRÉ-merge externo = referência congelada (§6)
+		ref := make(map[string]string, len(cat))
+		for k, v := range cat {
+			ref[k] = v
+		}
+		reference[loc] = ref
 		catalogs[loc] = cat
 	}
 	mergeExternalCatalogs()
@@ -117,15 +137,47 @@ func extraLocalesDir() string {
 	return ""
 }
 
-// externalLocaleName mapeia o nome-base do arquivo para o código do locale
-// no catálogo: lowercased, `_` → `-`, com pt-br → pt-BR (chave embedada
-// canônica). Demais codes voltam como vieram (es, ja, en, ...).
-func externalLocaleName(base string) string {
+// localeNameRe — contrato do código de locale externo: base de 2-3 letras
+// ASCII + subtags opcionais (letras/números após hífen). O nome vira
+// CAMINHO DE ARQUIVO (<locale>.yaml no --dir) e cabeçalho do catálogo —
+// `/`, `\`, `..`, pontuação e vazios são recusados ANTES (choke point de
+// traversal/injection: CLI e MCP passam por aqui).
+var localeNameRe = regexp.MustCompile(`^[a-z]{2,3}(-[A-Za-z0-9]+)*$`)
+
+// localeKey — normalização SEM validação (chaves internas de map; entrada
+// já canônica ou uso de lookup): lowercased, `_` → `-`, pt-br → pt-BR.
+func localeKey(base string) string {
 	l := strings.ToLower(strings.TrimSpace(strings.ReplaceAll(base, "_", "-")))
 	if l == "pt-br" {
 		return "pt-BR"
 	}
 	return l
+}
+
+// ErrInvalidLocale — sentinel do choke point (errors.Is).
+var ErrInvalidLocale = errors.New("invalid locale code")
+
+// LocaleNameError — código de locale recusado pelo choke point. O render
+// da mensagem é LAZY (no .Error()): durante o parse dos catálogos o
+// arquivo de nome hostil é apenas SKIPADO — chamar T() ali re-entraria no
+// sync.Once do load (deadlock clássico). Quem imprime o erro (CLI/MCP)
+// roda sempre pós-load e recebe a mensagem localizada.
+type LocaleNameError struct{ Raw string }
+
+func (e *LocaleNameError) Error() string { return T("i18n.err.invalid_locale", e.Raw) }
+func (e *LocaleNameError) Unwrap() error { return ErrInvalidLocale }
+
+// ExternalLocaleName — o nome canônico do locale externo COM VALIDAÇÃO
+// ( choke point do engine; espelhos mcpserve/core-lint foram consumidos
+// aqui). Normaliza (lowercase, `_`→`-`, pt-br→pt-BR) e EXIGE que o
+// resultado case localeNameRe — erro explícito (nunca silencioso) para
+// `../evil`, `a/b`, `..`, `pt-BR!` e vazios. Ex.: fr, pt-PT, zh-Hans ok.
+func ExternalLocaleName(base string) (string, error) {
+	l := localeKey(base)
+	if !localeNameRe.MatchString(l) {
+		return "", &LocaleNameError{Raw: base}
+	}
+	return l, nil
 }
 
 // mergeExternalCatalogs carrega *.yaml do diretório externo (não-recursivo):
@@ -147,9 +199,9 @@ func mergeExternalCatalogs() {
 		if e.IsDir() || !strings.HasSuffix(strings.ToLower(e.Name()), ".yaml") {
 			continue
 		}
-		loc := externalLocaleName(strings.TrimSuffix(e.Name(), filepath.Ext(e.Name())))
-		if loc == "" {
-			continue
+		loc, lerr := ExternalLocaleName(strings.TrimSuffix(e.Name(), filepath.Ext(e.Name())))
+		if lerr != nil {
+			continue // nome fora do contrato: arquivo skipado (mesmo error-mode de parse)
 		}
 		data, rerr := os.ReadFile(filepath.Join(dir, e.Name()))
 		if rerr != nil {
@@ -272,9 +324,49 @@ func lookup(key string) (string, bool) {
 }
 
 // format — fmt.Sprintf apenas quando há args (valor sem args volta cru).
+// A SAÍDA passa por sanitizeOutput (§ render humano sem escapes).
 func format(v string, a []any) string {
 	if len(a) == 0 {
-		return v
+		return sanitizeOutput(v)
 	}
-	return fmt.Sprintf(v, a...)
+	return sanitizeOutput(fmt.Sprintf(v, a...))
+}
+
+// ansiRe — sequências de escape ANSI: CSI (\x1b[ … byte final @-~) e OSC
+// (\x1b] … BEL ou ST, terminador opcional = consome até o fim). Valor
+// hostil de catálogo não controla o terminal do operador.
+var ansiRe = regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?`)
+
+// needsSanitize — guard barato: há ESC, C0 fora de \n\r\t ou DEL?
+func needsSanitize(s string) bool {
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if c == '\n' || c == '\r' || c == '\t' {
+			continue
+		}
+		if c < 0x20 || c == 0x7f {
+			return true
+		}
+	}
+	return false
+}
+
+// sanitizeOutput — o render (T/TDefault/FormatPlural) sai SEM escapes ANSI
+// (CSI/OSC) e SEM controles C0/DEL, PRESERVANDO \n \r \t (catálogos
+// legítimos têm quebra de linha e tabulação). Degradação visível e
+// inofensiva: o texto continua, o controle some.
+func sanitizeOutput(s string) string {
+	if !needsSanitize(s) {
+		return s
+	}
+	s = ansiRe.ReplaceAllLiteralString(s, "")
+	var b strings.Builder
+	b.Grow(len(s))
+	for _, r := range s {
+		if (r < 0x20 && r != '\n' && r != '\r' && r != '\t') || r == 0x7f {
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
 }
