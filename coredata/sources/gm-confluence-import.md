@@ -45,7 +45,7 @@ são material de referência importado, NUNCA especificação.
 
 ## Lê (upstream)
 
-- `packs/techminds/domains/mcp-atlassian/KNOWLEDGE.md` — **fonte canônica**
+- `packs/<org>/domains/mcp-atlassian/KNOWLEDGE.md` — **fonte canônica**
   dos critérios (P-01..P-06, armadilhas, modelo pages/spaces, conversão
   storage→markdown)
 - Pedido do operador: **page ids OU space (+ filtro CQL opcional) + módulo

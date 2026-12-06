@@ -24,7 +24,7 @@ func TestRunCompletoWeakEngineErrors(t *testing.T) {
 	if err == nil {
 		t.Fatalf("completo+cursor deveria falhar no Run: %+v", res.Report)
 	}
-	if !strings.Contains(err.Error(), "perfil completo exige engine com skills nativas") ||
+	if !strings.Contains(err.Error(), "requires an engine with native skills") ||
 		!strings.Contains(err.Error(), "opencode") || !strings.Contains(err.Error(), "claude-code") ||
 		!strings.Contains(err.Error(), "essencial") {
 		t.Errorf("mensagem de erro incompleta: %v", err)
@@ -35,7 +35,7 @@ func TestRunCompletoWeakEngineErrors(t *testing.T) {
 	}
 	// alias --full + engine fraco falha igual (mesma validação)
 	if _, err := Run(Options{EngineID: "cursor", Full: true, Home: newHome(t)}); err == nil ||
-		!strings.Contains(err.Error(), "perfil completo") {
+		!strings.Contains(err.Error(), "completo profile") {
 		t.Errorf("Full=true + cursor deveria falhar igual: %v", err)
 	}
 }
@@ -61,7 +61,7 @@ func TestFullWorkspaceZoneCoexistsWithBaseManifest(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FULL após BASE: %v", err)
 	}
-	if res == nil || res.Total != 129 {
+	if res == nil || res.Total != 131 {
 		t.Fatalf("FULL na zona: total=%v", res)
 	}
 	// manifest BASE intocado pelo FULL
@@ -84,8 +84,8 @@ func TestFullWorkspaceZoneCoexistsWithBaseManifest(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &cm); err != nil {
 		t.Fatalf("manifest-content.json inválido: %v", err)
 	}
-	if len(cm.Files) != 126 {
-		t.Errorf("manifest-content com %d arquivos, want 126", len(cm.Files))
+	if len(cm.Files) != 128 {
+		t.Errorf("manifest-content com %d arquivos, want 128", len(cm.Files))
 	}
 	if _, err := os.Stat(filepath.Join(ws, ".golmet", "agents", "gm-dev.md")); err != nil {
 		t.Errorf("agents do FULL ausente da zona: %v", err)
@@ -108,7 +108,7 @@ func TestFullWorkspaceZoneCoexistsWithBaseManifest(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FULL re-run: %v", err)
 	}
-	if res2.Total != 129 {
+	if res2.Total != 131 {
 		t.Fatalf("re-run total=%d", res2.Total)
 	}
 	for _, c := range res2.Conflicts {

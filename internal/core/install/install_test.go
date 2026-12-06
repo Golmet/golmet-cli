@@ -8,7 +8,17 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 func newHome(t *testing.T) string {
 	t.Helper()
@@ -283,7 +293,7 @@ func TestRunFullMaterializesAgentsSkillsAndLayerManifest(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Run FULL: %v", err)
 	}
-	if res.Report.FullTotal != 129 || len(res.Report.FullWritten) != 126 {
+	if res.Report.FullTotal != 131 || len(res.Report.FullWritten) != 128 {
 		t.Fatalf("FULL: total=%d written=%d conflicts=%d", res.Report.FullTotal, len(res.Report.FullWritten), len(res.Report.FullConflicts))
 	}
 	for _, rel := range []string{
@@ -435,12 +445,12 @@ func TestRunProfileAndEngineValidation(t *testing.T) {
 	// a validação seguinte (engine inexistente) prova que o perfil passou
 	for _, p := range []string{"", "essencial", "completo", "base", "full"} {
 		if _, err := Run(Options{EngineID: "warp", Profile: p, Home: newHome(t)}); err == nil ||
-			!strings.Contains(err.Error(), "não existe") {
+			!strings.Contains(err.Error(), "does not exist") {
 			t.Errorf("perfil %q deveria ser aceito (falha só no engine), veio %v", p, err)
 		}
 	}
 	if _, err := Run(Options{EngineID: "claude-code", MCPs: []string{"inexistente"}, Home: newHome(t)}); err == nil ||
-		!strings.Contains(err.Error(), "não existe no catálogo") {
+		!strings.Contains(err.Error(), "does not exist in the catalog") {
 		t.Errorf("mcp inexistente deveria falhar citando o catálogo, veio %v", err)
 	}
 }

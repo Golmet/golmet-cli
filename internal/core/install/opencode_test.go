@@ -83,7 +83,7 @@ func TestOpenCodePlaceholdersResolvedAndPostVerify(t *testing.T) {
 	}
 	// registered com verificação pós-add (sem aviso — list disponível)
 	for _, m := range res.Report.MCPs {
-		if strings.Contains(m.Detail, "confira com") {
+		if strings.Contains(m.Detail, "could not confirm") {
 			t.Errorf("list disponível não deveria degradar o detail: %s", m.Detail)
 		}
 	}
@@ -110,7 +110,7 @@ func TestOpenCodeListUnavailableDegradesDeclared(t *testing.T) {
 	if err != nil || o != OutcomeRegistered {
 		t.Fatalf("registered com aviso = %s (%v)", o, err)
 	}
-	if !strings.Contains(detail, "não foi possível confirmar via 'opencode mcp list'") {
+	if !strings.Contains(detail, "could not confirm via 'opencode mcp list'") {
 		t.Errorf("aviso declarado ausente: %s", detail)
 	}
 }
@@ -130,7 +130,7 @@ func TestOpenCodePostVerifyCatchSilentFailure(t *testing.T) {
 	e := engineOpenCode{}
 	def, _ := Lookup("playwright")
 	o, detail, err := e.RegisterMCP(home, nil, def, false)
-	if o != OutcomeError || err == nil || !strings.Contains(err.Error(), "não aparece em 'opencode mcp list'") {
+	if o != OutcomeError || err == nil || !strings.Contains(err.Error(), "does not appear in 'opencode mcp list'") {
 		t.Errorf("falso-positivo deveria virar error: %s (%v) (%s)", o, err, detail)
 	}
 }

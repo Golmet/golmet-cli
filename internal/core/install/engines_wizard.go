@@ -4,11 +4,14 @@
 package install
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // runEngineCmd é injetável (testes NUNCA executam os CLIs reais dos
@@ -63,11 +66,11 @@ func (engineVSCode) SkillsDir(home string) string {
 }
 
 func (engineVSCode) Description() string {
-	return "MCP em .vscode/mcp.json do workspace (só stdio) — sem sistema de skills"
+	return i18n.T("install.engine_vscode_desc")
 }
 
 func (engineVSCode) RegisterMCP(home string, entry map[string]any, def MCPDef, force bool) (string, string, error) {
-	return OutcomeError, "", fmt.Errorf("vscode-copilot: registro requer workspace — use golmet install --workspace <ws> (.vscode/mcp.json)")
+	return OutcomeError, "", errors.New(i18n.T("install.vscode_needs_workspace"))
 }
 
 // RegisterMCPWorkspace é o caminho preferido do vscode-copilot: o destino
@@ -75,7 +78,7 @@ func (engineVSCode) RegisterMCP(home string, entry map[string]any, def MCPDef, f
 // prefere quando o adapter implementa o hook.
 func (engineVSCode) RegisterMCPWorkspace(workspace string, entry map[string]any, def MCPDef, force bool) (string, string, error) {
 	if def.Type == MCPTypeRemote {
-		return OutcomeUnsupported, "", fmt.Errorf("vscode-copilot: remote não verificado no v0.1 — registre manualmente em .vscode/mcp.json (url: %s)", def.URL)
+		return OutcomeUnsupported, "", fmt.Errorf(i18n.T("install.vscode_remote_unsupported"), def.URL)
 	}
 	e := map[string]any{"type": "stdio"}
 	for k, v := range entry {
@@ -99,7 +102,7 @@ func (engineCursor) Detect(home, workspace string) bool {
 func (engineCursor) SkillsDir(home string) string { return "" }
 
 func (engineCursor) Description() string {
-	return "MCP em ~/.cursor/mcp.json (stdio e remote por url) — sem sistema de skills"
+	return i18n.T("install.engine_cursor_desc")
 }
 
 func (engineCursor) RegisterMCP(home string, entry map[string]any, def MCPDef, force bool) (string, string, error) {
@@ -125,12 +128,12 @@ func (engineGemini) Detect(home, workspace string) bool {
 func (engineGemini) SkillsDir(home string) string { return "" }
 
 func (engineGemini) Description() string {
-	return "MCP em ~/.gemini/settings.json (só stdio) — sem sistema de skills"
+	return i18n.T("install.engine_gemini_desc")
 }
 
 func (engineGemini) RegisterMCP(home string, entry map[string]any, def MCPDef, force bool) (string, string, error) {
 	if def.Type == MCPTypeRemote {
-		return OutcomeUnsupported, "", fmt.Errorf("gemini-cli: remote não suportado no v0.1 — registre manualmente em ~/.gemini/settings.json (url: %s)", def.URL)
+		return OutcomeUnsupported, "", fmt.Errorf(i18n.T("install.gemini_remote_unsupported"), def.URL)
 	}
 	return patchJSON(filepath.Join(home, ".gemini", "settings.json"), "mcpServers", def.Name, entry, force)
 }
@@ -149,12 +152,12 @@ func (engineCodex) Detect(home, workspace string) bool {
 func (engineCodex) SkillsDir(home string) string { return "" }
 
 func (engineCodex) Description() string {
-	return "MCP em ~/.codex/config.toml (só stdio, TOML) — sem sistema de skills"
+	return i18n.T("install.engine_codex_desc")
 }
 
 func (engineCodex) RegisterMCP(home string, entry map[string]any, def MCPDef, force bool) (string, string, error) {
 	if def.Type == MCPTypeRemote {
-		return OutcomeUnsupported, "", fmt.Errorf("codex: remote não suportado no v0.1 — registre manualmente em ~/.codex/config.toml (url: %s)", def.URL)
+		return OutcomeUnsupported, "", fmt.Errorf(i18n.T("install.codex_remote_unsupported"), def.URL)
 	}
 	section := "mcp_servers." + def.Name
 	argsTOML := make([]string, len(def.Args))

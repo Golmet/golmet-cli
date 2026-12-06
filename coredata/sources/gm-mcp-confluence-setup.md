@@ -9,7 +9,7 @@ Consumidor natural no workflow: `gm-confluence-import` (import READ-ONLY de
 páginas como snapshots — IMP-007).
 
 Fundação knowledge-first:
-`packs/techminds/domains/mcp-atlassian/KNOWLEDGE.md` (v1.0.0) — leia antes
+`packs/<org>/domains/mcp-atlassian/KNOWLEDGE.md` (v1.0.0) — leia antes
 de operar; contém os princípios (P-01..P-06), armadilhas e o modelo de
 dados da Confluence Cloud (pesquisado em 2026-11-17).
 
@@ -28,7 +28,7 @@ dados da Confluence Cloud (pesquisado em 2026-11-17).
 
 ## Lê (upstream)
 
-- `packs/techminds/domains/mcp-atlassian/KNOWLEDGE.md` — base do domínio
+- `packs/<org>/domains/mcp-atlassian/KNOWLEDGE.md` — base do domínio
   (versão >= 1.0.0)
 - Saída de `opencode mcp list` — server `atlassian` já existe? Autenticado?
 - `~/.config/opencode/opencode.jsonc` — entrada `mcp.servers.atlassian`

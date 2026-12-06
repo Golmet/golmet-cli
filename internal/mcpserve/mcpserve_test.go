@@ -140,7 +140,9 @@ func TestGmDoctorAndNextViaMCP(t *testing.T) {
 		t.Fatalf("update: %v", err)
 	}
 	_, out3 := callTool(t, cs, "gm_next", map[string]any{"workspace": ws})
-	if !strings.Contains(out3, "nada pendente") {
+	// asserção locale-neutra: em dia = única recomendação PAllDone (99) —
+	// o texto do action vem do catálogo i18n (EN/pt-BR conforme o LANG)
+	if !strings.Contains(out3, `"priority":99`) {
 		t.Errorf("gm_next pós-update deveria estar em dia: %s", out3)
 	}
 }

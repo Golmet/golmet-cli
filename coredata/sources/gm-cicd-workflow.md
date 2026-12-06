@@ -40,7 +40,7 @@ VPS, it is `gm-vps-troubleshoot`.
 - `.github/workflows/deploy.yml` in the target repo (written with prior
   operator confirmation — dry-run showing the YAML before saving)
 - `.github/workflows/governance.yml` in the target repo (Mode 3 — governance gate
-  validate+lint in CI, IMP-021; canonical model in the TM.RDD.DOCS docs repo)
+  validate+lint in CI, IMP-021; canonical model in the <docs-repo> docs repo)
 - Checklist of secrets to register in GitHub (names + where to obtain the value —
   never the value itself in chat)
 - Audit report (diagnostic mode): root cause + fix per symptom
@@ -89,7 +89,7 @@ lint --json` with judging by SEVERITY via jq — NEVER the raw exit code
 go into an inline baseline block in the workflow itself (measured at
 generation — updating the baseline requires fixing the finding and citing the IMP of
 the fix; never update the baseline to silence a new finding). Canonical
-working model: docs repo `TM.RDD.DOCS` (Phase 1 dogfooding).
+working model: docs repo `<docs-repo>` (Phase 1 dogfooding).
 
 1. **Inventory:** does the target repo have a golmet workspace (`golmet.yaml`)? Run
    `golmet validate . --strict --json` and `golmet lint --workspace . --json`

@@ -18,7 +18,7 @@ result, review to `gm-dev-reviewer`.
 
 ## Reads (upstream)
 
-- `packs/techminds/domains/parallel-agent-execution/KNOWLEDGE.md` —
+- `packs/<org>/domains/parallel-agent-execution/KNOWLEDGE.md` —
   canonical source of the wave-splitting, isolation and severity criteria
   (T1)
 - `delivery/**/RN-NNN — <title> — Feature.md` + front matter status —

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // WizardStep são os passos do wizard na ordem de execução. O perfil vem
@@ -104,7 +105,7 @@ func (m *WizardModel) EngineMove(delta int) {
 // permanece marcado sempre.
 func (m *WizardModel) EngineConfirm() {
 	if len(m.Engines) == 0 {
-		m.Notice = "nenhum engine disponível"
+		m.Notice = i18n.T("install.wizard.no_engines")
 		return
 	}
 	m.EngineChosen = m.Engines[m.EngineCursor].ID
@@ -155,15 +156,15 @@ func ProfileChoices() []ProfileChoice {
 	return []ProfileChoice{
 		{
 			ID:         ProfileEssencial,
-			What:       "kit acoplado ao repositório — 16 skills gm-* na zona .golmet/, versionadas com o repo: quem clona o projeto herda o kit",
-			For:        "equipes que querem o workflow versionado e compartilhado — funciona em qualquer engine agêntico, sem instalar nada na máquina",
-			Limitation: "sem agents nativos (nenhum subagent spawnável) — apenas o núcleo de documentos",
+			What:       i18n.T("install.wizard.profile_essencial_what"),
+			For:        i18n.T("install.wizard.profile_essencial_for"),
+			Limitation: i18n.T("install.wizard.profile_essencial_limitation"),
 		},
 		{
 			ID:         ProfileCompleto,
-			What:       "experiência completa na sua máquina — 126 componentes (agents + skills + rules) no formato nativo do engine, no config global (pessoal, não versionado)",
-			For:        "quem adota o workflow como padrão pessoal de trabalho — exige engine com skills nativas (opencode ou claude-code); o wizard filtra a lista",
-			Limitation: "compatível apenas com opencode e claude-code (derive via SkillsDir) — em engines sem skills nativas, use o perfil essencial",
+			What:       i18n.T("install.wizard.profile_completo_what"),
+			For:        i18n.T("install.wizard.profile_completo_for"),
+			Limitation: i18n.T("install.wizard.profile_completo_limitation"),
 		},
 	}
 }
@@ -178,7 +179,7 @@ type ProfileOption struct {
 func (m *WizardModel) ProfileOptions() []ProfileOption {
 	var out []ProfileOption
 	for _, c := range ProfileChoices() {
-		out = append(out, ProfileOption{ID: c.ID, Blurb: c.What + " — indicado para: " + c.For + " — limitação: " + c.Limitation})
+		out = append(out, ProfileOption{ID: c.ID, Blurb: i18n.T("install.wizard.profile_blurb_fmt", c.What, c.For, c.Limitation)})
 	}
 	return out
 }
@@ -215,7 +216,7 @@ func (m *WizardModel) ProfileToggle() {
 func (m *WizardModel) ProfileConfirm() {
 	choices := ProfileChoices()
 	if len(choices) == 0 {
-		m.ProfileNotice = "nenhum perfil disponível"
+		m.ProfileNotice = i18n.T("install.wizard.no_profiles")
 		return
 	}
 	if m.ProfileCursor >= len(choices) {
@@ -259,7 +260,7 @@ func (m *WizardModel) SetProfile(id string) bool {
 			return true
 		}
 	}
-	m.ProfileNotice = "perfil desconhecido: " + id
+	m.ProfileNotice = i18n.T("install.wizard.profile_unknown", id)
 	return false
 }
 
@@ -273,7 +274,7 @@ func (m *WizardModel) MCPToggle() bool {
 	}
 	def := m.MCPs[m.MCPCursor]
 	if def.Required && m.Checked[def.Name] {
-		m.Notice = def.Name + " é obrigatório e não pode ser desmarcado"
+		m.Notice = i18n.T("install.wizard.golmet_locked", def.Name)
 		return false
 	}
 	m.Checked[def.Name] = !m.Checked[def.Name]
@@ -511,7 +512,7 @@ type NonTTYError struct {
 }
 
 func (e *NonTTYError) Error() string {
-	return "stdin/stdout não é um terminal (pipe/CI) — o wizard interativo precisa de TTY"
+	return i18n.T("install.wizard.nontty_error")
 }
 
 // Fix devolve a remediação §11-style: o comando exato de flags.
@@ -520,7 +521,7 @@ func (e *NonTTYError) Fix() string {
 	if engine == "" {
 		engine = "opencode"
 	}
-	return fmt.Sprintf("rode com flags: golmet install --engine %s --mcp golmet --workspace . --yes (listas: --list-engines, --list-mcps)", engine)
+	return i18n.T("install.wizard.nontty_fix", engine)
 }
 
 // CheckInteractive decide o caminho do wizard: TTY presente → interativo

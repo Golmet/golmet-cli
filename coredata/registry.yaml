@@ -1912,7 +1912,7 @@ items:
 
   - id: gm-confluence-import
     kind: skill
-    replaces: null          # new component (IMP-007 — approved by operator Victor Souza on 17/11/2026)
+    replaces: null          # new component (IMP-007 — approved by the operator on 17/11/2026)
     description: >-
       READ-ONLY import of Confluence pages as markdown snapshots with
       mandatory provenance (URL, space, page id, version) recorded in

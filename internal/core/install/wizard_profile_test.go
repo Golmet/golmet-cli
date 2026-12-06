@@ -33,17 +33,17 @@ func TestWizardProfileChoicesCopy(t *testing.T) {
 	if len(choices) != 2 {
 		t.Fatalf("choices = %d, want 2", len(choices))
 	}
-	if !strings.Contains(choices[0].What, "16 skills") || !strings.Contains(choices[0].What, "versionadas com o repo") {
+	if !strings.Contains(choices[0].What, "16 gm-* skills") || !strings.Contains(choices[0].What, "versioned with the repo") {
 		t.Errorf("essencial.What sem o kit do repositório: %q", choices[0].What)
 	}
-	if !strings.Contains(choices[0].Limitation, "sem agents nativos") {
+	if !strings.Contains(choices[0].Limitation, "no native agents") {
 		t.Errorf("essencial.Limitation sem a limitação: %q", choices[0].Limitation)
 	}
-	if !strings.Contains(choices[1].What, "126 componentes") || !strings.Contains(choices[1].What, "config global") {
+	if !strings.Contains(choices[1].What, "126 components") || !strings.Contains(choices[1].What, "global config") {
 		t.Errorf("completo.What sem a experiência completa: %q", choices[1].What)
 	}
-	if !strings.Contains(choices[1].Limitation, "compatível apenas com opencode e claude-code") ||
-		!strings.Contains(choices[1].Limitation, "use o perfil essencial") {
+	if !strings.Contains(choices[1].Limitation, "compatible only with opencode and claude-code") ||
+		!strings.Contains(choices[1].Limitation, "use the essencial profile") {
 		t.Errorf("completo.Limitation sem a restrição de engines: %q", choices[1].Limitation)
 	}
 }

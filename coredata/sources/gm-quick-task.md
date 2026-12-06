@@ -18,7 +18,7 @@ P-01..P-06 of this base override local interpretation.
 
 ## Reads (upstream)
 
-- `packs/techminds/domains/lightweight-execution/KNOWLEDGE.md` — canonical
+- `packs/<org>/domains/lightweight-execution/KNOWLEDGE.md` — canonical
   source of the eligibility, severity and anti-pattern criteria (T1)
 - The engine's `AGENTS.md` — conventions and lazy index
 - State of the target repo (working tree, branch, build/test of the stack playbook)
@@ -211,7 +211,7 @@ edited; fixes become a new line. 3+ records in the same domain in
 - **Repo without tests**: minimum verification = build/compilation; ledger
   marks `build-only`.
 - **Quick task only in the docs repo** (e.g. fix a spec, typo in a doc):
-  valid — ledger with `repo: TM.RDD.DOCS`; never touches the DAG specs
+  valid — ledger with `repo: <docs-repo>`; never touches the DAG specs
   as if it were code (a spec fix may require validation — evaluate
   G4).
 - **Multiple small requests in one turn**: treat them as separate quick
