@@ -8,6 +8,7 @@ package mcpserve
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -27,6 +28,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/source"
 	"github.com/Golmet/golmet-cli/internal/core/status"
 	"github.com/Golmet/golmet-cli/internal/core/upgrade"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -109,13 +111,33 @@ func NewServer() *mcp.Server {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_lint",
-		Description: "Varredura estrutural determinística (L1 refs mortas, L3 órfãos, L4 manifest stale, L5 nomes fora do padrão, L6 componentes fantasmas, L7 estrutura canônica, L8 conformidade estrutural definitivo↔template, L9 schema do registry de stack-templates, L10 estado interno dos state packs, L11 diagramas Mermaid, L12 encoding e texto quebrado, L13 âncoras de idioma) sobre o kit/config/packs — read-only, sem confirm; findings com severidade + remediação PT-BR",
+		Description: "Varredura estrutural determinística (L1 refs mortas, L3 órfãos, L4 manifest stale, L5 nomes fora do padrão, L6 componentes fantasmas, L7 estrutura canônica, L8 conformidade estrutural definitivo↔template, L9 schema do registry de stack-templates, L10 estado interno dos state packs, L11 diagramas Mermaid, L12 encoding e texto quebrado, L13 âncoras de idioma, L14 reforço i18n dos agents full) sobre o kit/config/packs — read-only, sem confirm; findings com severidade + remediação PT-BR",
 	}, gmLint)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_graph",
 		Description: "Grafo visual do ecossistema Golmet (ADR-019) — motor determinístico T1-T5: estrutura do workflow (T5), pack (T1+T2+T3), docs (T4) ou os 3 (default all; combinável com '+', ex. workflow+pack). Escreve graph.json + HTML self-contained + resumo MD no destino e devolve resumo (contagens por tipo, T1 stale, avisos, podado) + paths. Strict só no registry; read-only nas fontes; sem confirm",
 	}, gmGraph)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "gm_i18n_status",
+		Description: "Read-only status of the locale catalogs: the embedded locales (en, pt-BR) plus every locale package discovered in the locales directory — format, key count, coverage vs EN, keys served by the EN fallback, staleness and manifest info. Optional locale filters the scope; optional dir overrides the default locales directory (env, then the installed packs).",
+	}, gmI18nStatus)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "gm_i18n_lint",
+		Description: "Mechanical lint of the locale catalogs in a locales directory: coverage vs EN, placeholder parity, ICU plural parse, pt-leak lexical markers (latin-close locales), glossary shape and staleness. Returns findings with severity and counts; ok=false only on errors (warnings are advisory). Same engine as `golmet i18n lint` — results do not diverge.",
+	}, gmI18nLint)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "gm_i18n_diff",
+		Description: "Delta of ONE locale vs the current core catalog: missing keys (served by the EN fallback), stale keys (EN value changed after the scaffold) and orphan keys (no EN base). Requires locale; optional dir overrides the default locales directory.",
+	}, gmI18nDiff)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "gm_i18n_scaffold",
+		Description: "Scaffold the rich locale package for a NEW locale: <locale>.yaml seeded with every EN key (EN text as translation seed), <locale>.manifest.json (source_hash + per-key hashes, reviewed:false), empty glossary and overrides skeletons. Refuses an existing locale unless confirm=true; refuses the embedded locales (en, pt-BR). Optional dir overrides the default locales directory (env, then the installed packs).",
+	}, gmI18nScaffold)
 
 	return server
 }
@@ -815,4 +837,198 @@ func nonNilList(values []string) []string {
 		return []string{}
 	}
 	return values
+}
+
+// ---- gm_i18n_status / gm_i18n_lint / gm_i18n_diff / gm_i18n_scaffold ----
+// Wrapper fino dos subcomandos `golmet i18n` (ARCHITECTURE-I18N §9): os
+// handlers chamam as funções do engine internal/i18n DIRETAMENTE (nunca
+// shell out) — mesmo binário nas duas superfícies, resultados não divergem.
+
+// i18nReadParams — gm_i18n_status / gm_i18n_lint. Locale opcional limita o
+// escopo; dir opcional resolve pela mesma cadeia do CLI (param > env >
+// packs do engine, via resolveI18nDirMCP); home injetável p/ testes.
+type i18nReadParams struct {
+	Locale string `json:"locale,omitempty" jsonschema:"lint/report a single locale (default: all discovered)"`
+	Dir    string `json:"dir,omitempty" jsonschema:"locales directory (default: GOLMET_EXTRA_LOCALES_DIR / GOLMET_LOCALES_DIR, then packs/*/i18n/cli of the installed engines)"`
+	Home   string `json:"home,omitempty" jsonschema:"home do usuário (default: UserHomeDir)"`
+}
+
+// i18nDiffParams — gm_i18n_diff. Locale OBRIGATÓRIO (o delta é de UM
+// locale contra o core atual).
+type i18nDiffParams struct {
+	Locale string `json:"locale" jsonschema:"locale to diff against the current core (e.g. es, ja, pt-BR)"`
+	Dir    string `json:"dir,omitempty" jsonschema:"locales directory (default: env, then the installed packs)"`
+	Home   string `json:"home,omitempty" jsonschema:"home do usuário (default: UserHomeDir)"`
+}
+
+// i18nScaffoldParams — gm_i18n_scaffold. confirm=true é o que autoriza a
+// sobrescrita de um locale existente (espelho do --force-confirm do CLI;
+// sem dry-run — o CLI cobre). Embedded locales (en, pt-BR) são recusados
+// pelo engine, com ou sem confirm.
+type i18nScaffoldParams struct {
+	Locale  string `json:"locale" jsonschema:"new locale code (e.g. es, ja, de — never en/pt-BR)"`
+	Dir     string `json:"dir,omitempty" jsonschema:"target directory (default: env, then the installed packs)"`
+	Confirm bool   `json:"confirm,omitempty" jsonschema:"must be true to overwrite an existing locale (glossary and overrides are preserved)"`
+	Home    string `json:"home,omitempty" jsonschema:"home do usuário (default: UserHomeDir)"`
+}
+
+// resolveI18nDirMCP — a MESMA cadeia do CLI (flag --dir > env
+// GOLMET_EXTRA_LOCALES_DIR/GOLMET_LOCALES_DIR > o primeiro i18n/cli dos
+// packs instalados nos engines). Replicada (cli importa mcpserve — fonte
+// única impossível, mesmo padrão do packRootsForEnginesMCP).
+func resolveI18nDirMCP(paramDir, home string) string {
+	if strings.TrimSpace(paramDir) != "" {
+		return paramDir
+	}
+	for _, k := range []string{i18n.EnvExtraLocalesDir, i18n.EnvLocalesDir} {
+		if v := strings.TrimSpace(os.Getenv(k)); v != "" {
+			return v
+		}
+	}
+	if home == "" {
+		return ""
+	}
+	for _, engine := range coreinstall.Engines() {
+		root, ok := coreinstall.EngineConfigRootFor(home, engine)
+		if !ok {
+			continue
+		}
+		matches, _ := filepath.Glob(filepath.Join(root, "packs", "*", "i18n", "cli"))
+		for _, m := range matches {
+			if fi, serr := os.Stat(m); serr == nil && fi.IsDir() {
+				return m
+			}
+		}
+	}
+	return ""
+}
+
+func gmI18nStatus(ctx context.Context, req *mcp.CallToolRequest, in i18nReadParams) (*mcp.CallToolResult, any, error) {
+	home := ""
+	if in.Home != "" {
+		home = in.Home
+	} else if h, herr := mcpHome(""); herr == nil {
+		home = h
+	}
+	rep, err := i18n.RunStatus(resolveI18nDirMCP(in.Dir, home), in.Locale)
+	if err != nil {
+		return nil, nil, err
+	}
+	return nil, rep, nil
+}
+
+// i18nLintOut — payload do gm_i18n_lint (o Report do engine + ok estilo
+// gm_lint: ok=false só com errors — warnings são consultivos).
+type i18nLintOut struct {
+	OK       bool              `json:"ok"`
+	Dir      string            `json:"dir"`
+	Locales  []i18n.LocaleStat `json:"locales"`
+	Findings []i18n.Finding    `json:"findings"`
+	Errors   int               `json:"errors"`
+	Warnings int               `json:"warnings"`
+	ByCheck  map[string]int    `json:"by_check"`
+}
+
+func gmI18nLint(ctx context.Context, req *mcp.CallToolRequest, in i18nReadParams) (*mcp.CallToolResult, i18nLintOut, error) {
+	home := ""
+	if in.Home != "" {
+		home = in.Home
+	} else if h, herr := mcpHome(""); herr == nil {
+		home = h
+	}
+	rep, err := i18n.RunLint(i18n.LintOptions{Dir: resolveI18nDirMCP(in.Dir, home), Locale: in.Locale})
+	if err != nil {
+		return nil, i18nLintOut{}, err
+	}
+	if rep.Findings == nil {
+		rep.Findings = []i18n.Finding{}
+	}
+	if rep.Locales == nil {
+		rep.Locales = []i18n.LocaleStat{}
+	}
+	return nil, i18nLintOut{
+		OK:       rep.Errors == 0,
+		Dir:      rep.Dir,
+		Locales:  rep.Locales,
+		Findings: rep.Findings,
+		Errors:   rep.Errors,
+		Warnings: rep.Warnings,
+		ByCheck:  rep.ByCheck,
+	}, nil
+}
+
+func gmI18nDiff(ctx context.Context, req *mcp.CallToolRequest, in i18nDiffParams) (*mcp.CallToolResult, any, error) {
+	if strings.TrimSpace(in.Locale) == "" {
+		return nil, nil, fmt.Errorf("%s", i18n.T("i18n.err.mcp.locale_required", "gm_i18n_diff"))
+	}
+	home := ""
+	if in.Home != "" {
+		home = in.Home
+	} else if h, herr := mcpHome(""); herr == nil {
+		home = h
+	}
+	rep, err := i18n.RunDiff(resolveI18nDirMCP(in.Dir, home), in.Locale)
+	if err != nil {
+		return nil, nil, err
+	}
+	return nil, rep, nil
+}
+
+// i18nScaffoldOut — payload do gm_i18n_scaffold (o ScaffoldReport do
+// engine + tool/confirmed, padrão das tools de mutação).
+type i18nScaffoldOut struct {
+	Tool      string   `json:"tool"`
+	Confirmed bool     `json:"confirmed"`
+	Locale    string   `json:"locale"`
+	Dir       string   `json:"dir"`
+	Format    string   `json:"format"`
+	Written   []string `json:"written"`
+	Skipped   []string `json:"skipped,omitempty"`
+	Keys      int      `json:"keys"`
+}
+
+func gmI18nScaffold(ctx context.Context, req *mcp.CallToolRequest, in i18nScaffoldParams) (*mcp.CallToolResult, i18nScaffoldOut, error) {
+	if strings.TrimSpace(in.Locale) == "" {
+		return nil, i18nScaffoldOut{}, fmt.Errorf("%s", i18n.T("i18n.err.mcp.locale_required", "gm_i18n_scaffold"))
+	}
+	home := ""
+	if in.Home != "" {
+		home = in.Home
+	} else if h, herr := mcpHome(""); herr == nil {
+		home = h
+	}
+	dir := resolveI18nDirMCP(in.Dir, home)
+	rep, err := i18n.Scaffold(i18n.ScaffoldOptions{Dir: dir, Locale: in.Locale, Force: in.Confirm, CoreVersion: indexstate.KitVersion})
+	if err != nil {
+		// a recusa de overwrite ganha mensagem PRÓPRIA da tool (confirm=true
+		// em vez do --force-confirm do CLI); erros do embedded/EN vazio
+		// seguem como vieram (o engine é a fonte da verdade).
+		if errors.Is(err, i18n.ErrLocaleExists) {
+			return nil, i18nScaffoldOut{}, fmt.Errorf("%s", i18n.T("i18n.err.mcp.exists_confirm", canonicalLocale(in.Locale), dir))
+		}
+		return nil, i18nScaffoldOut{}, err
+	}
+	if rep.Written == nil {
+		rep.Written = []string{}
+	}
+	return nil, i18nScaffoldOut{
+		Tool:      "gm_i18n_scaffold",
+		Confirmed: in.Confirm,
+		Locale:    rep.Locale,
+		Dir:       rep.Dir,
+		Format:    rep.Format,
+		Written:   rep.Written,
+		Skipped:   rep.Skipped,
+		Keys:      rep.Keys,
+	}, nil
+}
+
+// canonicalLocale — o nome canônico do locale param (espelho mínimo do
+// externalLocaleName do engine) para a mensagem de erro de overwrite.
+func canonicalLocale(locale string) string {
+	l := strings.ToLower(strings.TrimSpace(strings.ReplaceAll(locale, "_", "-")))
+	if l == "pt-br" {
+		return "pt-BR"
+	}
+	return l
 }

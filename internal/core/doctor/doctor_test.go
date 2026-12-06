@@ -18,7 +18,12 @@ import (
 // TestMain pinna o locale EN para o binário de teste: as asserções ancoram
 // os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
 // O comportamento de produção segue a cadeia de resolução normal (env/OS).
+// As envs de dir de locales extras são limpas: a seção i18n do doctor é
+// descoberta por env — os testes fixam o dir com t.Setenv (hermético;
+// nunca varrem o pack real da máquina do operador).
 func TestMain(m *testing.M) {
+	os.Unsetenv(i18n.EnvExtraLocalesDir)
+	os.Unsetenv(i18n.EnvLocalesDir)
 	i18n.SetLocale("en")
 	os.Exit(m.Run())
 }

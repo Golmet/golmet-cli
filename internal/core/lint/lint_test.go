@@ -1062,3 +1062,150 @@ func TestL13Anchors(t *testing.T) {
 }
 
 // ---- L13 - âncoras de idioma ----
+
+// ---- L13 - seções por locale (sections.yaml) ----
+
+// writeLintFile helper dos sandboxes de seção.
+func writeLintFile(t *testing.T, ws, rel, content string) {
+	t.Helper()
+	p := filepath.Join(ws, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestL13SectionsDeclaredAnchorsValidated — sections.yaml presente: as
+// âncoras declaradas por locale são validadas contra os docs daquele locale
+// (bucket por sufixo .<slug>.md; docs sem sufixo = EN base) e o pareamento
+// pt-BR segue intacto.
+func TestL13SectionsDeclaredAnchorsValidated(t *testing.T) {
+	ws := t.TempDir()
+	writeLintFile(t, ws, "docs/guide.md", "# Guide\n\n## Installation\n\n## Usage\n")
+	writeLintFile(t, ws, "docs/guide.pt-br.md", "# Guia\n\n## Instalação\n\n## Uso\n\n[base](guide.md)\n")
+	writeLintFile(t, ws, "sections.yaml", "en:\n  - installation\n  - usage\npt-BR:\n  - instalação\n  - uso\n")
+
+	rep := &Report{Findings: []Finding{}, ByCheck: map[string]int{}}
+	lintL13Anchors(rep, ws, false, "")
+	// só o pareamento (o link [base] aponta o par EN existente); nenhuma
+	// âncora declarada faltando
+	if len(rep.Findings) != 1 {
+		t.Fatalf("want 1 finding (pareamento), got %d: %+v", len(rep.Findings), rep.Findings)
+	}
+	if !strings.Contains(rep.Findings[0].Description, "guide.md") {
+		t.Fatalf("finding não é o pareamento: %+v", rep.Findings[0])
+	}
+}
+
+// TestL13SectionsMissingAnchorAndLocale — âncora declarada ausente nos docs
+// do locale vira warning; locale declarado sem nenhum doc vira um finding
+// próprio; ordem determinística.
+func TestL13SectionsMissingAnchorAndLocale(t *testing.T) {
+	ws := t.TempDir()
+	writeLintFile(t, ws, "guide.md", "# Guide\n\n## Installation\n") // "usage" NÃO existe
+	writeLintFile(t, ws, "guide.pt-br.md", "# Guia\n\n## Instalação\n")
+	writeLintFile(t, ws, "sections.yaml", "en:\n  - installation\n  - usage\nja:\n  - セットアップ\n")
+
+	rep := &Report{Findings: []Finding{}, ByCheck: map[string]int{}}
+	lintL13Anchors(rep, ws, false, "")
+	var missing, noDocs int
+	for _, f := range rep.Findings {
+		switch {
+		case strings.Contains(f.Description, "#usage"):
+			missing++
+			if f.Severity != "warning" || !strings.Contains(f.Description, "en") {
+				t.Errorf("finding de âncora = %+v, want warning do locale en", f)
+			}
+		case strings.Contains(f.Description, "ja"):
+			noDocs++
+		}
+	}
+	if missing != 1 || noDocs != 1 {
+		t.Fatalf("want 1 missing-anchor + 1 no-docs, got %+v", rep.Findings)
+	}
+}
+
+// TestL13SectionsUnreadableYAML — sections.yaml com YAML inválido vira um
+// warning próprio e o check segue SEM validação de seções (o pareamento
+// pt-BR permanece — never panic).
+func TestL13SectionsUnreadableYAML(t *testing.T) {
+	ws := t.TempDir()
+	writeLintFile(t, ws, "guide.pt-br.md", "# Guia\n[base](guide.md)\n")
+	writeLintFile(t, ws, "guide.md", "# Guide\n")
+	writeLintFile(t, ws, "sections.yaml", "pt-BR: [sem fechar\n")
+
+	rep := &Report{Findings: []Finding{}, ByCheck: map[string]int{}}
+	lintL13Anchors(rep, ws, false, "")
+	if len(rep.Findings) != 2 {
+		t.Fatalf("want 2 findings (unreadable + pareamento), got %d: %+v", len(rep.Findings), rep.Findings)
+	}
+	if !strings.Contains(rep.Findings[0].File, "sections.yaml") {
+		t.Fatalf("1º finding deveria apontar sections.yaml: %+v", rep.Findings[0])
+	}
+}
+
+// TestL13FrozenWithoutSectionsYAML — CONGELADO: sem sections.yaml, um
+// workspace não-kit produz EXATAMENTE o resultado legado (o pareamento
+// pt-BR; nada de validação de seções, nada de L14 fora do kit). Prova por
+// Run() completo: os docs têm seções "validáveis", mas como nada está
+// declarado, o output é o de antes do sections.yaml existir.
+func TestL13FrozenWithoutSectionsYAML(t *testing.T) {
+	ws := t.TempDir()
+	writeLintFile(t, ws, "guide.md", "# Guide\n\n## Installation\n\n## Usage\n")
+	writeLintFile(t, ws, "guide.pt-br.md", "# Guia\n\n## Instalação\n\n## Uso\n\n[base](guide.md)\n")
+
+	rep := runLint(t, ws, t.TempDir())
+	if len(rep.Findings) != 1 {
+		t.Fatalf("frozen: want exatamente 1 finding, got %d: %+v", len(rep.Findings), rep.Findings)
+	}
+	f := rep.Findings[0]
+	if f.Check != "L13" || f.Severity != "warning" || !strings.Contains(f.Description, "guide.md") {
+		t.Fatalf("frozen: finding divergente do legado: %+v", f)
+	}
+	if rep.Errors != 0 || rep.Warnings != 1 {
+		t.Fatalf("frozen: contagens = %d/%d, want 0/1", rep.Errors, rep.Warnings)
+	}
+}
+
+// ---- L14 - reforço i18n nos agents full ----
+
+// TestL14Reinforcement — wiring completo zera; marcador removido e arquivo
+// apagado viram error; o check é exclusivo do REPO do kit (kit mode com
+// go.mod do kit) — sandbox kit-mode sem go.mod fica em silêncio.
+func TestL14Reinforcement(t *testing.T) {
+	ws := kitFixture(t)
+	writeLintFile(t, ws, "go.mod", "module github.com/Golmet/golmet-cli\n\ngo 1.24\n")
+	writeLintFile(t, ws, "coredata/full/gm-dev.md", "- **Artifact locale (i18n reinforcements - mandatory):** every executor\n")
+	for _, n := range []string{"gm-dev-backend", "gm-dev-frontend", "gm-dev-qa", "gm-dev-reviewer"} {
+		writeLintFile(t, ws, "coredata/full/"+n+".md", "Artifact language: the artifact ships in the repo language.\n")
+	}
+	if l14 := findingsOf(runLint(t, ws, t.TempDir()), "L14"); len(l14) != 0 {
+		t.Fatalf("wiring completo deveria zerar L14: %+v", l14)
+	}
+
+	// regressão: marcador removido de um executor → 1 error
+	writeLintFile(t, ws, "coredata/full/gm-dev-qa.md", "obrigação removida por engano\n")
+	l14 := findingsOf(runLint(t, ws, t.TempDir()), "L14")
+	if len(l14) != 1 || l14[0].Severity != "error" || !strings.Contains(l14[0].File, "gm-dev-qa.md") {
+		t.Fatalf("L14 = %+v, want 1 error (gm-dev-qa)", l14)
+	}
+
+	// arquivo apagado → error próprio (2 no total)
+	if err := os.Remove(filepath.Join(ws, "coredata", "full", "gm-dev-reviewer.md")); err != nil {
+		t.Fatal(err)
+	}
+	l14 = findingsOf(runLint(t, ws, t.TempDir()), "L14")
+	if len(l14) != 2 {
+		t.Fatalf("L14 pós-remoção = %d findings, want 2: %+v", len(l14), l14)
+	}
+
+	// kit mode SEM o go.mod do kit (outro repo / sandbox): L14 não roda —
+	// os sources full são contrato do golmet-cli, não de qualquer workspace
+	// com cara de kit
+	sandbox := kitFixture(t)
+	if l14 := findingsOf(runLint(t, sandbox, t.TempDir()), "L14"); len(l14) != 0 {
+		t.Fatalf("L14 não deveria rodar fora do repo do kit: %+v", l14)
+	}
+}

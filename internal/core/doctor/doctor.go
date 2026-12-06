@@ -69,6 +69,7 @@ type Report struct {
 	Warns        int                  `json:"warns"`
 	Fails        int                  `json:"fails"`
 	EngineConfig *EngineConfigSection `json:"engine_config,omitempty"` // presente só quando o check rodou (EngineConfigRoot)
+	I18n         *I18nSection         `json:"i18n,omitempty"`          // presente só quando há dir de locales descoberto (soft — §9/§11)
 }
 
 func (r *Report) add(item string, st Status, detail, fix string) {

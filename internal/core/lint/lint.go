@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	golmet "github.com/Golmet/golmet-cli"
@@ -32,7 +33,7 @@ import (
 // Finding é um apontamento do lint: severidade, arquivo (+linha quando
 // aplicável), descrição e remediação sugerida (catálogo i18n, domínio lint.*).
 type Finding struct {
-	Check       string `json:"check"`          // L1 | L3 | L4 | L5 | L6 | L7 | L7-size | L10 | L8 | L9
+	Check       string `json:"check"`          // L1 | L3 | L4 | L5 | L6 | L7 | L7-size | L10 | L8 | L9 | L11 | L12 | L13 | L14
 	Severity    string `json:"severity"`       // error | warning
 	File        string `json:"file,omitempty"` // rel ao alvo do check (slash)
 	Line        int    `json:"line,omitempty"` // 0 = arquivo inteiro
@@ -422,8 +423,11 @@ func Run(opt Options) (*Report, error) {
 	// ---- L12 - encoding e texto quebrado (error; BOM = warning) ----
 	lintL12Encoding(rep, ws, kitMode, configRoot)
 
-	// ---- L13 - âncoras de idioma (warning) ----
+	// ---- L13 - âncoras de idioma (warning) + seções por locale ----
 	lintL13Anchors(rep, ws, kitMode, configRoot)
+
+	// ---- L14 - reforço i18n nos agents full (error, kit mode) ----
+	lintL14Reinforcement(rep, ws, kitMode)
 
 	// ---- resumo ----
 	for _, f := range rep.Findings {
@@ -1630,7 +1634,14 @@ func l12CheckFile(rep *Report, rel string, data []byte) {
 	}
 }
 
-// ---- L13 - âncoras de idioma (warning) ----
+// ---- L13 - âncoras de idioma (warning) + seções por locale ----
+
+// sectionsFile — o opcional sections.yaml na raiz (kit em kit mode /
+// workspace de produto — ARCHITECTURE-I18N §11): locale → âncoras de seção
+// esperadas nos docs do locale. Presente, o L13 valida as seções POR
+// LOCALE declarado além do pareamento pt-BR; ausente, o comportamento é
+// CONGELADO (só o pareamento, byte-idêntico).
+const sectionsFile = "sections.yaml"
 
 // lintL13Anchors valida as âncoras de navegação dos docs PT-BR: um link de
 // um *.pt-br.md deve apontar o PAR PT do destino quando o par existe no
@@ -1641,7 +1652,18 @@ func l12CheckFile(rep *Report, rel string, data []byte) {
 // idioma, não estrutura. Anti-falso-positivo: o par PT DEVE existir no
 // disco (senão o link EN é o único destino possível); âncoras (#seção)
 // mantêm o fragmento e a remediação avisa para conferir a âncora no idioma.
+// Com sections.yaml presente na raiz, ACRESCENTA a validação das âncoras de
+// seção declaradas por locale (lintL13Sections) — o pareamento pt-BR segue
+// intacto (navegação e seções são doenças distintas).
 func lintL13Anchors(rep *Report, ws string, kitMode bool, configRoot string) {
+	sections, serr := loadSectionsYAML(filepath.Join(ws, sectionsFile))
+	if serr != nil {
+		rep.Findings = append(rep.Findings, Finding{
+			Check: "L13", Severity: "warning", File: sectionsFile,
+			Description: i18n.T("lint.l13_sections_unreadable", serr.Error()),
+			Fix:         i18n.T("lint.l13_sections_unreadable_fix"),
+		})
+	}
 	var targets []string
 	add := func(abs string) { targets = append(targets, abs) }
 	skipDir := func(name string) bool {
@@ -1734,6 +1756,239 @@ func lintL13Anchors(rep *Report, ws string, kitMode bool, configRoot string) {
 					Fix:         fix,
 				})
 			}
+		}
+	}
+
+	// seções declaradas por locale (sections.yaml presente) — ausente/vazio
+	// = nil e o check termina aqui (comportamento congelado).
+	if len(sections) > 0 {
+		lintL13Sections(rep, ws, kitMode, configRoot, sections)
+	}
+}
+
+// normalizeSectionLocale — espelho mínimo do externalLocaleName do engine
+// i18n (lowercase, `_`→`-`, pt-br→pt-BR): as keys do sections.yaml são
+// contratos próprios do gm_lint e o nome canônico tem que casar com o
+// sufixo de doc (<slug>.md) que o próprio repo usa.
+func normalizeSectionLocale(l string) string {
+	l = strings.ToLower(strings.TrimSpace(strings.ReplaceAll(l, "_", "-")))
+	if l == "pt-br" {
+		return "pt-BR"
+	}
+	return l
+}
+
+// loadSectionsYAML parseia o sections.yaml opcional da raiz: locale →
+// âncoras de seção esperadas. Ausente/vazio/sem locale com âncoras →
+// (nil, nil) — comportamento congelado; YAML ilegível → erro (o caller
+// reporta como finding L13 e segue SEM seções — never panic).
+func loadSectionsYAML(path string) (map[string][]string, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var m map[string][]string
+	if uerr := yaml.Unmarshal(data, &m); uerr != nil {
+		return nil, uerr
+	}
+	out := map[string][]string{}
+	for loc, anchors := range m {
+		if len(anchors) == 0 {
+			continue
+		}
+		out[normalizeSectionLocale(loc)] = anchors
+	}
+	if len(out) == 0 {
+		return nil, nil
+	}
+	return out, nil
+}
+
+// localeSuffixRe — docs com sufixo de locale no nome (<base>.<locale>.md,
+// ex.: guide.pt-br.md, guide.es.md): o trecho entre os últimos pontos tem
+// cara de código de locale (2-3 letras + subtags opcionais).
+var localeSuffixRe = regexp.MustCompile(`\.([a-z]{2,3}(?:-[a-z0-9]+)*)\.md$`)
+
+// lintL13Sections valida as âncoras declaradas no sections.yaml: para cada
+// locale, os docs daquele locale (todos os <base>.<slug>.md sob os mesmos
+// alvos do pareamento; docs sem sufixo = bucket EN base) têm que conter
+// TODAS as âncoras declaradas — o drift de seção da tradução aparece aqui.
+// Warning (a navegação por âncora quebra, mas o doc existe). Locale
+// declarado sem nenhum doc no disco = um finding próprio (a tradução
+// inteira sumiu, não anchor a anchor).
+func lintL13Sections(rep *Report, ws string, kitMode bool, configRoot string, sections map[string][]string) {
+	byLocale := map[string][]string{}
+	plain := []string{} // docs sem sufixo de locale (bucket EN base)
+	walk := func(root string) {
+		_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return nil
+			}
+			if d.IsDir() {
+				if d.Name() == ".git" || d.Name() == "node_modules" || d.Name() == ".golmet" ||
+					d.Name() == "evals" || d.Name() == "testdata" || d.Name() == "coredata" {
+					return fs.SkipDir
+				}
+				return nil
+			}
+			if !strings.HasSuffix(p, ".md") {
+				return nil
+			}
+			if m := localeSuffixRe.FindStringSubmatch(strings.ToLower(filepath.Base(p))); m != nil {
+				if loc := normalizeSectionLocale(m[1]); sections[loc] != nil {
+					byLocale[loc] = append(byLocale[loc], p)
+				}
+				return nil // sufixo de locale não declarado — não é doc de nenhum bucket
+			}
+			if _, ok := sections["en"]; ok {
+				plain = append(plain, p)
+			}
+			return nil
+		})
+	}
+	// os mesmos alvos do pareamento (ws em qualquer modo; packs do config
+	// quando há config root) — docs de locale de pack também aderem.
+	walk(ws)
+	if configRoot != "" {
+		if packsRoot := filepath.Join(configRoot, "packs"); dirExists(packsRoot) {
+			walk(packsRoot)
+		}
+	}
+	if _, ok := sections["en"]; ok {
+		byLocale["en"] = append(byLocale["en"], plain...)
+	}
+
+	locs := make([]string, 0, len(sections))
+	for loc := range sections {
+		locs = append(locs, loc)
+	}
+	sort.Strings(locs)
+	for _, loc := range locs {
+		docs := byLocale[loc]
+		if len(docs) == 0 {
+			rep.Findings = append(rep.Findings, Finding{
+				Check: "L13", Severity: "warning", File: sectionsFile,
+				Description: i18n.T("lint.l13_locale_no_docs", loc),
+				Fix:         i18n.T("lint.l13_locale_no_docs_fix", loc),
+			})
+			continue
+		}
+		present := map[string]bool{}
+		for _, d := range docs {
+			data, rerr := os.ReadFile(d)
+			if rerr != nil {
+				continue // ilegível: as âncoras presentes são as que deram
+			}
+			collectAnchors(string(data), present)
+		}
+		anchors := append([]string{}, sections[loc]...)
+		sort.Strings(anchors)
+		for _, a := range anchors {
+			if !present[a] {
+				rep.Findings = append(rep.Findings, Finding{
+					Check: "L13", Severity: "warning", File: sectionsFile,
+					Description: i18n.T("lint.l13_section_missing", loc, a),
+					Fix:         i18n.T("lint.l13_section_missing_fix", loc),
+				})
+			}
+		}
+	}
+}
+
+// headingRe — heading markdown ATX (1-6 #) no início da linha.
+var headingRe = regexp.MustCompile(`^#{1,6}\s+(.+?)\s*$`)
+
+// collectAnchors coleta os slugs das âncoras de seção do conteúdo (fences
+// pulados — heading dentro de exemplo não é seção).
+func collectAnchors(content string, into map[string]bool) {
+	inFence := false
+	for _, line := range strings.Split(content, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "```") {
+			inFence = !inFence
+			continue
+		}
+		if inFence {
+			continue
+		}
+		if m := headingRe.FindStringSubmatch(line); m != nil {
+			into[anchorSlug(m[1])] = true
+		}
+	}
+}
+
+// anchorSlug — slug GitHub-style do heading: lowercase; letras/dígitos
+// Unicode ficam (Instalação → instalação); espaços viram hífen; hífen
+// explícito fica; resto (pontuação) cai. Determinístico, sem parser.
+func anchorSlug(heading string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(strings.TrimSpace(heading)) {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			b.WriteRune(r)
+		case r == ' ' || r == '-':
+			b.WriteRune('-')
+		}
+	}
+	return b.String()
+}
+
+// ---- L14 - reforço i18n nos agents full (error, kit mode) ----
+
+// l14Reinforcements — o wiring do reforço i18n nos sources full do kit
+// (commit 5c98fba) que o repo PRECISA manter: o gm-dev.md carrega a
+// obrigação de locale do artefato (marcador grep-estável "Artifact locale")
+// e cada executor especializado a obrigação de language (marcador "Artifact
+// language"). Arquivo apagado ou marcador removido = regressão do reforço →
+// error (o lint é o cinto de segurança do wiring — sem ele, um refactor
+// derruba a obrigação silenciosamente).
+var l14Reinforcements = []struct {
+	File   string // rel ao ws (coredata/full)
+	Marker string // substring grep-estável
+}{
+	{"coredata/full/gm-dev.md", "Artifact locale"},
+	{"coredata/full/gm-dev-backend.md", "Artifact language"},
+	{"coredata/full/gm-dev-frontend.md", "Artifact language"},
+	{"coredata/full/gm-dev-qa.md", "Artifact language"},
+	{"coredata/full/gm-dev-reviewer.md", "Artifact language"},
+}
+
+// l14KitModule — o module path canônico do repo do kit (go.mod): o L14
+// só faz sentido NO repo do kit — registry.yaml identifica "kit mode"
+// (estrutura), não o repo (qualquer sandbox sintético tem registry).
+const l14KitModule = "module github.com/Golmet/golmet-cli"
+
+// isKitRepo — o workspace é o repo do kit? Marcador estável: go.mod na
+// raiz com o module path canônico.
+func isKitRepo(ws string) bool {
+	data, err := os.ReadFile(filepath.Join(ws, "go.mod"))
+	return err == nil && strings.Contains(string(data), l14KitModule)
+}
+
+// lintL14Reinforcement verifica o wiring do reforço i18n (kit mode E repo
+// do kit apenas — os sources full só existem no golmet-cli).
+func lintL14Reinforcement(rep *Report, ws string, kitMode bool) {
+	if !kitMode || !isKitRepo(ws) {
+		return
+	}
+	for _, r := range l14Reinforcements {
+		data, err := os.ReadFile(filepath.Join(ws, filepath.FromSlash(r.File)))
+		if err != nil {
+			rep.Findings = append(rep.Findings, Finding{
+				Check: "L14", Severity: "error", File: r.File,
+				Description: i18n.T("lint.l14_file_missing", r.File),
+				Fix:         i18n.T("lint.l14_fix"),
+			})
+			continue
+		}
+		if !strings.Contains(string(data), r.Marker) {
+			rep.Findings = append(rep.Findings, Finding{
+				Check: "L14", Severity: "error", File: r.File,
+				Description: i18n.T("lint.l14_missing_marker", r.Marker, r.File),
+				Fix:         i18n.T("lint.l14_fix"),
+			})
 		}
 	}
 }

@@ -135,6 +135,13 @@ doctor.fix.unversioned: "config não versionado — %d arquivo(s) não-reconstru
 doctor.fix.commit_local: "revise e commite o estado local — o kit só rematerializa o que está no manifest; sobrescrever divergente exige --force explícito"
 doctor.fix.unreadable_perms: "verifique as permissões dos arquivos ilegíveis em %s"
 
+# ---- seção i18n (dirs de locales descobertos - ARCHITECTURE-I18N §9/§11) ----
+# Semântica soft: os findings são consultivos - o gate duro é o `golmet i18n lint`.
+doctor.i18n.ok: "%s: %d locale(s), %d keys, manifests %d/%d"
+doctor.i18n.warn: "%s: %d locale(s), %d key(s) ausentes vs EN (cobertura %.1f%%), %d stale (%s), %d sem manifest"
+doctor.i18n.unreadable: "diretório de locales %s ilegível: %s"
+doctor.i18n.fix: "rode 'golmet i18n lint --dir <dir>' para os findings por key (este check é consultivo - o gate duro é o golmet i18n lint)"
+
 # ---- linhas de render do engine-config (bloco do Human() sob a linha do check) ----
 doctor.render.managed_layers: "     gerido pelo kit (conforme ao manifest): %s\n"
 doctor.render.customization: "     customização local: %s\n"

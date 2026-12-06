@@ -134,6 +134,13 @@ doctor.fix.unversioned: "config not versioned — %d unrecoverable file(s); vers
 doctor.fix.commit_local: "review and commit the local state — the kit only rematerializes what is in the manifest; overwriting a divergent file requires an explicit --force"
 doctor.fix.unreadable_perms: "check the permissions of the unreadable files at %s"
 
+# ---- i18n section (locales dirs discovered - ARCHITECTURE-I18N §9/§11) ----
+# Soft semantics: findings are advisories - the hard gate is `golmet i18n lint`.
+doctor.i18n.ok: "%s: %d locale(s), %d keys, manifests %d/%d"
+doctor.i18n.warn: "%s: %d locale(s), %d key(s) missing vs EN (coverage %.1f%%), %d stale (%s), %d without manifest"
+doctor.i18n.unreadable: "locales dir %s unreadable: %s"
+doctor.i18n.fix: "run 'golmet i18n lint --dir <dir>' for key-level findings (this check is advisory - the hard gate is golmet i18n lint)"
+
 # ---- engine-config render lines (Human() block under the check line) ----
 doctor.render.managed_layers: "     managed by the kit (conforming to the manifest): %s\n"
 doctor.render.customization: "     local customization: %s\n"

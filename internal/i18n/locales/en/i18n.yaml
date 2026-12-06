@@ -41,6 +41,10 @@ i18n.err.embedded_refused: "%s is an embedded locale: en is the canonical base a
 i18n.err.empty_base: "the EN catalog is empty - nothing to scaffold from"
 i18n.err.exists_confirm: "locale %s already exists in this directory - pass --force-confirm to overwrite (glossary and overrides are preserved)"
 
+# ---- MCP tool errors (gm_i18n_*; the CLI-flag phrasing above stays CLI-only) ----
+i18n.err.mcp.locale_required: "%s requires the locale parameter"
+i18n.err.mcp.exists_confirm: "locale %s already exists in %s - call the tool again with confirm=true to overwrite (glossary and overrides are preserved)"
+
 # ---- lint findings ----
 i18n.find.catalog_unreadable: "catalog of %s is unreadable: %s"
 i18n.find.coverage_missing: "locale %s is missing %d EN key(s): %s"

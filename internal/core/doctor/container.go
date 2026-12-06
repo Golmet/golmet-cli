@@ -76,6 +76,13 @@ func (r *Report) addMachineChecks(opt Options, gitOK bool, skills []rules.SkillI
 		r.add("git", Warn, i18n.T("doctor.git.missing"), i18n.T("doctor.git.missing_fix"))
 	}
 
+	// seção i18n — dirs de locales descobertos (env + packs/*/i18n/cli do
+	// engine): cobertura/staleness/keys/manifest por locale via o engine
+	// `golmet i18n status` (mesmo binário). SOFT (§11): OK/Warn, nunca Fail —
+	// o gate duro mora no `golmet i18n lint`. Sem dir descoberto, o check
+	// não roda (máquina sem locales extras não ganha ruído).
+	r.addI18nCheck(opt.EngineConfigRoot)
+
 	// estado do engine-config — cache reconstrutível vs dado do usuário
 	// (customização em gerido, sem proveniência, layer local removida).
 	// Roda contra o CONFIG ROOT do engine, não contra o workspace; vazio =

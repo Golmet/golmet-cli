@@ -41,6 +41,10 @@ i18n.err.embedded_refused: "%s é um locale embarcado: en é a base canônica e 
 i18n.err.empty_base: "o catálogo EN está vazio - nada para scaffoldar"
 i18n.err.exists_confirm: "o locale %s já existe neste diretório - passe --force-confirm para sobrescrever (glossário e overrides são preservados)"
 
+# ---- erros das tools MCP (gm_i18n_*; a redação de flag acima fica só do CLI) ----
+i18n.err.mcp.locale_required: "%s exige o parâmetro locale"
+i18n.err.mcp.exists_confirm: "o locale %s já existe em %s - chame a tool novamente com confirm=true para sobrescrever (glossário e overrides são preservados)"
+
 # ---- findings do lint ----
 i18n.find.catalog_unreadable: "catálogo de %s ilegível: %s"
 i18n.find.coverage_missing: "o locale %s está sem %d key(s) do EN: %s"

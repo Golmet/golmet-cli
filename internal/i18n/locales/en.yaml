@@ -122,6 +122,17 @@ lint.l13_en_anchor: "PT-BR doc anchor points to the EN destination — and the P
 lint.l13_switch_link: "switch the link to the PT-BR pair: `%s`"
 lint.l13_check_anchor: " — and check the `#...` anchor in the target language (the section anchor changes with the language)"
 
+lint.l13_sections_unreadable: "sections.yaml is unreadable: %s (the per-locale section validation is skipped)"
+lint.l13_sections_unreadable_fix: "fix the YAML syntax (map locale -> list of expected section anchors) or remove the file (frozen legacy behavior)"
+lint.l13_locale_no_docs: "sections.yaml declares locale %s but no doc of that locale was found (<base>.%s.md)"
+lint.l13_locale_no_docs_fix: "translate the docs for locale %s (the anchor list of sections.yaml is the contract) or remove the locale from sections.yaml"
+lint.l13_section_missing: "locale %s is missing the declared section anchor #%s (sections.yaml)"
+lint.l13_section_missing_fix: "restore the section (or its anchor) in the docs of locale %s, or update sections.yaml if the section is intentionally gone"
+
+lint.l14_file_missing: "i18n reinforcement source is missing: %s (the wiring of the artifact-language obligation regressed)"
+lint.l14_missing_marker: "i18n reinforcement marker %q is missing from %s (the obligation was removed or reworded)"
+lint.l14_fix: "restore the i18n reinforcement wording in the full agent source (\"Artifact locale\" in gm-dev.md; \"Artifact language\" in each gm-dev-* executor)"
+
 lint.l7_container_missing_product: "product declared in the container's products: does not exist on disk"
 lint.l7_container_missing_product_fix: "remove it from the golmet.yaml products: (the product no longer exists) or restore the directory"
 lint.l7_container_docs: "docs/ is not canonical container structure"
