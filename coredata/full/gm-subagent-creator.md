@@ -163,7 +163,7 @@ You are **GOLMET <Formatted Name>**. <purpose in 1-2 sentences>.
    restriction is POLICY in the prompt body (e.g.: "write only to
    quality/") — NEVER a path-object in the front matter
    (`{path: allow, "*": deny}`): the runtime does NOT enforce per-pattern allow
-   (evidence: `gm-scinews` pilot, 11/29/2026 — write denied at runtime
+   (evidence: a local pilot skill, 11/29/2026 — write denied at runtime
    despite the path allow). Live example: `gm-reverse-orchestrator`
    (`edit: ask` + `write: ask` + restricted-layer policy in the body).
 3. **Forbidden front matter**: NEVER use `tools:` in the front matter — this

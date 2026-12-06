@@ -768,8 +768,8 @@ marked ```` ```exemplo ````/```` ```example ```` are not checked; pack
 `*.md` files are not swept by L1 v0.1 (business docs cite product paths by
 design). Declarative, versioned allowlists in the lint:
 `orphanAllowlist` (plugins/, quality/health, .github/, root settings,
-AGENTS.md, .gitignore), `ghostAllowlist` (legacy/example names with a
-reason), `refAllowlist` (dead refs with a declared pendency — e.g.
+AGENTS.md, .gitignore), `ghostAllowlist` (legacy/example names and
+org-pack-provided components, with a reason), `refAllowlist` (dead refs with a declared pendency — e.g.
 `AGENTS.template.md`, the template wave). The config's `packs/` is excluded
 from L3 (the pack's own provenance). A `gm-x` match followed by
 `*`/`{`/`-`/`/` is a family prefix in prose — not a ghost.

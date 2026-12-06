@@ -57,7 +57,10 @@ type Report struct {
 
 // packStateRootDirs — dirs canônicos na raiz de um state pack (working
 // copy): pack.yaml + qualquer subconjunto destes (+ meta .git/README/LICENSE).
-var packStateRootDirs = []string{"skills", "agents", "rules", "domains", "accumulation"}
+// i18n/mcp/scripts são infraestrutura do ecossistema de packs (traduções,
+// MCP server do pack, scripts de manutenção) e .github é o CI do próprio
+// pack — o contrato acompanha o ecossistema (METHODOLOGY §9.1).
+var packStateRootDirs = []string{"skills", "agents", "rules", "domains", "accumulation", "i18n", "mcp", "scripts", ".github"}
 
 // accumulationOnly — único conteúdo canônico de accumulation/.
 var accumulationOnly = []string{"patterns", "metrics", "nuances"}
@@ -117,7 +120,7 @@ var configRootDirs = []string{"agents", "skills", "profile", "packs", "plugins",
 // do engine (órfãos-legítimos: artefatos de runtime, plugins de terceiros,
 // settings raiz já cobertos pelo design). Declarativa e versionada aqui —
 // ampliar com julgamento, nunca silenciosamente.
-var orphanAllowlist = []string{"plugins/", "quality/health", ".github/", "cli.json", "service.json", "opencode.jsonc", "AGENTS.md", ".gitignore"}
+var orphanAllowlist = []string{"plugins/", "quality/health", ".github/", "cli.json", "service.json", "opencode.jsonc", "opencode.json", "AGENTS.md", ".gitignore"}
 
 // ghostAllowlist — nomes gm-* legados/removidos/exemplificativos que ainda
 // constam em prosa, com o motivo. Declarativa e versionada aqui — ampliar
@@ -127,16 +130,29 @@ var ghostAllowlist = map[string]string{
 	"gm-scan":              "renomeada — a varredura hoje é `golmet validate` / gm_validate (histórico de prosa)",
 	"gm-stack-react":       "playbook React não criado — o frontend da casa é Angular (gm-stack-angular)",
 	"gm-pia-connect-setup": "skill opcional de pack (IMP-105) — só existe quando o pack a fornece",
-	"gm-coverage-audit":    "avaliada e não criada — cobertura é do gm-dev-qa/playbook da stack",
-	"gm-a11y":              "exemplo ilustrativo do METHODOLOGY §6",
-	"gm-a11y-reviewer":     "exemplo ilustrativo do METHODOLOGY §6",
-	"gm-xxx":               "exemplo ilustrativo (gm-registry-render)",
-	"gm-yyy":               "exemplo ilustrativo (gm-registry-render)",
-	"gm-zzz":               "exemplo ilustrativo (gm-registry-render)",
-	"gm-orchestrator":      "exemplo ilustrativo (gm-registry-render)",
-	"gm-s1":                "referência de seção S1 do METHODOLOGY, não componente",
-	"gm-docs":              "exemplo de nome de REPO_DOCS no gm-init (`minha-org/gm-docs`) — não é componente",
-	"gm-x":                 "exemplo de id no front matter do METHODOLOGY §10",
+	// componentes FORNECIDOS pelo pack da org (manifest layer pack:<id>) —
+	// o registry do kit não os carrega (o pack é a casa canônica — regra
+	// component-lifecycle); a prosa do kit os cita por design.
+	"gm-ui-audit":            "componente do pack da org (fornecido pelo pack techminds) — a casa canônica é o pack, fora do registry do kit",
+	"gm-design-system-check": "componente do pack da org (fornecido pelo pack techminds) — a casa canônica é o pack, fora do registry do kit",
+	"gm-dev-waves":           "componente do pack da org (fornecido pelo pack techminds) — a casa canônica é o pack, fora do registry do kit",
+	"gm-quick-task":          "componente do pack da org (fornecido pelo pack techminds) — a casa canônica é o pack, fora do registry do kit",
+	"gm-design-orchestrator": "componente do pack da org (fornecido pelo pack techminds) — a casa canônica é o pack, fora do registry do kit",
+	"gm-mkt":                 "primary do pack da org (fornecido pelo pack techminds) — citado pelo AGENTS.md do operador",
+	"gm-mkt-orchestrator":    "orquestrador do pack da org (fornecido pelo pack techminds) — citado pelo AGENTS.md do operador",
+	"gm-home":                "primary do pack da org (fornecido pelo pack techminds) — citado pelo AGENTS.md do operador",
+	"gm-home-review":         "skill do pack da org (fornecida pelo pack techminds) — citada pelo AGENTS.md do operador",
+	"gm-home-dossie":         "skill do pack da org (fornecida pelo pack techminds) — citada pelo AGENTS.md do operador",
+	"gm-coverage-audit":      "avaliada e não criada — cobertura é do gm-dev-qa/playbook da stack",
+	"gm-a11y":                "exemplo ilustrativo do METHODOLOGY §6",
+	"gm-a11y-reviewer":       "exemplo ilustrativo do METHODOLOGY §6",
+	"gm-xxx":                 "exemplo ilustrativo (gm-registry-render)",
+	"gm-yyy":                 "exemplo ilustrativo (gm-registry-render)",
+	"gm-zzz":                 "exemplo ilustrativo (gm-registry-render)",
+	"gm-orchestrator":        "exemplo ilustrativo (gm-registry-render)",
+	"gm-s1":                  "referência de seção S1 do METHODOLOGY, não componente",
+	"gm-docs":                "exemplo de nome de REPO_DOCS no gm-init (`minha-org/gm-docs`) — não é componente",
+	"gm-x":                   "exemplo de id no front matter do METHODOLOGY §10",
 }
 
 // refAllowlist — paths citados sabidamente mortos, com motivo (pendências
@@ -197,7 +213,8 @@ var moduleStoreNames = map[string]bool{
 	"golmet.yaml": true, "pack.yaml": true, "criteria.yaml": true,
 	".mcp.json": true, "checksums.txt": true, "CONSTITUTION.md": true,
 	"opencode.json": true, "deploy.yml": true, "deploy.sh": true,
-	"daemon.json": true, "credentials.json": true, "config.yml": true,
+	"governance.yml": true, // workflow de gate gerado pelo gm-cicd-workflow no repo-alvo (IMP-021) — por design não existe no kit
+	"daemon.json":    true, "credentials.json": true, "config.yml": true,
 	"SKILL.md": true, "pack-lock.json": true,
 }
 
@@ -951,10 +968,19 @@ func lintL7(rep *Report, ws string, kitMode bool, configRoot string) {
 	}
 	// CONFIG — 1º nível: unknown dir = warning (padrão declarado); template
 	// depositado no config = warning específico (M12: template é etapa de
-	// construção — vive no kit; obtenha via `golmet template`)
+	// construção — vive no kit; obtenha via `golmet template`). Dir designado
+	// pessoal-por-design (.golmet/personal.json, mesma chave do L3) = skip —
+	// a remediação do próprio check oferta a designação.
 	if entries, err := os.ReadDir(configRoot); err == nil {
+		personal, perr := doctor.ReadPersonalPaths(configRoot)
+		if perr != nil {
+			personal = nil
+		}
 		for _, e := range entries {
 			if e.IsDir() && !containsStr(configRootDirs, e.Name()) {
+				if personal != nil && personal.Match(e.Name()+"/") {
+					continue
+				}
 				rep.Findings = append(rep.Findings, Finding{
 					Check: "L7", Severity: "warning", File: e.Name(),
 					Description: i18n.T("lint.l7_config_unknown_dir", strings.Join(configRootDirs, ", ")),

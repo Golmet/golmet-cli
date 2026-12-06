@@ -750,8 +750,8 @@ código marcados `​```exemplo`/`​```example` não são verificados; `*.md` d
 packs não são varridos pelo L1 v0.1 (docs de negócio citam paths de
 produto por design). Allowlists declarativas e versionadas no lint:
 `orphanAllowlist` (plugins/, quality/health, .github/, settings raiz,
-AGENTS.md, .gitignore), `ghostAllowlist` (nomes legados/exemplos com
-motivo), `refAllowlist` (refs mortas com pendência declarada — ex.:
+AGENTS.md, .gitignore), `ghostAllowlist` (nomes legados/exemplos e
+componentes fornecidos pelo pack da org — com motivo), `refAllowlist` (refs mortas com pendência declarada — ex.:
 `AGENTS.template.md`, wave do template). `packs/` do config é excluído do
 L3 (proveniência própria do pack). Match `gm-x` seguido de `*`/`{`/`-`/`/`
 é prefixo de família em prosa — não é fantasma.

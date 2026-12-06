@@ -288,6 +288,57 @@ func TestL7CanonicalStructure(t *testing.T) {
 	}
 }
 
+func TestL7PackRootEcosystemDirsCanonical(t *testing.T) {
+	// i18n/mcp/scripts/.github na raiz do state pack = infraestrutura do
+	// ecossistema de packs — canônicos (contrato declarado em
+	// packStateRootDirs; caso real: pack techminds v1.8).
+	home := t.TempDir()
+	cfg := filepath.Join(home, ".config", "opencode")
+	pack := filepath.Join(cfg, "packs", "org-pack")
+	os.WriteFile(filepath.Join(pack, "pack.yaml"), []byte("id: org-pack\nversion: 1\nname: Org\nkind: state\n"), 0o644)
+	for _, d := range []string{"i18n", "mcp", "scripts", ".github", "skills"} {
+		os.MkdirAll(filepath.Join(pack, d), 0o755)
+	}
+
+	rep := runLint(t, t.TempDir(), home)
+	for _, f := range findingsOf(rep, "L7") {
+		if strings.HasPrefix(f.File, "packs/org-pack/") {
+			t.Errorf("dir de ecossistema na raiz do pack deveria ser canônico: %+v", f)
+		}
+	}
+}
+
+func TestL7ConfigRootPersonalDesignated(t *testing.T) {
+	// dir desconhecido no 1º nível do config: warning; designado
+	// pessoal-por-design (.golmet/personal.json) = skip — a remediação
+	// do próprio check oferta a designação.
+	home := t.TempDir()
+	cfg := filepath.Join(home, ".config", "opencode")
+	os.MkdirAll(filepath.Join(cfg, "quality"), 0o755)
+	os.MkdirAll(filepath.Join(cfg, "solto"), 0o755)
+
+	rep := runLint(t, t.TempDir(), home)
+	var found []string
+	for _, f := range findingsOf(rep, "L7") {
+		found = append(found, f.File)
+	}
+	if len(found) != 2 || !containsStr(found, "quality") || !containsStr(found, "solto") {
+		t.Fatalf("L7 config root = %v, want quality + solto", found)
+	}
+
+	os.MkdirAll(filepath.Join(cfg, ".golmet"), 0o755)
+	os.WriteFile(filepath.Join(cfg, ".golmet", "personal.json"), []byte(`{"version":1,"paths":["quality/"]}`), 0o644)
+	rep2 := runLint(t, t.TempDir(), home)
+	for _, f := range findingsOf(rep2, "L7") {
+		if f.File == "quality" {
+			t.Errorf("dir designado pessoal deveria ser skip: %+v", f)
+		}
+	}
+	if len(findingsOf(rep2, "L7")) != 1 || findingsOf(rep2, "L7")[0].File != "solto" {
+		t.Fatalf("L7 pós-designação = %+v, want só solto", findingsOf(rep2, "L7"))
+	}
+}
+
 // ---- integração: sandbox limpo = zero findings; workspace inválido = erro ----
 
 func TestLintCleanSandboxAndInvalidWorkspace(t *testing.T) {
