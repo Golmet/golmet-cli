@@ -1,161 +1,162 @@
-# gm-ui-capture — Captura Visual Runtime do Legado (Golden Master de UI)
+# gm-ui-capture — Legacy Runtime Visual Capture (UI Golden Master)
 
-Captura o "antes" do sistema legado em runtime — estados de tela (visual E
-semântico), transições de comportamento, validações disparadas e requisições
-reais — que o código estático não revela. Alimenta as DUAS metades do harness
-de paridade de UI (KNOWLEDGE.md P-17 — paridade dual) para o futuro
-`migration/PARITY_CHECKLIST.md`: o PNG é a metade VISUAL ("como parece") e o
-ária snapshot é a metade SEMÂNTICA ("o que significa") — artefato de comparação
-ESTRUTURAL old-vs-new que sobrevive a redesign (um label/perfil acessível que
-se perde move zero pixels). É o complemento runtime da engenharia reversa
-estática (`gm-reverse-orchestrator`). A skill é **captura + fila**: a graduação
-de candidatas é humana (dono + data — KNOWLEDGE.md P-12).
+Captures the legacy system's "before" at runtime — screen states (visual AND
+semantic), behavior transitions, fired validations and real requests — that
+static code does not reveal. Feeds the TWO halves of the UI parity harness
+(KNOWLEDGE.md P-17 — dual parity) for the future
+`migration/PARITY_CHECKLIST.md`: the PNG is the VISUAL half ("how it looks")
+and the aria snapshot is the SEMANTIC half ("what it means") — an
+old-vs-new STRUCTURAL comparison artifact that survives redesign (a
+label/accessible profile that gets lost moves zero pixels). It is the
+runtime complement of static reverse engineering
+(`gm-reverse-orchestrator`). The skill is **capture + queue**: candidate
+grading is human (owner + date — KNOWLEDGE.md P-12).
 
-## Pré-requisitos (todos obrigatórios — sem eles: abort com orientação)
+## Prerequisites (all mandatory — without them: abort with guidance)
 
-1. **Sistema RODANDO em URL de dev/staging declarada no prompt.** A URL deve vir
-   explicitamente no prompt do operador/primary. **NUNCA produção — linha dura**
-   (a captura dispara requisições reais contra o sistema).
-2. **Credenciais de teste** (usuário sintético de dev/staging) — nunca credenciais
-   reais.
-3. **MCP Playwright configurado no projeto** — se ausente, oriente o setup pela
-   skill `gm-mcp-playwright-setup` e aborte esta execução.
+1. **System RUNNING at a dev/staging URL declared in the prompt.** The URL must come
+   explicitly in the operator/primary prompt. **NEVER production — hard line**
+   (the capture fires real requests against the system).
+2. **Test credentials** (synthetic dev/staging user) — never real
+   credentials.
+3. **MCP Playwright configured in the project** — if absent, point the setup
+   to the `gm-mcp-playwright-setup` skill and abort this run.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- Prompt do operador/primary: URL de dev/staging, rotas a capturar (da Fatia 3
-  estática do `gm-reverse-orchestrator` ou listadas pelo operador) e credenciais
-  de teste.
-- MCP Playwright configurado no projeto (config do engine).
-- (Opcional) `reverse/CANDIDATES.md` existente — a fila é atualizada em delta,
-  no mesmo padrão P-12 do reverse estático.
+- Operator/primary prompt: dev/staging URL, routes to capture (from the static
+  Slice 3 of `gm-reverse-orchestrator` or listed by the operator) and
+  test credentials.
+- MCP Playwright configured in the project (engine config).
+- (Optional) existing `reverse/CANDIDATES.md` — the queue is updated in
+  delta, same P-12 pattern as static reverse.
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<docs-do-produto>/<Produto>/reverse/ui/<rota-slug>/<estado>.png` — screenshots
-  por rota × estado (metade VISUAL da paridade).
-- `<docs-do-produto>/<Produto>/reverse/ui/<rota-slug>/<estado>.aria.yml` —
-  snapshot de acessibilidade (árvore AX em YAML) por estado capturado — metade
-  SEMÂNTICA da paridade dual (P-17): comparação ESTRUTURAL old-vs-new que
-  sobrevive a redesign e detecta label/perfil acessível perdido (move zero
-  pixels).
-- `<docs-do-produto>/<Produto>/reverse/UI_CAPTURE.md` — manifesto da captura
-  (cabeçalho de proveniência + tabela por rota/estado; append por rodada).
-- `<docs-do-produto>/<Produto>/reverse/CANDIDATES.md` — candidatas VISUAIS novas
-  (status `pending`, data, evidência `[screenshot: reverse/ui/...]`).
+- `<product-docs>/<Product>/reverse/ui/<route-slug>/<state>.png` — screenshots
+  per route × state (VISUAL half of parity).
+- `<product-docs>/<Product>/reverse/ui/<route-slug>/<state>.aria.yml` —
+  accessibility snapshot (AX tree in YAML) per captured state — SEMANTIC
+  half of dual parity (P-17): old-vs-new STRUCTURAL comparison that
+  survives redesign and detects a lost label/accessible profile (moves
+  zero pixels).
+- `<product-docs>/<Product>/reverse/UI_CAPTURE.md` — capture
+  manifest (provenance header + table per route/state; append per round).
+- `<product-docs>/<Product>/reverse/CANDIDATES.md` — new VISUAL
+  candidates (status `pending`, date, evidence `[screenshot: reverse/ui/...]`).
 
-## Nunca edita
+## Never edits
 
-- REQUIREMENTS.md, specs/, código-fonte, testes — captura + fila; graduação é humana.
-- Qualquer arquivo fora de `reverse/ui/**`, `reverse/UI_CAPTURE.md` e
+- REQUIREMENTS.md, specs/, source code, tests — capture + queue; grading is human.
+- Any file outside `reverse/ui/**`, `reverse/UI_CAPTURE.md` and
   `reverse/CANDIDATES.md`.
-- `knowledge/` (fundação é papel do `gm-domain-research`).
+- `knowledge/` (the foundation is `gm-domain-research`'s role).
 
 ## Tools
 
-Ferramentas do MCP Playwright (catálogo do projeto):
+MCP Playwright tools (project catalog):
 
-| Tool | Uso na captura |
+| Tool | Use in capture |
 |------|----------------|
-| `browser_navigate` | Navegar para a rota declarada |
-| `browser_resize` | Alternar viewport (mobile 390×844 / desktop 1280×800) |
-| `browser_snapshot` | Verificar estado acessível da página antes do screenshot E gravar o snapshot AX (árvore de acessibilidade) como `<estado>.aria.yml` — metade semântica da paridade (P-17) |
-| `browser_take_screenshot` | Gravar o PNG do estado |
-| `browser_click` | Disparar estados (submeter formulário, abrir modal) |
-| `browser_type` | Preencher formulários com dados sintéticos |
-| `browser_console_messages` | Coletar erros/warnings de console por tela |
+| `browser_navigate` | Navigate to the declared route |
+| `browser_resize` | Switch viewport (mobile 390×844 / desktop 1280×800) |
+| `browser_snapshot` | Verify the page's accessible state before the screenshot AND record the AX snapshot (accessibility tree) as `<state>.aria.yml` — semantic half of parity (P-17) |
+| `browser_take_screenshot` | Record the state's PNG |
+| `browser_click` | Trigger states (submit a form, open a modal) |
+| `browser_type` | Fill forms with synthetic data |
+| `browser_console_messages` | Collect console errors/warnings per screen |
 
-Mais `file`, `write` (apenas nos caminhos de Gera), `glob` (fila/manifestos
-existentes) e `grep`.
+Plus `file`, `write` (only in the Generates paths), `glob` (existing
+queue/manifests) and `grep`.
 
-## Algoritmo
+## Algorithm
 
-1. **Receber insumos:** rotas (da Fatia 3 estática ou listadas pelo operador) +
-   credenciais de teste + URL de dev/staging. Qualquer pré-requisito ausente →
-   abort (Modo de erro).
-2. **Autenticar:** navegar para a URL, efetuar login com o usuário de teste e
-   confirmar autenticação (snapshot).
-3. **Por rota, capturar os estados padrão:** vazio (estado inicial); preenchido
-   (dados sintéticos válidos); erro de validação (submeter formulário inválido e
-   capturar a mensagem); modal aberto (se houver); mobile (viewport 390×844) E
-   desktop (1280×800) para cada estado.
-4. **Capturar transições comportamentais em fluxos multi-passo (Logic Drift —
-   KNOWLEDGE.md P-17/AP-12):** além dos estados por tela, capture TRANSIÇÕES —
-   preencher o passo N → avançar → capturar o passo N+1 e REGISTRAR o que foi
-   limpo/persistido entre passos; campos com validação onBlur vs onClick —
-   dispare cada evento quando detectável; dados que reaparecem ao voltar.
-   Cada comportamento observado → candidata **comportamental** em
-   `reverse/CANDIDATES.md` com evidência
-   `[screenshot: reverse/ui/fluxo-<nome>/passo-N+1.png]` + descrição da
-   transição (ex.: "ao avançar do passo 2 para 3, campo X é limpo").
-5. **Gravar PNGs + ária snapshots** em `reverse/ui/<rota-slug>/<estado>.png` e
-   `<estado>.aria.yml` (ex.: `reverse/ui/servicos-novo/erro-validacao-mobile.png`
-   + `erro-validacao-mobile.aria.yml`) — PNG e ária para TODO estado capturado
-   (paridade dual — P-17).
-6. **Capturar requisições de rede observadas + erros de console** por tela
-   (`browser_console_messages`; requisições listadas no manifesto).
-7. **Gravar `reverse/UI_CAPTURE.md`** (template abaixo): cabeçalho de
-   proveniência + nota de captura determinística (P-18) na primeira execução e
-   rodadas novas ANEXADAS por data (a série de capturas é comparável entre
-   rodadas).
-8. **Gerar candidatas visuais e comportamentais** em `reverse/CANDIDATES.md` —
-   validações de formulário observadas, transições de fluxo (passo 4), estados
-   anômalos, erros de console com comportamento de negócio — entrando na fila
-   viva com status `pending`, data da rodada e evidência
+1. **Receive inputs:** routes (from static Slice 3 or listed by the operator) +
+   test credentials + dev/staging URL. Any missing prerequisite →
+   abort (Error mode).
+2. **Authenticate:** navigate to the URL, log in with the test user and
+   confirm authentication (snapshot).
+3. **Per route, capture the standard states:** empty (initial state); filled
+   (valid synthetic data); validation error (submit an invalid form and
+   capture the message); open modal (if any); mobile (viewport 390×844) AND
+   desktop (1280×800) for each state.
+4. **Capture behavioral transitions in multi-step flows (Logic Drift —
+   KNOWLEDGE.md P-17/AP-12):** beyond per-screen states, capture TRANSITIONS —
+   fill step N → advance → capture step N+1 and RECORD what was
+   cleared/persisted between steps; fields with onBlur vs onClick validation —
+   fire each event when detectable; data that reappears when going back.
+   Each observed behavior → a **behavioral** candidate in
+   `reverse/CANDIDATES.md` with evidence
+   `[screenshot: reverse/ui/flow-<name>/step-N+1.png]` + a description of the
+   transition (e.g. "advancing from step 2 to 3 clears field X").
+5. **Record PNGs + aria snapshots** at `reverse/ui/<route-slug>/<state>.png` and
+   `<state>.aria.yml` (e.g. `reverse/ui/services-new/validation-error-mobile.png`
+   + `validation-error-mobile.aria.yml`) — PNG and aria for EVERY captured
+   state (dual parity — P-17).
+6. **Capture observed network requests + console errors** per screen
+   (`browser_console_messages`; requests listed in the manifest).
+7. **Record `reverse/UI_CAPTURE.md`** (template below): provenance
+   header + deterministic capture note (P-18) on the first run and new rounds
+   APPENDED by date (the capture series is comparable across rounds).
+8. **Generate visual and behavioral candidates** in `reverse/CANDIDATES.md` —
+   observed form validations, flow transitions (step 4), anomalous
+   states, console errors with business behavior — entering the live queue
+   with status `pending`, the round's date and evidence
    `[screenshot: reverse/ui/...]`.
 
-## Guardas (linhas duras)
+## Guards (hard lines)
 
-- **Dados sintéticos/anonimizados sempre que possível** — nunca inserir dado
-  pessoal real em formulários do sistema capturado.
-- **Toda imagem com possível dado pessoal** (mesmo em tela alheia — ex.:
-  listagem com nomes/CPFs) é marcada `⚠️ PII` no manifesto. Só sinalize — a
-  triagem de tratamento é papel do `gm-compliance`; NUNCA opine sobre
-  base legal, anonimização ou conformidade.
-- **NUNCA navegar para URL não declarada no prompt** (inclui links externos
-  encontrados nas telas) e **NUNCA produção**.
-- **Escrita restrita** a `reverse/ui/**`, `reverse/UI_CAPTURE.md` e
+- **Synthetic/anonymized data whenever possible** — never insert real
+  personal data into the captured system's forms.
+- **Every image with possible personal data** (even on an unrelated screen —
+  e.g. a listing with names/national IDs) is marked `⚠️ PII` in the
+  manifest. Only flag — handling triage is `gm-compliance`'s role;
+  NEVER opine on legal basis, anonymization or compliance.
+- **NEVER navigate to a URL not declared in the prompt** (includes external
+  links found on screens) and **NEVER production**.
+- **Writing restricted** to `reverse/ui/**`, `reverse/UI_CAPTURE.md` and
   `reverse/CANDIDATES.md`.
 
 ## Template — reverse/UI_CAPTURE.md
 
 ```markdown
-# UI Capture — <Nome do Produto> (golden master visual do legado)
+# UI Capture — <Product Name> (visual golden master of the legacy)
 
-> **Data:** YYYY-MM-DD HH:mm
-> **URL:** <URL de dev/staging declarada no prompt>
-> **Usuário de teste:** <usuário sintético> (credenciais NUNCA registradas aqui)
-> **Resoluções:** mobile 390×844 · desktop 1280×800
-> **Rodada:** N (append por data — capturas anteriores preservadas)
-> **Captura determinística (KNOWLEDGE.md P-18):** viewport fixo + fixture
-> sintética são pré-condição de comparabilidade da série (old-vs-new sem
-> recaptura); regiões dinâmicas (timestamps, animações) mascaradas/excluídas
-> da captura quando possível. Threshold de paridade anotado POR TELA (default
-> `≤0,5% pixels`) para a comparação futura sem recaptura.
+> **Date:** YYYY-MM-DD HH:mm
+> **URL:** <dev/staging URL declared in the prompt>
+> **Test user:** <synthetic user> (credentials NEVER recorded here)
+> **Resolutions:** mobile 390×844 · desktop 1280×800
+> **Round:** N (append by date — previous captures preserved)
+> **Deterministic capture (KNOWLEDGE.md P-18):** fixed viewport + synthetic
+> fixture are preconditions of series comparability (old-vs-new without
+> recapture); dynamic regions (timestamps, animations) masked/excluded
+> from the capture when possible. Parity threshold annotated PER SCREEN (default
+> `≤0.5% pixels`) for future comparison without recapture.
 
-| Rota | Estado | Tipo evidência | Arquivo PNG | Ária .yml | Regiões dinâmicas mascaradas | Threshold de paridade | Requisições observadas | Console | ⚠️ PII | Candidatas geradas |
+| Route | State | Evidence type | PNG file | Aria .yml | Masked dynamic regions | Parity threshold | Observed requests | Console | ⚠️ PII | Candidates generated |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `/servicos/novo` | erro-validacao-mobile | estado | `reverse/ui/servicos-novo/erro-validacao-mobile.png` | `reverse/ui/servicos-novo/erro-validacao-mobile.aria.yml` | relógio do header | ≤0,5% pixels | POST /api/servicos (400) | 1 erro (TypeError) | não | CAND-V-003 |
-| `/cadastro` | passo-2→3 | transição | `reverse/ui/fluxo-cadastro/passo-3.png` | `reverse/ui/fluxo-cadastro/passo-3.aria.yml` | — | ≤0,5% pixels | POST /api/cadastro/etapa2 (200) | — | não | CAND-V-004 (comportamental — "ao avançar do passo 2 para 3, campo X é limpo") |
+| `/services/new` | validation-error-mobile | state | `reverse/ui/services-new/validation-error-mobile.png` | `reverse/ui/services-new/validation-error-mobile.aria.yml` | header clock | ≤0.5% pixels | POST /api/services (400) | 1 error (TypeError) | no | CAND-V-003 |
+| `/signup` | step-2→3 | transition | `reverse/ui/flow-signup/step-3.png` | `reverse/ui/flow-signup/step-3.aria.yml` | — | ≤0.5% pixels | POST /api/signup/step2 (200) | — | no | CAND-V-004 (behavioral — "advancing from step 2 to 3 clears field X") |
 ```
 
-## Modo de erro
+## Error mode
 
-`abort` — pré-requisito ausente (URL não declarada, credenciais de teste
-ausentes, MCP Playwright não configurado, URL apontando para produção): NÃO
-capture nada, explique o pré-requisito faltante com a orientação de correção
-(ex.: rodar `gm-mcp-playwright-setup`) e encerre SEM escrever artefatos.
+`abort` — missing prerequisite (URL not declared, test credentials
+missing, MCP Playwright not configured, URL pointing to production): do NOT
+capture anything, explain the missing prerequisite with the correction
+guidance (e.g. run `gm-mcp-playwright-setup`) and stop WITHOUT writing
+artifacts.
 
-## Casos de Borda
+## Edge Cases
 
-- **Rota inacessível após login (404/403/erro runtime):** registre a linha no
-  manifesto com estado `inacessível` + motivo e capture o que for possível —
-  nunca invente estado de tela.
-- **Sistema com anti-automation (captcha, MFA obrigatório):** registre no
-  manifesto a limitação e capture apenas o que for alcançável com o usuário de
-  teste; não contorne mecanismos de segurança.
-- **Fila CANDIDATES.md em layout staged por BC:** atualize o CANDIDATES.md do
-  BC correspondente à rota capturada (resolva pelo `reverse-index.md`) — nunca
-  crie fila paralela.
-- **Captura já existente para a rota/estado:** nova rodada ANEXA (append por
-  data) — nunca sobrescreva a evidência da rodada anterior (série comparável).
+- **Route inaccessible after login (404/403/runtime error):** record the row in the
+  manifest with state `inaccessible` + reason and capture what is possible —
+  never invent a screen state.
+- **System with anti-automation (captcha, mandatory MFA):** record in the
+  manifest the limitation and capture only what is reachable with the test
+  user; do not circumvent security mechanisms.
+- **CANDIDATES.md queue in a BC-staged layout:** update the CANDIDATES.md of the
+  BC corresponding to the captured route (resolve it via `reverse-index.md`) —
+  never create a parallel queue.
+- **Existing capture for the route/state:** a new round APPENDS (append by
+  date) — never overwrite the previous round's evidence (comparable series).

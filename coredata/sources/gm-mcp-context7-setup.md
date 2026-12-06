@@ -1,106 +1,109 @@
-# gm-mcp-context7-setup — Wizard de configuração do MCP Context7
+# gm-mcp-context7-setup — Context7 MCP Setup Wizard
 
-Integra a documentação atualizada de bibliotecas ao OpenCode via MCP
-**remoto oficial** (`https://mcp.context7.com/mcp`, Streamable HTTP) —
-**funciona SEM credenciais** (initialize + tools/list OK, com rate limits
-baixos); a API key é **OPCIONAL e recomendada** (grátis em
-context7.com/dashboard, keys com prefixo `ctx7sk`) para rate limits
-maiores, enviada como header `Authorization: Bearer <key>`. Ferramentas
-expostas: `resolve-library-id` e `query-docs`.
+Integrates up-to-date library documentation into OpenCode via the
+**official remote** MCP (`https://mcp.context7.com/mcp`, Streamable HTTP) —
+**works WITHOUT credentials** (initialize + tools/list OK, with low rate
+limits); the API key is **OPTIONAL and recommended** (free at
+context7.com/dashboard, keys with the `ctx7sk` prefix) for higher rate
+limits, sent as the `Authorization: Bearer <key>` header. Tools
+exposed: `resolve-library-id` and `query-docs`.
 
-Fronteira de responsabilidade: a regra de **COMPORTAMENTO** (quando
-consultar docs de library/framework/SDK/API/CLI/cloud — ANTES de confiar
-na memória do modelo) vive em `profile/context7.md` do operador (índice
-lazy do AGENTS.md). Esta skill cuida da **INFRAESTRUTURA** do server —
-config, key opcional e smoke test. Sem key, avise o operador sobre os
-rate limits baixos (nunca é bloqueio — o server funciona sem key).
+Responsibility boundary: the **BEHAVIOR** rule (when to consult
+library/framework/SDK/API/CLI/cloud docs — BEFORE trusting
+the model's memory) lives in the operator's `profile/context7.md`
+(AGENTS.md lazy index). This skill handles the server
+**INFRASTRUCTURE** — config, optional key and smoke test. Without a
+key, warn the operator about the low rate limits (never a blocker — the
+server works without a key).
 
-- Idempotente: pode ser reexecutado a qualquer momento — passos já
-  satisfeitos são apenas confirmados.
-- Escopo padrão: **GLOBAL** (`~/.config/opencode/opencode.jsonc`),
-  convenção das skills irmãs de MCP setup (server agnóstico a repo).
-  Escopo projeto só sob pedido explícito.
-- Modo de erro: **continue** — setup de MCP não bloqueia o fluxo do
-  workspace; falha vira pendência registrada no relatório.
+- Idempotent: can be re-run at any time — steps already
+  satisfied are merely confirmed.
+- Default scope: **GLOBAL** (`~/.config/opencode/opencode.jsonc`),
+  convention of the sibling MCP setup skills (repo-agnostic server).
+  Project scope only under explicit request.
+- Error mode: **continue** — an MCP setup failure does not block the
+  workspace flow; a failure becomes a pending item recorded in the report.
 
-## Por que remote (e as rotas alternativas)
+## Why remote (and the alternative routes)
 
-| Opção | Veredito | Motivo |
+| Option | Verdict | Reason |
 |-------|----------|--------|
-| Remote `https://mcp.context7.com/mcp` | ✅ **padrão** | Sem Node.js, sem binário local; funciona sem key (rate limits baixos); key opcional no header Bearer |
-| Rota automática oficial `npx ctx7 setup --opencode` | alternativa | OAuth + key + instalação em 1 comando (`npx ctx7 remove` desfaz) — fora do wizard do kit, que mantém o controle/auditoria do opencode.jsonc; revisar o config resultante se usada |
-| Local `npx -y @upstash/context7-mcp` | alternativa | Exige **Node.js ≥ 20**; key via `--api-key` ou env `CONTEXT7_API_KEY` — só em ambiente sem acesso ao remote |
-| OAuth `mcp.context7.com/mcp/oauth` | alternativa | Fluxo OAuth do Context7 (só remote) — se preferir OAuth a key |
+| Remote `https://mcp.context7.com/mcp` | ✅ **default** | No Node.js, no local binary; works without a key (low rate limits); optional key in the Bearer header |
+| Official automatic route `npx ctx7 setup --opencode` | alternative | OAuth + key + install in 1 command (`npx ctx7 remove` undoes it) — outside the kit's wizard, which keeps control/audit of the opencode.jsonc; review the resulting config if used |
+| Local `npx -y @upstash/context7-mcp` | alternative | Requires **Node.js ≥ 20**; key via `--api-key` or env `CONTEXT7_API_KEY` — only in an environment without access to the remote |
+| OAuth `mcp.context7.com/mcp/oauth` | alternative | Context7 OAuth flow (remote only) — if you prefer OAuth over a key |
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `~/.config/opencode/opencode.jsonc` — config global (bloco
-  `mcp.servers.context7` em V2 ou `mcp.context7` legado em V1 flat;
-  checar duplicidade)
-- Saída de `opencode mcp list` — server `context7` já existe?
-- Env var `CONTEXT7_API_KEY` — apenas EXISTÊNCIA (para a rota local);
-  NUNCA imprimir o valor
-- `profile/context7.md` do operador — regra de comportamento (quando
-  consultar docs; separada desta skill por design)
+- `~/.config/opencode/opencode.jsonc` — global config (`mcp.servers.context7`
+  block in V2 or legacy `mcp.context7` in flat V1;
+  check for duplication)
+- Output of `opencode mcp list` — does the `context7` server already exist?
+- Env var `CONTEXT7_API_KEY` — EXISTENCE only (for the local route);
+  NEVER print the value
+- The operator's `profile/context7.md` — behavior rule (when to
+  consult docs; kept separate from this skill by design)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Entrada `mcp.servers.context7` no opencode.jsonc global (V2) — com ou
-  sem o header `Authorization` (key é opcional)
-- Env var de usuário `CONTEXT7_API_KEY` (rota local, opcional — o valor
-  vem do operador, nunca é ecoado)
-- Pendência registrada se o smoke test falhar (modo continue — não
-  bloqueia o restante do setup do workspace)
+- `mcp.servers.context7` entry in the global opencode.jsonc (V2) — with or
+  without the `Authorization` header (key is optional)
+- User env var `CONTEXT7_API_KEY` (local route, optional — the value
+  comes from the operator, never echoed)
+- Pending item recorded if the smoke test fails (continue mode — does
+  not block the rest of the workspace setup)
 
-## Nunca edita
+## Never edits
 
-- Código de aplicações
-- Entradas `mcp` de outros servers (azure-devops, playwright, figma,
-  postgres, sqlite, codebase-memory-mcp, hostinger) — adiciona/ajusta
-  SOMENTE o bloco `context7`
-- `profile/context7.md` — regra de comportamento é do lazy index do
-  operador; esta skill não a cria nem a edita
-- **NENHUM arquivo com o valor da key** — proibido escrever
-  `CONTEXT7_API_KEY` ou a key `ctx7sk...` em opencode.json(c) versionado,
-  .env, docs, scripts, git. No remote, a key (se usada) fica no header do
-  config GLOBAL pessoal; na rota local, EXCLUSIVAMENTE na env var do
-  usuário. A skill NUNCA recebe, imprime, loga ou grava a key
+- Application code
+- `mcp` entries of other servers (azure-devops, playwright, figma,
+  postgres, sqlite, codebase-memory-mcp, hostinger) — adds/adjusts
+  ONLY the `context7` block
+- `profile/context7.md` — the behavior rule belongs to the lazy index of
+  the operator; this skill neither creates nor edits it
+- **NO file with the key value** — writing
+  `CONTEXT7_API_KEY` or the `ctx7sk...` key to versioned
+  opencode.json(c), .env, docs, scripts, git is forbidden. On the remote
+  route, the key (if used) stays in the header of the personal GLOBAL
+  config; on the local route, EXCLUSIVELY in the user env var. The skill
+  NEVER receives, prints, logs or writes the key
 
-## 1. Pré-requisitos
+## 1. Prerequisites
 
-- **OpenCode V2** (CLI `opencode mcp` disponível)
-- **Rede** para `https://mcp.context7.com/mcp`
-- **(Rota local)** Node.js ≥ 20 (`node --version`)
-- **(Key opcional)** conta no context7.com — a key é criada pelo
-  OPERADOR no browser (Passo 4)
-- **Reinício do OpenCode** após mudanças — config não é hot-reloaded
+- **OpenCode V2** (`opencode mcp` CLI available)
+- **Network** to `https://mcp.context7.com/mcp`
+- **(Local route)** Node.js ≥ 20 (`node --version`)
+- **(Optional key)** account at context7.com — the key is created by the
+  OPERATOR in the browser (Step 4)
+- **OpenCode restart** after changes — config is not hot-reloaded
 
-## 2. Verificar estado atual (idempotência)
+## 2. Check current state (idempotency)
 
 ```powershell
 opencode mcp list
 ```
 
-| Estado | Ação |
+| State | Action |
 |--------|------|
-| `context7` não aparece | Instalar (Passo 3) |
-| `context7` presente e habilitado | Passo 4 (key opcional) + smoke test (Passo 6) |
-| `context7` presente, desabilitado | Habilitar (Passo 3, target state) |
+| `context7` does not appear | Install (Step 3) |
+| `context7` present and enabled | Step 4 (optional key) + smoke test (Step 6) |
+| `context7` present, disabled | Enable (Step 3, target state) |
 
-Checagem de duplicidade (V2 vs legado V1 no mesmo arquivo): se existirem
-`mcp.servers.context7` **E** `mcp.context7`, manter UMA só (preferir a
-V2) — server duplicado deixa o estado ambíguo.
+Duplication check (V2 vs legacy V1 in the same file): if both
+`mcp.servers.context7` AND `mcp.context7` exist, keep only ONE (prefer
+V2) — a duplicated server leaves the state ambiguous.
 
-## 3. Instalar o server — rota remota (recomendada, sem Node.js)
+## 3. Install the server — remote route (recommended, no Node.js)
 
-**Sem key (funciona imediatamente, rate limits baixos):**
+**Without a key (works immediately, low rate limits):**
 
 ```powershell
 opencode mcp add context7 --global --url https://mcp.context7.com/mcp
 ```
 
-**Target state no opencode.jsonc global (V2)** — o que o add grava (sem
-key) ou o estado final esperado (com key, header do Passo 4):
+**Target state in the global opencode.jsonc (V2)** — what the add
+writes (without a key) or the expected final state (with a key, header
+from Step 4):
 
 ```json
 "mcp": {
@@ -114,48 +117,49 @@ key) ou o estado final esperado (com key, header do Passo 4):
 }
 ```
 
-Em config V1 legado (flat), o formato equivalente é
+In legacy V1 config (flat), the equivalent format is
 `"mcp": { "context7": { "type": "remote", "url": ..., "headers": ...,
-"enabled": true } }` — habilitado exige `"enabled": true` explícito.
-Edite APENAS o bloco `context7` — demais servers intactos. Escopo
-project-local só sob pedido explícito do operador.
+"enabled": true } }` — being enabled requires explicit
+`"enabled": true`. Edit ONLY the `context7` block — other servers
+untouched. Project-local scope only under explicit operator request.
 
-## 4. Key OPCIONAL (recomendada) — passo do OPERADOR no browser
+## 4. OPTIONAL key (recommended) — OPERATOR step in the browser
 
-Sem key o server funciona com **rate limits baixos** — informe o
-operador e deixe a decisão com ele (a skill nunca exige key para
-concluir).
+Without a key the server works with **low rate limits** — inform the
+operator and leave the decision to them (the skill never requires a
+key to complete).
 
-**Criação da key (OPERADOR, no browser — nunca pelo agente):**
-1. Acessar `context7.com/dashboard` e criar a API key (prefixo
+**Key creation (OPERATOR, in the browser — never by the agent):**
+1. Go to `context7.com/dashboard` and create the API key (prefix
    `ctx7sk`)
-2. Copiar a key e inseri-la em UMA das formas:
-   - **Rota remota**: header `Authorization: Bearer <key>` do bloco
-     `context7` no opencode.jsonc global (Passo 3) — colada PELO
-     OPERADOR no editor
-   - **Rota local**: env var de usuário `CONTEXT7_API_KEY` (Passo 5)
+2. Copy the key and insert it in ONE of the ways:
+   - **Remote route**: `Authorization: Bearer <key>` header of the
+     `context7` block in the global opencode.jsonc (Step 3) — pasted BY
+     THE OPERATOR in the editor
+   - **Local route**: user env var `CONTEXT7_API_KEY` (Step 5)
 
-**Opção A — Interface gráfica (nada vai para histórico):**
-`Win+R` → `sysdm.cpl` → Avançado → Variáveis de Ambiente → Novo →
-Nome: `CONTEXT7_API_KEY`, Valor: cole a key → OK → reabra o terminal.
+**Option A — Graphical interface (nothing goes to history):**
+`Win+R` → `sysdm.cpl` → Advanced → Environment Variables → New →
+Name: `CONTEXT7_API_KEY`, Value: paste the key → OK → reopen the terminal.
 
-**Opção B — PowerShell (valor fora do histórico como literal):**
+**Option B — PowerShell (value kept out of history as a literal):**
 
 ```powershell
-$v = Read-Host -Prompt 'Cole a key context7 (entrada oculta nao existe no Read-Host; cole com cuidado)'
+$v = Read-Host -Prompt 'Paste the context7 key (Read-Host has no hidden input; paste carefully)'
 [Environment]::SetEnvironmentVariable('CONTEXT7_API_KEY', $v, 'User')
-$v = $null  # descarta da memoria da sessao
+$v = $null  # discard from session memory
 ```
 
-**Proibições absolutas:**
-- NUNCA `echo`, `Write-Host`, log ou screenshot da key
-- NUNCA `setx CONTEXT7_API_KEY <valor>` com o valor inline
-- NUNCA escrever a key em arquivo versionado, .env ou no chat
-- Se o operador tentar COLAR a key no chat: recusar e orientar este passo
+**Absolute prohibitions:**
+- NEVER `echo`, `Write-Host`, log or screenshot of the key
+- NEVER `setx CONTEXT7_API_KEY <value>` with the value inline
+- NEVER write the key to a versioned file, .env or the chat
+- If the operator tries to PASTE the key in the chat: refuse and point
+  to this step
 
-## 5. Rota local alternativa (npx, Node ≥ 20)
+## 5. Alternative local route (npx, Node ≥ 20)
 
-Só em ambiente sem acesso ao remote:
+Only in an environment without access to the remote:
 
 ```json
 "context7": {
@@ -165,95 +169,97 @@ Só em ambiente sem acesso ao remote:
 }
 ```
 
-A key vai via env var de usuário `CONTEXT7_API_KEY` (herdada pelo
-processo do OpenCode — mesmo padrão de FIGMA_API_KEY) ou flag
-`--api-key` do pacote (evite: grava a key no config). Requer
+The key goes via the `CONTEXT7_API_KEY` user env var (inherited by the
+OpenCode process — same pattern as FIGMA_API_KEY) or the package's
+`--api-key` flag (avoid it: it writes the key into the config). Requires
 **Node.js ≥ 20**.
 
-## 6. Smoke test (validação final)
+## 6. Smoke test (final validation)
 
-Após **reiniciar o OpenCode** (config não é hot-reloaded):
+After **restarting OpenCode** (config is not hot-reloaded):
 
-1. **Tools na sessão** — as 2 tools do server aparecem no catálogo:
-   `resolve-library-id` e `query-docs` (handshake do server OK).
-2. **Consulta real** — `resolve-library-id` com o nome de uma lib
-   popular (ex.: "react") → retorna o id da biblioteca; `query-docs`
-   com o id + uma pergunta curta → retorna trecho da documentação.
+1. **Tools in the session** — the server's 2 tools appear in the catalog:
+   `resolve-library-id` and `query-docs` (server handshake OK).
+2. **Real query** — `resolve-library-id` with a popular library
+   name (e.g. "react") → returns the library id; `query-docs`
+   with the id + a short question → returns a documentation excerpt.
 
-**Fallback sem sessão de agente (conectividade):** o endpoint responde
-a um `initialize` MCP sem key (HTTP 200 com corpo JSON-RPC):
+**Fallback without an agent session (connectivity):** the endpoint
+answers an MCP `initialize` without a key (HTTP 200 with a JSON-RPC
+body):
 
 ```powershell
 $body = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"golmet-smoke","version":"0.0"}}}'
 Invoke-RestMethod -Uri "https://mcp.context7.com/mcp" -Method Post -Body $body -ContentType "application/json"
 ```
 
-Esperado: resposta JSON-RPC com `serverInfo` — sem 401/403 (sem key o
-acesso é permitido; 429 é rate limit, não bloqueio de acesso).
+Expected: a JSON-RPC response with `serverInfo` — no 401/403 (without
+a key access is allowed; 429 is rate limiting, not an access block).
 
-## 7. Relatar estado final
+## 7. Report final state
 
-Checklist de fechamento do wizard:
+Wizard closing checklist:
 
-- [ ] `mcp.servers.context7` no opencode.jsonc global — demais servers intactos
-- [ ] Sem duplicidade V1/V2 do server `context7`
-- [ ] Key: decidida com o operador (com key no header Bearer / sem key
-      com rate limits baixos avisados)
-- [ ] Smoke test OK (2 tools na sessão ou initialize HTTP 200)
-- [ ] **Reinício do OpenCode pendente?** — config não é hot-reloaded
-- [ ] Falha em qualquer passo → pendência registrada, setup segue (modo continue)
+- [ ] `mcp.servers.context7` in the global opencode.jsonc — other servers untouched
+- [ ] No V1/V2 duplication of the `context7` server
+- [ ] Key: decided with the operator (with key in the Bearer header / without
+      key with low rate limits warned)
+- [ ] Smoke test OK (2 tools in the session or initialize HTTP 200)
+- [ ] **OpenCode restart pending?** — config is not hot-reloaded
+- [ ] Failure in any step → pending item recorded, setup proceeds (continue mode)
 
-## Ferramentas disponíveis
+## Available tools
 
-| Ferramenta | Uso | Exemplo |
+| Tool | Usage | Example |
 |------------|-----|---------|
-| `resolve-library-id` | Resolve o id da biblioteca no Context7 a partir do nome | nome: "react" → id da lib |
-| `query-docs` | Consulta a documentação atualizada da lib (use a pergunta completa do usuário) | id da lib + pergunta → trechos de docs |
+| `resolve-library-id` | Resolves the library id in Context7 from the name | name: "react" → library id |
+| `query-docs` | Queries the library's up-to-date documentation (use the user's full question) | library id + question → doc excerpts |
 
-Padrão de uso: `resolve-library-id` → `query-docs`. O comportamento de
-QUANDO usar (todo topic sobre library/framework/SDK/API/CLI/cloud,
-mesmo em libs "conhecidas") está em `profile/context7.md` do operador —
-esta skill não duplica a regra.
+Usage pattern: `resolve-library-id` → `query-docs`. The behavior of
+WHEN to use it (every topic about a library/framework/SDK/API/CLI/cloud,
+even for "known" libraries) is in the operator's `profile/context7.md` —
+this skill does not duplicate the rule.
 
 ## Troubleshooting
 
-| Erro | Causa | Solução |
+| Error | Cause | Solution |
 |------|-------|---------|
-| 401/403 na consulta | Key inválida/expirada no header ou env | OPERADOR regenera a key no dashboard e atualiza header/env (nunca colar a key no chat) |
-| 429 (rate limit) | Uso sem key ou key gratuita atingiu quota | Orientar criar key no context7.com/dashboard (grátis) e inserir no header |
-| Tools `context7` não aparecem | Sem reinício do OpenCode ou bloco desabilitado | Reiniciar; conferir o bloco no config (V1 flat exige `enabled: true`) |
-| `npx: command not found` (rota local) | Node.js ausente/antigo | Instalar Node.js ≥ 20 — ou migrar para a rota remota (sem Node) |
-| Timeout no add/initialize | Sem rota para o server | Verificar conectividade com `https://mcp.context7.com/mcp` (proxy corporativo → `HTTPS_PROXY`) |
-| opencode.jsonc JSON inválido | Edição manual quebrou o config | Reverter o bloco `context7` e refazer o add via CLI |
+| 401/403 on query | Invalid/expired key in the header or env | OPERATOR regenerates the key in the dashboard and updates the header/env (never paste the key in the chat) |
+| 429 (rate limit) | Keyless usage or free key quota reached | Guide creating a key at context7.com/dashboard (free) and inserting it into the header |
+| `context7` tools do not appear | No OpenCode restart or block disabled | Restart; check the block in the config (flat V1 requires `enabled: true`) |
+| `npx: command not found` (local route) | Node.js missing/old | Install Node.js ≥ 20 — or migrate to the remote route (no Node) |
+| Timeout on add/initialize | No route to the server | Check connectivity to `https://mcp.context7.com/mcp` (corporate proxy → `HTTPS_PROXY`) |
+| Invalid opencode.jsonc JSON | Manual edit broke the config | Revert the `context7` block and redo the add via CLI |
 
-## Modo de erro
+## Error mode
 
-- **Modo continue** — falha de setup de MCP NÃO bloqueia o fluxo do
-  workspace: registrar pendência com o passo que falhou e seguir.
-- **Operador tenta colar a key no chat/arquivo versionado: recusar e
-  orientar** o Passo 4 (header do config global pessoal ou env var).
-- **Server `context7` já existente:** idempotente — apenas validar
-  estado (habilitado + smoke test); nunca duplicar a entrada.
-- **opencode.jsonc corrompido (JSON inválido): abortar a edição e
-  reportar** — nunca reescrever o config por conta própria.
-- **Sem key:** prosseguir com rate limits baixos avisados — não é erro.
+- **Continue mode** — an MCP setup failure does NOT block the workflow
+  flow: record the pending item with the step that failed and proceed.
+- **Operator tries to paste the key in the chat/a versioned file: refuse
+  and point** to Step 4 (personal global config header or env var).
+- **`context7` server already present:** idempotent — only validate
+  the state (enabled + smoke test); never duplicate the entry.
+- **Corrupted opencode.jsonc (invalid JSON): abort the edit and
+  report** — never rewrite the config on your own.
+- **Without a key:** proceed with low rate limits warned — not an error.
 
-## Casos de borda
+## Edge cases
 
-- **Rota automática oficial:** `npx ctx7 setup --opencode` faz OAuth +
-  key + instalação em 1 comando (`npx ctx7 remove` desfaz). O wizard do
-  kit prefere o caminho manual para manter o controle/auditoria do
-  opencode.jsonc — se o operador usar o ctx7 CLI, revisar o config
-  resultante (duplicidade, escopo) após rodar.
-- **OAuth:** `mcp.context7.com/mcp/oauth` (só remote) — alternativa ao
-  header Bearer para quem não quer key estática no config.
-- **CI/automação:** key como secret do ambiente do runner (nunca em
-  arquivo versionado); no remote, header injetado por env do runner.
-- **Proxy corporativo:** o transporte remoto respeita `HTTPS_PROXY`;
-  configurar env var de usuário se a rede exigir.
-- **Troca de key:** OPERADOR substitui o valor no mesmo header/env —
-  nunca criar segunda entrada MCP.
+- **Official automatic route:** `npx ctx7 setup --opencode` does OAuth +
+  key + install in 1 command (`npx ctx7 remove` undoes it). The kit's
+  wizard prefers the manual path to keep control/audit of the
+  opencode.jsonc — if the operator uses the ctx7 CLI, review the resulting
+  config (duplication, scope) after running it.
+- **OAuth:** `mcp.context7.com/mcp/oauth` (remote only) — alternative to
+  the Bearer header for those who do not want a static key in the config.
+- **CI/automation:** key as a secret of the runner environment (never in
+  a versioned file); on the remote route, header injected from the
+  runner's env.
+- **Corporate proxy:** the remote transport respects `HTTPS_PROXY`;
+  configure a user env var if the network requires it.
+- **Key rotation:** the OPERATOR replaces the value in the same header/env —
+  never create a second MCP entry.
 
-## Formato de commit sugerido
+## Suggested commit format
 
 `feat(skills): add gm-mcp-context7-setup (MCP Context7 remote docs)`

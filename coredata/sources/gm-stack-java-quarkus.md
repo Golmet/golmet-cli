@@ -1,191 +1,191 @@
-# gm-stack-java-quarkus — Playbook de Stack Java/Quarkus
+# gm-stack-java-quarkus — Java/Quarkus Stack Playbook
 
-Playbook de conhecimento para executors de dev do workflow que implementam
-código em repos Java/Quarkus. Contém o
-**como** da stack — comandos, padrões e pitfalls. O **o quê** (task,
-contrato, RNs) vem de TASKS.md/API_CONTRACTS.md/REQUIREMENTS.md; as
-convenções específicas do repo vêm do `AGENTS.md` do repo (precedência
-sobre este playbook).
+Knowledge playbook for the workflow dev executors that implement
+code in Java/Quarkus repos. It contains the
+**how** of the stack — commands, patterns and pitfalls. The **what** (task,
+contract, RNs) comes from TASKS.md/API_CONTRACTS.md/REQUIREMENTS.md;
+repo-specific conventions come from the repo's `AGENTS.md` (precedence
+over this playbook).
 
-## Escopo
+## Scope
 
-- **Aplica-se a:** repos backend Quarkus (Java, Maven)
-- **Fonte de verdade de versões:** `pom.xml` do repo (não este playbook) —
-  ex: `maven.compiler.version` define Java 17 ou 21; REPOSITORIES.md
-  documenta o template base, mas o repo pode ter divergido.
+- **Applies to:** Quarkus backend repos (Java, Maven)
+- **Source of truth for versions:** the repo's `pom.xml` (not this playbook) —
+  e.g. `maven.compiler.version` defines Java 17 or 21; REPOSITORIES.md
+  documents the base template, but the repo may have diverged.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `AGENTS.md` do repo alvo — convenções específicas do repo (precedência sobre este playbook)
-- Código-fonte do repo (read-only) — `pom.xml`, `application.properties`, `src/main/java/**`, `src/main/resources/` (incl. `db/migration/`), testes existentes
-- Artefatos de spec do módulo referenciados pela task: TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, REQUIREMENTS.md
-- Docs correntes das libs do playbook (sintaxe/API/config) — MCP context7 (`resolve-library-id` + `query-docs`) quando disponível; este playbook define o padrão da casa, não a sintaxe corrente
+- The target repo's `AGENTS.md` — repo-specific conventions (precedence over this playbook)
+- Repo source code (read-only) — `pom.xml`, `application.properties`, `src/main/java/**`, `src/main/resources/` (incl. `db/migration/`), existing tests
+- Module spec artifacts referenced by the task: TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, REQUIREMENTS.md
+- Current docs for the playbook's libs (syntax/API/config) — MCP context7 (`resolve-library-id` + `query-docs`) when available; this playbook defines the house pattern, not current syntax
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Nenhum artefato de módulo — este playbook só orienta a implementação aplicada pelos executors de dev (`gm-dev-backend`): código Java/Quarkus, testes JUnit e relatório da task
+- No module artifacts — this playbook only guides the implementation applied by the dev executors (`gm-dev-backend`): Java/Quarkus code, JUnit tests and the task report
 
-## Nunca edita
+## Never edits
 
-- Artefatos de spec do módulo (REQUIREMENTS.md, DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, COMPLIANCE.md, TASKS.md) — read-only
-- `AGENTS.md` do repo alvo
+- Module spec artifacts (REQUIREMENTS.md, DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, COMPLIANCE.md, TASKS.md) — read-only
+- The target repo's `AGENTS.md`
 
 ## Tools
 
-- Capacidade `kit.graph` (política graph-first — FORMAT §10/DR-020): com o grafo disponível e índice fresco, mapeie o repo por navegação estruturada (`get_architecture`, `search_graph`, `trace_path`) ANTES de grep/glob; grep/glob ficam para literais e para o que o grafo não resolve. Índice stale → re-indexar antes de usar. Sem grafo → degradação `grep-fallback` declarada no relatório.
+- `kit.graph` capability (graph-first policy — FORMAT §10/DR-020): with the graph available and the index fresh, map the repo through structured navigation (`get_architecture`, `search_graph`, `trace_path`) BEFORE grep/glob; grep/glob are reserved for literals and for what the graph cannot resolve. Stale index → re-index before use. No graph → `grep-fallback` degradation declared in the report.
 
-- `file`/`glob`/`grep` — inspecionar código-fonte, `pom.xml` e configs (read-only)
-- `shell` — executar `mvn verify`, `mvn test` e ajustar `JAVA_HOME`
+- `file`/`glob`/`grep` — inspect source code, `pom.xml` and configs (read-only)
+- `shell` — run `mvn verify`, `mvn test` and adjust `JAVA_HOME`
 
-## Modo de erro
+## Error mode
 
-`warn` — repo sem `pom.xml`/`build.gradle` (stack desconhecida): sinalizar `needs-stack-playbook.`, seguir as convenções do `AGENTS.md` do repo e encerrar com orientação — não aplicar padrões Quarkus por inferência. JDK divergente do `pom.xml` não bloqueia: ajustar `JAVA_HOME` e registrar no relatório.
+`warn` — repo without `pom.xml`/`build.gradle` (unknown stack): flag `needs-stack-playbook.`, follow the repo's `AGENTS.md` conventions and end with guidance — do not apply Quarkus patterns by inference. A JDK diverging from the `pom.xml` is not blocking: adjust `JAVA_HOME` and record it in the report.
 
-## Comandos de build e verificação
+## Build and verification commands
 
-| Ação | Comando |
-|------|---------|
-| Build completo + testes | `mvn verify` |
-| Testes de um módulo | `mvn -pl <module> test` |
-| Teste único | `mvn test -Dtest=<ClasseTest>` |
-| Dev mode | `mvn quarkus:dev` (não usar em CI) |
-| Wrapper sem Maven no PATH | `./mvnw <comando>` (Linux) / `.\mvnw.cmd <comando>` (Windows) |
-| Empacotar nativo (raro) | `mvn package -Dnative` |
+| Action | Command |
+|--------|---------|
+| Full build + tests | `mvn verify` |
+| One module's tests | `mvn -pl <module> test` |
+| Single test | `mvn test -Dtest=<TestClass>` |
+| Dev mode | `mvn quarkus:dev` (do not use in CI) |
+| Wrapper without Maven on the PATH | `./mvnw <command>` (Linux) / `.\mvnw.cmd <command>` (Windows) |
+| Native packaging (rare) | `mvn package -Dnative` |
 
-**Pré-verificação de ambiente:** confirme `java -version` ≥ versão do
-`pom.xml`. JDK divergente no PATH (ex: JDK 11 com projeto Java 21) é
-pitfall comum — ajuste `JAVA_HOME` antes de `mvn verify` e registre no
-relatório.
+**Environment pre-check:** confirm `java -version` ≥ the version in the
+`pom.xml`. A divergent JDK on the PATH (e.g. JDK 11 with a Java 21 project) is a
+common pitfall — adjust `JAVA_HOME` before `mvn verify` and record it in the
+report.
 
-## Estrutura de projeto típica
+## Typical project structure
 
 ```
 src/main/java/com/org/quarkus/
-├── infra/<integracao>/          # pacote por integração (pnib, soe, ...)
-│   ├── <Int>RestClient.java     # REST Client (@RegisterRestClient)
-│   ├── Criar<Entidade><Int>Service.java
-│   ├── <Int>TokenCacheService.java (quando há auth)
-│   └── <Int>AuthRestInterceptor.java (quando há auth)
-├── infra/<dominio>/             # entities Panache, repositories
-├── resource/ ou api/            # endpoints REST (JAX-RS)
-└── ...                          # DTOs, mappers, exceptions
+├── infra/<integration>/        # package per integration (inventory, billing, ...)
+│   ├── <Int>RestClient.java    # REST Client (@RegisterRestClient)
+│   ├── Create<Entity><Int>Service.java
+│   ├── <Int>TokenCacheService.java (when there is auth)
+│   └── <Int>AuthRestInterceptor.java (when there is auth)
+├── infra/<domain>/             # Panache entities, repositories
+├── resource/ or api/           # REST endpoints (JAX-RS)
+└── ...                         # DTOs, mappers, exceptions
 src/main/resources/
-├── application.properties       # config + profiles %dev/%prod
-├── db/migration/                # Flyway (V<NN>__<descricao>.sql)
-└── config/security.yaml         # segredos via env var (NUNCA hardcoded)
-src/test/java/...                # testes espelhando a estrutura main
+├── application.properties      # config + profiles %dev/%prod
+├── db/migration/               # Flyway (V<NN>__<description>.sql)
+└── config/security.yaml        # secrets via env var (NEVER hardcoded)
+src/test/java/...               # tests mirroring the main structure
 ```
 
-## Padrões dominantes
+## Dominant patterns
 
-### REST Client externo
-- `@RegisterRestClient` + interface com `@POST`/`@GET`/`@Path`
-- Config em `application.properties`: `<base-uri>` + `mp-rest/*`
-- Content-Type por contrato (ex: `application/x-www-form-urlencoded`
-  para OAuth2 token, **não** JSON)
+### External REST Client
+- `@RegisterRestClient` + interface with `@POST`/`@GET`/`@Path`
+- Config in `application.properties`: `<base-uri>` + `mp-rest/*`
+- Content-Type per contract (e.g. `application/x-www-form-urlencoded`
+  for the OAuth2 token, **not** JSON)
 
-### Tratamento de erro de chamada externa
-- Envolver chamadas em executor padronizado do projeto — não deixar exceção crua subir
-- 401/403: log ERROR e **sem retry automático** (política por contrato)
-- Mapear erros síncronos do provedor para ERROR_CATALOG do módulo
+### External call error handling
+- Wrap calls in the project's standardized executor — never let a raw exception bubble up
+- 401/403: log ERROR and **no automatic retry** (per-contract policy)
+- Map the provider's synchronous errors to the module's ERROR_CATALOG
 
-### Persistência
-- Hibernate ORM com Panache (entities estendem `PanacheEntity` ou usam
+### Persistence
+- Hibernate ORM with Panache (entities extend `PanacheEntity` or use
   `PanacheRepository`)
-- Oracle como banco; dialect e datasource em `application.properties`
-- Migrações **sempre** via Flyway versionado — nunca DDL manual
+- Oracle as the database; dialect and datasource in `application.properties`
+- Migrations **always** via versioned Flyway — never manual DDL
 
 ### OpenAPI
-- `@Operation`, `@Schema` (smallrye-openapi) coerentes com API_CONTRACTS.md
-- DTOs com validação Bean Validation (`@NotNull`, `@Size`, ...) — as
-  validações vêm do contrato, não por intuição
+- `@Operation`, `@Schema` (smallrye-openapi) consistent with API_CONTRACTS.md
+- DTOs with Bean Validation (`@NotNull`, `@Size`, ...) — the
+  validations come from the contract, not from intuition
 
-## Testes
+## Tests
 
-- **Unitários/integração:** JUnit 5 + `@QuarkusTest`
-- **Mocks de REST Client:** `@InjectMock` no RestClient ou `@RestClientMock`
-  (Quarkus rest-client mocking) — escolha o padrão já usado no repo
-- **Um teste por RN** mínimamente + cenários de erro do contrato
-- Rodar via `mvn verify` — a suíte inteira precisa estar verde, não só
-  os testes novos
+- **Unit/integration:** JUnit 5 + `@QuarkusTest`
+- **REST Client mocks:** `@InjectMock` on the RestClient or `@RestClientMock`
+  (Quarkus rest-client mocking) — pick the pattern already used in the repo
+- **One test per RN** at minimum + contract error scenarios
+- Run via `mvn verify` — the entire suite must be green, not just
+  the new tests
 
 ## Pitfalls
 
-1. **JDK no PATH ≠ Java do pom.xml** — verificar antes de buildar
-2. **`mvn` ausente no PATH** — usar `./mvnw`; se o wrapper não estiver
-   configurado, reportar `not-verified.` com motivo
-3. **Segredo hardcoded** — `config/security.yaml` e `application.properties`
-   só com placeholders `${ENV_VAR}`; segredo real viola RN de segurança
-   (ver ACCEPTANCE_CRITERIA do módulo)
-4. **Path relativo no RestClient** — `@Path("oauth/token")` sem barra
-   inicial é válido com Quarkus REST Client; conferir `base-uri` no config
-5. **Panache transacional** — `@Transactional` nos methods de service que
-   escrevem; repository Panache não substitui a anotação
+1. **JDK on the PATH ≠ the pom.xml Java** — check before building
+2. **`mvn` missing from the PATH** — use `./mvnw`; if the wrapper is not
+   configured, report `not-verified.` with the reason
+3. **Hardcoded secret** — `config/security.yaml` and `application.properties`
+   only with `${ENV_VAR}` placeholders; a real secret violates the security RN
+   (see the module's ACCEPTANCE_CRITERIA)
+4. **Relative path on the RestClient** — `@Path("oauth/token")` without a
+   leading slash is valid with the Quarkus REST Client; check `base-uri` in the config
+5. **Panache transactional** — `@Transactional` on the service methods that
+   write; the Panache repository does not replace the annotation
 
 ## Quality Checks
 
-### Automação
+### Automation
 
-| Check | Comando | O que verifica |
-|-------|---------|----------------|
+| Check | Command | What it verifies |
+|-------|---------|------------------|
 | Checkstyle | `mvn checkstyle:check` | Style guide, naming conventions |
 | SpotBugs | `mvn spotbugs:check` | Bug patterns, code smells |
-| Build completo | `mvn verify` | Compilação + testes |
-| Cobertura | `mvn verify jacoco:report` | Line/branch coverage |
-| Formatação | Google Java Format (se configurado) | Estilo de código |
+| Full build | `mvn verify` | Compilation + tests |
+| Coverage | `mvn verify jacoco:report` | Line/branch coverage |
+| Formatting | Google Java Format (if configured) | Code style |
 
-### Padrões da stack
+### Stack standards
 
-- **Naming:** `PascalCase` para classes, `camelCase` para métodos/fields, `UPPER_SNAKE_CASE` para constantes
-- **Testes:** `@QuarkusTest` para integração, `@InjectMock` para mocks
-- **Testes naming:** `shouldExpectedBehavior_whenCondition` ou `given_when_then`
-- **Estrutura:** `src/main/java/com/org/quarkus/` com packages por concern (resource, service, repository, model)
+- **Naming:** `PascalCase` for classes, `camelCase` for methods/fields, `UPPER_SNAKE_CASE` for constants
+- **Tests:** `@QuarkusTest` for integration, `@InjectMock` for mocks
+- **Test naming:** `shouldExpectedBehavior_whenCondition` or `given_when_then`
+- **Structure:** `src/main/java/com/org/quarkus/` with packages per concern (resource, service, repository, model)
 
-### Limites
+### Limits
 
-| Check | Limite | Severidade |
-|-------|--------|------------|
-| Método | ≤ 30 linhas | error |
-| Classe | ≤ 300 linhas | error |
-| Parâmetros | ≤ 4 | warning |
-| Complexidade ciclomática | ≤ 10 | warning |
-| Dependências por classe | ≤ 7 | warning |
+| Check | Limit | Severity |
+|-------|-------|----------|
+| Method | ≤ 30 lines | error |
+| Class | ≤ 300 lines | error |
+| Parameters | ≤ 4 | warning |
+| Cyclomatic complexity | ≤ 10 | warning |
+| Dependencies per class | ≤ 7 | warning |
 
-## Algoritmo
+## Algorithm
 
-1. **Detectar stack:** confirme `pom.xml` (ou `build.gradle`) com Quarkus no repo alvo. Sem eles → `warn` (ver Modo de erro).
-2. **Carregar convenções:** leia o `AGENTS.md` do repo (precedência sobre este playbook) e confira Java/Quarkus no `pom.xml`.
-3. **Contextualizar a task:** leia os artefatos de spec referenciados (TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md) para saber o **o quê**.
-4. **Aplicar na implementação:** use os padrões deste playbook (REST Client + RestExecutor, Panache/Flyway, OpenAPI, Bean Validation) ao codar.
-5. **Verificar:** rode `mvn verify` com a suíte inteira verde; reporte `not-verified.`/`regressed.` conforme o caso.
-5.1. **Validar schema Oracle antes de mapear `@JoinColumn` (condicional):** ao criar ou editar entity JPA com `@JoinColumn`, se houver client/MCP de banco disponível na sessão, validar que a coluna existe no Oracle via query `ALL_TAB_COLUMNS`:
+1. **Detect the stack:** confirm `pom.xml` (or `build.gradle`) with Quarkus in the target repo. Without them → `warn` (see Error mode).
+2. **Load conventions:** read the repo's `AGENTS.md` (precedence over this playbook) and check Java/Quarkus in the `pom.xml`.
+3. **Contextualize the task:** read the referenced spec artifacts (TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md) to know the **what**.
+4. **Apply to the implementation:** use this playbook's patterns (REST Client + RestExecutor, Panache/Flyway, OpenAPI, Bean Validation) when coding.
+5. **Verify:** run `mvn verify` with the entire suite green; report `not-verified.`/`regressed.` as applicable.
+5.1. **Validate the Oracle schema before mapping `@JoinColumn` (conditional):** when creating or editing a JPA entity with `@JoinColumn`, if a database client/MCP is available in the session, validate that the column exists in Oracle via the `ALL_TAB_COLUMNS` query:
    ```sql
    SELECT COLUMN_NAME, NULLABLE FROM ALL_TAB_COLUMNS
-   WHERE OWNER = '<schema>' AND TABLE_NAME = '<tabela>' AND COLUMN_NAME = '<coluna>'
+   WHERE OWNER = '<schema>' AND TABLE_NAME = '<table>' AND COLUMN_NAME = '<column>'
    ```
-   - Sem client de banco disponível → valide pelos artefatos do repo
-     (migrations Flyway em `src/main/resources/db/migration/` e seed H2
-     `import.sql`) e registre `schema: not-verified (sem client SQL)` no
-     relatório — não bloqueie a task por ferramenta ausente
-   - Se a coluna não existir → **ERRO**: não mapear; reportar ao operador o nome correto
-   - Se `NULLABLE = 'Y'` e o JOIN é obrigatório → **WARN**: o campo pode ser NULL; usar `LEFT JOIN FETCH` no JPQL
-   - Nunca assumir nomes de colunas por semelhança com outras tabelas (ex: `NRO_INT_ENDERECO` ≠ `NRO_INT_ENDERECO_PRINCIPAL`)
-   - Verificar também a tabela de testes H2: o seed `import.sql` deve usar o mesmo nome de coluna
+   - No database client available → validate against the repo's artifacts
+     (Flyway migrations in `src/main/resources/db/migration/` and the H2 seed
+     `import.sql`) and record `schema: not-verified (no SQL client)` in the
+     report — do not block the task over a missing tool
+   - If the column does not exist → **ERROR**: do not map it; report the correct name to the operator
+   - If `NULLABLE = 'Y'` and the JOIN is mandatory → **WARN**: the field can be NULL; use `LEFT JOIN FETCH` in the JPQL
+   - Never assume column names by similarity to other tables (e.g. `ADDRESS_INT_NUMBER` ≠ `ADDRESS_INT_NUMBER_MAIN`)
+   - Also verify the H2 test table: the `import.sql` seed must use the same column name
 
-## Casos de Borda
+## Edge cases
 
-- **Repo com build.gradle (não Maven):** adaptar comandos (`gradle build`,
-  `gradle test`); sinalizar divergência do template padrão no relatório
-- **Repo multi-módulo:** usar `-pl <module>` para testes direcionados;
-  `mvn verify` full para o relatório final
-- **Quarkus versões antigas (sem rest-client-reactive):** usar o cliente
-  clássico; sinalizar em `decisões:`
-- **Perfil de config divergente (%dev vs %prod):** testes rodam em %dev;
-  contratos de URL/segredo de %prod são responsabilidade do Variable
-  Group — nunca hardcode
+- **Repo with build.gradle (not Maven):** adapt the commands (`gradle build`,
+  `gradle test`); flag the divergence from the standard template in the report
+- **Multi-module repo:** use `-pl <module>` for targeted tests;
+  full `mvn verify` for the final report
+- **Old Quarkus versions (without rest-client-reactive):** use the classic
+  client; flag in `decisions:`
+- **Divergent config profile (%dev vs %prod):** tests run in %dev;
+  %prod URL/secret contracts are the Variable Group's
+  responsibility — never hardcode
 
-## Formato de commit
+## Commit format
 
 ```
-feat(<modulo>): <descricao-curta> — refs RN-XXX
+feat(<module>): <short-description> — refs RN-XXX
 ```

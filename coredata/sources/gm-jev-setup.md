@@ -1,189 +1,191 @@
-# gm-jev-setup — Wizard de Verificação do Runtime Jev (TypeSafe System One)
+# gm-jev-setup — Jev Runtime Verification Wizard (TypeSafe System One)
 
-Setup do runtime Jev para o workflow: confirma que a tool `jev_classify`
-está disponível na sessão, valida com smoke test e, se ausente, diagnostica
-a causa e registra pendência NÃO bloqueante com a remediação correta. O Jev
-é a segunda camada semântica das skills (julgamentos tipados
-probability-aware — contradições no gm-decision-audit, severidade no
-gm-quality-gates, qualificação de prompt no gm-prompt-gate). Idempotente —
-pode ser reexecutado; nada é instalado nem gravado.
+Setup of the Jev runtime for the workflow: confirms that the `jev_classify`
+tool is available in the session, validates it with a smoke test and, if
+absent, diagnoses the cause and records a NON-blocking pending item with
+the correct remediation. Jev is the skills' second semantic layer (typed
+probability-aware judgments — contradictions in gm-decision-audit,
+severity in gm-quality-gates, prompt qualification in gm-prompt-gate).
+Idempotent — can be re-run; nothing is installed nor written.
 
-## Ground truth (investigação de 28/10/2026 — revisada no mesmo dia; NÃO reabrir sem evidência nova)
+## Ground truth (investigation of 2026-10-28 — reviewed the same day; do NOT reopen without new evidence)
 
-A tool `jev_classify` é registrada por um **plugin OpenCode local**. Primeira
-investigação (incompleta — não varreu `plugins/`) concluiu "session-provided
-sem rota local"; a revisão com o operador encontrou a peça faltante:
+The `jev_classify` tool is registered by a **local OpenCode plugin**. The
+first investigation (incomplete — did not scan `plugins/`) concluded "session-provided
+with no local route"; the review with the operator found the missing piece:
 
-| Camada | Evidência |
+| Layer | Evidence |
 |--------|-----------|
-| **Plugin OpenCode** | `plugins/jev-tool.js` — API de plugins V2 (`Plugin.define` + `ctx.tool.transform`); auto-carregado do diretório `plugins/` (por isso NÃO aparece no bloco `mcp` do `opencode.jsonc` — causa do falso negativo da 1ª busca) |
-| **Transporte** | **Não é MCP** — chamada HTTPS direta: `POST https://api.typesafe.ai/v1/systemone`, body `{ state, model: "jev-latest", questions }` (`jev-latest` → `jev-1.14.0` server-side) |
-| **Credencial** | env var `TYPESAFE_API_KEY` (Bearer; key em `console.typesafe.ai/keys`) — NUNCA logada nem versionada |
-| **Distribuição** | `plugins/` versionado no core e publicado no subset público desde 28/10/2026 (decisão do operador) — adotadores recebem o plugin; a key é individual |
+| **OpenCode plugin** | `plugins/jev-tool.js` — plugins API V2 (`Plugin.define` + `ctx.tool.transform`); auto-loaded from the `plugins/` directory (which is why it does NOT appear in the `mcp` block of `opencode.jsonc` — cause of the false negative in the 1st search) |
+| **Transport** | **Not MCP** — direct HTTPS call: `POST https://api.typesafe.ai/v1/systemone`, body `{ state, model: "jev-latest", questions }` (`jev-latest` → `jev-1.14.0` server-side) |
+| **Credential** | env var `TYPESAFE_API_KEY` (Bearer; key at `console.typesafe.ai/keys`) — NEVER logged nor versioned |
+| **Distribution** | `plugins/` versioned in the core and published to the public subset since 2026-10-28 (operator's decision) — adopters receive the plugin; the key is individual |
 
-**Consequência de design:** a remediação de runtime ausente é **real e
-local** — os dois diagnósticos possíveis são (a) plugin ausente no runtime →
-copiar `plugins/jev-tool.js` (vem com o core) e reiniciar o OpenCode;
-(b) `TYPESAFE_API_KEY` não definida → criar a key e gravar a env var
-(User-scope). NUNCA logar nem versionar a key. Não existe MCP server Jev —
-NUNCA inventar entry no `opencode.jsonc`.
+**Design consequence:** the remediation for an absent runtime is **real and
+local** — the two possible diagnoses are (a) plugin missing from the runtime →
+copy `plugins/jev-tool.js` (ships with the core) and restart OpenCode;
+(b) `TYPESAFE_API_KEY` not set → create the key and write the env var
+(User scope). NEVER log nor version the key. There is no Jev MCP server —
+NEVER invent an entry in `opencode.jsonc`.
 
-## Diferenciação
+## Differentiation
 
-| Componente | Escopo |
+| Component | Scope |
 |------------|--------|
-| `gm-jev-setup` (esta) | Valida o **runtime** (presença da tool + smoke test); thin wizard — NÃO embute conhecimento de uso do Jev |
-| `@gm-jev-classifier` (subagent) | **Consumidor** — classificação calibrada para skills do domínio Requisitos/Dev (segunda camada de validação) |
-| `gm-typesafe-ai` (skill) | Conhecimento de domínio TypeSafe — construir software com unidades de IA (System One, Jev); cita docs vivas |
-| `gm-setup` | Delegador — chama esta skill no Passo 5d (só quando a tool está ausente na sessão) |
+| `gm-jev-setup` (this one) | Validates the **runtime** (tool presence + smoke test); thin wizard — does NOT embed Jev usage knowledge |
+| `@gm-jev-classifier` (subagent) | **Consumer** — calibrated classification for Requirements/Dev domain skills (second validation layer) |
+| `gm-typesafe-ai` (skill) | TypeSafe domain knowledge — building software with AI units (System One, Jev); cites live docs |
+| `gm-setup` | Delegator — calls this skill at Step 5d (only when the tool is absent from the session) |
 
-Espelho do `gm-aws-setup` (que valida acesso AWS): mesmo padrão thin wizard
-— valida, não instala.
+Mirror of `gm-aws-setup` (which validates AWS access): same thin wizard
+pattern — validates, does not install.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `plugins/jev-tool.js` — referência do mecanismo (plugin que registra a
-  tool; fonte da remediação — versão do core, 28/10/2026)
-- Ambiente: presença da env var `TYPESAFE_API_KEY` (o executor confirma;
-  NUNCA imprime o valor)
-- Catálogo de tools da sessão — presença da tool `jev_classify` (o executor
-  confirma no catálogo disponível à sessão)
-- Resposta do smoke test — JSON tipado (`model`, `answers` com
-  type/choice/confidence/probabilities) = runtime funcional
+- `plugins/jev-tool.js` — reference for the mechanism (plugin that registers the
+  tool; source of the remediation — core version, 2026-10-28)
+- Environment: presence of the `TYPESAFE_API_KEY` env var (the executor confirms;
+  NEVER prints the value)
+- Session tool catalog — presence of the `jev_classify` tool (the executor
+  confirms it in the catalog available to the session)
+- Smoke test response — typed JSON (`model`, `answers` with
+  type/choice/confidence/probabilities) = functional runtime
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Relatório textual compacto (não persiste arquivo): status do runtime,
-  resultado do smoke test, consumidores ok/degradados
-- Nada é instalado, gravado ou editado — ausência vira pendência no relatório
-  do chamador (gm-setup, Passo 6), nunca artefato
+- Compact textual report (does not persist a file): runtime status,
+  smoke test result, ok/degraded consumers
+- Nothing is installed, written or edited — absence becomes a pending item
+  in the caller's report (gm-setup, Step 6), never an artifact
 
-## Nunca edita
+## Never edits
 
-- `opencode.jsonc` — NUNCA adiciona MCP server jev/typesafe (o Jev não é
-  MCP — é plugin; inventar entry quebraria o startup do OpenCode)
-- `plugins/jev-tool.js` — lê como referência; NUNCA edita o plugin
-- `TYPESAFE_API_KEY` — NUNCA imprime, loga, comita ou grava o valor; só
-  orienta o operador a defini-la
-- Artefatos de módulo workflow e código de aplicações
-- Remote — nunca commita nem push
+- `opencode.jsonc` — NEVER adds a jev/typesafe MCP server (Jev is not
+  MCP — it is a plugin; inventing an entry would break OpenCode startup)
+- `plugins/jev-tool.js` — reads it as reference; NEVER edits the plugin
+- `TYPESAFE_API_KEY` — NEVER prints, logs, commits or writes the value; only
+  guides the operator to set it
+- Workflow module artifacts and application code
+- Remote — never commits nor pushes
 
 ## Tools
 
-- Catálogo de tools da sessão (detecção: `jev_classify` presente?)
-- Tool `jev_classify` (smoke test com input trivial — Passo 2)
-- `question` (perguntas AGRUPADAS — IMP-043; só se o operador pedir algo fora
-  do escopo, ex.: "instalar" → explicar o ground truth)
-- `read` (opcional: re-verificar o ground truth se o operador duvidar —
-  opencode.jsonc e busca em arquivo; NUNCA editar)
+- Session tool catalog (detection: is `jev_classify` present?)
+- `jev_classify` tool (smoke test with trivial input — Step 2)
+- `question` (GROUPED questions — IMP-043; only if the operator asks something
+  out of scope, e.g. "install" → explain the ground truth)
+- `read` (optional: re-check the ground truth if the operator doubts it —
+  opencode.jsonc and file search; NEVER edit)
 
-## Modo de erro
+## Error mode
 
-`strict` nos passos próprios: a detecção deve ser confirmada no catálogo de
-tools (não presumida) e o smoke test deve retornar JSON tipado para declarar
-o runtime funcional. **Exceção obrigatória:** ausência do runtime é
-PENDÊNCIA, não erro — registra no relatório com a remediação correta e
-segue (padrão IMP-080); o setup do workflow nunca bloqueia por Jev ausente.
+`strict` on its own steps: detection must be confirmed in the tool catalog
+(not assumed) and the smoke test must return typed JSON to declare the
+runtime functional. **Mandatory exception:** an absent runtime is a
+PENDING ITEM, not an error — record it in the report with the correct
+remediation and proceed (IMP-080 pattern); workflow setup never blocks
+over missing Jev.
 
-## Formato de commit
+## Commit format
 
-Nenhum — este wizard não edita artefatos versionados e nunca commita.
+None — this wizard does not edit versioned artifacts and never commits.
 
-## Algoritmo
+## Algorithm
 
-### Fluxo síncrono (obrigatório)
+### Synchronous flow (mandatory)
 
 ```
-Passo 1 (detecção) → Passo 2 (smoke test) → Passo 3 (pendência, se ausente) → Passo 4 (relatório)
-                          ↓ presente                ↓ ausente
-                     [valida JSON tipado]    [registra e segue]
+Step 1 (detection) → Step 2 (smoke test) → Step 3 (pending item, if absent) → Step 4 (report)
+                          ↓ present                ↓ absent
+                     [validates typed JSON]    [records and proceeds]
 ```
 
-### Passo 1 — Detecção
+### Step 1 — Detection
 
-Confirme no catálogo de tools da sessão se a tool `jev_classify` está
-disponível. O executor confirma diretamente no catálogo — não há como
-instalar por arquivo (ground truth acima).
+Confirm in the session tool catalog whether the `jev_classify` tool is
+available. The executor confirms it directly in the catalog — there is no
+file-based installation route (ground truth above).
 
-| Estado | Ação |
+| State | Action |
 |--------|------|
-| Presente | siga ao Passo 2 (smoke test) |
-| Ausente | pule ao Passo 3 (pendência) |
+| Present | proceed to Step 2 (smoke test) |
+| Absent | jump to Step 3 (pending item) |
 
-### Passo 2 — Smoke test (runtime presente)
+### Step 2 — Smoke test (runtime present)
 
-Invoque `jev_classify` com input trivial:
+Invoke `jev_classify` with trivial input:
 
-- **text:** `O sistema rejeitou o cadastro por CPF inválido`
-- **questions:** `{"gravidade":{"type":"choice","criteria":{"alta":"Alta","baixa":"Baixa"}}}`
+- **text:** `The system rejected the registration due to an invalid taxpayer ID`
+- **questions:** `{"severity":{"type":"choice","criteria":{"high":"High","low":"Low"}}}`
 
-**Interpretação da resposta:**
+**Response interpretation:**
 
-| Resposta | Veredito |
+| Response | Verdict |
 |----------|----------|
-| JSON tipado (`model` + `answers.gravidade` com `type: choice`, `choice` e `probabilities`) | ✓ runtime funcional |
-| Erro, vazio ou resposta sem estrutura tipada | ⚠️ runtime presente mas degradado — registre o erro cru no relatório e trate como pendência (Passo 3) |
+| Typed JSON (`model` + `answers.severity` with `type: choice`, `choice` and `probabilities`) | ✓ functional runtime |
+| Error, empty or response without a typed structure | ⚠️ runtime present but degraded — record the raw error in the report and treat it as a pending item (Step 3) |
 
-NUNCA envie dado de cliente/real no smoke test — input trivial de teste,
-sempre.
+NEVER send client/real data in the smoke test — always trivial test
+input.
 
-### Passo 3 — Runtime ausente (ou degradado): diagnóstico + pendência NÃO bloqueante
+### Step 3 — Runtime absent (or degraded): diagnosis + NON-blocking pending item
 
-Diagnostique a causa na ordem — as duas falhas são independentes:
+Diagnose the cause in order — the two failures are independent:
 
-| Check | Diagnóstico | Remediação |
+| Check | Diagnosis | Remediation |
 |-------|-------------|------------|
-| `plugins/jev-tool.js` existe no runtime? | Plugin ausente → a tool não é registrada | Copiar `plugins/jev-tool.js` do core para o `plugins/` do runtime e **reiniciar o OpenCode** |
-| `TYPESAFE_API_KEY` definida (User-scope)? (o executor confirma presença; NUNCA imprime o valor) | Key ausente → a tool falha ao executar | Operador cria a key em `console.typesafe.ai/keys` e grava a env var User-scope; NUNCA logar/comitar o valor |
+| Does `plugins/jev-tool.js` exist in the runtime? | Plugin missing → the tool is not registered | Copy `plugins/jev-tool.js` from the core to the runtime's `plugins/` and **restart OpenCode** |
+| `TYPESAFE_API_KEY` set (User scope)? (the executor confirms presence; NEVER prints the value) | Key missing → the tool fails to run | Operator creates the key at `console.typesafe.ai/keys` and writes the User-scope env var; NEVER log/commit the value |
 
-Registre pendência no relatório (padrão IMP-080) com o diagnóstico encontrado
-e a remediação correspondente + a nota de fallback:
+Record the pending item in the report (IMP-080 pattern) with the diagnosis
+found and the corresponding remediation + the fallback note:
 
-> skills consumidoras degradam para fallback sem Jev (opinião do modelo)
+> consumer skills degrade to fallback without Jev (model opinion)
 
-Liste os consumidores afetados:
+List the affected consumers:
 
-| Consumidor | Uso do Jev | Sem Jev |
+| Consumer | Jev usage | Without Jev |
 |------------|-----------|---------|
-| `gm-decision-audit` | valida contradições semânticas em DECISIONS.md | pula a segunda camada; auditoria estrutural segue |
-| `gm-quality-gates` | triagem de severidade de findings | severidade por opinião do modelo |
-| `gm-prompt-gate` | julgamento tipado do prompt do operador | faixas por heurística |
+| `gm-decision-audit` | validates semantic contradictions in DECISIONS.md | skips the second layer; structural audit proceeds |
+| `gm-quality-gates` | severity triage of findings | severity by model opinion |
+| `gm-prompt-gate` | typed judgment of the operator's prompt | bands by heuristic |
 
-Depois SIGA — a pendência não bloqueia o chamador (gm-setup segue ao Passo 6).
+Then PROCEED — the pending item does not block the caller (gm-setup moves
+on to Step 6).
 
-### Passo 4 — Relatório compacto
+### Step 4 — Compact report
 
 ```text
-═══ gm-jev-setup — <RESULTADO> ═══
+═══ gm-jev-setup — <RESULT> ═══
 
-Runtime Jev: ✓ presente (jev_classify na sessão) | ✗ ausente — pendência NÃO bloqueante
-Smoke test: ✓ JSON tipado (model <versão>, choice + probabilities) | ⚠️ <erro> | — não executável (tool ausente)
-Consumidores: ok/degradados — gm-decision-audit, gm-quality-gates, gm-prompt-gate
+Jev runtime: ✓ present (jev_classify in the session) | ✗ absent — NON-blocking pending item
+Smoke test: ✓ typed JSON (model <version>, choice + probabilities) | ⚠️ <error> | — not executable (tool absent)
+Consumers: ok/degraded — gm-decision-audit, gm-quality-gates, gm-prompt-gate
 
-Diagnóstico (se ausente): <plugin jev-tool.js ausente — copiar do core e reiniciar
-| TYPESAFE_API_KEY não definida — criar em console.typesafe.ai/keys e gravar a env var
-User-scope> (NUNCA logar/comitar o valor). Skills consumidoras degradam para
-fallback sem Jev.
+Diagnosis (if absent): <jev-tool.js plugin missing — copy from core and restart
+| TYPESAFE_API_KEY not set — create at console.typesafe.ai/keys and write the
+User-scope env var> (NEVER log/commit the value). Consumer skills degrade to
+fallback without Jev.
 
-Próximo passo sugerido: continuar o gm-setup (Passo 6 — validação de
-ambiente), ou seguir a sessão (Jev ausente não bloqueia).
+Suggested next step: continue gm-setup (Step 6 — environment
+validation), or carry on with the session (absent Jev does not block).
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Re-execução (idempotente):** runtime presente revalida o smoke test e
-  devolve o mesmo relatório — nada muda no ambiente.
-- **Operador pede "instalar o Jev":** oriente a rota real — o plugin
-  `plugins/jev-tool.js` já vem com o core (versionado desde 28/10/2026);
-  se a tool não aparece na sessão, verifique o arquivo no runtime e a env
-  var `TYPESAFE_API_KEY` (key em `console.typesafe.ai/keys`), depois
-  reinicie o OpenCode. NUNCA invente MCP server no `opencode.jsonc` (o Jev
-  não é MCP — é plugin).
-- **Smoke test falha com tool presente:** runtime degradado — pendência com
-  o erro cru reportado; consumidores afetados idem Passo 3.
-- **Delegado pelo gm-setup (Passo 5d):** ao concluir, retorne o relatório
-  para o wizard pai seguir ao Passo 6 — a pendência (se houver) entra no
-  relatório final do setup.
-- **Jev ausente em sessão de consumo:** skills consumidoras
-  (gm-decision-audit, gm-quality-gates, gm-prompt-gate) já possuem
-  fallback — esta skill apenas diagnostica; não reconfigure nada.
+- **Re-run (idempotent):** runtime present re-validates the smoke test and
+  returns the same report — nothing changes in the environment.
+- **Operator asks to "install Jev":** point to the real route — the plugin
+  `plugins/jev-tool.js` already ships with the core (versioned since
+  2026-10-28); if the tool does not appear in the session, check the file in
+  the runtime and the env var `TYPESAFE_API_KEY` (key at
+  `console.typesafe.ai/keys`), then restart OpenCode. NEVER invent an MCP
+  server in `opencode.jsonc` (Jev is not MCP — it is a plugin).
+- **Smoke test fails with the tool present:** degraded runtime — pending
+  item with the raw error reported; affected consumers as in Step 3.
+- **Delegated by gm-setup (Step 5d):** when done, return the report
+  so the parent wizard can move on to Step 6 — the pending item (if any)
+  goes into the setup's final report.
+- **Jev absent in a consuming session:** consumer skills
+  (gm-decision-audit, gm-quality-gates, gm-prompt-gate) already have
+  fallback — this skill only diagnoses; it does not reconfigure anything.
