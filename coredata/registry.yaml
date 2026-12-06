@@ -1459,16 +1459,15 @@ items:
       gm-dev-frontend) in opencode.jsonc, installs the packs declared in
       the profile (`packs:` — clone into `packs/<id>/`, installs
       `provides`, writes `sources.yaml`), delegates to gm-azure-setup,
-      gm-gh-setup, gm-aws-setup and gm-jev-setup (optional) and, when
-      present in the installation (optional pack skill — IMP-105),
-      gm-pia-connect-setup; validates the environment per the **adoption
+      gm-gh-setup, gm-aws-setup and gm-jev-setup (optional); validates the
+      environment per the **adoption
       profile** — **core-only** (workflow only: no tracker/infra,
       validates only gh/git) or **full** (Azure tracker + infra + packs +
       stack validations). Use when the user asks for "configurar o
       workflow", "setup do workflow", "primeira configuração", "onboarding
       do workflow" or when migrating machines.
     requires: [file, edit, glob, grep, shell, ask]
-    invokes: [gm-aws-setup, gm-azure-setup, gm-clarify, gm-decision-audit, gm-decision-log, gm-dev-backend, gm-dev-frontend, gm-gh-issue-creator, gm-gh-pr-creator, gm-gh-setup, gm-jev-classifier, gm-jev-setup, gm-mcp-context7-setup, gm-next, gm-onboarding-orchestrator, gm-prompt-gate, gm-quality-gates, gm-upgrade]
+    invokes: [gm-aws-setup, gm-azure-setup, gm-clarify, gm-decision-audit, gm-decision-log, gm-dev-backend, gm-dev-frontend, gm-gh-issue-creator, gm-gh-pr-creator, gm-gh-setup, gm-jev-classifier, gm-jev-setup, gm-mcp-context7-setup, gm-next, gm-onboarding-orchestrator, gm-prompt-gate, gm-quality-gates]
     body: full/gm-setup.md
 
   - id: gm-aws-setup

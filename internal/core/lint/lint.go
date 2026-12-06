@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -60,8 +61,14 @@ type Report struct {
 // copy): pack.yaml + qualquer subconjunto destes (+ meta .git/README/LICENSE).
 // i18n/mcp/scripts são infraestrutura do ecossistema de packs (traduções,
 // MCP server do pack, scripts de manutenção) e .github é o CI do próprio
-// pack — o contrato acompanha o ecossistema (METHODOLOGY §9.1).
+// pack — o contrato acompanha o ecossistema (METHODOLOGY §9.1). `mcp` é a
+// convenção do server MCP próprio do pack (`golmet pack mcp`):
+// mcp/server.js (server stdio Node) com registry dinâmico em mcp/tools/.
 var packStateRootDirs = []string{"skills", "agents", "rules", "domains", "accumulation", "i18n", "mcp", "scripts", ".github"}
+
+// mcpOnly — único subdir canônico de mcp/ (mesmo padrão do accumulationOnly
+// para accumulation/). Arquivos diretos em mcp/ são canônicos (server.js).
+var mcpOnly = []string{"tools"}
 
 // accumulationOnly — único conteúdo canônico de accumulation/.
 var accumulationOnly = []string{"patterns", "metrics", "nuances"}
@@ -240,7 +247,8 @@ var reportPrefixes = []string{
 var (
 	mdLinkRe   = regexp.MustCompile(`\[[^\]]*\]\(([^)\s]+)\)`)
 	backtickRe = regexp.MustCompile("`([^`\n]+)`")
-	ghostRe    = regexp.MustCompile(`gm-[a-z0-9]+(-[a-z0-9]+)*`) // sem trailing hyphen — não captura prefixo truncado (gm-stack- de "gm-stack-*")
+	ghostRe    = regexp.MustCompile(`gm-[a-z0-9]+(-[a-z0-9]+)*`)                            // sem trailing hyphen — não captura prefixo truncado (gm-stack- de "gm-stack-*")
+	reOrgID    = regexp.MustCompile(`(?m)^\s*- (?:\{\s*)?id:\s*([A-Za-z0-9][A-Za-z0-9-]*)`) // - id: x (multiline) e - { id: x, ... } (inline dict)
 	kebabRe    = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 )
 
@@ -305,6 +313,15 @@ func Run(opt Options) (*Report, error) {
 	rep.ConfigRoot = configRoot
 
 	validGm := registryIDs(ws, kitMode)
+	// fontes de extensão da org (norma component-lifecycle: componentes
+	// novos nascem no pack): o modo config/packs resolve gm-* contra
+	// kit ∪ org — registry.yaml do config root + componentes declarados
+	// nos packs de state ativos. Resolver só contra o registry do binário
+	// gerava falso positivo estrutural: todo componente de org citado num
+	// AGENTS.md era fantasma (caso real gm-mkt, 2026-11-20).
+	if configRoot != "" {
+		validGm = append(validGm, orgComponentNames(configRoot)...)
+	}
 
 	// ---- alvos de scan ----
 	var kitMDs []string // rel ao ws
@@ -428,6 +445,9 @@ func Run(opt Options) (*Report, error) {
 
 	// ---- L14 - reforço i18n nos agents full (error, kit mode) ----
 	lintL14Reinforcement(rep, ws, kitMode)
+
+	// ---- L15 - front matter YAML parseável (error) ----
+	lintL15FrontMatter(rep, ws, kitMode, configRoot)
 
 	// ---- resumo ----
 	for _, f := range rep.Findings {
@@ -820,7 +840,18 @@ func lintPackNames(rep *Report, configRoot string) {
 
 // ---- L6 — componentes fantasmas ----
 
+type allowUse struct {
+	count int
+	file  string
+	line  int
+}
+
 func lintL6(rep *Report, ws string, kitMode bool, configRoot string, kitMDs []string, validGm []string) {
+	// A allowlist NÃO é silêncio perpétuo: cada nome exceção que AINDA
+	// aparece no conteúdo é superficiado no relatório (L6-allowlist) para
+	// revisão periódica. Uma entrada esquecida aqui foi o que deixou uma
+	// referência a skill extinta atravessar três releases do kit.
+	allowUsed := map[string]*allowUse{}
 	scan := func(rel, fpath, sev string) {
 		data, err := os.ReadFile(fpath)
 		if err != nil {
@@ -841,6 +872,10 @@ func lintL6(rep *Report, ws string, kitMode bool, configRoot string, kitMDs []st
 					}
 				}
 				if _, ok := ghostAllowlist[m]; ok {
+					if allowUsed[m] == nil {
+						allowUsed[m] = &allowUse{file: rel, line: i + 1}
+					}
+					allowUsed[m].count++
 					continue
 				}
 				rep.Findings = append(rep.Findings, Finding{
@@ -851,16 +886,33 @@ func lintL6(rep *Report, ws string, kitMode bool, configRoot string, kitMDs []st
 			}
 		}
 	}
-	// kit: sources/rules = error (contrato vivo); docs/raiz = warning (histórico)
+	// targets do L6: kitMDs (compartilhado com o L1) + conteúdo gerido que o
+	// L1 NÃO varre — descrições do registry e goldens citam paths de config
+	// que não existem no workspace (false positivo de L1), mas menção a
+	// componente extinto aqui é exatamente o que o L6 deve pegar
+	l6targets := append([]string{}, kitMDs...)
 	if kitMode {
-		for _, rel := range kitMDs {
+		l6targets = append(l6targets, "coredata/registry.yaml")
+		l6targets = append(l6targets, mdFilesDeep(ws, "coredata/minimum")...)
+		l6targets = append(l6targets, mdFilesDeep(ws, filepath.Join("internal", "core", "content", "testdata"))...)
+	}
+	// severidade por contexto: contrato vivo = error (full, minimum, rules,
+	// registry, goldens de render); histórico = warning; docs/migration
+	// descreve o modelo antigo por natureza — skip
+	if kitMode {
+		for _, rel := range l6targets {
 			// o doc de migração descreve o modelo antigo por natureza
 			// (componentes extintos citados como passado) — skip (L6)
 			if strings.HasPrefix(rel, "docs/migration") {
 				continue
 			}
 			sev := "warning"
-			if strings.HasPrefix(rel, "coredata/full/") || strings.HasPrefix(rel, "coredata/rules/") {
+			switch {
+			case strings.HasPrefix(rel, "coredata/full/"),
+				strings.HasPrefix(rel, "coredata/minimum/"),
+				strings.HasPrefix(rel, "coredata/rules/"),
+				strings.HasPrefix(rel, "internal/core/content/testdata/"), // rels do walker são ToSlash — literal /, não filepath.Join
+				rel == "coredata/registry.yaml":
 				sev = "error"
 			}
 			scan(rel, filepath.Join(ws, filepath.FromSlash(rel)), sev)
@@ -877,6 +929,23 @@ func lintL6(rep *Report, ws string, kitMode bool, configRoot string, kitMDs []st
 		for _, rel := range mdFilesUnder(configRoot, "profile") {
 			scan(rel, filepath.Join(configRoot, filepath.FromSlash(rel)), "warning")
 		}
+	}
+	// superficia exceções em uso — agregado por nome, 1 finding por nome
+	names := make([]string, 0, len(allowUsed))
+	for n := range allowUsed {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		h := allowUsed[n]
+		rep.Findings = append(rep.Findings, Finding{
+			Check:       "L6-allowlist",
+			Severity:    "warning",
+			File:        h.file,
+			Line:        h.line,
+			Description: i18n.T("lint.l6_allowlist_use", n, h.count),
+			Fix:         i18n.T("lint.l6_allowlist_fix"),
+		})
 	}
 }
 
@@ -965,6 +1034,15 @@ func lintL7(rep *Report, ws string, kitMode bool, configRoot string) {
 						structErr("packs/"+packID+"/accumulation/"+a.Name(),
 							i18n.T("lint.l7_accumulation_dir", strings.Join(accumulationOnly, ", ")),
 							i18n.T("lint.l7_accumulation_dir_fix"))
+					}
+				}
+			}
+			if mentries, err := os.ReadDir(filepath.Join(packDir, "mcp")); err == nil {
+				for _, m := range mentries {
+					if m.IsDir() && !containsStr(mcpOnly, m.Name()) {
+						structErr("packs/"+packID+"/mcp/"+m.Name(),
+							"dir não canônico em mcp/ (canônico: "+strings.Join(mcpOnly, ", ")+" — mcp/server.js é o server do pack)",
+							"mova o conteúdo para mcp/tools/ ou declare a exceção na allowlist do lint")
 					}
 				}
 			}
@@ -1329,7 +1407,7 @@ func lintL11Mermaid(rep *Report, ws string, kitMDs []string, kitMode bool, confi
 					if !e.IsDir() {
 						continue
 					}
-					for _, p := range mdFilesUnder(packsRoot, e.Name()) {
+					for _, p := range mdFilesDeep(packsRoot, e.Name(), packWalkSkipDirs...) {
 						add(p, filepath.Join(packsRoot, filepath.FromSlash(p)))
 					}
 				}
@@ -1558,7 +1636,7 @@ func lintL12Encoding(rep *Report, ws string, kitMode bool, configRoot string) {
 					if !e.IsDir() {
 						continue
 					}
-					for _, p := range mdFilesUnder(packsRoot, e.Name()) {
+					for _, p := range mdFilesDeep(packsRoot, e.Name(), packWalkSkipDirs...) {
 						add(p, filepath.Join(packsRoot, filepath.FromSlash(p)))
 					}
 				}
@@ -1993,6 +2071,130 @@ func lintL14Reinforcement(rep *Report, ws string, kitMode bool) {
 	}
 }
 
+// ---- L15 - front matter YAML parseável (error) ----
+
+// yamlLineRe extrai a linha do erro de parse reportada pelo yaml.v3
+// ("yaml: line N: ...") — quando presente, vira o Line do finding.
+var yamlLineRe = regexp.MustCompile(`yaml: line (\d+):`)
+
+// lintL15FrontMatter valida o FRONT MATTER YAML dos *.md de conteúdo: um
+// bloco delimitado por `---` na primeira linha deve parsear como YAML
+// genérico (sem schema de componente — skills/agents têm suas regras
+// próprias de front matter). O achado real (IMP-013): `titulo: X: Y` sem
+// aspas passou por todos os checks e só quebrou no consumidor (editor) —
+// o lint torna isso audível. Arquivo sem front matter (primeira linha ≠
+// ---) = skip silencioso; bloco vazio entre delimitadores = parse válido.
+// Alvos: os mesmos *.md do L12 (mesmo walker: kit/config/packs; evals e
+// testdata fora no walk de runtime — fixtures podem conter conteúdo
+// proposital). Portado do main (L14 → L15: o L14 do kit é o reforço i18n).
+func lintL15FrontMatter(rep *Report, ws string, kitMode bool, configRoot string) {
+	type lintFile struct{ rel, abs string }
+	var targets []lintFile
+	add := func(rel, abs string) { targets = append(targets, lintFile{rel, abs}) }
+	skipDir := func(name string) bool {
+		return name == ".git" || name == "node_modules" || name == ".golmet" ||
+			name == "evals" || name == "testdata"
+	}
+	if kitMode {
+		// docs vivos do kit — evals fora (fixtures com conteúdo proposital)
+		for _, sub := range []string{"coredata/full", "coredata/minimum", "coredata/rules", "coredata/templates", "docs"} {
+			for _, p := range mdFilesUnder(ws, sub) {
+				add(p, filepath.Join(ws, filepath.FromSlash(p)))
+			}
+		}
+		if out, err := filepath.Glob(filepath.Join(ws, "*.md")); err == nil {
+			for _, p := range out {
+				rel, _ := filepath.Rel(ws, p)
+				add(filepath.ToSlash(rel), p)
+			}
+		}
+	}
+	if configRoot != "" {
+		add("AGENTS.md", filepath.Join(configRoot, "AGENTS.md"))
+		if packsRoot := filepath.Join(configRoot, "packs"); dirExists(packsRoot) {
+			if entries, err := os.ReadDir(packsRoot); err == nil {
+				for _, e := range entries {
+					if !e.IsDir() {
+						continue
+					}
+					for _, p := range mdFilesDeep(packsRoot, e.Name(), packWalkSkipDirs...) {
+						add(p, filepath.Join(packsRoot, filepath.FromSlash(p)))
+					}
+				}
+			}
+		}
+		for _, p := range mdFilesUnder(configRoot, "profile") {
+			add(p, filepath.Join(configRoot, filepath.FromSlash(p)))
+		}
+	}
+	if !kitMode {
+		_ = filepath.WalkDir(ws, func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return nil
+			}
+			if d.IsDir() {
+				if skipDir(d.Name()) {
+					return fs.SkipDir
+				}
+				return nil
+			}
+			if strings.HasSuffix(p, ".md") {
+				rel, _ := filepath.Rel(ws, p)
+				add(filepath.ToSlash(rel), p)
+			}
+			return nil
+		})
+	}
+
+	for _, t := range targets {
+		data, rerr := os.ReadFile(t.abs)
+		if rerr != nil {
+			continue
+		}
+		l15CheckFile(rep, t.rel, data)
+	}
+}
+
+// l15CheckFile extrai o front matter de um arquivo (dados crus): primeira
+// linha `---` até a linha de fechamento `---` (a primeira após a abertura),
+// parseado como YAML genérico. O `---` solto no corpo (sem abertura na
+// primeira linha) é horizontal rule markdown — não é front matter. CRLF é
+// tolerado na comparação dos delimitadores (configs de engine em Windows).
+func l15CheckFile(rep *Report, rel string, data []byte) {
+	lines := strings.Split(string(data), "\n")
+	if len(lines) == 0 || strings.TrimSuffix(lines[0], "\r") != "---" {
+		return // sem front matter — skip silencioso, não é erro
+	}
+	closeIdx := -1
+	for i := 1; i < len(lines); i++ {
+		if strings.TrimSuffix(lines[i], "\r") == "---" {
+			closeIdx = i
+			break
+		}
+	}
+	if closeIdx < 0 {
+		return // abertura sem fechamento — não é bloco de front matter
+	}
+	block := strings.Join(lines[1:closeIdx], "\n")
+	if strings.TrimSpace(block) == "" {
+		return // bloco vazio = parse válido, sem finding
+	}
+	var node yaml.Node
+	if uerr := yaml.Unmarshal([]byte(block), &node); uerr != nil {
+		line := 0
+		if m := yamlLineRe.FindStringSubmatch(uerr.Error()); m != nil {
+			if n, perr := strconv.Atoi(m[1]); perr == nil {
+				line = n + 1 // a linha do parser é relativa ao bloco — a abertura ocupa a linha 1 do arquivo
+			}
+		}
+		rep.Findings = append(rep.Findings, Finding{
+			Check: "L15", Severity: "error", File: rel, Line: line,
+			Description: i18n.T("lint.l15_frontmatter_invalid", uerr.Error()),
+			Fix:         i18n.T("lint.l15_frontmatter_fix"),
+		})
+	}
+}
+
 func registryIDs(ws string, kitMode bool) []string {
 	var data []byte
 	var err error
@@ -2012,6 +2214,61 @@ func registryIDs(ws string, kitMode bool) []string {
 		if !seen[id] {
 			seen[id] = true
 			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// orgComponentNames — componentes declarados pelas fontes de extensão da
+// org no config root. Fontes: <configRoot>/registry.yaml (mesmo formato do
+// registry do binário) e packs de state ativos (agents/*.md, skills/<dir>/
+// com SKILL.md). Complementa registryIDs: o L6/L1 do modo config/packs
+// resolve gm-* contra kit ∪ org, não só contra o registro público.
+func orgComponentNames(configRoot string) []string {
+	if configRoot == "" {
+		return nil
+	}
+	seen := map[string]bool{}
+	var out []string
+	add := func(n string) {
+		if n == "" || seen[n] {
+			return
+		}
+		seen[n] = true
+		out = append(out, n)
+	}
+	// registry.yaml do config root — dois formatos em uso: multiline
+	// (`- id: x`) e inline dict (`- { id: x, ... }`). O content.ParseRegistry
+	// só suporta o multiline; regex local cobre os dois até o parser central
+	// suportar inline dicts (extensão futura, PR separado).
+	if regData, rerr := os.ReadFile(filepath.Join(configRoot, "registry.yaml")); rerr == nil {
+		for _, m := range reOrgID.FindAllStringSubmatch(string(regData), -1) {
+			add(m[1])
+		}
+	}
+	entries, err := os.ReadDir(filepath.Join(configRoot, "packs"))
+	if err != nil {
+		return out
+	}
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		packDir := filepath.Join(configRoot, "packs", e.Name())
+		if !isStatePack(packDir) {
+			continue
+		}
+		if agentMDs, gerr := filepath.Glob(filepath.Join(packDir, "agents", "*.md")); gerr == nil {
+			for _, f := range agentMDs {
+				add(strings.TrimSuffix(filepath.Base(f), ".md"))
+			}
+		}
+		if skillDirs, serr := os.ReadDir(filepath.Join(packDir, "skills")); serr == nil {
+			for _, sd := range skillDirs {
+				if sd.IsDir() && fileExists(filepath.Join(packDir, "skills", sd.Name(), "SKILL.md")) {
+					add(sd.Name())
+				}
+			}
 		}
 	}
 	return out
@@ -2065,6 +2322,50 @@ func dirExists(p string) bool {
 func readIfExists(p string) string {
 	data, _ := os.ReadFile(p)
 	return string(data)
+}
+
+// packWalkSkipDirs — skips do walker kit-mode de packs (mdFilesDeep):
+// a invariante "Evals ficam fora — fixtures podem conter conteúdo
+// proposital" vale também DENTRO dos packs; node_modules/.golmet por
+// paridade com o walker não-kit.
+var packWalkSkipDirs = []string{"node_modules", ".golmet", "evals", "testdata"}
+
+// mdFilesDeep - .md recursivo (mdFilesUnder é só 1 nível); usado para os
+// escopos aninhados do L6 (skills/**, goldens de conteúdo) e para os
+// walkers kit-mode de packs (L11/L12/L14, com packWalkSkipDirs). Nota de
+// modelo de confiança (operação local, arquivos do próprio operador):
+// leitura integral SEM teto de tamanho por design, e WalkDir não segue
+// symlink de dir porém SEGUE junctions Windows como dirs — monitorar com
+// packs de terceiros.
+func mdFilesDeep(root, sub string, skipDirs ...string) []string {
+	skip := map[string]bool{".git": true}
+	for _, s := range skipDirs {
+		skip[s] = true
+	}
+	dir := root
+	if sub != "" {
+		dir = filepath.Join(root, filepath.FromSlash(sub))
+	}
+	var out []string
+	filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil // dir ausente/ilegível = sem alvos, não é falha
+		}
+		if d.IsDir() {
+			if skip[d.Name()] {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(d.Name(), ".md") {
+			return nil
+		}
+		if rel, rerr := filepath.Rel(root, p); rerr == nil {
+			out = append(out, filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	return out
 }
 
 func containsStr(xs []string, s string) bool {

@@ -1,6 +1,6 @@
 <p align="center">English | <a href="lint.pt-br.md">Português (Brasil)</a></p>
 
-# The lint layers (L1-L13)
+# The lint layers (L1-L15)
 
 `golmet lint` is the deterministic structural sweep of the kit, the engine
 config and the packs. It is read-only, never guesses, and carries the whole
@@ -36,13 +36,18 @@ Severity convention: **error** = breaks the contract or the render;
 | L11 | warning | broken or malformed Mermaid diagrams |
 | L12 | error (BOM = warning) | encoding and broken text: non-UTF-8 bytes, U+FFFD, double-encoded accents, UTF-16/BOM |
 | L13 | warning | language anchors: a PT-BR doc linking an EN destination when the PT counterpart exists on disk |
+| L14 | error | i18n reinforcement: the full agents carry the artifact-locale/language obligation markers (the wiring the kit must keep) |
+| L15 | error | front matter YAML parseable: an opening `---` whose block fails YAML parsing (the unquoted `X: Y` value pattern) |
 
 ## L1 — dead references (error)
 
 Every path cited in `` `backticks` `` or markdown links of the swept
-`*.md` files (kit sources/docs; `AGENTS.md` + `profile/` of the config;
-pack docs) must resolve in a known root (the file's dir, the kit root, the
-config root). Known false positives are handled with declared roots
+`*.md` files (kit sources/docs; `AGENTS.md` + `profile/` of the config)
+must resolve in a known root (the file's dir, the kit root, the config
+root). Pack `*.md` files are NOT swept in v0.1 — pack business docs cite
+PRODUCT paths by design (a product repo's deploy.yml, for example), a
+structural false positive; pack-internal refs belong to L5/L7. Known
+false positives are handled with declared roots
 (`profile/x` resolves the kit-canonical `coredata/rules/x`; module-store
 refs and `skills/<id>` resolve against the registry).
 
@@ -176,6 +181,33 @@ badge, cross-links). The remediation swaps to the PT counterpart and warns
 to check the `#section` anchor in the new language.
 
 Tests: `TestL13Anchors`.
+
+## L14 — i18n reinforcement (error)
+
+The full agent sources of the kit carry the artifact-language obligation
+(the i18n campaign's wiring, commit 5c98fba): `gm-dev.md` carries the
+"Artifact locale" marker and each specialized executor
+(`gm-dev-backend`, `gm-dev-frontend`, `gm-dev-qa`, `gm-dev-reviewer`)
+the "Artifact language" marker. A source
+file deleted or a marker removed = regression of the reinforcement — the
+lint is the safety belt of the wiring: without it, a refactor silently
+drops the artifact-language obligation. Kit-repo only (go.mod marker).
+
+Tests: `TestL14Reinforcement`.
+
+## L15 — front matter YAML parseable (error)
+
+A `*.md` file whose front matter block (opening `---` on the first line,
+closed by the next `---`) fails YAML parsing (`gopkg.in/yaml.v3`). The
+real find: a value containing a colon-plus-space (`X: Y`) written
+unquoted — the parser reads it as a nested mapping ("Nested mappings are
+not allowed in compact mappings") and every YAML consumer of the doc
+fails with it. Quote the whole value with double quotes. Files without a
+front-matter opener skip silently; a lone `---` stays a legitimate
+horizontal rule. Ported from main (renumbered L14 → L15: the kit's L14 is
+the i18n reinforcement).
+
+Tests: `TestL15FrontMatter`.
 
 ## The anti-false-positive policy
 

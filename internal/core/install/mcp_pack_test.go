@@ -6,6 +6,7 @@
 package install
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -36,14 +37,17 @@ func seedStatePack(t *testing.T, home, id string, withServer bool) string {
 
 // injectEngineCLI injeta a CLI falsa dos engines: `opencode mcp list`
 // devolve o snapshot informado; `opencode mcp add ...` registra no
-// snapshot (comportamento do pipeline real); `node --version` devolve a
-// versão. Qualquer outra chamada FALHA o teste (nada de binário real).
+// snapshot (comportamento do pipeline real) EXCETO para nomes em
+// addFailFor (falha determinística — caminho de erro do pipeline);
+// `node --version` devolve a versão (ou nodeErr). Qualquer outra chamada
+// FALHA o teste (nada de binário real).
 type fakeEngineCLI struct {
-	list    string // snapshot do `opencode mcp list` ("" = vazio)
-	adds    [][]string
-	nodeVer string
-	nodeErr error
-	t       *testing.T
+	list       string // snapshot do `opencode mcp list` ("" = vazio)
+	adds       [][]string
+	addFailFor map[string]bool // nome do server cujo `mcp add` falha
+	nodeVer    string
+	nodeErr    error
+	t          *testing.T
 }
 
 func (f *fakeEngineCLI) run(name string, args []string) (string, error) {
@@ -51,6 +55,9 @@ func (f *fakeEngineCLI) run(name string, args []string) (string, error) {
 	case name == "opencode" && len(args) >= 2 && args[0] == "mcp" && args[1] == "list":
 		return f.list, nil
 	case name == "opencode" && len(args) >= 2 && args[0] == "mcp" && args[1] == "add":
+		if f.addFailFor[args[2]] {
+			return "", fmt.Errorf("opencode mcp add falhou (fake): %s", args[2])
+		}
 		f.adds = append(f.adds, args)
 		f.list += "✓ " + args[2] + "  connected\n"
 		return "", nil
@@ -192,6 +199,22 @@ func TestPackMCPStatusNodeStates(t *testing.T) {
 		t.Errorf("versão sem node = %q", statuses[0].NodeVersion)
 	}
 
+	// node presente no PATH mas `node --version` falha → runtime indisponível
+	// (present=false; o estado degrada para node-ausente — nunca engolido)
+	home = seed()
+	fake = &fakeEngineCLI{list: "✓ pack-techminds  connected\n", nodeErr: context.DeadlineExceeded, t: t}
+	fake.inject(t, true)
+	statuses, err = PackMCPStatuses(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if statuses[0].NodePresent || statuses[0].NodeRecent || statuses[0].NodeVersion != "" {
+		t.Errorf("node --version falhou deveria deixar o runtime indisponível: %+v", statuses[0])
+	}
+	if statuses[0].State != PackMCPStateNodeAusente {
+		t.Errorf("estado = %s, want node-ausente", statuses[0].State)
+	}
+
 	// node antigo (v18 — abaixo do mínimo 20)
 	home = seed()
 	fake = &fakeEngineCLI{list: "✓ pack-techminds  connected\n", nodeVer: "v18.20.4\n", t: t}
@@ -306,6 +329,39 @@ func TestPackMCPSyncManualWithoutEngineCLI(t *testing.T) {
 	}
 	if !strings.Contains(res[0].Detail, "run manually") || !strings.Contains(res[0].Detail, "pack-techminds") {
 		t.Errorf("instruções manuais = %q", res[0].Detail)
+	}
+}
+
+// sync com resultado MISTO (1 registered + 1 error): o erro de UM pack não
+// interrompe os demais — todos os elegíveis são processados e o agregado
+// carrega os dois outcomes (o CLI sinaliza parcial → exit 1).
+func TestPackMCPSyncMixedOutcomes(t *testing.T) {
+	home := newHome(t)
+	seedStatePack(t, home, "okpack", true)
+	seedStatePack(t, home, "badpack", true)
+	fake := &fakeEngineCLI{
+		nodeVer:    "v22.0.0",
+		addFailFor: map[string]bool{"pack-badpack": true},
+		t:          t,
+	}
+	fake.inject(t, true)
+
+	res, err := PackMCPSync(home, false)
+	if err != nil {
+		t.Fatal(err) // erro de UM pack não vira erro do aggregate
+	}
+	if len(res) != 2 {
+		t.Fatalf("os 2 packs deveriam ser processados, veio %d: %+v", len(res), res)
+	}
+	byPack := map[string]string{}
+	for _, r := range res {
+		byPack[r.Pack] = r.Status
+	}
+	if byPack["okpack"] != OutcomeRegistered {
+		t.Errorf("okpack = %s, want registered", byPack["okpack"])
+	}
+	if byPack["badpack"] != OutcomeError {
+		t.Errorf("badpack = %s, want error", byPack["badpack"])
 	}
 }
 

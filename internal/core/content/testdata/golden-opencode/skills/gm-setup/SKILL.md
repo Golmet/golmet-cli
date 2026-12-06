@@ -1,7 +1,7 @@
 ---
 name: gm-setup
 description: >-
-   First-configuration wizard of the workflow on a new machine — idempotent and executed on demand. Asks for the default projects directory, collects the client defaults (Azure org, project, repos, user) and writes `profile/client-profile.md` (IMP-103), collects the operator identity (name, e-mail, role, git/GitHub accounts) and writes `profile/operator-profile.md` (IMP-136), creates/repairs the local AGENTS.md FROM the versioned `AGENTS.template.md` (neutral — IMP-105), restores the lazy index of `profile/` (IMP-048), applies the permission overrides of the dev subagents (gm-dev-backend, gm-dev-frontend) in opencode.jsonc, installs the packs declared in the profile (`packs:` — clone into `packs/<id>/`, installs `provides`, writes `sources.yaml`), delegates to gm-azure-setup, gm-gh-setup, gm-aws-setup and gm-jev-setup (optional) and, when present in the installation (optional pack skill — IMP-105), gm-pia-connect-setup; validates the environment per the **adoption profile** — **core-only** (workflow only: no tracker/infra, validates only gh/git) or **full** (Azure tracker + infra + packs + stack validations). Use when the user asks for "configurar o workflow", "setup do workflow", "primeira configuração", "onboarding do workflow" or when migrating machines.
+   First-configuration wizard of the workflow on a new machine — idempotent and executed on demand. Asks for the default projects directory, collects the client defaults (Azure org, project, repos, user) and writes `profile/client-profile.md` (IMP-103), collects the operator identity (name, e-mail, role, git/GitHub accounts) and writes `profile/operator-profile.md` (IMP-136), creates/repairs the local AGENTS.md FROM the versioned `AGENTS.template.md` (neutral — IMP-105), restores the lazy index of `profile/` (IMP-048), applies the permission overrides of the dev subagents (gm-dev-backend, gm-dev-frontend) in opencode.jsonc, installs the packs declared in the profile (`packs:` — clone into `packs/<id>/`, installs `provides`, writes `sources.yaml`), delegates to gm-azure-setup, gm-gh-setup, gm-aws-setup and gm-jev-setup (optional); validates the environment per the **adoption profile** — **core-only** (workflow only: no tracker/infra, validates only gh/git) or **full** (Azure tracker + infra + packs + stack validations). Use when the user asks for "configurar o workflow", "setup do workflow", "primeira configuração", "onboarding do workflow" or when migrating machines.
 requires: [file, edit, glob, grep, shell, ask]
 ---
 
@@ -67,9 +67,8 @@ client-profile; never invent content outside the marker blocks. Profiles:
 - `glob` (detect modules/repos on the filesystem)
 - `question` (ask paths and options — 1 question per block)
 - `edit`/`write` (edit the local artifacts — AGENTS.md, opencode.jsonc and the `profile/` profiles)
-  gm-pia-connect-setup only if it exists in the installation — optional pack skill, IMP-105)
 - `bash` (environment validation per the adoption profile: core-only validates only gh/git; full validates Test-Path, java -version, mvn -version, node -v)
-- `skill` (delegate gm-azure-setup / gm-gh-setup / gm-aws-setup / gm-jev-setup; gm-pia-connect-setup only if it exists in the installation — optional pack skill, IMP-105)
+- `skill` (delegate gm-azure-setup / gm-gh-setup / gm-aws-setup / gm-jev-setup)
 
 ## Error mode
 
@@ -92,7 +91,7 @@ to complete before proceeding. The user may **skip** any optional
 step, but must never run two steps in parallel.
 
 ```
-Step 0 → Step 1 → Step 2 → Step 2b (client profile) → Step 2c (operator profile) → Step 3 → Step 4 (Azure) → Step 5 (PIA) → Step 5b (gh) → Step 5c (AWS) → Step 5d (Jev) → Step 6 → Step 6b (Packs) → Step 6c (hardening) → Step 7
+Step 0 → Step 1 → Step 2 → Step 2b (client profile) → Step 2c (operator profile) → Step 3 → Step 4 (Azure) → Step 5b (gh) → Step 5c (AWS) → Step 5d (Jev) → Step 6 → Step 6b (Packs) → Step 6c (hardening) → Step 7
     ↓          ↓           ↓           ↓                ↓              ↓
  [defines]   [skip]     [skip]     [skip]          [skip]        [skip]
 ```
@@ -106,7 +105,7 @@ A single `question`: **"What is the adoption profile?"** with two options:
   only. No Azure tracker, no dev-stack validations (mvn/ng/JDK
   become informational in the report), no repo inventory/REPOSITORIES.md.
   Profile recorded with tracker/infra fields as
-  `<not configured — core-only>`. **Skipped steps**: 4 (Azure), 5 (PIA) and
+  `<not configured — core-only>`. **Skipped steps**: 4 (Azure) and
   the Step 7 stack validations — marked "not applicable" in the report.
   **Kept steps**: 1, 2, 2b (user + directory + org_github only),
   2c (operator profile), 3, 5b (gh, optional), 5c (AWS, optional), 5d (Jev, optional), 6, 6b (Packs), 6c (hardening), 7.
@@ -209,6 +208,15 @@ profile instead of asking every session.
    guide resynchronizing the versioned state (`golmet pack update`
    on the pack that provides the org's rules (packs/<id>/rules/), or a fresh kit install) and record ⚠️ —
    never create org rules/ content on your own.
+   **Compose the org rules' index lines (from the pack — never
+   hardcode in the template):** for each client state pack, read
+   `packs/<id>/rules/*.md` and add to the index 1 line per rule in the
+   format `packs/<id>/rules/<topic>.md` — <summary> — <trigger>, with the
+   trigger extracted from the rule's own header `> Trigger: AO ...`.
+   Idempotent: a rule already listed stays as is; a new rule enters; a rule
+   deleted from the pack leaves the index (confirm the removal with the
+   operator). The pack is the source — the kit's template does not list
+   org rules.
 3. **opencode.jsonc**:
    - `permission.external_directory["<dir>/**"] = "allow"`
    - `agent.gm-dev-backend.permission = { edit: { "<dir>/**": "allow", "*": "ask" }, write: { ... } }`
@@ -223,21 +231,8 @@ If the `<!-- azure-devops -->` block is missing or incomplete →
 ask: "Do you want to configure Azure DevOps now?"
 
 - **Yes** → load `gm-azure-setup` and **wait** for full
-  completion before proceeding to Step 5.
-- **Skip** → record it as a pending item in the report and proceed to Step 5.
-
-### Step 5 — PIA (synchronous, optional)
-
-If the `pia-broker` provider does not exist in opencode.jsonc → ask:
-"Do you want to configure PIA now?"
-
-- **Yes** → check whether the `gm-pia-connect-setup` skill exists in this
-  installation (it is an optional pack skill — IMP-105, may not be present).
-  Exists → load it and **wait** for full completion before proceeding
-  to Step 5b. Does not exist → record an ⚠️ pending item in the report (pattern
-  of `@gm-onboarding-orchestrator` — IMP-080) and proceed to Step 5b.
-- **Skip** → record it as an optional pending item in the report and proceed to
-  Step 5b.
+  completion before proceeding to Step 5b.
+- **Skip** → record it as a pending item in the report and proceed to Step 5b.
 
 ### Step 5b — GitHub CLI / gh (synchronous, optional)
 
@@ -308,8 +303,8 @@ declared products vs disk, canonical foundation, loose org-level artifacts).
 
 If `profile/client-profile.md` declares `packs:` (an `<id>@<range>` list),
 install each pack. No `packs:` in the profile → skip silently. One pack failing
-**does not block the others** (record a pending item — Step
-PIA pattern). Full contract in
+**does not block the others** (record a pending item — optional-step
+pattern). Full contract in
 `PACK_SCHEMA.md`; compatibility in
 `BREAKING-CHANGES.md`.
 
@@ -358,7 +353,6 @@ installed config; findings enter this report with severity + remediation
    Profiles: profile/client-profile.md (client — IMP-103) | profile/operator-profile.md (operator — IMP-136)
 
 ✅ Azure: complete | ⚠️ Configure via gm-azure-setup
-✅ PIA: configured | ℹ️ Optional pending item: gm-pia-connect-setup
 ✅ GitHub (gh): authenticated | ⚠️ Pending item: gm-gh-setup
 ✅ AWS: configured | ℹ️ Optional pending item: gm-aws-setup
 ✅ Jev: runtime present (smoke test ok) | ℹ️ Optional pending item: gm-jev-setup

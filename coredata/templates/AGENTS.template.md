@@ -32,10 +32,11 @@ template at `profile/client-profile.template.md`.
 <filled in by gm-setup when the client has an organization pack>
 GitHub organization: **<org>** — always via `gh`/API. Repos:
 `<Project>-<Layer>` UPPERCASE, private, branch `main`. Org rules
-live in the lazy pack, at `packs/<pack>/rules/<topic>.md` — ONE rule per
-file, with a trigger in the lazy index below (IMP-105): identity/repos
-(`org.md`), deploy pipeline (`deploy.md`), VPS runbook (`vps.md`),
-observability (`observability.md`). Read the rule BEFORE creating repos,
+live in the lazy pack, at `packs/<pack>/rules/` — ONE rule per
+file, with a trigger in the lazy index below (IMP-105) — **the index is
+composed by `gm-setup` from each pack rule's `> Trigger: AO ...` header**
+(a new rule in the pack = a new index line; no manual editing of this
+template). Read the rule BEFORE creating repos,
 pipelines, or operating the organization's infra. Writing/updating rules belongs to the
 `gm-rule-keeper` skill (T3); with no pack registered, this block stays empty and the
 client profile answers for the defaults.
@@ -123,10 +124,7 @@ This block is a short router — each type has ITS OWN index: `packs/<pack>/doma
 CRITICAL: the files below are NOT loaded automatically. Read them with the Read tool ONLY when the current task requires it — never preemptively. When read, treat them as mandatory instructions that override defaults.
 
 - `profile/context7.md` — BEFORE answering about library/framework/SDK/CLI/cloud (context7 MCP; do not trust memory). Server infrastructure: the `gm-mcp-context7-setup` skill.
-- `packs/<pack>/rules/org.md` — organization rule (identity/repos/clients — IMP-105) — WHEN creating repos/projects in the org or editing the product's docs repo.
-- `packs/<pack>/rules/deploy.md` — validated deploy pipeline (deploy.yml/secrets/deploy.sh) — WHEN creating/editing the deploy pipeline or diagnosing a deploy failure.
-- `packs/<pack>/rules/vps.md` — VPS runbook (Docker/GHCR/tunnel/backup) — WHEN setting up/operating a VPS.
-- `packs/<pack>/rules/observability.md` — minimal observability (health/watchdog/alerts) — WHEN setting up service health.
+- `packs/<pack>/rules/*.md` — organization rules, **composed by `gm-setup` from each pack rule's `> Trigger: AO ...` header** (one line per file; a new rule in the pack = a new line at the next setup/update — no manual editing of this template).
 - `profile/stack-templates.yaml` — Registry of Golmet boilerplates per stack (.NET, React, Angular, Rust, Java). The org comes from `boilerplate_org` in the client-profile. Loaded by gm-stack-boilerplate before scaffolding a new project; edit it to add/update templates and recommend the PR to the workflow's .config.
 - `profile/client-profile.md` — BEFORE any Azure DevOps/tracker operation (client org, project, repos, and user; IMP-103). Written by gm-setup; never versioned — template at `profile/client-profile.template.md`.
 - `profile/operator-profile.md` — BEFORE registering responsibility/authorship (PEND triage in gm-clarify, Decider field in gm-decision-log, IMP Author field — IMP-136). Written by gm-setup; never versioned — template at `profile/operator-profile.template.md`.

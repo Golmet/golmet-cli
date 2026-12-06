@@ -5,10 +5,16 @@
 The version of the kit is decided by **the merge, not by a person**: every
 merge to `main` runs the version workflow, which reads the commit subjects
 since the last `v*` tag, classifies them by Conventional Commits and computes
-the next semver. **The tag is the single source of truth** — the published
-npm version always equals the tag; the `package.json` files versioned in the
-repo are patched at publish time (the repo copy may lag one step; the
-registry never does).
+the next semver. **The tag is the single source of truth** - the published
+npm version always equals the tag. On every bump, the version workflow also
+**commits the version into the repo** (`chore(release): vX.Y.Z`, stamped
+into all 6 `package.json` files) and pushes it to `main` before tagging —
+the tag is cut **on that bump commit**, so `git show vX.Y.Z:package.json`
+always equals `vX.Y.Z` and a checkout of the tag is publishable as-is.
+Direct push by the workflow uses a deploy key (the builtin `GITHUB_TOKEN`
+cannot receive ruleset bypass); the publish-time stamp in the release
+workflow remains as a verification guard. Tags cut before this mechanism
+(`v1.7.2` and earlier) carry the old `1.0.0` placeholder in their tree.
 
 ## The commit format
 
@@ -28,7 +34,7 @@ title are validated by CI — a commit outside the pattern does not enter
 
 | Commits since the last `v*` tag | Bump | Example |
 |---|---|---|
-| `feat:` | **minor** | `feat(lint): L14 binary manifest check` |
+| `feat:` | **minor** | `feat(lint): L15 binary manifest check` |
 | `fix:` | **patch** | `fix(launcher): resolve fallback exit code` |
 | any type with `!`, or `BREAKING CHANGE:` footer | **major** | `feat!!: rename init flags` |
 | only `docs:` `chore:` `refactor:` `test:` `ci:` `style:` `build:` | **none** | no tag, no release |
@@ -57,6 +63,18 @@ commits bumps the major.
    main package last, already-published packages are skipped. **Any failed
    publish turns the job red** — the GitHub Release and its assets stay up,
    and a re-run completes only what is missing.
+
+## Tag history note: v1.0.0
+
+The first tag predates this pipeline. `v1.0.0` was pushed by hand as a
+**lightweight** tag on `5ffacab`, half-way up the `release/v1.0.0` branch, so
+the commits that landed after it on that branch — including the `feat(ci)`
+that introduced this very version workflow — fell outside the tag and shipped
+as `v1.1.0`. That is why the `v1.1.0` tag sits on the merge commit of the
+`release/v1.0.0` PR: the merge carried the `feat(ci)`, and `feat` bumps the
+minor. The tag stays as-is: it is already published and referenced by npm
+releases, and re-cutting it would force-push a public tag. Every tag from
+`v1.1.0` on is annotated and created by the workflow.
 
 ## Manual release
 

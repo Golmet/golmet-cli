@@ -1,8 +1,8 @@
 # Catálogo CANÔNICO do golmet-cli — FONTE DAS KEYS (dot-notation flat).
 # Toda key user-facing nasce aqui; pt-BR.yaml espelha as mesmas keys.
 # Key ausente aqui = o T devolve o marcador visível ??<key>??.
-# Domínio lint.*: checks L1..L13 (Description/Fix dos findings) + render
-# Human() do Report. Os códigos L1..L13 e nomes canônicos (registry.yaml,
+# Domínio lint.*: checks L1..L15 (Description/Fix dos findings) + render
+# Human() do Report. Os códigos L1..L15 e nomes canônicos (registry.yaml,
 # gm-*, METHODOLOGY) são identificadores — nunca traduzidos.
 lint.workspace_missing: "workspace %q does not exist"
 
@@ -132,6 +132,10 @@ lint.l13_section_missing_fix: "restore the section (or its anchor) in the docs o
 lint.l14_file_missing: "i18n reinforcement source is missing: %s (the wiring of the artifact-language obligation regressed)"
 lint.l14_missing_marker: "i18n reinforcement marker %q is missing from %s (the obligation was removed or reworded)"
 lint.l14_fix: "restore the i18n reinforcement wording in the full agent source (\"Artifact locale\" in gm-dev.md; \"Artifact language\" in each gm-dev-* executor)"
+lint.l15_frontmatter_invalid: "invalid front matter YAML: %s"
+lint.l15_frontmatter_fix: "fix the front matter YAML - colon-space values must be quoted with double quotes"
+lint.l6_allowlist_use: "ghostAllowlist in use: `%s` — %d occurrence(s) silenced in this sweep; review whether the exception still applies"
+lint.l6_allowlist_fix: "remove the entry if the name is no longer cited, or keep it with the reason updated in the ghostAllowlist map (IMP reference)"
 
 lint.l7_container_missing_product: "product declared in the container's products: does not exist on disk"
 lint.l7_container_missing_product_fix: "remove it from the golmet.yaml products: (the product no longer exists) or restore the directory"

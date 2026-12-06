@@ -1,14 +1,16 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+This changelog is **generated automatically by
+[git-cliff](https://git-cliff.org)** from
+[Conventional Commits](https://www.conventionalcommits.org) at each release
+(Keep a Changelog layout, SemVer via the `version` workflow).
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-> **Note:** the repository has no tags or releases yet (npm is a `0.0.2` name
-> placeholder; the kit's internal version is `0.3.0`, per `KitVersion` in
-> `internal/core/indexstate/writer.go`). Comparison links will be added in the
-> footer once the first tag is cut.
+- **Per-release notes**: see the [Releases
+  page](https://github.com/Golmet/golmet-cli/releases) — each release ships
+  its section as notes plus the full generated `CHANGELOG.md` as an asset.
+- **Contribution rules**: Conventional Commits are enforced by CI
+  (`feat` → minor, `fix` → patch, `!`/`BREAKING CHANGE:` → major, other
+  types don't cut a release) — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## [0.3.0] - Unreleased
 

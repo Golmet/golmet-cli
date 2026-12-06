@@ -5,6 +5,7 @@ package i18n
 
 import (
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 )
@@ -96,6 +97,17 @@ func TestDiffRichStaleKeys(t *testing.T) {
 }
 
 func TestDiffEmbeddedLocaleWithoutDir(t *testing.T) {
+	// o dir de locales extras (env) conta como fonte: o cenário "sem dir"
+	// exige a env limpa E o reload dos catálogos (a carga é cacheada em
+	// sync.Once — sem reload, o env do processo da suíte vazaria aqui).
+	t.Setenv(EnvExtraLocalesDir, "")
+	t.Setenv(EnvLocalesDir, "")
+	Reload()
+	defer func() {
+		os.Unsetenv(EnvExtraLocalesDir)
+		os.Unsetenv(EnvLocalesDir)
+		Reload()
+	}()
 	syntheticEN(t)
 	rep, err := RunDiff("", "en")
 	if err != nil {

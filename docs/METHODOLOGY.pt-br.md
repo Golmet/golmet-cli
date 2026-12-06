@@ -664,7 +664,8 @@ Sem check de vocabulário legado (L2 fora do escopo por decisão do operador).
 | L3 | warning | Órfão: arquivo do config sem proveniência no manifest, sem designação pessoal, fora de state pack, fora da allowlist e não citado |
 | L4 | error | Entrada stale no manifest de conteúdo (arquivo não existe no disco) |
 | L5 | warning | Nome estrutural fora de kebab-case ASCII (dirs/temas canônicos; nomes com extensão isentos) |
-| L6 | error/warning | Componente fantasma: `gm-*` citado que não existe no registry — **error** em `coredata/full` (contrato vivo), **warning** em docs/AGENTS.md (histórico) |
+| L6 | error/warning | Componente fantasma: `gm-*` citado que não existe no registry — **error** em `coredata/full`, `coredata/minimum`, `coredata/rules`, `coredata/registry.yaml` (descrições e `invokes`) e goldens de render (`internal/core/content/testdata/`), **warning** em docs/AGENTS.md (histórico) |
+| L6-allowlist | warning | Exceção da ghostAllowlist **em uso**: o nome silenciado ainda aparece no conteúdo varrido — 1 finding agregado por nome (1ª ocorrência + contagem) para revisão periódica. Allowlist não é silêncio perpétuo: a entrada sai quando o nome deixa de ser citado, ou é mantida com o motivo atualizado (referência de IMP) |
 | L7 | error | Estrutura fora do padrão canônico (declarado abaixo) |
 | L7-size | warning | Aviso de tamanho de agregado unitário do workspace: DATA_MODEL acima do limiar de quebra (gramática §7.7.1 declarada — split do gm-datamodel) e os 4 candidatos precoces (DECISIONS 800 · ERROR_CATALOG 600 · KNOWN_ERRORS 400 · GLOSSARY 300 linhas) acima do limiar de aviso — **detecção sem gramática**: o aviso só recomenda planejar a quebra com o gm-doc; a gramática quebrada de cada artefato será declarada no METHODOLOGY quando o volume justificar |
 | L8 | warning | Conformidade estrutural definitivo ↔ template: o definitivo (AGENTS.md, perfis) perdeu o MÍNIMO estrutural declarado (blocos marcadores/seções/campos). Conteúdo extra = OK (evolução); definitivo ausente = skip; template depositado no config = L7 warning |
@@ -685,10 +686,13 @@ obriga); só a PERDA/ausência do mínimo declarado flaga.
 **Estrutura canônica declarada (fonte única em código — `internal/core/lint`):**
 
 - **State pack** (`packs/<id>/`): `pack.yaml` + qualquer subconjunto de
-  {`skills/`, `agents/`, `rules/`, `domains/`, `accumulation/`}; dentro de
+  {`skills/`, `agents/`, `rules/`, `domains/`, `accumulation/`, `mcp/`}; dentro de
   `accumulation/` só {`patterns/`, `metrics/`, `nuances/`};
   `accumulation/patterns/<tipo>/<slug>/PATTERN.md` com tipo em
-  {process, architecture, code, ui, test, data}.
+  {process, architecture, code, ui, test, data}; dentro de `mcp/` só
+  {`tools/`} (convenção do server MCP próprio do pack — `golmet pack mcp`:
+  `mcp/server.js` é o server stdio Node e `mcp/tools/*.js` é o registry
+  dinâmico de tools; arquivos diretos em `mcp/` são canônicos).
 - **Config engine** (1º nível): dirs {agents, skills, profile, packs,
   plugins, knowledge (legado), .golmet} + files {AGENTS.md, opencode.jsonc}
   — dir desconhecido = warning; template depositado no config

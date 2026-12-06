@@ -130,6 +130,10 @@ lint.l13_section_missing_fix: "restaure a seção (ou a âncora dela) nos docs d
 lint.l14_file_missing: "fonte do reforço i18n ausente: %s (o wiring da obrigação de idioma do artefato regrediu)"
 lint.l14_missing_marker: "marcador do reforço i18n %q ausente em %s (a obrigação foi removida ou reescrita)"
 lint.l14_fix: "restaure a redação do reforço i18n no source do agent full (\"Artifact locale\" no gm-dev.md; \"Artifact language\" em cada executor gm-dev-*)"
+lint.l15_frontmatter_invalid: "front matter YAML inválido: %s"
+lint.l15_frontmatter_fix: "corrija o YAML do front matter — valores com dois-pontos-e-espaço devem ser quotados com aspas duplas"
+lint.l6_allowlist_use: "ghostAllowlist em uso: `%s` — %d ocorrência(s) silenciada(s) nesta varredura; revisar se a exceção ainda se aplica"
+lint.l6_allowlist_fix: "remova a entrada se o nome deixou de ser citado, ou mantenha com o motivo atualizado no mapa ghostAllowlist (referência de IMP)"
 
 lint.l7_container_missing_product: "produto declarado no products: do container não existe no disco"
 lint.l7_container_missing_product_fix: "remova do products: do golmet.yaml (o produto não existe mais) ou restaure o diretório"

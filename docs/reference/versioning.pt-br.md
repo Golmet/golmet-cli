@@ -5,10 +5,16 @@
 A versão do kit é decidida **pelo merge, não por uma pessoa**: todo merge na
 `main` roda o workflow de versão, que lê os subjects dos commits desde a
 última tag `v*`, classifica por Conventional Commits e calcula o próximo
-semver. **A tag é a fonte única da verdade** — a versão publicada no npm é
-sempre igual à tag; os `package.json` versionados no repo são patchados no
-momento do publish (a cópia do repo pode ficar um degrau atrás; o registry,
-nunca).
+semver. **A tag é a fonte única da verdade** - a versão publicada no npm é
+sempre igual à tag. Em todo bump, o workflow de versão também **grava a
+versão no repo** (`chore(release): vX.Y.Z`, carimbada nos 6 `package.json`)
+e empurra o commit na `main` antes de taggear — a tag nasce **nesse commit
+de bump**, então `git show vX.Y.Z:package.json` sempre é igual a `vX.Y.Z`
+e um checkout da tag já é publicável como está. O push direto do workflow
+usa uma deploy key (o `GITHUB_TOKEN` builtin não pode receber bypass de
+ruleset); o stamp no publish permanece como guard de verificação. Tags
+cortadas antes desse mecanismo (`v1.7.2` e anteriores) carregam o
+placeholder `1.0.0` antigo na árvore.
 
 ## O formato do commit
 
@@ -28,7 +34,7 @@ seria invisível para o cálculo de versão.
 
 | Commits desde a última tag `v*` | Bump | Exemplo |
 |---|---|---|
-| `feat:` | **minor** | `feat(lint): checagem L14 de manifest binário` |
+| `feat:` | **minor** | `feat(lint): checagem L15 de manifest binário` |
 | `fix:` | **patch** | `fix(launcher): exit code do fallback de resolução` |
 | qualquer tipo com `!`, ou footer `BREAKING CHANGE:` | **major** | `feat!!: renomeia flags do init` |
 | só `docs:` `chore:` `refactor:` `test:` `ci:` `style:` `build:` | **nenhum** | sem tag, sem release |
@@ -58,6 +64,19 @@ A precedência é a do semver: major > minor > patch. Um `feat!` entre dez
    principal por último, já-publicados são skip. **Qualquer publish falho
    fecha o job vermelho** — a GitHub Release e os assets permanecem no ar,
    e o re-run completa só o que falta.
+
+## Nota de histórico: v1.0.0
+
+A primeira tag é anterior a esta pipeline. `v1.0.0` foi empurrada à mão como
+uma tag **leve** (`lightweight`) em `5ffacab`, no meio da branch
+`release/v1.0.0` — então os commits que entraram depois dela na branch,
+incluindo o `feat(ci)` que criou este próprio workflow de versionamento,
+ficaram de fora da tag e foram lançados como `v1.1.0`. É por isso que a tag
+`v1.1.0` está no commit de merge do PR `release/v1.0.0`: o merge carregava o
+`feat(ci)`, e `feat` sobe o minor. A tag permanece como está: já está
+publicada e referenciada pelas releases do npm, e recortá-la exigiria
+force-push de uma tag pública. Todas as tags de `v1.1.0` em diante são
+anotadas e criadas pelo workflow.
 
 ## Release manual
 

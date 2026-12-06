@@ -198,13 +198,19 @@ func allowGaps(chk *Check) bool {
 
 func checkFileExists(tg targetInfo) checkOutcome {
 	_, err := os.Stat(tg.abs)
-	return checkOutcome{ok: err == nil, detail: i18n.T("eval.file_missing", tg.rel),
-		fix: i18n.T("eval.file_missing_fix", tg.rel)}
+	if err != nil {
+		return checkOutcome{ok: false, detail: i18n.T("eval.file_missing", tg.rel),
+			fix: i18n.T("eval.file_missing_fix", tg.rel)}
+	}
+	return checkOutcome{ok: true, detail: i18n.T("eval.file_present", tg.rel)}
 }
 
 func checkNotFileExists(tg targetInfo) checkOutcome {
 	_, err := os.Stat(tg.abs)
-	return checkOutcome{ok: os.IsNotExist(err), detail: i18n.T("eval.file_unexpected", tg.rel),
+	if os.IsNotExist(err) {
+		return checkOutcome{ok: true, detail: i18n.T("eval.file_absent_correct", tg.rel)}
+	}
+	return checkOutcome{ok: false, detail: i18n.T("eval.file_unexpected", tg.rel),
 		fix: i18n.T("eval.file_unexpected_fix", tg.rel)}
 }
 
@@ -231,7 +237,10 @@ func checkFrontmatterValid(tg targetInfo) checkOutcome {
 			fix: i18n.T("eval.frontmatter_missing_fix", tg.rel)}
 	}
 	valid := strings.HasPrefix(doc, "---\n") || strings.HasPrefix(doc, "---\r\n")
-	return checkOutcome{ok: valid, detail: i18n.T("eval.frontmatter_missing"),
+	if valid {
+		return checkOutcome{ok: true, detail: i18n.T("eval.frontmatter_present")}
+	}
+	return checkOutcome{ok: false, detail: i18n.T("eval.frontmatter_missing"),
 		fix: i18n.T("eval.frontmatter_prefix_fix", tg.rel)}
 }
 
@@ -245,7 +254,10 @@ func checkContains(tg targetInfo, pattern string) checkOutcome {
 		doc, ok = readDoc(tg.abs)
 	}
 	found := ok && strings.Contains(doc, pattern)
-	return checkOutcome{ok: found, detail: i18n.T("eval.pattern_not_found", pattern, tg.rel),
+	if found {
+		return checkOutcome{ok: true, detail: i18n.T("eval.pattern_found", pattern, tg.rel)}
+	}
+	return checkOutcome{ok: false, detail: i18n.T("eval.pattern_not_found", pattern, tg.rel),
 		fix: i18n.T("eval.pattern_not_found_fix", pattern, tg.rel)}
 }
 
@@ -259,7 +271,10 @@ func checkNotContains(tg targetInfo, pattern string) checkOutcome {
 		doc, ok = readDoc(tg.abs)
 	}
 	found := ok && strings.Contains(doc, pattern)
-	return checkOutcome{ok: !found, detail: i18n.T("eval.pattern_forbidden_found", pattern, tg.rel),
+	if !found {
+		return checkOutcome{ok: true, detail: i18n.T("eval.pattern_forbidden_not_found", tg.rel)}
+	}
+	return checkOutcome{ok: false, detail: i18n.T("eval.pattern_forbidden_found", pattern, tg.rel),
 		fix: i18n.T("eval.pattern_forbidden_found_fix", pattern, tg.rel)}
 }
 
@@ -271,14 +286,20 @@ func checkNoTodos(tg targetInfo, patterns []string) checkOutcome {
 			hits = append(hits, p)
 		}
 	}
-	return checkOutcome{ok: len(hits) == 0, detail: i18n.T("eval.todo_markers_found", strings.Join(hits, ",")),
+	if len(hits) == 0 {
+		return checkOutcome{ok: true, detail: i18n.T("eval.no_markers_monitored", len(patterns))}
+	}
+	return checkOutcome{ok: false, detail: i18n.T("eval.todo_markers_found", strings.Join(hits, ",")),
 		fix: i18n.T("eval.todo_markers_found_fix", strings.Join(hits, ", "))}
 }
 
 func checkSectionExists(tg targetInfo, section string) checkOutcome {
 	doc, ok := readDoc(tg.abs)
 	found := ok && strings.Contains(doc, section)
-	return checkOutcome{ok: found, detail: i18n.T("eval.section_missing", section, tg.rel),
+	if found {
+		return checkOutcome{ok: true, detail: i18n.T("eval.section_present", section, tg.rel)}
+	}
+	return checkOutcome{ok: false, detail: i18n.T("eval.section_missing", section, tg.rel),
 		fix: i18n.T("eval.section_missing_fix", section, tg.rel)}
 }
 
@@ -307,7 +328,10 @@ func checkSectionOrder(tg targetInfo, sections []string) checkOutcome {
 		return checkOutcome{ok: false, detail: i18n.T("eval.sections_missing", strings.Join(missing, "; ")),
 			fix: i18n.T("eval.sections_missing_fix", tg.rel)}
 	}
-	return checkOutcome{ok: ordered, detail: i18n.T("eval.sections_out_of_order"),
+	if ordered {
+		return checkOutcome{ok: true, detail: i18n.T("eval.sections_in_order", len(sections))}
+	}
+	return checkOutcome{ok: false, detail: i18n.T("eval.sections_out_of_order"),
 		fix: i18n.T("eval.sections_out_of_order_fix", tg.rel)}
 }
 

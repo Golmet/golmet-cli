@@ -54,6 +54,27 @@ for `gm-gh-pr-creator` to open the PR.
   `gm-gh-pr-creator`, which records the approval in the PR body;
   request-changes → return to the executor)
 
+## Divergent verdict — calibrated second opinion (Jev)
+
+When the 7 axes leave an ambiguous trade-off, a second opinion with
+`gm_jev_classify` (questions inline below —
+same convention as `gm-prompt-gate`):
+
+```json
+{ "verdict": {"type": "choice", "criteria": {"approve": "RNs covered by the diff, gates without FAIL, security without a blocking finding, living docs coherent with the behavior", "request-changes": "RN without a corresponding change in the diff, gate FAIL, blocking security finding or docs diverging from the behavior"}} }
+```
+
+- Confidence ≥ 0.7 and the Jev verdict EQUAL to the reviewer's → the
+  verdict stands, probability noted in the report
+- Confidence < 0.7 OR verdict DIVERGENT from the reviewer's → **escalate to
+  the operator** with both positions and the probabilities — the reviewer never
+  resolves the divergence on its own
+
+Without `gm_jev_classify` in the session (offline/absent): the reviewer's
+verdict stands alone — degradation declared in the report.
+**Per-organization calibration**: installations with a state pack may override
+these questions via pack overlay — the block above is the kit's neutral default.
+
 ## Never edits
 
 - ANY file — review is read-only (`edit`/`write` denied)
