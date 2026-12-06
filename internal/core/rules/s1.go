@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // S1 — CR implemented com Spec stale = propagação devedora
@@ -28,14 +29,14 @@ func S1(ctx *Context) []core.GolmetError {
 		if stateOf(cr, "pending") != "implemented" {
 			continue
 		}
-		msg := "CR implemented com Spec stale (propagação devedora)"
+		msg := i18n.T("rules.s1_msg")
 		if ls := linked[cr.ID]; len(ls) > 0 {
 			msg += ": " + strings.Join(ls, ", ")
 		} else {
-			msg += " — " + itoa(len(staleFiles)) + " spec(s) stale no workspace"
+			msg += i18n.T("rules.s1_stale_count", len(staleFiles))
 		}
 		out = append(out, warn("S1", "CR", cr.ID, cr.File, cr.Line, msg,
-			"atualize as specs stale para current após a propagação"))
+			i18n.T("rules.s1_fix")))
 	}
 	return out
 }

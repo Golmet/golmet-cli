@@ -1,7 +1,7 @@
 ---
 name: gm-gh-setup
 description: >-
-   Wizard de configuração da GitHub CLI (gh) para o workflow — verifica instalação, autentica via gh auth login e valida o acesso à org GitHub do perfil (`org_github` em `profile/client-profile.md` — IMP-103/IMP-105). Idempotente e executado por demanda; delegado pelo gm-setup. Use quando o usuário pedir "configurar gh", "setup do gh", "autenticar github cli", "instalar gh" ou "onboarding github".
+   GitHub CLI (gh) configuration wizard for the workflow — verifies installation, authenticates via gh auth login and validates access to the profile's GitHub org (`org_github` in `profile/client-profile.md` — IMP-103/IMP-105). Idempotent and executed on demand; delegated by gm-setup. Use when the user asks for "configurar gh", "setup do gh", "autenticar github cli", "instalar gh" or "onboarding github".
 requires: [file, edit, glob, grep, shell, ask]
 ---
 

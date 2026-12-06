@@ -1,7 +1,7 @@
 ---
 name: gm-stack-boilerplate
 description: >-
-   Template engine para bootstrapping de projetos a partir de boilerplates curados por stack: lê o registry T3 (profile/stack-templates.yaml), clona, executa o setup pós-clone (rename, env, restore) e prepara o repo vazio para implementação. Evita scaffold genérico — usa o repo curado do perfil do cliente.
+   Template engine for bootstrapping projects from boilerplates curated by stack: reads the T3 registry (profile/stack-templates.yaml), clones, runs the post-clone setup (rename, env, restore) and prepares the empty repo for implementation. Avoids generic scaffold — uses the client profile's curated repo.
 requires: [file, glob, shell, ask]
 degrades: [edit, write, webfetch]
 ---

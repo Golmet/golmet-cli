@@ -40,6 +40,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/install"
 	"github.com/Golmet/golmet-cli/internal/core/orgs"
 	"github.com/Golmet/golmet-cli/internal/core/scaffold"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // initWizard — prompts de linha lendo stdin (padrão do installWizard,
@@ -71,13 +72,18 @@ type pickItem struct {
 // do numerado). SEM jargão de implementação no menu/descrições —
 // golmet.yaml, container: true, CONSTITUTION.md são consequências da
 // escolha, mostradas no resumo de confirmação (initWizardCollect).
-var initChoiceOptions = []pickItem{
-	{"Organização", "a raiz que agrupa os workspaces",
-		"Organização é a raiz da empresa que agrupa os workspaces. Crie-a se você está estruturando a empresa — os produtos nascem dentro dela."},
-	{"Workspace-produto dentro de uma Organização existente", "projeto novo dentro da raiz",
-		"Workspace-produto é um projeto do workflow (charter, requisitos, specs, entrega) — este nasce dentro de uma Organização que você indicar e é registrado na lista de produtos dela."},
-	{"Workspace-produto raiz livre", "projeto novo independente",
-		"Workspace-produto raiz livre é um projeto independente, sem Organização — para trabalho isolado ou repositório próprio."},
+// FUNÇÃO (não var): o locale ativo pode mudar após o load do package
+// (TestMain pinna EN; o binário resolve --locale antes da árvore) —
+// resolver no ponto de uso garante o idioma corrente.
+func initChoiceOptions() []pickItem {
+	return []pickItem{
+		{i18n.T("cli.init_wizard.org_choice_label"), i18n.T("cli.init_wizard.org_choice_detail"),
+			i18n.T("cli.init_wizard.org_choice_desc")},
+		{i18n.T("cli.init_wizard.into_choice_label"), i18n.T("cli.init_wizard.into_choice_detail"),
+			i18n.T("cli.init_wizard.into_choice_desc")},
+		{i18n.T("cli.init_wizard.free_choice_label"), i18n.T("cli.init_wizard.free_choice_detail"),
+			i18n.T("cli.init_wizard.free_choice_desc")},
+	}
 }
 
 func (w *initWizard) prompt(question, initial string) (string, error) {
@@ -91,7 +97,7 @@ func (w *initWizard) prompt(question, initial string) (string, error) {
 	}
 	fmt.Fprint(w.out, question)
 	line, cancelled, serr := readWizardLine(w.in, w.tty,
-		"rode com --org ou --into <container> e --yes")
+		i18n.T("cli.init_wizard.script_fix"))
 	switch {
 	case cancelled:
 		return "", errWizardCancelled
@@ -115,7 +121,7 @@ func (w *initWizard) askNumber(question string, min, max, def int) (int, error) 
 		if aerr == nil && n >= min && n <= max {
 			return n, nil
 		}
-		fmt.Fprintf(w.out, "  resposta inválida (%q) — informe um número de %d a %d\n", answer, min, max)
+		fmt.Fprintf(w.out, i18n.T("cli.init_wizard.invalid_number"), answer, min, max)
 	}
 }
 
@@ -138,7 +144,7 @@ func (w *initWizard) askStepText(question, initial string, required bool) (strin
 				return initial, false, nil // cooked: ENTER mantém o anterior
 			}
 			if required {
-				fmt.Fprintln(w.out, "  obrigatório — informe um valor (ENTER não cria nada)")
+				fmt.Fprintln(w.out, i18n.T("cli.init_wizard.required_value"))
 				initial = "" // o valor anterior foi limpo de propósito
 				continue
 			}
@@ -158,15 +164,16 @@ func (w *initWizard) askStepText(question, initial string, required bool) (strin
 // re-pergunta. true = confirmado; false+nil = voltar a editar; err =
 // cancelamento/script.
 func (w *initWizard) confirmStep(summary string, yes bool) (bool, error) {
-	fmt.Fprintf(w.out, "\nResumo:\n\n%s\n\n", summary)
+	fmt.Fprintf(w.out, i18n.T("cli.init_wizard.summary_header"), summary)
 	if yes {
-		fmt.Fprintln(w.out, "--yes: confirmação pulada")
+		fmt.Fprintln(w.out, i18n.T("cli.init_wizard.yes_skipped"))
 		return true, nil
 	}
 	for {
 		// o frame ◆ re-renderiza a cada re-pergunta (o padrão do install)
-		fmt.Fprintf(w.out, "%s◆ Confirmar e criar?%s %s(ENTER confirma · n volta a editar · esc cancela)%s\n\n",
-			wizardANSI("\x1b[1m"), wizardANSI("\x1b[0m"), wizardANSI("\x1b[90m"), wizardANSI("\x1b[0m"))
+		fmt.Fprintf(w.out, "%s%s%s %s%s%s\n\n",
+			wizardANSI("\x1b[1m"), i18n.T("cli.init_wizard.confirm_frame"), wizardANSI("\x1b[0m"),
+			wizardANSI("\x1b[90m"), i18n.T("cli.init_wizard.confirm_hint"), wizardANSI("\x1b[0m"))
 		answer, err := w.prompt("> ", "")
 		if err != nil {
 			if errors.Is(err, errWizardBack) {
@@ -177,12 +184,12 @@ func (w *initWizard) confirmStep(summary string, yes bool) (bool, error) {
 		switch {
 		case answer == "":
 			return true, nil // ENTER confirma (o default)
-		case strings.EqualFold(answer, "s"):
-			return true, nil // alias do ENTER (compat)
+		case strings.EqualFold(answer, "s"), strings.EqualFold(answer, "y"):
+			return true, nil // alias do ENTER (compat — s/sim pt, y/yes en)
 		case strings.EqualFold(answer, "n"):
 			return false, nil
 		default:
-			fmt.Fprintln(w.out, "  resposta inválida — ENTER confirma · n volta a editar · esc cancela")
+			fmt.Fprintln(w.out, i18n.T("cli.init_wizard.invalid_answer"))
 		}
 	}
 }
@@ -251,7 +258,7 @@ func pickApply(cur, n int, key string) (newCur, selection int, cancelled bool) {
 func runPickTTY(header, hint string, items []pickItem, note string) (int, bool, error) {
 	restore, err := rawEnter()
 	if err != nil {
-		return 0, false, fmt.Errorf("falha ao entrar em raw mode: %w", err)
+		return 0, false, fmt.Errorf(i18n.T("cli.init_wizard.raw_mode_failed"), err)
 	}
 	defer restore()
 	oldCP := setOutputCodepage()
@@ -306,7 +313,7 @@ func (w *initWizard) pickNumbered(header string, items []pickItem, note string) 
 	if note != "" {
 		fmt.Fprintf(w.out, "%s\n", note)
 	}
-	return w.askNumber(fmt.Sprintf("número [1-%d] (default: 1): ", len(items)), 1, len(items), 1)
+	return w.askNumber(fmt.Sprintf(i18n.T("cli.init_wizard.pick_numbered_prompt"), len(items)), 1, len(items), 1)
 }
 
 // ---- o loop de STEPS com back (M27) ----
@@ -355,7 +362,7 @@ func runInitWizard(w *initWizard, yes, visual bool) (*scaffold.Options, string, 
 			}
 		case initStepOrgName:
 			name, back, err := w.askStepText(
-				fmt.Sprintf("Nome da Organização (vazio = usar o próprio dir atual %q): ", filepath.Base(w.cwd)),
+				fmt.Sprintf(i18n.T("cli.init_wizard.org_name_prompt"), filepath.Base(w.cwd)),
 				orgName, false)
 			if err != nil {
 				return nil, "", "", err
@@ -389,9 +396,9 @@ func runInitWizard(w *initWizard, yes, visual bool) (*scaffold.Options, string, 
 		case initStepProductName:
 			var question string
 			if choice == 2 {
-				question = "Nome do workspace-produto: "
+				question = i18n.T("cli.init_wizard.product_name_prompt")
 			} else {
-				question = fmt.Sprintf("Nome do workspace-produto (vazio = usar o próprio dir atual %q): ", filepath.Base(w.cwd))
+				question = fmt.Sprintf(i18n.T("cli.init_wizard.product_name_prompt_empty"), filepath.Base(w.cwd))
 			}
 			name, back, err := w.askStepText(question, prodName, choice == 2)
 			if err != nil {
@@ -417,16 +424,16 @@ func runInitWizard(w *initWizard, yes, visual bool) (*scaffold.Options, string, 
 					root = filepath.Join(w.cwd, orgName)
 				}
 				opt = scaffold.Options{Org: true}
-				summary = fmt.Sprintf("  tipo:      Organização (container: true)\n  raiz:      %s\n  arquivos:  golmet.yaml · CONSTITUTION.md · INDEX.md", root)
+				summary = fmt.Sprintf(i18n.T("cli.init_wizard.summary_org"), root)
 			case 2:
 				opt = scaffold.Options{Into: orgPath}
-				summary = fmt.Sprintf("  tipo:      Workspace-produto dentro de Organização\n  org:       %s\n  produto:   %s (products: da Organização ganha o produto)", orgPath, prodName)
+				summary = fmt.Sprintf(i18n.T("cli.init_wizard.summary_into"), orgPath, prodName)
 			default:
 				root := w.cwd
 				if prodName != "" {
 					root = filepath.Join(w.cwd, prodName)
 				}
-				summary = fmt.Sprintf("  tipo:      Workspace-produto raiz livre\n  raiz:      %s", root)
+				summary = fmt.Sprintf(i18n.T("cli.init_wizard.summary_free"), root)
 			}
 			confirmed, err := w.confirmStep(summary, yes)
 			if err != nil {
@@ -453,8 +460,8 @@ func runInitWizard(w *initWizard, yes, visual bool) (*scaffold.Options, string, 
 // anterior; o cancelamento segue esc/ctrl-c).
 func (w *initWizard) pickChoice(visual bool) (int, error) {
 	if visual {
-		sel, cancelled, err := runPickTTY("O que inicializar?",
-			"↑/↓ move · enter confirma · esc cancela", initChoiceOptions, "")
+		sel, cancelled, err := runPickTTY(i18n.T("cli.init_wizard.choice_header"),
+			i18n.T("cli.init_wizard.nav_hint"), initChoiceOptions(), "")
 		if err != nil {
 			return 0, err
 		}
@@ -463,7 +470,7 @@ func (w *initWizard) pickChoice(visual bool) (int, error) {
 		}
 		return sel, nil
 	}
-	return w.pickNumbered("O que inicializar? (ENTER = opção 1)", initChoiceOptions, "")
+	return w.pickNumbered(i18n.T("cli.init_wizard.choice_header_numbered"), initChoiceOptions(), "")
 }
 
 // askOrgPathManual — o input MANUAL do caminho da Organização (opção 2 —
@@ -479,11 +486,11 @@ func (w *initWizard) pickChoice(visual bool) (int, error) {
 // (o que aparece na confirmação).
 func (w *initWizard) askOrgPathManual(suggestion string) (string, bool, error) {
 	const example = `C:\Projetos\MinhaOrganizacao` // placeholder genérico — nunca path de catálogo
-	fmt.Fprintf(w.out, "\nCaminho completo da pasta que contém o golmet.yaml da Organização\n")
-	fmt.Fprintf(w.out, "(ex.: %s · esc cancela · ← volta)\n", example)
+	fmt.Fprint(w.out, i18n.T("cli.init_wizard.org_path_header"))
+	fmt.Fprintf(w.out, i18n.T("cli.init_wizard.org_path_example_line"), example)
 	last := suggestion // o valor pré-ecado (a sugestão ou o último digitado)
 	for {
-		raw, err := w.prompt("Caminho da Organização: ", last)
+		raw, err := w.prompt(i18n.T("cli.init_wizard.org_path_prompt"), last)
 		if err != nil {
 			if errors.Is(err, errWizardBack) {
 				return "", true, nil // ← no texto vazio — volta à escolha
@@ -495,7 +502,7 @@ func (w *initWizard) askOrgPathManual(suggestion string) (string, bool, error) {
 		}
 		p := normalizeOrgPathInput(w.cwd, raw)
 		if p == "" {
-			fmt.Fprintln(w.out, "obrigatório — informe o caminho da pasta da Organização")
+			fmt.Fprintln(w.out, i18n.T("cli.init_wizard.org_path_required"))
 			last = ""
 			continue
 		}
@@ -514,13 +521,13 @@ func (w *initWizard) askOrgPathManual(suggestion string) (string, bool, error) {
 func validateOrgPath(p string) (bool, string) {
 	st, serr := os.Stat(p)
 	if serr != nil || !st.IsDir() {
-		return false, "a pasta não existe — verifique o caminho"
+		return false, i18n.T("cli.init_wizard.org_path_not_exists")
 	}
 	if _, ferr := os.Stat(filepath.Join(p, "golmet.yaml")); ferr != nil {
-		return false, "a pasta não é uma Organização declarada — rode golmet init --org nela, ou informe outra"
+		return false, i18n.T("cli.init_wizard.org_path_not_org")
 	}
 	if _, isContainer, cerr := container.Config(p); cerr != nil || !isContainer {
-		return false, "essa pasta é um workspace-produto, não uma Organização"
+		return false, i18n.T("cli.init_wizard.org_path_is_product")
 	}
 	return true, ""
 }
@@ -569,7 +576,7 @@ func (w *initWizard) pickOrg(suggestion string, visualTTY bool) (org string, bac
 	}
 	deadNote := ""
 	if dead > 0 {
-		deadNote = fmt.Sprintf("%d organização(ões) do catálogo com caminho ausente — remova do catálogo (%s) ou restaure o caminho", dead, orgs.FileName)
+		deadNote = fmt.Sprintf(i18n.T("cli.init_wizard.catalog_dead_note"), dead, orgs.FileName)
 	}
 	if len(alive) == 0 {
 		// nenhuma org viva registrada → caminho manual direto (o fluxo
@@ -578,7 +585,7 @@ func (w *initWizard) pickOrg(suggestion string, visualTTY bool) (org string, bac
 			// catálogo só com paths mortos — o aviso discreto explica
 			fmt.Fprintf(w.out, "%s\n", deadNote)
 		} else {
-			fmt.Fprintf(w.out, "nenhuma Organização no catálogo — crie com 'golmet init --org'\n")
+			fmt.Fprint(w.out, i18n.T("cli.init_wizard.catalog_empty"))
 		}
 		return w.askOrgPathManual(suggestion)
 	}
@@ -586,13 +593,13 @@ func (w *initWizard) pickOrg(suggestion string, visualTTY bool) (org string, bac
 	for _, e := range alive {
 		items = append(items, pickItem{label: e.Name, detail: e.Path, description: e.Path})
 	}
-	items = append(items, pickItem{label: "Outra — caminho manual",
-		detail:      "a Organização não está no catálogo",
-		description: "o próximo passo pede o caminho da pasta da Organização"})
+	items = append(items, pickItem{label: i18n.T("cli.init_wizard.other_manual_label"),
+		detail:      i18n.T("cli.init_wizard.other_manual_detail"),
+		description: i18n.T("cli.init_wizard.other_manual_desc")})
 	var idx int
 	if visualTTY {
-		sel, canc, perr := runPickTTY("Escolha a Organização",
-			"↑/↓ move · enter confirma · esc cancela", items, deadNote)
+		sel, canc, perr := runPickTTY(i18n.T("cli.init_wizard.choose_org_header"),
+			i18n.T("cli.init_wizard.nav_hint"), items, deadNote)
 		if perr != nil {
 			return "", false, perr
 		}
@@ -601,7 +608,7 @@ func (w *initWizard) pickOrg(suggestion string, visualTTY bool) (org string, bac
 		}
 		idx = sel
 	} else {
-		n, perr := w.pickNumbered("Escolha a Organização", items, deadNote)
+		n, perr := w.pickNumbered(i18n.T("cli.init_wizard.choose_org_header"), items, deadNote)
 		if perr != nil {
 			return "", false, perr
 		}

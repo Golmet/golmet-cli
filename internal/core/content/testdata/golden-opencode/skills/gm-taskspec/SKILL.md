@@ -1,640 +1,674 @@
 ---
 name: gm-taskspec
 description: >-
-   Gera a análise funcional + spec técnica pura (analysis/) e o arquivo de feature (delivery/) com a RN como âncora; templates canônicos e checkpoint post-write validate. PEND nunca ancora feature.
+   Generates the functional analysis + pure technical spec (analysis/) and the feature file (delivery/) with the RN as anchor; canonical templates and post-write validate checkpoint. PEND never anchors a feature.
 requires: [file, edit, write, ask]
 ---
 
-# gm-taskspec — Gera a análise e o arquivo de feature para revisão antes da execução
 
-Gera, numa passada, AS DUAS CAMADAS da feature no diretório do workspace
-(conforme FORMAT §2):
+# gm-taskspec — Generates the analysis and feature file for review before execution
 
-1. **Análise** — pasta `analysis/RN-NNN — <título da feature>/` contendo SEMPRE exatamente
-   2 arquivos: `RN-NNN — Analise-Funcional.md` (o que a feature precisa fazer — linguagem de
-   negócio, sem tecnicidade) e `RN-NNN — Analise-Tecnica.md` (spec técnica PURA da feature —
-   contexto, mapa RN→repositórios/endpoints/telas, decisões, contratos e tabelas, riscos —
-   SEM issue principal, SEM tasks);
-2. **Delivery** — arquivo DIRETO `delivery/<grupo>/RN-NNN — <título da feature> —
-   Feature.md` (SEM subpasta por feature) no canônico: Issue principal, Resumo das
-   tasks, Ordem de Execução em waves e tasks `RN-NNN-M`, com a linha de proveniência
-   OBRIGATÓRIA `> Análise: ../../analysis/RN-NNN — <título>/` linkando a pasta da análise.
+Generates, in a single pass, BOTH LAYERS of the feature in the workspace directory
+(per FORMAT §2):
 
-**Regra de ouro:** dependência UNIDIRECIONAL tasks→análise — o Feature.md linka a
-análise e carrega o campo **RNs**; a análise NUNCA cita tasks, grupos de delivery ou
-pastas de entrega. Reorganizar, mover ou apagar tasks nunca invalida a documentação.
+1. **Analysis** — folder `analysis/RN-NNN — <feature title>/` containing ALWAYS exactly
+   2 files: `RN-NNN — Analise-Funcional.md` (what the feature must do — business
+   language, no technicalities) and `RN-NNN — Analise-Tecnica.md` (PURE technical spec of the feature —
+   context, RN→repositories/endpoints/screens map, decisions, contracts and tables, risks —
+   WITHOUT main issue, WITHOUT tasks);
+2. **Delivery** — direct FILE `delivery/<group>/RN-NNN — <feature title> —
+   Feature.md` (NO per-feature subfolder) with the canonical: Main Issue, Task
+   Summary, Execution Order in waves and tasks `RN-NNN-M`, with the MANDATORY provenance
+   line `> Analysis: ../../analysis/RN-NNN — <title>/` linking the analysis folder.
 
-O grupo de pasta sob `delivery/` (`<grupo>`) é subpasta livre — o kit não interpreta o
-nome (FORMAT §2: `2026-10`, `core`, …); default de escrita quando não decidido:
-`YYYY-MM` (mês corrente). O usuário revisa e edita os arquivos; se o perfil tiver
-tracking externo (recurso FULL), o fluxo de issues do tracker cria as tarefas lá —
-no perfil BASE, o Feature.md é o próprio backlog e as tasks são executadas a partir dele.
+**Golden rule:** UNIDIRECTIONAL dependency tasks→analysis — the Feature.md links the
+analysis and carries the **RNs** field; the analysis NEVER cites tasks, delivery groups or
+delivery folders. Reorganizing, moving or deleting tasks never invalidates the documentation.
 
-## Resolução de caminhos
+The folder group under `delivery/` (`<group>`) is a free-form subfolder — the kit does not interpret the
+name (FORMAT §2: `2026-10`, `core`, …); write default when not decided:
+`YYYY-MM` (current month). The user reviews and edits the files; if the profile has
+external tracking (FULL feature), the tracker issue flow creates the tasks there —
+in the BASE profile, the Feature.md is the backlog itself and tasks are executed from it.
 
-Os artefatos do workspace seguem o layout do FORMAT §2:
+## Path resolution
 
-- **Raiz:** PROJECT_CHARTER.md, REQUIREMENTS.md, DECISIONS.md, CHANGE_REQUESTS.md
-- **`analysis/`:** `RN-NNN — <título da feature>/` — PASTA por feature com exatamente 2
-  arquivos: `RN-NNN — Analise-Funcional.md` + `RN-NNN — Analise-Tecnica.md`
-  (RN-âncora + título sanitizado no nome)
-- **`delivery/<grupo>/`:** arquivo DIRETO `RN-NNN — <título da feature> — Feature.md`
-  por feature, SEM subpasta. Grupo é subpasta livre (default de escrita: `YYYY-MM`)
+Workspace artifacts follow the FORMAT §2 layout:
+
+- **Root:** PROJECT_CHARTER.md, REQUIREMENTS.md, DECISIONS.md, CHANGE_REQUESTS.md
+- **`analysis/`:** `RN-NNN — <feature title>/` — FOLDER per feature with exactly 2
+  files: `RN-NNN — Analise-Funcional.md` + `RN-NNN — Analise-Tecnica.md`
+  (anchor RN + sanitized title in the name)
+- **`delivery/<group>/`:** direct FILE `RN-NNN — <feature title> — Feature.md`
+  per feature, NO subfolder. Group is a free-form subfolder (write default: `YYYY-MM`)
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md
-- **`reverse/`:** LEGACY_CONTEXT.md (contexto de legado)
-- **`glossaries/`, `meetings/`:** glossários e checkpoints
+- **`reverse/`:** LEGACY_CONTEXT.md (legacy context)
+- **`glossaries/`, `meetings/`:** glossaries and checkpoints
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do workspace (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Workspaces ainda não adotados continuam legíveis
-durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check first
+the new path (e.g., `specs/DATA_MODEL.md`); if it does not exist, use the legacy path
+at the workspace root (e.g., `DATA_MODEL.md`). When **WRITING/GENERATING**, use
+always the new path. Workspaces not yet adopted remain readable
+during the transition.
 
-**Duas camadas por feature:** a análise vive em `analysis/RN-NNN — <título da
-feature>/` e o delivery em `delivery/<grupo>/RN-NNN — <título da feature> —
-Feature.md` — ambos nomeados pela **RN-âncora + espaço + em-dash (`—`) + espaço + título da
-feature**. **Grafia fixa:** os nomes usam EXATAMENTE `Analise-Funcional`
-e `Analise-Tecnica` (sem acento no "Analise") — NÃO mudar para "Análise". O em-dash `—`
-(U+2014) é o separador válido. A RN-âncora sempre existe em REQUIREMENTS.md (nunca inventar)
-e é SEMPRE uma RN (âncora = só `RN-XXX`; PEND nunca ancora feature — FORMAT §7.3, H1).
-**Sanitização do título:** substitua caracteres inválidos para nome de
-pasta/arquivo (`/` `\` `:` `*` `?` `"` `<` `>` `|`) por espaço; colapse espaços duplicados;
-remova espaços/pontos finais. NÃO troque o em-dash por hífen.
+**Two layers per feature:** the analysis lives in `analysis/RN-NNN — <feature
+title>/` and the delivery in `delivery/<group>/RN-NNN — <feature title> —
+Feature.md` — both named by the **anchor RN + space + em-dash (`—`) + space + feature
+title**. **Fixed spelling:** the names use EXACTLY `Analise-Funcional`
+and `Analise-Tecnica` (no accent in "Analise") — do NOT change it to "Análise". The em-dash `—`
+(U+2014) is the valid separator. The anchor RN always exists in REQUIREMENTS.md (never invent it)
+and is ALWAYS an RN (anchor = only `RN-XXX`; PEND never anchors a feature — FORMAT §7.3, H1).
+**Title sanitization:** replace characters invalid for folder/file
+names (`/` `\` `:` `*` `?` `"` `<` `>` `|`) with a space; collapse duplicate spaces;
+remove trailing spaces/dots. Do NOT replace the em-dash with a hyphen.
 
-**Variante legada tolerada (FORMAT §2):** `delivery/<grupo>/<RN-NNN — <título>>/RN-NNN —
-<título> — Feature.md` (Feature dentro de pasta própria) é legada de LEITURA — legível e
-tolerada pelo `validate`, mas NUNCA gerada por esta skill.
+**Tolerated legacy variant (FORMAT §2):** `delivery/<group>/<RN-NNN — <title>>/RN-NNN —
+<title> — Feature.md` (Feature inside its own folder) is legacy for READING — readable and
+tolerated by `validate`, but NEVER generated by this skill.
 
-Ao **ESCREVER/GERAR**, crie as duas camadas numa passada (batch multi-feature → um par
-análise + Feature.md por feature/RN-âncora). Ao **LER**, o título é variável — resolva SEMPRE
-por glob, NUNCA construindo o nome exato, nesta ordem:
+When **WRITING/GENERATING**, create both layers in a single pass (multi-feature batch → one
+analysis + Feature.md pair per feature/anchor RN). When **READING**, the title is variable — resolve ALWAYS
+by glob, NEVER by constructing the exact name, in this order:
 
-1. **Feature:** glob recursivo `delivery/**/RN-NNN — *` (quando a RN é conhecida) — o
-   candidato deve ser único (mais de 1 → ambiguidade: pergunte; 0 → próximo). Se for o
-   ARQUIVO `RN-NNN — <título> — Feature.md`, leia direto; se for a variante legada
-   (Feature dentro de pasta própria), leia o arquivo dentro da pasta.
-2. **Análise:** glob na pasta `analysis/` com prefixo `RN-NNN*` — leia
-   `RN-NNN — Analise-Tecnica.md` e/ou `RN-NNN — Analise-Funcional.md` conforme o pedido.
-3. **Sem RN específica:** glob recursivo `delivery/**/RN-*` (todas/mais recente conforme
-   o pedido), preferindo arquivos `— Feature.md`.
+1. **Feature:** recursive glob `delivery/**/RN-NNN — *` (when the RN is known) — the
+   candidate must be unique (more than 1 → ambiguity: ask; 0 → next). If it is the
+   FILE `RN-NNN — <title> — Feature.md`, read it directly; if it is the legacy variant
+   (Feature inside its own folder), read the file inside the folder.
+2. **Analysis:** glob in the `analysis/` folder with prefix `RN-NNN*` — read
+   `RN-NNN — Analise-Tecnica.md` and/or `RN-NNN — Analise-Funcional.md` as requested.
+3. **No specific RN:** recursive glob `delivery/**/RN-*` (all/most recent as
+   requested), preferring `— Feature.md` files.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<Produto>/PROJECT_CHARTER.md` — visão geral, repos do produto (§1.1)
-- `<Produto>/REQUIREMENTS.md` — RNs confirmadas e descrições
-- `specs/API_CONTRACTS.md` — endpoints, request/response, validações e erros
-- `specs/DATA_MODEL.md` — tabelas reais, colunas, PKs/FKs
-- `specs/UI_SPEC.md` — telas, componentes, fluxos e validações de frontend
-- `reverse/LEGACY_CONTEXT.md` (se existir) — queries e tabelas do legado
-- `CONSTITUTION.md` do container de organização (se presente — convenções de nomenclatura e auditoria)
-- Padrões acumulados de organizações (overlay de pack, se configurado no `golmet.yaml` — condicional): para cenários recorrentes no lote, consultar padrões aplicáveis (tipos `codigo`/`ui`/`dados`/`teste`) e citá-los na `Analise-Tecnica` das features afetadas
+- `<Product>/PROJECT_CHARTER.md` — overall vision, product repos (§1.1)
+- `<Product>/REQUIREMENTS.md` — confirmed RNs and descriptions
+- `specs/API_CONTRACTS.md` — endpoints, request/response, validations and errors
+- `specs/DATA_MODEL.md` — real tables, columns, PKs/FKs
+- `specs/UI_SPEC.md` — screens, components, flows and frontend validations
+- `reverse/LEGACY_CONTEXT.md` (if present) — legacy queries and tables
+- `CONSTITUTION.md` of the organization container (if present — naming and audit conventions)
+- Accumulated organization standards (pack overlay, if configured in the `golmet.yaml` — conditional): for recurring scenarios in the batch, consult applicable standards (types `codigo`/`ui`/`dados`/`teste`) and cite them in the `Analise-Tecnica` of the affected features
+- Writing T1 foundations of the active pack (conditional — if present in `packs/<pack>/domains/`): `neurociencia-atencao-leitor` v1.0.0 (attention/engagement — opening hook, "you" self-reference, narrative transportation, fluency) and `clareza-textual` v1.0.0 (comprehension/use — plain language, given-new order, referential ambiguity forbidden; counterweight: **clarity > informality**) — source of the functional analysis writing criteria (IMP-024; ROUTE, DO NOT REPLICATE)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<Produto>/analysis/RN-NNN — <título da feature>/` — PASTA por feature/RN-âncora com exatamente 2 arquivos: `RN-NNN — Analise-Funcional.md` (análise funcional em linguagem de negócio) e `RN-NNN — Analise-Tecnica.md` (spec técnica PURA — contexto, mapa RN→repos, decisões, contratos e tabelas, riscos — SEM tasks); batch multi-feature → N pastas
-- `<Produto>/delivery/<grupo>/RN-NNN — <título da feature> — Feature.md` — ARQUIVO DIRETO por feature/RN-âncora (sem subpasta): canônico (issue principal + tasks `RN-NNN-M` para revisão do operador) + linha OBRIGATÓRIA `> Análise:` linkando a análise
+- `<Product>/analysis/RN-NNN — <feature title>/` — FOLDER per feature/anchor RN with exactly 2 files: `RN-NNN — Analise-Funcional.md` (functional analysis in business language) and `RN-NNN — Analise-Tecnica.md` (PURE technical spec — context, RN→repos map, decisions, contracts and tables, risks, NFRs — NO tasks); multi-feature batch → N folders
+- `<Product>/delivery/<group>/RN-NNN — <feature title> — Feature.md` — DIRECT FILE per feature/anchor RN (no subfolder): canonical (main issue + tasks `RN-NNN-M` for operator review) + MANDATORY `> Analysis:` line linking the analysis
 
-## Nunca edita
+## Never edits
 
-- Os documentos-fonte acima (somente leitura)
-- Análises e features de outras features ou de grupos de delivery anteriores (`analysis/RN-MMM — <título>/` e `delivery/**/RN-MMM — <título> — Feature.md` — resolva por glob prefixo `RN-MMM*`) — apenas os arquivos das features alvo, na geração corrente, são criados
-- `golmet.index.json` (único escritor é o kit)
-- Tracker externo — a criação de issues é do fluxo de tracking do perfil (FULL), não desta skill
+- The source documents above (read-only)
+- Analyses and features of other features or previous delivery groups (`analysis/RN-MMM — <title>/` and `delivery/**/RN-MMM — <title> — Feature.md` — resolve by prefix glob `RN-MMM*`) — only the files of the target features, in the current generation, are created
+- `golmet.index.json` (the kit is the only writer)
+- External tracker — issue creation belongs to the profile's tracking flow (FULL), not to this skill
 
-## Capacidades
+## Capabilities
 
-- `file` — ler os documentos de entrada do workspace; materializar as duas camadas (`analysis/RN-NNN — <título>/` + `delivery/<grupo>/RN-NNN — <título> — Feature.md`)
-- `ask` — apenas o mínimo necessário (RN-âncora da feature, título se não derivável, grupo do delivery quando não derivável, dados de tracking se o perfil usa tracker — sem ask nativo: pergunte no chat e PARE — nunca adivinhe)
-- `kit` — checkpoint `post-write: validate` (o Feature.md gerado tem front matter obrigatório — FORMAT §7.5, H5)
+- `file` — read the workspace input documents; materialize both layers (`analysis/RN-NNN — <title>/` + `delivery/<group>/RN-NNN — <title> — Feature.md`)
+- `ask` — only the minimum necessary (anchor RN of the feature, title if not derivable, delivery group when not derivable, tracking data if the profile uses a tracker — no native ask: ask in chat and STOP — never guess)
+- `kit` — `post-write: validate` checkpoint (the generated Feature.md has mandatory front matter — FORMAT §7.5, H5)
 
-## Fluxo
+## Flow
 
 ```
 PROJECT_CHARTER.md ───────┐
 REQUIREMENTS.md ──────────┤
 specs/API_CONTRACTS.md ───┤
-specs/DATA_MODEL.md ──────┼──► gm-taskspec ──► analysis/RN-NNN — <título>/ (Funcional + Técnica PURA)
-specs/UI_SPEC.md ─────────┤                └───► delivery/<grupo>/RN-NNN — <título> — Feature.md (link > Análise:)
+specs/DATA_MODEL.md ──────┼──► gm-taskspec ──► analysis/RN-NNN — <title>/ (Functional + PURE Technical)
+specs/UI_SPEC.md ─────────┤                └───► delivery/<group>/RN-NNN — <title> — Feature.md (link > Analysis:)
 reverse/LEGACY_CONTEXT.md ┘
-                           │ (revisão manual; issues no tracker só no perfil FULL)
+                           │ (manual review; tracker issues only in the FULL profile)
 ```
 
 ## Workflow
 
-### Fase 1: Ler documentos de entrada
+### Phase 1: Read input documents
 
 1. **PROJECT_CHARTER.md**
-   - Nome do produto (front matter/nome do diretório)
-   - Visão geral do projeto
-   - Repositórios envolvidos (§1.1 — repos com branch e HEAD)
+   - Product name (front matter/directory name)
+   - Project overview
+   - Repositories involved (§1.1 — repos with branch and HEAD)
 
 2. **REQUIREMENTS.md**
-   - RNs confirmadas: seções `## RN-NNN — <título>` com tag `[confirmado]`
-   - Texto da descrição de cada RN
-   - Seções: Dados e Campos, Regras de Negócio, Restrições Técnicas
+   - Confirmed RNs: `## RN-NNN — <title>` sections with the `[confirmed]` tag
+   - Description text of each RN
+   - Sections: Data and Fields, Business Rules, Technical Constraints
 
 3. **API_CONTRACTS.md**
-   - Endpoints: método, path, request/response, path params, query params
-   - Validações e erros (ERROR_CATALOG.md ou seção de erros)
-   - Identificar quais RNs cada endpoint implementa
+   - Endpoints: method, path, request/response, path params, query params
+   - Validations and errors (ERROR_CATALOG.md or errors section)
+   - Identify which RNs each endpoint implements
 
 4. **DATA_MODEL.md**
-   - Tabelas envolvidas: nome real da tabela, colunas, PKs, FKs
-   - Relacionamentos entre tabelas
-   - Mapeamento de colunas para uso no template "Tabelas de referência" e "Query de referência"
+   - Tables involved: real table name, columns, PKs, FKs
+   - Relationships between tables
+   - Column mapping for use in the "Reference tables" and "Reference query" templates
 
 5. **UI_SPEC.md**
-   - Telas, componentes, fluxos de navegação
-   - Validações de frontend
-   - Identificar quais RNs cada tela implementa
+   - Screens, components, navigation flows
+   - Frontend validations
+   - Identify which RNs each screen implements
 
-6. **LEGACY_CONTEXT.md** (se existir)
-   - SQL queries de referência do sistema legado
-   - Tabelas e colunas existentes
-   - Mecanismos legados a evitar ou reaproveitar
+6. **LEGACY_CONTEXT.md** (if present)
+   - Reference SQL queries from the legacy system
+   - Existing tables and columns
+   - Legacy mechanisms to avoid or reuse
 
-7. **CONSTITUTION.md do container** (se presente)
-   - Convenções de organização de delivery (estilo de grupo, template custom, tracker)
-   - Colunas de auditoria padrão (quando definidas pela organização)
-   - Convenção de nomenclatura de repositórios em tasks (prefixos `[Database]` / `[DevOps]` e regras de título)
+7. **Container CONSTITUTION.md** (if present)
+   - Delivery organization conventions (group style, custom template, tracker)
+   - Standard audit columns (when defined by the organization)
+   - Repository naming convention in tasks (`[Database]` / `[DevOps]` prefixes and title rules)
 
-### Fase 2: Mapear RNs para repositórios e telas/endpoints
+### Phase 2: Map RNs to repositories and screens/endpoints
 
-**REGRAS DE MAPEAMENTO (NUNCA perguntar ao usuário):**
+**MAPPING RULES (NEVER ask the user):**
 
-| Documento de origem | Repositório destino | Tipo de task |
+| Source document | Target repository | Task type |
 |---|---|---|
-| API_CONTRACTS.md | Backend (ex: `<nome>-API`) | Backend |
-| UI_SPEC.md | Frontend (ex: `<nome>-FE`) | Frontend |
-| LEGACY_CONTEXT.md (legado:true) | Legado (ex: `<nome>-Web`) | Legado |
+| API_CONTRACTS.md | Backend (e.g., `<name>-API`) | Backend |
+| UI_SPEC.md | Frontend (e.g., `<name>-FE`) | Frontend |
+| LEGACY_CONTEXT.md (legado:true) | Legacy (e.g., `<name>-Web`) | Legacy |
 
-**Como derivar o repositório:**
-- Backend: extrair da §1.1 do PROJECT_CHARTER.md (repos do produto)
-- Frontend: extrair da §1.1 ou da estrutura do produto
-- Legado: se `PROJECT_CHARTER.md` contém `legado: true`, usar o repo do sistema legado
+**How to derive the repository:**
+- Backend: extract from §1.1 of PROJECT_CHARTER.md (product repos)
+- Frontend: extract from §1.1 or the product structure
+- Legacy: if `PROJECT_CHARTER.md` contains `legado: true`, use the legacy system repo
 
-**⚠️ Exceção — sistema alvo diferente (CR com abordagem validada):**
-Se um `CHANGE_REQUESTS.md` com status `approved` ou `implemented` já tiver validado a abordagem indicando repositório/sistema **diferente** do backend padrão do workspace, o repositório backend DEVE ser o indicado na validação de abordagem. O campo `Repositório alvo` no CR tem precedência sobre a inferência automática.
+**⚠️ Exception — different target system (CR with validated approach):**
+If a `CHANGE_REQUESTS.md` with status `approved` or `implemented` has already validated the approach indicating a repository/system **different** from the workspace default backend, the backend repository MUST be the one indicated in the approach validation. The `Target repository` field in the CR takes precedence over automatic inference.
 
-**Como agrupar tasks:**
-- **1 task por endpoint backend** — agrupa todas as RNs que aquele endpoint implementa
-- **1 task por tela/componente frontend** — agrupa todas as RNs que aquela tela implementa
-- **1 task para alteração em legado** — se alguma RN exige alteração no sistema legado (ex: redirect, compatibilidade)
+**How to group tasks:**
+- **1 task per backend endpoint** — groups all the RNs that endpoint implements
+- **1 task per frontend screen/component** — groups all the RNs that screen implements
+- **1 task for legacy changes** — if any RN requires a change in the legacy system (e.g., redirect, compatibility)
 
-**Regra de escopo único (uma task = um repositório/escopo):**
-- Cada task DEVE conter **apenas um repositório/escopo** no título (ex: `<nome>-API` ou `<nome>-FE`).
-- **NUNCA** agrupar, numa mesma task, trabalho que envolva mais de um repo, módulo, frontend+backend simultaneamente, ou banco + código aplicacional como entregáveis misturados.
-- Se uma RN toca backend e frontend: gere **duas tasks separadas** (uma `[<backend>]`, outra `[<frontend>]`).
-- Se uma RN exige alteração de banco (changeset) e alteração de código: gere **task de banco separada** (`[Database]`) e task de código separada (`[<repo>]`).
-- Se uma RN exige configuração DevOps (pipeline, deploy, secrets) e alteração de código: gere **task de DevOps separada** (`[DevOps]`) e task de código separada (`[<repo>]`).
-- O objetivo é manter tasks pequenas, independentes e revisáveis — cada uma com um único propósito e um único local de entrega.
+**Single-scope rule (one task = one repository/scope):**
+- Each task MUST contain **exactly one repository/scope** in the title (e.g., `<name>-API` or `<name>-FE`).
+- **NEVER** group, in the same task, work involving more than one repo, module, frontend+backend simultaneously, or database + application code as mixed deliverables.
+- If an RN touches backend and frontend: generate **two separate tasks** (one `[<backend>]`, the other `[<frontend>]`).
+- If an RN requires a database change (changeset) and a code change: generate a **separate database task** (`[Database]`) and a separate code task (`[<repo>]`).
+- If an RN requires DevOps configuration (pipeline, deploy, secrets) and a code change: generate a **separate DevOps task** (`[DevOps]`) and a separate code task (`[<repo>]`).
+- The goal is to keep tasks small, independent and reviewable — each one with a single purpose and a single delivery location.
 
-**Feature e RN-âncora:**
-- Uma **feature** é um bloco de tasks entregue junto — a unidade de entrega. Pode realizar 1..N RNs registradas.
-- Cada feature tem uma **RN-âncora**: a primeira RN do escopo (ou a que o usuário indicar). O nome da análise e do arquivo de feature e os IDs das tasks usam APENAS a RN-âncora (o nome inclui também o título da feature).
-- As demais RNs realizadas continuam registradas em REQUIREMENTS.md e aparecem no campo **RNs** de cada task. **Proibido** criar `RN-064.md`, `RN-065.md`... para dividir a feature.
-- O RN é gerado pelo sistema (REQUIREMENTS.md, sequencial, nunca se repete) — o arquivo reusa a RN-âncora existente; nunca inventa.
-- **Âncora é SEMPRE uma RN:** PEND NUNCA ancora feature (H1) — âncora `PEND-XXX` ABORTA a geração (Modo de erro). A PEND de origem de uma RN promovida aparece apenas como nota de proveniência em REQUIREMENTS.md (`> Promovida de PEND-NNN em <data>`).
+**Feature and anchor RN:**
+- A **feature** is a block of tasks delivered together — the unit of delivery. It may realize 1..N registered RNs.
+- Each feature has an **anchor RN**: the first RN of the scope (or the one the user indicates). The analysis and feature file names and the task IDs use ONLY the anchor RN (the name also includes the feature title).
+- The other realized RNs remain registered in REQUIREMENTS.md and appear in the **RNs** field of each task. **Forbidden** to create `RN-064.md`, `RN-065.md`... to split the feature.
+- The RN is generated by the system (REQUIREMENTS.md, sequential, never repeated) — the file reuses the existing anchor RN; it never invents one.
+- **The anchor is ALWAYS an RN:** PEND NEVER anchors a feature (H1) — anchor `PEND-XXX` ABORTS generation (Error mode). The source PEND of a promoted RN appears only as a provenance note in REQUIREMENTS.md (`> Promoted from PEND-NNN on <date>`).
 
-**Validação de IDs:** ao mapear as RNs de cada task, confira se **todos** os IDs referenciados existem em REQUIREMENTS.md e usam o prefixo `RN-XXX`. A âncora e o campo **RNs** das tasks aceitam SÓ RNs: PEND não ancora feature e não entra no campo RNs. Tasks NUNCA referenciam IDs inventados ou de prefixo paralelo (ex: `COM-01`). Se faltar registro, aborte e instrua o usuário a registrar as regras primeiro (via gm-requirements, numeração sequencial). Âncora `PEND-XXX` → aborte com orientação de promoção.
+**ID validation:** when mapping the RNs of each task, check that **all** the referenced IDs exist in REQUIREMENTS.md and use the `RN-XXX` prefix. The anchor and the **RNs** field of tasks accept ONLY RNs: PEND does not anchor a feature and does not enter the RNs field. Tasks NEVER reference invented IDs or parallel prefixes (e.g., `COM-01`). If a registration is missing, abort and instruct the user to register the rules first (via gm-requirements, sequential numbering). Anchor `PEND-XXX` → abort with promotion guidance.
 
-**O mapeamento alimenta as DUAS camadas:** a seção `## Mapa RN → repositórios/endpoints/telas` da spec técnica pura (`analysis/.../RN-NNN — Analise-Tecnica.md`) e o campo **RNs** + os títulos das tasks no Feature.md — cada camada com o seu papel; a spec pura NUNCA lista tasks.
+**The mapping feeds BOTH layers:** the `## RN → Repositories/Endpoints/Screens Map` section of the pure technical spec (`analysis/.../RN-NNN — Analise-Tecnica.md`) and the **RNs** field + the task titles in the Feature.md — each layer with its own role; the pure spec NEVER lists tasks.
 
-### Fase 3: Perguntar ao usuário (mín necessário)
+### Phase 3: Ask the user (minimum necessary)
 
-Perguntar APENAS:
-- RN-âncora da feature: se o contexto não indicar, pergunte qual — ou apresente as RNs confirmadas de REQUIREMENTS.md sem análise/feature na geração corrente (comparar com glob `analysis/RN-*` e glob recursivo `delivery/**/RN-*`). Nunca derive por omissão. **Âncora `PEND-XXX` → ABORTE** com a orientação: "promova a PEND a RN primeiro (nova RN sequencial em REQUIREMENTS.md citando a origem — via gm-requirements), depois gere com a RN como âncora". Se a feature realiza várias RNs (ex: RN-063..073), confirme a âncora (a primeira do escopo ou a que o usuário indicar) — e NÃO crie uma análise por RN. Capture também o **título da feature** (obrigatório para o nome): use o título presente no contexto (REQUIREMENTS.md, discussão da feature); só se NÃO houver título derivável, pergunte APENAS o título da feature.
-- Grupo de entrega/marcador (ex: `Sprint 33`, `v2.1`) — se o perfil usa tracker (FULL)
-- Repositório/área para as issues (ex: `org/repo`) — se o perfil usa tracker (FULL)
-- Se as issues já têm tracking externo (ex: sistema de demanda do cliente). Se sim, qual. — só no perfil FULL; no BASE, Tracking ID fica `—`
-- **Grupo do delivery** — SOMENTE o que não for derivável:
-  - Estilo mensal (default) → mês corrente `YYYY-MM` (derivado, sem pergunta)
-  - Estilo por data de início de ciclo → a data de início (grupo = `YYYY-MM-DD`)
-  - Estilo por release/épico → o nome do grupo (ex.: `v2.1`, `Pagamentos`)
-  - Estilo por horizonte → qual horizonte (`now`, `next` ou `later`)
-  - Estilo custom com template → o valor de CADA placeholder (ex.: `<cliente>`, `<trimestre>`)
-  - Se houver `CONSTITUTION.md` de container definindo o estilo, siga-o; ausente → pergunte o estilo desejado e OFEREÇA registrá-lo na CONSTITUTION do container (só persiste com confirmação explícita do operador); se o operador recusar, use o estilo APENAS para a geração corrente. Default de escrita: `YYYY-MM`.
+Ask ONLY:
+- Anchor RN of the feature: if the context does not indicate it, ask which — or present the confirmed RNs of REQUIREMENTS.md without analysis/feature in the current generation (compare with glob `analysis/RN-*` and recursive glob `delivery/**/RN-*`). Never infer by omission. **Anchor `PEND-XXX` → ABORT** with the guidance: "promote the PEND to an RN first (new sequential RN in REQUIREMENTS.md citing the origin — via gm-requirements), then generate with the RN as anchor". If the feature realizes several RNs (e.g., RN-063..073), confirm the anchor (the first of the scope or the one the user indicates) — and do NOT create one analysis per RN. Also capture the **feature title** (required for the name): use the title present in the context (REQUIREMENTS.md, feature discussion); only if there is NO derivable title, ask ONLY for the feature title.
+- Delivery group/milestone (e.g., `Sprint 33`, `v2.1`) — if the profile uses a tracker (FULL)
+- Repository/area for the issues (e.g., `org/repo`) — if the profile uses a tracker (FULL)
+- Whether the issues already have external tracking (e.g., the client's demand system). If so, which one. — FULL profile only; in BASE, Tracking ID stays `—`
+- **Delivery group** — ONLY what is not derivable:
+  - Monthly style (default) → current month `YYYY-MM` (derived, no question)
+  - Cycle start date style → the start date (group = `YYYY-MM-DD`)
+  - Release/epic style → the group name (e.g., `v2.1`, `Payments`)
+  - Horizon style → which horizon (`now`, `next` or `later`)
+  - Custom style with template → the value of EVERY placeholder (e.g., `<client>`, `<quarter>`)
+  - If a container `CONSTITUTION.md` defines the style, follow it; if absent → ask the desired style and OFFER to register it in the container CONSTITUTION (it only persists with explicit operator confirmation); if the operator declines, use the style ONLY for the current generation. Write default: `YYYY-MM`.
 
-NÃO perguntar:
-- Qual repo para cada RN (já derivado dos documentos)
-- Se é front ou back (já derivado)
-- Se uma RN é front ou back (derivar de API_CONTRACTS.md vs UI_SPEC.md)
-- O grupo do delivery quando derivável das convenções
-- O nome dos arquivos: é `analysis/RN-NNN — <título>/` + `delivery/<grupo>/RN-NNN — <título> — Feature.md`, derivado do grupo + RN-âncora + título da feature (sanitizado) — sem pergunta extra, desde que o título esteja no contexto. Os arquivos internos da análise têm nomes FIXOS: `RN-NNN — Analise-Funcional.md` e `RN-NNN — Analise-Tecnica.md`. Só pergunte o título se não for derivável (Fase 3).
+Do NOT ask:
+- Which repo for each RN (already derived from the documents)
+- Whether it is front or back (already derived)
+- Whether an RN is front or back (derive from API_CONTRACTS.md vs UI_SPEC.md)
+- The delivery group when derivable from the conventions
+- The file names: they are `analysis/RN-NNN — <title>/` + `delivery/<group>/RN-NNN — <title> — Feature.md`, derived from group + anchor RN + feature title (sanitized) — no extra question, as long as the title is in the context. The internal analysis files have FIXED names: `RN-NNN — Analise-Funcional.md` and `RN-NNN — Analise-Tecnica.md`. Only ask for the title if it is not derivable (Phase 3).
 
-### Fase 4: Gerar as duas camadas — analysis/ + delivery/<grupo>/RN-NNN — <título> — Feature.md
+### Phase 4: Generate both layers — analysis/ + delivery/<group>/RN-NNN — <title> — Feature.md
 
-Criar, numa passada, para cada feature/RN-âncora do batch:
+Create, in a single pass, for each feature/anchor RN of the batch:
 
-1. **Análise** — criar `<Produto>/analysis/RN-NNN — <título sanitizado da feature>/`
-   (nome usa o título sanitizado e deve coincidir com o H1 gerado) com SEMPRE os
-   2 arquivos: (a) **`RN-NNN — Analise-Tecnica.md`** — **spec técnica PURA** no formato da
-   seção "Formato da spec técnica pura" (proveniência, H1, contexto técnico, mapa
-   RN→repositórios/endpoints/telas, decisões técnicas, contratos e tabelas envolvidos —
-   referenciando `specs/` —, riscos/pré-requisitos); (b) **`RN-NNN — Analise-Funcional.md`** —
-   análise funcional no template da seção "Formato da análise funcional", derivada da
-   RN-âncora + RNs do escopo em REQUIREMENTS.md. **Proibido** no funcional: endpoints/métodos
-   HTTP, nomes de tabelas/colunas, frameworks, nomes de serviço/componente técnico, queries,
-   códigos de erro técnicos ou menção a repos. **Proibido** na spec pura (Regra de ouro):
-   `## Issue principal`, `## Resumo das tasks`, `## Ordem de Execução`, tasks
-   `### RN-NNN-M` ou qualquer menção a sprint/estilo de delivery/pasta de delivery — tasks
-   vivem EXCLUSIVAMENTE no Feature.md.
-2. **Delivery** — criar o ARQUIVO DIRETO
-   `<Produto>/delivery/<grupo>/RN-NNN — <título sanitizado da feature> —
-   Feature.md` (SEM subpasta por feature) com o canônico COMPLETO (seção "Estrutura
-   canônica do arquivo de feature": front matter, H1, proveniência + linha OBRIGATÓRIA
-   `> Análise: ../../analysis/RN-NNN — <título>/`, Issue principal, Resumo das tasks, Ordem
-   de Execução, tasks `RN-NNN-M`, Dependências opcional).
+1. **Analysis** — create `<Product>/analysis/RN-NNN — <sanitized feature title>/`
+   (the name uses the sanitized title and must match the generated H1) with ALWAYS the
+   2 files: (a) **`RN-NNN — Analise-Tecnica.md`** — **PURE technical spec** in the format of the
+   "Pure technical spec format" section (provenance, H1, technical context, map
+   RN→repositories/endpoints/screens, technical decisions, contracts and tables involved —
+   referencing `specs/` —, risks/prerequisites, measurable NFRs (IMP-016)); (b) **`RN-NNN — Analise-Funcional.md`** —
+   functional analysis in the template of the "Functional analysis format" section, derived from the
+   anchor RN + scope RNs in REQUIREMENTS.md. **Forbidden** in the functional analysis: HTTP endpoints/methods,
+   table/column names, frameworks, technical service/component names, queries,
+   technical error codes or any mention of repos. **Forbidden** in the pure spec (Golden rule):
+   `## Main Issue`, `## Task Summary`, `## Execution Order`, tasks
+   `### RN-NNN-M` or any mention of sprint/delivery style/delivery folder — tasks
+   live EXCLUSIVELY in the Feature.md.
+2. **Delivery** — create the DIRECT FILE
+   `<Product>/delivery/<group>/RN-NNN — <sanitized feature title> —
+   Feature.md` (NO per-feature subfolder) with the COMPLETE canonical ("Canonical structure
+   of the feature file" section: front matter, H1, provenance + MANDATORY line
+   `> Analysis: ../../analysis/RN-NNN — <title>/`, Main Issue, Task Summary, Execution
+   Order, tasks `RN-NNN-M`, optional Dependencies).
 
-O H1 da spec pura e do Feature.md é `# RN-NNN — <título da feature>` (coincide com o nome da
-pasta da análise e com o nome do arquivo de feature sem o sufixo ` — Feature.md`).
+The H1 of the pure spec and of the Feature.md is `# RN-NNN — <feature title>` (it matches the
+analysis folder name and the feature file name without the ` — Feature.md` suffix).
 
-### Fase 4.5 — Classificar tasks e aplicar prefixos `[Database]` / `[DevOps]`
+### Phase 4.5 — Classify tasks and apply the `[Database]` / `[DevOps]` prefixes
 
-> **Fonte oficial da convenção:** `CONSTITUTION.md` do container de organização (se presente).
-> **Destino:** a classificação alimenta EXCLUSIVAMENTE o arquivo de feature (`RN-NNN — <título> — Feature.md`) — títulos no `## Resumo das tasks`, na `## Ordem de Execução` e nas tasks individuais. A spec técnica pura NUNCA cita tasks.
+> **Official source of the convention:** the `CONSTITUTION.md` of the organization container (if present).
+> **Destination:** the classification feeds EXCLUSIVELY the feature file (`RN-NNN — <title> — Feature.md`) — titles in the `## Task Summary`, in the `## Execution Order` and in the individual tasks. The pure technical spec NEVER cites tasks.
 
-Após derivar o título preliminar `[<repo>] <descrição>`, classifique cada task conforme as heurísticas abaixo.
+After deriving the preliminary title `[<repo>] <description>`, classify each task according to the heuristics below.
 
-**Prefixo `[Database]`** (quando o trabalho predominante for de banco de dados):
-- Criação/alteração de tabelas, colunas, índices, constraints, sequences, triggers, views, procedures, functions.
-- Criação/execução de scripts DDL, DML, changesets de migração.
-- Modelagem derivada de `DATA_MODEL.md`, `LEGACY_CONTEXT.md` ou queries de referência.
-- Migração de dados, carga, correção/ajuste de dados.
-- Configuração de schema, partitionamento, comentários em colunas/tabelas.
+**`[Database]` prefix** (when the predominant work is database):
+- Creation/alteration of tables, columns, indexes, constraints, sequences, triggers, views, procedures, functions.
+- Creation/execution of DDL, DML scripts, migration changesets.
+- Modeling derived from `DATA_MODEL.md`, `LEGACY_CONTEXT.md` or reference queries.
+- Data migration, load, data correction/adjustment.
+- Schema configuration, partitioning, comments on columns/tables.
 
-Exemplo de reescrita:
-- `[MeuApp-API] Criar changeset de migração para coluna IND_FLAG_EXEMPLO`
-  → `[Database] Criar changeset de migração para coluna IND_FLAG_EXEMPLO`
+Rewrite example:
+- `[MyApp-API] Create migration changeset for column IND_FLAG_EXEMPLO`
+  → `[Database] Create migration changeset for column IND_FLAG_EXEMPLO`
 
-**Prefixo `[DevOps]`** (quando o trabalho predominante for infraestrutura/CI/CD):
-- Criação/configuração de pipelines (GitHub Actions, Azure Pipelines, Jenkins ou equivalente).
-- Criação/configuração de ambientes, deploy, release, build, publicação de artefatos.
-- Dockerfiles, Docker Compose, manifests Kubernetes, Helm charts.
-- Config Server, Service Discovery, API Gateway, secrets, variáveis de ambiente.
-- Terraform, Ansible, scripts de provisionamento, nova infraestrutura, certificados.
-- Setup inicial de repositório quando a entrega principal for pipeline/dependências/ambiente/conexão.
+**`[DevOps]` prefix** (when the predominant work is infrastructure/CI/CD):
+- Creation/configuration of pipelines (GitHub Actions, Azure Pipelines, Jenkins or equivalent).
+- Creation/configuration of environments, deploy, release, build, artifact publishing.
+- Dockerfiles, Docker Compose, Kubernetes manifests, Helm charts.
+- Config Server, Service Discovery, API Gateway, secrets, environment variables.
+- Terraform, Ansible, provisioning scripts, new infrastructure, certificates.
+- Initial repository setup when the main deliverable is pipeline/dependencies/environment/connection.
 
-Exemplo de reescrita:
-- `[MeuApp-API] Configurar pipeline de build e deploy`
-  → `[DevOps] Configurar pipeline de build e deploy`
+Rewrite example:
+- `[MyApp-API] Configure build and deploy pipeline`
+  → `[DevOps] Configure build and deploy pipeline`
 
-**Regras gerais de classificação:**
-- Aplique **no máximo um** prefixo por task (`[Database]` **OU** `[DevOps]`). Se ambos se aplicarem, use `[Database]` (o entregável principal assume o prefixo).
-- **Nunca duplique**: se o título já começar com `[Database]` ou `[DevOps]`, mantenha como está.
-- Não altere títulos que não se enquadrarem em nenhum dos dois prefixos.
-- A classificação é sobre o **trabalho da task**, não sobre o repositório. Uma task em uma API pode ser `[Database]` se o trabalho for changeset/DML.
-- Combine com a regra de escopo único: se uma task envolver banco + código aplicacional, quebre em duas — `[Database] ...` e `[<repo>] ...`.
+**General classification rules:**
+- Apply **at most one** prefix per task (`[Database]` **OR** `[DevOps]`). If both apply, use `[Database]` (the main deliverable takes the prefix).
+- **Never duplicate**: if the title already starts with `[Database]` or `[DevOps]`, keep it as is.
+- Do not alter titles that fit neither of the two prefixes.
+- The classification is about the **task's work**, not the repository. A task in an API can be `[Database]` if the work is changeset/DML.
+- Combine with the single-scope rule: if a task involves database + application code, split it into two — `[Database] ...` and `[<repo>] ...`.
 
-### Fase 4.6 — Incluir colunas de auditoria em tasks `[Database]`
+### Phase 4.6 — Include audit columns in `[Database]` tasks
 
-> **Fonte:** convenções de auditoria do container (se definidas).
-> **Destino:** os DDLs verificados/garantidos aqui pertencem às tasks `[Database]` do Feature.md.
+> **Source:** container audit conventions (if defined).
+> **Destination:** the DDLs verified/guaranteed here belong to the `[Database]` tasks of the Feature.md.
 
-Para toda task classificada como `[Database]` cujo DDL inclua `CREATE TABLE` (tabela nova), **verificar e garantir** a presença das colunas de auditoria definidas nas convenções do container no DDL.
+For every task classified as `[Database]` whose DDL includes `CREATE TABLE` (new table), **verify and ensure** the presence of the audit columns defined in the container conventions in the DDL.
 
-**Regras:**
-- Colunas de inclusão são `NOT NULL`; colunas de atualização são nullable
-- Se as convenções não definirem colunas de auditoria, esta fase é ignorada
+**Rules:**
+- Inclusion columns are `NOT NULL`; update columns are nullable
+- If the conventions do not define audit columns, this phase is skipped
 
-## Formato da spec técnica pura (`analysis/RN-NNN — Analise-Tecnica.md`)
+## Pure technical spec format (`analysis/RN-NNN — Analise-Tecnica.md`)
 
-Camada da análise que descreve a feature do ponto de vista técnico SEM especificar tasks — a
-execução é detalhada no Feature.md (dependência unidirecional tasks→análise):
+Analysis layer that describes the feature from the technical point of view WITHOUT specifying tasks —
+execution is detailed in the Feature.md (unidirectional dependency tasks→analysis):
 
 ```markdown
-# RN-NNN — <título da feature>
+# RN-NNN — <feature title>
 
-> Gerado por gm-taskspec em <data>. Edite para revisar.
+> Generated by gm-taskspec on <date>. Edit to review.
 
-## Contexto técnico
+## Technical Context
 
-<Parágrafo: onde a feature se encaixa no sistema, qual problema técnico resolve,
-restrições de arquitetura e dependências de contexto.>
+<Paragraph: where the feature fits in the system, which technical problem it solves,
+architecture constraints and context dependencies.>
 
-## Mapa RN → repositórios/endpoints/telas
+## RN → Repositories/Endpoints/Screens Map
 
-| RN | Repositório | Endpoints / Telas |
+| RN | Repository | Endpoints / Screens |
 |---|---|---|
-| RN-063 | MeuApp-API | GET /pedidos/tipos, POST /pedidos |
-| RN-064 | MeuApp-FE | Tela de pedidos (listagem + formulário) |
+| RN-063 | MyApp-API | GET /orders/types, POST /orders |
+| RN-064 | MyApp-FE | Orders screen (listing + form) |
 
-## Decisões técnicas
+## Technical Decisions
 
-| # | Decisão | Justificativa |
+| # | Decision | Rationale |
 |---|---|---|
-| 1 | <decisão> | <motivo, ADR relacionado, alternativa descartada> |
+| 1 | <decision> | <reason, related ADR, discarded alternative> |
 
-## Contratos e tabelas envolvidos
+## Contracts and Tables Involved
 
-- **Contratos de API:** `specs/API_CONTRACTS.md` — <endpoints afetados>
-- **Modelo de dados:** `specs/DATA_MODEL.md` — <tabelas/colunas envolvidas>
-- **UI:** `specs/UI_SPEC.md` — <telas/componentes afetados>
-- **Legado (se houver):** `reverse/LEGACY_CONTEXT.md` — <queries/tabelas legadas>
+- **API contracts:** `specs/API_CONTRACTS.md` — <affected endpoints>
+- **Data model:** `specs/DATA_MODEL.md` — <tables/columns involved>
+- **UI:** `specs/UI_SPEC.md` — <affected screens/components>
+- **Legacy (if any):** `reverse/LEGACY_CONTEXT.md` — <legacy queries/tables>
 
-## Riscos e pré-requisitos
+## Risks and Prerequisites
 
-- <risco, pré-requisito de ambiente/infra, dependência de outra feature>
+- <risk, environment/infrastructure prerequisite, dependency on another feature>
+
+## NFRs
+
+| Category | Measurable requirement | How to verify |
+|---|---|---|
+| Performance | <target, e.g.: p95 < 300 ms> | <test/measurement> |
+| Security (feature-specific) | <measurable target, if any> | <verification> |
+| Scalability | <target or N/A> | <verification> |
+| Reliability | <target or N/A> | <verification> |
+| Observability | <target, e.g.: log/metric/traces> | <verification>
 ```
 
-**Regras da spec pura:**
-- Fontes: as mesmas da Fase 1 (REQUIREMENTS.md, specs/, LEGACY_CONTEXT.md, convenções do container).
-- **PROIBIDO** conter (Regra de ouro): seções `## Issue principal`, `## Resumo das
-  tasks`, `## Ordem de Execução`; tasks `### RN-NNN-M` ou IDs `RN-NNN-M`; menção a sprint,
-  estilo de delivery ou pasta/arquivo de delivery. A rastreabilidade RN→task vive
-  EXCLUSIVAMENTE no campo **RNs** do Feature.md.
-- O mapa RN→repos lista RNs (a âncora e as do escopo), NUNCA tasks.
-- Seções técnicas extras são permitidas APENAS se descreverem a feature (nunca o plano de
-  execução); em dúvida, detalhe de execução pertence ao Feature.md.
+**Pure spec rules:**
+- Sources: the same as Phase 1 (REQUIREMENTS.md, specs/, LEGACY_CONTEXT.md, container conventions).
+- **FORBIDDEN** to contain (Golden rule): the sections `## Main Issue`, `## Task
+  Summary`, `## Execution Order`; tasks `### RN-NNN-M` or IDs `RN-NNN-M`; any mention of sprint,
+  delivery style or delivery folder/file. RN→task traceability lives
+  EXCLUSIVELY in the **RNs** field of the Feature.md.
+- The RN→repos map lists RNs (the anchor and the scope ones), NEVER tasks.
+- The `## NFRs` section is canonical (IMP-016): it lists the feature's measurable targets; an item without a target = explicit `N/A`. Security principles (OWASP/P-01..P-10) belong to the `gm-dev-reviewer`'s own axis — the `Security` row covers only feature-specific measurable targets (e.g., payload without personal data).
+- Extra technical sections are allowed ONLY if they describe the feature (never the execution
+  plan); when in doubt, execution detail belongs to the Feature.md.
 
-## Formato do arquivo de feature (`delivery/<grupo>/RN-NNN — <título> — Feature.md`)
+## Feature file format (`delivery/<group>/RN-NNN — <title> — Feature.md`)
 
-### Estrutura canônica do arquivo de feature
+### Canonical structure of the feature file
 
-Todo arquivo de feature `RN-NNN — <título> — Feature.md` — gerado por `gm-taskspec` OU por qualquer
-outro executor — DEVE ter EXATAMENTE esta sequência de
-elementos, com nomes de seção FIXOS. A estrutura é idêntica entre todos os arquivos; só
-campos de estado legítimos divergem (`status` do front matter, linha `Status` da Issue
-principal, datas, Tracking ID):
+Every feature file `RN-NNN — <title> — Feature.md` — generated by `gm-taskspec` OR by any
+other executor — MUST have EXACTLY this sequence of
+elements, with FIXED section names. The structure is identical across all files; only
+legitimate state fields diverge (front matter `status`, the `Status` row of the Main
+Issue, dates, Tracking ID):
 
-1. **Front matter YAML** — chaves fixas (FORMAT §7.5, obrigatório): `status` (`draft` = gerado para revisão) e `anchor: RN-NNN` (a RN-âncora). Transições legais: `draft → ready → in_progress → done` (`→cancelled` de qualquer não-final); `ready` exige anchor RN `active` (H3)
-2. **H1** — `# RN-NNN — <título da feature>` (coincide com o nome do arquivo sem o sufixo ` — Feature.md`)
-3. **Bloco de proveniência** (linhas `>`) — 1ª linha no padrão fixo `> Gerado por <executor> em <DD/MM/AAAA>.` (executor REAL: `gm-taskspec` na geração; o executor migrador real na migração); **2ª linha OBRIGATÓRIA** `> Análise: ../../analysis/RN-NNN — <título>/` — link relativo para a pasta da análise (ajuste a quantidade de `../` se o grupo do delivery tiver profundidade maior que 1 — ex.: grupo custom com múltiplos níveis); linhas `>` adicionais opcionais para anotações (`**Migrado em ...**`, `**Fonte:** ...`, `**Rastreamento:** ...`, `**✅ Implementado em ...**`)
-4. **`## Issue principal`** — tabela Campo/Valor com as linhas fixas `Título`, `Tracking ID`, `Produto`, `Grupo`, `Repositórios` + linha opcional `Status` (somente quando o arquivo refletir implementação concluída; proibida em arquivo `draft`). Tracking ID é metadata opcional — `—` no perfil BASE; só preenchido no fluxo FULL com tracker
-5. **`## Resumo das tasks`** — tabela de 4 colunas (Regra das 4 colunas)
-6. **`## Ordem de Execução`** — formato canônico em waves (seção "Ordem de Execução" abaixo)
-7. **Tasks** — `### RN-NNN-M. <título>` com diretiva `> estado: todo` (FORMAT §7.6 — estados `todo · in_progress · done · blocked`), separadas por `---`, cada uma no "Template de cada task"
-8. **`## Dependências entre Tasks`** (OPCIONAL) — somente para features com grafo de dependências não-trivial; diagrama ASCII ou lista. Se ausente, as waves do item 6 são a representação canônica de ordem/dependência
+1. **YAML front matter** — fixed keys (FORMAT §7.5, mandatory): `status` (`draft` = generated for review), `anchor: RN-NNN` (the anchor RN) and `autonomy` (IMP-018 — feature autonomy switch: `review-each-task` (default) pauses for the operator between tasks; `continue-waves` runs the automatic gates with accumulated receipts for consolidated review at the end of the wave — the hard lines (security audit, pre-PR review, PR only on explicit request) are NEVER turned off by any value). Legal transitions: `draft → ready → in_progress → done` (`→cancelled` from any non-final one); `ready` requires anchor RN `active` (H3)
+2. **H1** — `# RN-NNN — <feature title>` (it matches the file name without the ` — Feature.md` suffix)
+3. **Provenance block** (`>` lines) — 1st line in the fixed pattern `> Generated by <executor> on <DD/MM/YYYY>.` (REAL executor: `gm-taskspec` in generation; the actual migrating executor in migration); **MANDATORY 2nd line** `> Analysis: ../../analysis/RN-NNN — <title>/` — relative link to the analysis folder (adjust the number of `../` if the delivery group is deeper than 1 — e.g., custom group with multiple levels); optional additional `>` lines for annotations (`**Migrated on ...**`, `**Source:** ...`, `**Tracking:** ...`, `**✅ Implemented on ...**`)
+4. **`## Main Issue`** — Field/Value table with the fixed rows `Title`, `Tracking ID`, `Product`, `Group`, `Repositories` + optional row `Status` (only when the file reflects completed implementation; forbidden in a `draft` file). Tracking ID is optional metadata — `—` in the BASE profile; only filled in the FULL flow with a tracker
+5. **`## Task Summary`** — 4-column table (4-column rule)
+6. **`## Execution Order`** — canonical waves format ("Execution Order" section below)
+7. **Tasks** — `### RN-NNN-M. <title>` with the `> state: todo` directive (FORMAT §7.6 — states `todo · in_progress · done · blocked`), separated by `---`, each one in the "Per-task template"
+8. **`## Task Dependencies`** (OPTIONAL) — only for features with a non-trivial dependency graph; ASCII diagram or list. If absent, the waves of item 6 are the canonical order/dependency representation
 
-**Proibido:** seções fora desta lista, nomes alternativos para as seções de nome fixo
-("Ordem de Execução do Batch", "Resumo de Dependências entre Tasks", etc.) ou reordenação.
-Anotações curtas entre parênteses junto aos IDs são permitidas na `## Ordem de Execução`;
-rationale longo vai nas **Notas técnicas** da task individual. O Feature.md NUNCA duplica o
-conteúdo da spec pura — ele linka a análise via `> Análise:` (Regra de ouro).
+**Forbidden:** sections outside this list, alternative names for the fixed-name
+sections ("Batch Execution Order", "Task Dependencies Summary", etc.) or reordering.
+Short parenthetical annotations next to the IDs are allowed in the `## Execution Order`;
+long rationale goes in the individual task's **Technical notes**. The Feature.md NEVER duplicates the
+pure spec content — it links the analysis via `> Analysis:` (Golden rule).
 
-### Cabeçalho
+### Header
 
 ```markdown
 ---
 status: draft
 anchor: RN-010
+autonomy: review-each-task
 ---
-# RN-010 — <título da feature>
+# RN-010 — <feature title>
 
-> Gerado por gm-taskspec em <data>. Edite para revisar.
-> Análise: ../../analysis/RN-010 — <título>/
-> Após revisão, mude `status` para `ready` (exige anchor RN `active`) e execute as tasks a partir daqui — ou use o fluxo de issues do tracker (perfil FULL).
+> Generated by gm-taskspec on <date>. Edit to review.
+> Analysis: ../../analysis/RN-010 — <title>/
+> After review, change `status` to `ready` (requires anchor RN `active`) and execute the tasks from here — or use the tracker issue flow (FULL profile).
 
-## Issue principal
+## Main Issue
 
-| Campo | Valor |
+| Field | Value |
 |---|---|
-| Título | `RN-010 — <título>` |
-| Tracking ID | — (metadata opcional — preenchida no fluxo FULL com tracker) |
-| Produto | <nome do produto> |
-| Grupo | <grupo do delivery> |
-| Repositórios | <org/repo> (um ou mais, separados por vírgula) |
+| Title | `RN-010 — <title>` |
+| Tracking ID | — (optional metadata — filled in the FULL flow with a tracker) |
+| Product | <product name> |
+| Group | <delivery group> |
+| Repositories | <org/repo> (one or more, comma-separated) |
 ```
 
-`<executor>` é o executor REAL do arquivo — a proveniência é verídica; o PADRÃO da linha
-é fixo. A linha "Após revisão..." existe apenas em arquivo `status: draft`. A linha
-`> Análise:` é OBRIGATÓRIA em todo arquivo de feature.
+`<executor>` is the file's REAL executor — the provenance is truthful; the line
+PATTERN is fixed. The "After review..." line exists only in a `status: draft` file. The
+`> Analysis:` line is MANDATORY in every feature file.
 
-### Template de cada task
+### Per-task template
 
-Cada task DEVE seguir este template completo. **Blocos condicionais:** os blocos
-de `**Path params:**` em diante (Path params, Query params, Contrato, Tabelas de referência,
-Query de referência (legado), Validações / Erros, Critério de Aceitação, Dependências,
-Notas técnicas) são incluídos APENAS quando aplicáveis à task — SEMPRE nesta ordem canônica;
-bloco não aplicável é omitido inteiro (sem placeholder). `**Descrição:**` e `**Dependências:**`
-existem em TODA task (`**Dependências:**` usa `— (primeira task)` quando não há dependências).
-`**Critério de Aceitação:**` e `**Notas técnicas:**` entram quando houver comportamento
-verificável ou decisão técnica de implementação a registrar. `**Critério de Aceitação:**`,
-`**Dependências:**` e `**Notas técnicas:**` fazem PARTE do canon — ao migrar tasks legadas,
-nunca descarte esses blocos (são documentação de implementação valiosa).
+Every task MUST follow this complete template. **Conditional blocks:** the blocks
+from `**Path params:**` onward (Path params, Query params, Contract, Reference tables,
+Reference query (legacy), Validations / Errors, Acceptance Criteria, Measurement Criteria,
+Dependencies, Technical notes) are included ONLY when applicable to the task — ALWAYS in this canonical order;
+a non-applicable block is omitted entirely (no placeholder). `**Description:**` and `**Dependencies:**`
+exist in EVERY task (`**Dependencies:**` uses `— (first task)` when there are no dependencies).
+`**Acceptance Criteria:**` and `**Technical notes:**` come in when there is verifiable
+behavior or an implementation technical decision to record. `**Measurement Criteria:**` comes in
+when there is an observable post-delivery success metric — internal feature/no business metric
+omits the block or declares `N/A` (IMP-017); it differs from the Acceptance Criteria (behavior verified
+in the diff): it measures observable post-delivery value and feeds the `gm-metrics-collector`.
+`**Acceptance Criteria:**`,
+`**Dependencies:**` and `**Technical notes:**` are PART of the canon — when migrating legacy tasks,
+never discard these blocks (they are valuable implementation documentation).
 
 ```markdown
-### RN-NNN-M. <título da task>
-> estado: todo
+### RN-NNN-M. <task title>
+> state: todo
 
-| Campo | Valor |
+| Field | Value |
 |---|---|
-| **Título** | `[Database] RN-NNN-M — <descrição>` ou `[DevOps] RN-NNN-M — <descrição>` quando classificável; caso contrário `[<repo>] RN-NNN-M — <descrição>`. Cada task tem **exatamente um** repo/escopo. **Nunca** concatenar dois prefixos. |
-| **RNs** | RN-063, RN-064 — TODAS as RNs realizadas pela task (inclusive as não-âncoras) — SÓ RNs, nunca PEND |
+| **Title** | `[Database] RN-NNN-M — <description>` or `[DevOps] RN-NNN-M — <description>` when classifiable; otherwise `[<repo>] RN-NNN-M — <description>`. Each task has **exactly one** repo/scope. **Never** concatenate two prefixes. |
+| **RNs** | RN-063, RN-064 — ALL the RNs realized by the task (including the non-anchor ones) — ONLY RNs, never PEND |
 
-**Descrição:**
-<Parágrafo explicando o propósito, o que entrega, e por quê>
+**Description:**
+<Paragraph explaining the purpose, what it delivers, and why>
 
 **Path params:**
-| Parâmetro | Tipo | Descrição |
+| Parameter | Type | Description |
 |---|---|---|
-| <nome> | <tipo> (path) | <descrição> |
+| <name> | <type> (path) | <description> |
 
 **Query params:**
-| Parâmetro | Tipo | Obrigatório | Descrição |
+| Parameter | Type | Required | Description |
 |---|---|---|---|
-| <nome> | <tipo> | sim/não | <descrição> |
+| <name> | <type> | yes/no | <description> |
 
-**Contrato:**
+**Contract:**
 ```
-<Método> <path>
-Request: <JSON ou "vazio">
-Response <status>: <JSON ou "vazio">
+<Method> <path>
+Request: <JSON or "empty">
+Response <status>: <JSON or "empty">
 ```
 
-**Tabelas de referência:**
-| Tabela | Coluna alvo | Uso |
+**Reference tables:**
+| Table | Target column | Use |
 |---|---|---|
-| <tabela> | <coluna> | <propósito> |
+| <table> | <column> | <purpose> |
 
-**Query de referência (legado):**
+**Reference query (legacy):**
 ```sql
-<SQL existente do sistema legado, se aplicável>
+<existing SQL from the legacy system, if applicable>
 ```
 
-**Validações / Erros:**
-- <código>: <descrição> → <status code>
-- <código>: <descrição> → <status code>
+**Validations / Errors:**
+- <code>: <description> → <status code>
+- <code>: <description> → <status code>
 
-**Critério de Aceitação:**
-- Dado <contexto>, Quando <ação>, Então <resultado>
-- Dado <contexto>, Quando <ação>, Então <resultado>
+**Acceptance Criteria:**
+- Given <context>, When <action>, Then <result>
+- Given <context>, When <action>, Then <result>
 
-**Dependências:** <tasks necessárias antes desta>
+**Measurement Criteria:**
+- <observable post-delivery success metric, or `N/A (internal feature)` — IMP-017>
 
-**Notas técnicas:**
-- <observação relevante>
-- <observação relevante>
+**Dependencies:** <tasks required before this one>
+
+**Technical notes:**
+- <relevant observation>
+- <relevant observation>
 ```
 
-### Tabela de tarefas (resumo)
+### Task table (summary)
 
-Incluir também a seção de nome fixo `## Resumo das tasks` (entre a `## Issue principal` e a `## Ordem de Execução`) com a tabela de resumo para visão geral:
+Also include the fixed-name section `## Task Summary` (between the `## Main Issue` and the `## Execution Order`) with the summary table for the overview:
 
 ```markdown
-| Task | Tipo | Repo | Descrição |
+| Task | Type | Repo | Description |
 |---|---|---|---|
-| RN-010-1 | Backend | MeuApp-API | Criar endpoint GET /pedidos/tipos |
-| RN-010-2 | Backend | MeuApp-API | Criar endpoint POST /pedidos |
+| RN-010-1 | Backend | MyApp-API | Create the GET /orders/types endpoint |
+| RN-010-2 | Backend | MyApp-API | Create the POST /orders endpoint |
 ```
 
-**Regra das 4 colunas (exclusividade obrigatória):** a tabela de resumo contém
-**SOMENTE E APENAS** as colunas `Task | Tipo | Repo | Descrição` — **proibido**
-adicionar qualquer coluna extra (RNs/PENDs, prioridade, status, data, ou qualquer
-outra). A rastreabilidade RN→task vive no campo **RNs** de cada task individual;
-status e prioridade, quando existirem, pertencem à task individual ou ao cabeçalho
-do arquivo — nunca ao resumo. Ao migrar/reescrever tasks de formato legado,
-**converta** a tabela para as 4 colunas canônicas — nunca copie a tabela legada como está.
+**4-column rule (mandatory exclusivity):** the summary table contains
+**ONLY AND EXACTLY** the columns `Task | Type | Repo | Description` — **forbidden**
+to add any extra column (RNs/PENDs, priority, status, date, or any
+other). RN→task traceability lives in the **RNs** field of each individual task;
+status and priority, when they exist, belong to the individual task or to the file
+header — never to the summary. When migrating/rewriting legacy-format tasks,
+**convert** the table to the 4 canonical columns — never copy the legacy table as is.
 
-### Ordem de Execução (seção canônica)
+### Execution Order (canonical section)
 
-Todo arquivo traz, após o `## Resumo das tasks`, a seção de nome fixo `## Ordem de Execução`
-— proibido nome alternativo (ex: "Ordem de Execução do Batch", "Sequenciamento", "Plano de
-execução"). Formato canônico em **waves**:
+Every file carries, after the `## Task Summary`, the fixed-name section `## Execution Order`
+— alternative names are forbidden (e.g., "Batch Execution Order", "Sequencing", "Execution
+plan"). Canonical format in **waves**:
 
 ```markdown
-## Ordem de Execução
+## Execution Order
 
-**Wave 1 — <fase>:**
+**Wave 1 — <phase>:**
 RN-NNN-1 → RN-NNN-2 → RN-NNN-3
 
-**Wave 2 — <fase> (paralelizável):**
+**Wave 2 — <phase> (parallelizable):**
 RN-NNN-4, RN-NNN-5
 
-**Wave N — Qualidade:**
-RN-NNN-M (testes de regressão)
+**Wave N — Quality:**
+RN-NNN-M (regression tests)
 ```
 
-- `→` = execução sequencial (dependência); `,` = paralelizável dentro da wave.
-- Anotações curtas entre parênteses junto ao ID são permitidas (ex: `RN-NNN-14 (crítica — depende do CR-001)`); rationale longo vai nas **Notas técnicas** da task.
-- A última wave é sempre a de qualidade/testes de regressão.
-- Ao migrar lista legada numerada ("1. ... 2. ..."), **CONVERTA** para waves — não copie o formato legado.
+- `→` = sequential execution (dependency); `,` = parallelizable within the wave.
+- Short parenthetical annotations next to the ID are allowed (e.g., `RN-NNN-14 (critical — depends on CR-001)`); long rationale goes in the task's **Technical notes**.
+- The last wave is always the quality/regression tests one.
+- When migrating a legacy numbered list ("1. ... 2. ..."), **CONVERT** to waves — do not copy the legacy format.
 
-### Ordem das tasks
+### Task order
 
-Dentro da seção canônica `## Ordem de Execução` (formato em waves — seção anterior), as tasks DEVEM ser ordenadas por dependência:
-1. Primeiro endpoints de consulta (GET sem dependências)
-2. Depois endpoints de criação (POST)
-3. Depois endpoints de listagem/detalhe (GET com dependência)
-4. Depois endpoints de ação (encerramento, etc.)
-5. Depois tasks transversais (perfil, padronização, compatibilidade)
-6. Por último tasks de legado (redirect, compatibilidade reversa)
+Within the canonical section `## Execution Order` (waves format — previous section), tasks MUST be ordered by dependency:
+1. First query endpoints (GET without dependencies)
+2. Then creation endpoints (POST)
+3. Then listing/detail endpoints (GET with dependency)
+4. Then action endpoints (closure, etc.)
+5. Then cross-cutting tasks (profile, standardization, compatibility)
+6. Finally legacy tasks (redirect, backward compatibility)
 
-### Regras de título
+### Title rules
 
-| Elemento | Formato |
+| Element | Format |
 |---|---|
-| **PBI** | `[MinhaOrg] <demanda externa> - Título descritivo` (só no perfil FULL com tracker; BASE: o PBI é o próprio arquivo de feature) |
-| **Task** | `[<repo>] RN-NNN-M — <descrição>` — ex: `[MeuApp-API] RN-010-1 — Criar endpoint de listagem de tipos` |
-| **Task de banco** | `[Database] <descrição>` — ex: `[Database] Criar changeset de migração para coluna IND_FLAG_EXEMPLO` |
-| **Task de DevOps** | `[DevOps] <descrição>` — ex: `[DevOps] Configurar pipeline de build e deploy` |
-| **ID de task** | RN-NNN-M — M sequencial a partir de 1, dentro do arquivo |
-| **Repo** | Nome do repositório de código (apenas um por task) |
-| **RNs** | Campo da task com TODAS as RNs realizadas (âncora + não-âncoras) — único local de rastreabilidade RN→task; o Resumo tem SOMENTE as 4 colunas canônicas (Regra das 4 colunas — nenhuma coluna extra) |
+| **PBI** | `[MyOrg] <external demand> - Descriptive title` (FULL profile with tracker only; BASE: the PBI is the feature file itself) |
+| **Task** | `[<repo>] RN-NNN-M — <description>` — e.g.: `[MyApp-API] RN-010-1 — Create the types listing endpoint` |
+| **Database task** | `[Database] <description>` — e.g.: `[Database] Create migration changeset for column IND_FLAG_EXEMPLO` |
+| **DevOps task** | `[DevOps] <description>` — e.g.: `[DevOps] Configure build and deploy pipeline` |
+| **Task ID** | RN-NNN-M — M sequential from 1, within the file |
+| **Repo** | Code repository name (only one per task) |
+| **RNs** | Task field with ALL the realized RNs (anchor + non-anchors) — single location of RN→task traceability; the Summary has ONLY the 4 canonical columns (4-column rule — no extra column) |
 
-### Regras de conteúdo técnico
+### Technical content rules
 
-Cada task DEVE conter:
+Each task MUST contain:
 
-1. **Path params e Query params** — listagem exaustiva com tipos
-2. **Contrato request/response** — JSON completo com tipos dos campos
-3. **Tabelas de referência** — nome real da tabela (ex: `TBL_PEDIDO`, não `Pedido`), colunas envolvidas (ex: `NRO_ID_CLIENTE`, não `clienteId`), propósito. Extrair de DATA_MODEL.md.
-4. **Query de referência (se legado existe)** — SQL do sistema legado que o novo código precisa ser compatível (ex: WHERE clauses, joins)
-5. **Validações e erros** — mapear cada validação para um código de erro e status HTTP
-6. **Critério de aceitação** — no formato Dado/Quando/Então
-7. **Dependências** — lista de tasks que precisam ter sido implementadas antes
-8. **Notas técnicas** — observações de implementação, decisões arquiteturais, mecanismos a evitar/reusar
+1. **Path params and Query params** — exhaustive listing with types
+2. **Request/response contract** — complete JSON with field types
+3. **Reference tables** — real table name (e.g., `TBL_PEDIDO`, not `Pedido`), involved columns (e.g., `NRO_ID_CLIENTE`, not `clienteId`), purpose. Extract from DATA_MODEL.md.
+4. **Reference query (if legacy exists)** — legacy system SQL the new code must be compatible with (e.g., WHERE clauses, joins)
+5. **Validations and errors** — map each validation to an error code and HTTP status
+6. **Acceptance criteria** — in Given/When/Then format — and, when there is an observable post-delivery success metric, **Measurement Criteria** (optional; `N/A` for internal feature — IMP-017)
+7. **Dependencies** — list of tasks that must have been implemented before
+8. **Technical notes** — implementation observations, architectural decisions, mechanisms to avoid/reuse
 
-Itens 1–5 são aplicáveis conforme o tipo de task (endpoint backend: obrigatórios;
-frontend/banco/DevOps: substituídos pelo artefato equivalente — modelo de dados/tela,
-DDL, pipeline — dentro dos blocos canônicos). A ordem dos blocos é a canônica do
-"Template de cada task".
+Items 1–5 apply depending on the task type (backend endpoint: mandatory;
+frontend/database/DevOps: replaced by the equivalent artifact — data model/screen,
+DDL, pipeline — within the canonical blocks). The block order is the canonical one from the
+"Per-task template".
 
-## Formato da análise funcional (`analysis/RN-NNN — Analise-Funcional.md`)
+## Functional analysis format (`analysis/RN-NNN — Analise-Funcional.md`)
 
-Arquivo gerado na pasta da análise (`analysis/RN-NNN — <título>/`), irmão da spec técnica
-pura, em linguagem 100% de negócio:
+File generated in the analysis folder (`analysis/RN-NNN — <title>/`), sibling of the pure technical
+spec, in 100% business language:
 
 ```markdown
-# RN-NNN — <título da feature> — Análise Funcional
+# RN-NNN — <feature title> — Functional Analysis
 
-> Gerado por gm-taskspec em <data> a partir de REQUIREMENTS.md (RN-âncora + RNs do escopo).
+> Generated by gm-taskspec on <date> from REQUIREMENTS.md (anchor RN + scope RNs).
 
-## O que esta entrega faz
+## What this delivery does
 
-<Parágrafo curto, em linguagem de negócio, descrevendo o que o sistema passa a fazer e para quem.>
+<Short paragraph, in business language, describing what the system now does and for whom.>
 
-## Comportamento esperado
+## Expected behavior
 
-- <comportamento do ponto de vista do usuário, um por linha>
+- <behavior from the user's point of view, one per line>
 - <...>
 
-## Regras de negócio
+## Business rules
 
-| Regra | O que garante |
+| Rule | What it guarantees |
 |---|---|
-| 1 | <descrição funcional da regra, sem termos técnicos> |
+| 1 | <functional description of the rule, no technical terms> |
 | 2 | <...> |
 
-## O que fica de fora
+## What is out of scope
 
-<Opcional — limites de escopo em linguagem de negócio.>
+<Optional — scope limits in business language.>
 ```
 
-Regras: fonte exclusiva REQUIREMENTS.md (todas as RNs do escopo, inclusive não-âncoras);
-a coluna "Regra" usa numeração sequencial simples 1..N (1 linha por regra do escopo — por
-RN ou agrupamento funcional) — numeração MERAMENTE COSMÉTICA e NÃO-rastreável: PROIBIDO
-usar IDs `RN-XXX` no Analise-Funcional (a rastreabilidade formal por RN vive exclusivamente
-no campo **RNs** do Feature.md e no REQUIREMENTS.md); proibido jargão técnico;
-verificação rápida — se um leitor de negócio não entender uma frase, reescreva a frase
-(nunca adicione jargão).
+Rules: exclusive source REQUIREMENTS.md (all the RNs of the scope, including non-anchors);
+the "Rule" column uses simple sequential numbering 1..N (1 row per scope rule — per
+RN or functional grouping) — MERELY COSMETIC and NON-traceable numbering: FORBIDDEN
+to use `RN-XXX` IDs in the Analise-Funcional (formal per-RN traceability lives exclusively
+in the **RNs** field of the Feature.md and in REQUIREMENTS.md); technical jargon forbidden;
+quick check — if a business reader would not understand a sentence, rewrite the sentence
+(never add jargon).
 
-## Modo de erro
+Humanized writing of the functional analysis (IMP-024 — the "Business rules"
+table remains a TABLE, 1..N — it is the verifiability anchor and does NOT become prose; the pure
+technical spec and the Feature.md are NOT touched by this guideline):
+- **"What this delivery does"** — opens from the point of view of WHO USES it ("you can now..."),
+  with a hook about the problem the feature solves — not a system description.
+- **"Expected behavior"** — discrete, verifiable items stay as bullets
+  (checklist); usage sequences forming a natural flow (e.g., a step-by-step journey)
+  may become short numbered prose — never lose the item's verifiable character.
+- **Anti-ambiguity (clarity > informality)** — every pronoun ("he", "it") is
+  resolved by the proper name; short sentence; new information only after the context.
+  Criteria sources (conditional — active pack): T1 `neurociencia-atencao-leitor`
+  v1.0.0 + T1 `clareza-textual` v1.0.0 (ROUTE, DO NOT REPLICATE).
 
-- **Demanda externa (tracker FULL) = "#pendente"**: abortar, pedir para atualizar PROJECT_CHARTER.md com o número real da demanda. No BASE (sem tracker), este erro não se aplica — Tracking ID fica `—`.
-- **Nenhuma RN confirmada**: abortar, não há tasks a gerar
-- **RN referenciada inexistente ou prefixo inválido**: se alguma task for referenciar um ID que não existe em REQUIREMENTS.md, ou usar prefixo diferente de `RN-XXX` (ex: `COM-01`, `REQ-01`), abortar a geração e instruir o registro das regras em REQUIREMENTS.md (numeração sequencial, via gm-requirements) antes de gerar o Feature.md. Tasks só referenciam IDs existentes. RN-âncora inexistente em REQUIREMENTS.md → abortar. Âncora e campo **RNs** aceitam SÓ `RN-XXX` — `PEND-XXX` não ancora feature nem entra no campo RNs (anotação de bloqueio tipo `RN-NNN-M (bloqueada por PEND-NNN)` na Ordem de Execução continua permitida).
-- **Âncora PEND**: PEND NUNCA ancora feature (H1). Pedido com âncora `PEND-XXX` (ou âncora que corresponde a PEND de REQUIREMENTS.md) → ABORTAR a geração com a orientação: "promova a PEND a RN primeiro (nova RN sequencial em REQUIREMENTS.md citando a origem — via gm-requirements), depois gere com a RN como âncora". Nenhum arquivo é criado. Features `PEND-NNN — *` legadas (pré-adoção, ex: projeto legado) são apenas legíveis.
-- **Sem DATA_MODEL.md, API_CONTRACTS.md, ARCHITECTURE.md ou UI_SPEC.md**: não abortar — gerar as duas camadas mesmo assim, mas marcar as tasks afetadas como **"sujeitas a revisão"** até o documento técnico correspondente ser fechado. Incluir aviso no bloco de proveniência do Feature.md listando quais documentos estão faltando e quais tasks são afetadas.
-- **Análise ou Feature.md da RN-âncora já existe** (glob prefixo `RN-NNN*` em `analysis/` e glob recursivo `delivery/**/RN-NNN*`): perguntar sobrescrever ou merge. Se existir apenas variante legada (Feature dentro de pasta própria), perguntar se converte para o formato vigente (em lote).
+## Error mode
 
-## Checkpoint de kit (`post-write: validate`)
+- **External demand (FULL tracker) = "#pending"**: abort, ask to update PROJECT_CHARTER.md with the real demand number. In BASE (no tracker), this error does not apply — Tracking ID stays `—`.
+- **No confirmed RN**: abort, there are no tasks to generate
+- **Referenced RN nonexistent or invalid prefix**: if any task would reference an ID that does not exist in REQUIREMENTS.md, or use a prefix other than `RN-XXX` (e.g., `COM-01`, `REQ-01`), abort generation and instruct registering the rules in REQUIREMENTS.md (sequential numbering, via gm-requirements) before generating the Feature.md. Tasks only reference existing IDs. Anchor RN nonexistent in REQUIREMENTS.md → abort. The anchor and the **RNs** field accept ONLY `RN-XXX` — `PEND-XXX` does not anchor a feature nor enter the RNs field (blocking annotations like `RN-NNN-M (blocked by PEND-NNN)` in the Execution Order remain allowed).
+- **PEND anchor**: PEND NEVER anchors a feature (H1). A request with anchor `PEND-XXX` (or an anchor matching a PEND from REQUIREMENTS.md) → ABORT generation with the guidance: "promote the PEND to an RN first (new sequential RN in REQUIREMENTS.md citing the origin — via gm-requirements), then generate with the RN as anchor". No file is created. Legacy `PEND-NNN — *` features (pre-adoption, e.g., legacy project) are read-only.
+- **Missing DATA_MODEL.md, API_CONTRACTS.md, ARCHITECTURE.md or UI_SPEC.md**: do not abort — generate both layers anyway, but mark the affected tasks as **"pending review"** until the corresponding technical document is closed. Include a warning in the Feature.md provenance block listing which documents are missing and which tasks are affected.
+- **Analysis or Feature.md of the anchor RN already exists** (prefix glob `RN-NNN*` in `analysis/` and recursive glob `delivery/**/RN-NNN*`): ask to overwrite or merge. If only the legacy variant exists (Feature inside its own folder), ask whether to convert to the current format (in batch).
 
-Após gerar as duas camadas, rode `golmet validate` no workspace e corrija o que apontar:
-- O front matter do Feature.md é OBRIGATÓRIO e parseável (H5 — FORMAT §7.5): `status: draft` + `anchor: RN-NNN`
-- Tasks com diretiva `> estado:` no vocabulário legal (`todo · in_progress · done · blocked` — FORMAT §7.6)
-- IDs únicos (H2) e referências cruzadas resolvem (H10)
-Sem kit disponível, anote a pendência "rode golmet validate" para o próximo passo.
+## Kit checkpoint (`post-write: validate`)
 
-## Formato de commit
+After generating both layers, run `golmet validate` on the workspace and fix what it points out:
+- The Feature.md front matter is MANDATORY and parseable (H5 — FORMAT §7.5): `status: draft` + `anchor: RN-NNN` (+ optional `autonomy`, IMP-018 — FORMAT validated with `golmet validate` green in an isolated fixture on 24/11/2026)
+- Tasks with the `> state:` directive in the legal vocabulary (`todo · in_progress · done · blocked` — FORMAT §7.6)
+- Unique IDs (H2) and cross-references resolve (H10)
+With no kit available, note the pending item "run golmet validate" for the next step.
+
+## Commit format
 
 ```
-docs(tasks): gerar analysis/RN-NNN — <título>/ + delivery/<grupo>/RN-NNN — <título> — Feature.md da feature RN-NNN do produto <nome> para revisão
+docs(tasks): generate analysis/RN-NNN — <title>/ + delivery/<group>/RN-NNN — <title> — Feature.md of feature RN-NNN of product <name> for review
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Grupo de delivery/tracking não informados** — pergunte o mínimo necessário (Fase 3); nunca invente dados de tracker.
-- **Estilo de ciclo `sprint`** — grupo = `YYYY-MM-DD` da data de INÍCIO do ciclo (pergunte se não inferível), SEM prefixo de pasta extra.
-- **Estilo `custom`** — resolva CADA placeholder do template por pergunta (Fase 3); profundidade de pastas maior que 1 exige ajustar a quantidade de `../` da linha `> Análise:`.
-- **RN toca backend e frontend** — gere duas tasks separadas (`[<backend>]` e `[<frontend>]`).
-- **RN exige banco + código** — task `[Database]` separada da task `[<repo>]`.
-- **RN exige DevOps + código** — task `[DevOps]` separada da task `[<repo>]`.
-- **CR com abordagem validada indicando outro repositório** — o `Repositório alvo` do CR tem precedência sobre a inferência automática.
-- **Análise ou Feature.md da RN-âncora já existe (glob prefixo `RN-NNN*` em `analysis/` + recursivo `delivery/**`)** — pergunte se sobrescreve ou faz merge.
-- **Workspace com features legadas (variante com pasta própria; arquivos flat)** — gere as duas camadas novas normalmente; não mova nem converta legados nesta skill.
-- **Batch multi-feature** — um par análise + Feature.md por feature (RN-âncora); NUNCA divida uma feature em `RN-064`, `RN-065`... — as RNs não-âncora vão apenas no campo **RNs** de cada task. Referências cruzadas a outras RNs na descrição são permitidas.
-- **Executor diferente (ex: migração de legado por outra skill)** — os arquivos resultantes seguem os formatos canônicos (spec pura + Feature.md) com estrutura IDÊNTICA à da geração pela skill; só campos de estado legítimos divergem.
-- **Feature PEND legada** — features `delivery/**/PEND-NNN — *` existentes (ex: projeto legado) são LEGÍVEIS (globs de leitura mantêm o padrão como legado); re-geração exige promover a PEND a RN primeiro (gm-requirements) e gerar com a RN como âncora — nunca regenere com âncora PEND.
+- **Delivery group/tracking not informed** — ask the minimum necessary (Phase 3); never invent tracker data.
+- **`sprint` cycle style** — group = `YYYY-MM-DD` of the cycle START date (ask if not inferable), NO extra folder prefix.
+- **`custom` style** — resolve EVERY template placeholder by asking (Phase 3); folder depth greater than 1 requires adjusting the number of `../` in the `> Analysis:` line.
+- **RN touches backend and frontend** — generate two separate tasks (`[<backend>]` and `[<frontend>]`).
+- **RN requires database + code** — `[Database]` task separate from the `[<repo>]` task.
+- **RN requires DevOps + code** — `[DevOps]` task separate from the `[<repo>]` task.
+- **CR with validated approach indicating another repository** — the CR's `Target repository` takes precedence over automatic inference.
+- **Analysis or Feature.md of the anchor RN already exists (prefix glob `RN-NNN*` in `analysis/` + recursive `delivery/**`)** — ask whether to overwrite or merge.
+- **Workspace with legacy features (own-folder variant; flat files)** — generate the new two layers normally; do not move or convert legacies in this skill.
+- **Multi-feature batch** — one analysis + Feature.md pair per feature (anchor RN); NEVER split a feature into `RN-064`, `RN-065`... — the non-anchor RNs go only in the **RNs** field of each task. Cross-references to other RNs in the description are allowed.
+- **Different executor (e.g., legacy migration by another skill)** — the resulting files follow the canonical formats (pure spec + Feature.md) with structure IDENTICAL to generation by the skill; only legitimate state fields diverge.
+- **Legacy PEND feature** — existing `delivery/**/PEND-NNN — *` features (e.g., legacy project) are READABLE (reading globs keep the pattern as legacy); regeneration requires promoting the PEND to an RN first (gm-requirements) and generating with the RN as anchor — never regenerate with a PEND anchor.
 
 ---
 
 compatibility: multi-engine
 
-> **Degradação de checkpoints:** o checkpoint `post-write: validate` depende do kit golmet disponível. Sem o kit, a skill continua funcionando — o checkpoint vira "rode `golmet validate` manualmente" após a escrita (o front matter do Feature.md segue obrigatório pelo FORMAT §7.5).
-## Convergência com a twin BASE (FULL)
+> **Checkpoint degradation:** the `post-write: validate` checkpoint depends on the golmet kit being available. Without the kit, the skill keeps working — the checkpoint becomes "run `golmet validate` manually" after writing (the Feature.md front matter remains mandatory per FORMAT §7.5).
+## Convergence with the BASE twin (FULL)
 
-A twin BASE `gm-taskspec` publicada no kit cobre o fluxo essencial. Esta edição
-FULL preserva a twin INTEGRAL (nenhum passo BASE removido) e adiciona os
-extras FULL do pipeline (seções marcadas "FULL" neste documento). Seções BASE e FULL coincidem neste item — a BASE já consolidava o conteúdo FULL da fonte.
+The BASE twin `gm-taskspec` published in the kit covers the essential flow. This
+FULL edition preserves the twin INTEGRAL (no BASE step removed) and adds the
+FULL extras of the pipeline (sections marked "FULL" in this document). BASE and FULL sections coincide in this item — the BASE had already consolidated the FULL content from the source.

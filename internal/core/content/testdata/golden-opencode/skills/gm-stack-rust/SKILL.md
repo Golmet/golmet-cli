@@ -1,7 +1,7 @@
 ---
 name: gm-stack-rust
 description: >-
-   Playbook de stack Rust para os executors de dev (gm-dev-backend em repos CORE). Comandos de build/verify (cargo build/test/clippy/fmt), estrutura de projeto, padrões dominantes (actix-web, tokio, serde, sqlx, clap), convenções de teste (unit, integration, bench, doc-tests) e pitfalls (borrow checker, async, lifetimes, FFI). Stack Cargo.toml.
+   Rust stack playbook for the dev executors (gm-dev-backend in CORE repos). Build/verify commands (cargo build/test/clippy/fmt), project structure, dominant patterns (actix-web, tokio, serde, sqlx, clap), test conventions (unit, integration, bench, doc-tests) and pitfalls (borrow checker, async, lifetimes, FFI). Stack Cargo.toml.
 requires: [file, glob, grep, shell]
 degrades: [edit, write, webfetch]
 ---

@@ -4,9 +4,10 @@ import (
 	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
-// H1 — PEND nunca ancora Feature (FORMAT §9 / §7.3, invariante hard).
+// H1 - PEND nunca ancora Feature (FORMAT §9 / §7.3, invariante hard).
 func H1(ctx *Context) []core.GolmetError {
 	var out []core.GolmetError
 	for i := range ctx.Features {
@@ -20,8 +21,8 @@ func H1(ctx *Context) []core.GolmetError {
 			line = l
 		}
 		out = append(out, verr("H1", "Feature", anchor, f.File, line,
-			"Feature ancorada em PEND — PEND nunca ancora Feature",
-			"troque anchor para a RN que formalizou a pendência (ex.: anchor: RN-NNN)"))
+			i18n.T("rules.h1_msg"),
+			i18n.T("rules.h1_fix")))
 	}
 	return out
 }

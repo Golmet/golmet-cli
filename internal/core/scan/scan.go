@@ -3,7 +3,7 @@
 package scan
 
 import (
-	"fmt"
+	"errors"
 	"os"
 	"path/filepath"
 	"sort"
@@ -17,6 +17,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/frontmatter"
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
 	"github.com/Golmet/golmet-cli/internal/core/rules"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // Options controla a execução do scan.
@@ -67,10 +68,10 @@ type Result struct {
 func Run(dir string, opt Options) (*Result, error) {
 	root, err := filepath.Abs(dir)
 	if err != nil {
-		return nil, fmt.Errorf("workspace inválido: %w", err)
+		return nil, errors.New(i18n.T("scan.err_invalid_workspace", err.Error()))
 	}
 	if st, serr := os.Stat(root); serr != nil || !st.IsDir() {
-		return nil, fmt.Errorf("workspace não encontrado: %s", root)
+		return nil, errors.New(i18n.T("scan.err_workspace_missing", root))
 	}
 
 	// golmet.yaml (§3) — presente e com format: 1; a ausência NÃO é
@@ -79,24 +80,24 @@ func Run(dir string, opt Options) (*Result, error) {
 	cfgPath := filepath.Join(root, "golmet.yaml")
 	cfgData, cfgErr := os.ReadFile(cfgPath)
 	if cfgErr != nil {
-		return nil, fmt.Errorf("golmet.yaml ausente em %s — não é workspace nem container (rode 'golmet init' no dir, ou 'golmet init <produto> --into <container>' para criar dentro de um container existente)", root)
+		return nil, errors.New(i18n.T("scan.err_no_golmet_yaml", root))
 	}
 	var pre []core.GolmetError
 	cfgFields, perr := frontmatter.ParseBlock(string(cfgData))
 	if perr != nil {
 		pre = append(pre, core.GolmetError{Rule: "H5", Entity: "Workspace", File: "golmet.yaml",
 			Line: 1, Severity: core.SeverityError,
-			Message: "golmet.yaml ilegível: " + perr.Error(),
-			Fix:     "corrija o golmet.yaml conforme o subset §6.1"})
+			Message: i18n.T("scan.h5_yaml_unreadable", perr.Error()),
+			Fix:     i18n.T("scan.h5_yaml_unreadable_fix")})
 	} else {
 		fv, ok := cfgFields["format"]
 		if !ok || fv.Str == "" {
 			pre = append(pre, core.GolmetError{Rule: "H5", Entity: "Workspace", File: "golmet.yaml",
 				Line: 1, Severity: core.SeverityError,
-				Message: "golmet.yaml sem format (DEVE ser 1)",
-				Fix:     "adicione 'format: 1' ao golmet.yaml"})
+				Message: i18n.T("scan.h5_no_format"),
+				Fix:     i18n.T("scan.h5_no_format_fix")})
 		} else if fv.Str != "1" {
-			return nil, fmt.Errorf("formato %s não suportado — este kit suporta format: 1 (§12)", fv.Str)
+			return nil, errors.New(i18n.T("scan.err_unsupported_format", fv.Str))
 		}
 	}
 
@@ -113,7 +114,7 @@ func Run(dir string, opt Options) (*Result, error) {
 
 	files, err := fsutil.Walk(root)
 	if err != nil {
-		return nil, fmt.Errorf("falha ao caminhar o workspace: %w", err)
+		return nil, errors.New(i18n.T("scan.err_walk", err.Error()))
 	}
 	byRel := map[string]*fsutil.FileDoc{}
 	for i := range files {
@@ -172,8 +173,8 @@ func Run(dir string, opt Options) (*Result, error) {
 		if iperr != nil {
 			pre = append(pre, core.GolmetError{Rule: "H6", Entity: "Index", File: "golmet.index.json",
 				Severity: core.SeverityWarning,
-				Message:  "golmet.index.json ilegível (" + iperr.Error() + ") — comparação prosa↔índice ignorada",
-				Fix:      "recompose o índice (persistência do kit — bloco 2)"})
+				Message:  i18n.T("scan.h6_index_unreadable", iperr.Error()),
+				Fix:      i18n.T("scan.h6_index_unreadable_fix")})
 		} else {
 			ctx.Index = idx
 		}
@@ -221,8 +222,8 @@ func Run(dir string, opt Options) (*Result, error) {
 		if werr != nil {
 			res.Warnings = append(res.Warnings, core.GolmetError{Rule: "H6", Entity: "Index",
 				File: "golmet.index.json", Severity: core.SeverityWarning,
-				Message: "falha ao escrever o índice: " + werr.Error(),
-				Fix:     "verifique permissões do workspace"})
+				Message: i18n.T("scan.h6_index_write_failed", werr.Error()),
+				Fix:     i18n.T("scan.h6_index_write_failed_fix")})
 			sortFindings(res.Warnings)
 		} else {
 			res.IndexWritten = written

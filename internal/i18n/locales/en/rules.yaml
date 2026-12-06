@@ -1,0 +1,114 @@
+# rules domain catalog - populated by the rules i18n batch (G2c).
+# EN canonical: Message/Fix of the FORMAT §9 checks (H1..H10 hard, S1..S5
+# soft). Rule IDs, entity kinds and state vocabulary (draft/active/done…)
+# are identifiers - never translated. The "estado:" directive keyword cited
+# in FIX texts is the on-disk DSL (entities directiveRe) - kept literal in
+# both locales.
+
+# ---- shared ----
+rules.tolerant_suffix: " (worklist - --tolerant)"
+rules.h7_tolerant_suffix: " (worklist — --tolerant)"
+
+# ---- H1 ----
+rules.h1_msg: "Feature anchored to a PEND - PEND never anchors a Feature"
+rules.h1_fix: "switch anchor to the RN that formalized the PEND (e.g.: anchor: RN-NNN)"
+
+# ---- H2 ----
+rules.h2_dup_id: "duplicate ID - previously defined at %s:%d"
+rules.h2_dup_id_fix: "IDs are unique and immutable - remove or renumber the new section"
+rules.h2_dup_feature: "duplicate Feature for the anchor - already exists at %s"
+rules.h2_dup_feature_fix: "keep one Feature per RN"
+rules.h2_dup_task: "duplicate Task in the Feature"
+rules.h2_dup_task_fix: "keep one section per Task (RN-NNN-M)"
+
+# ---- H3 ----
+rules.h3_anchor_missing: "anchor %s does not exist in REQUIREMENTS.md"
+rules.h3_anchor_missing_fix: "create the RN or fix the anchor"
+rules.h3_not_active: "Feature %s requires an active RN anchor - %s is %s"
+rules.h3_not_active_fix: "move %s to active before %s"
+rules.h3_task_not_done: "done Feature requires a done Task - %s is %s"
+rules.h3_task_not_done_fix: "finish the Task before marking the Feature as done"
+
+# ---- H4 ----
+rules.h4_no_evidence: "active RN without parseable evidence"
+rules.h4_fix: "add [path:line @hash] to the section body"
+
+# ---- H5 ----
+rules.h5_charter_missing: "PROJECT_CHARTER.md missing"
+rules.h5_charter_missing_fix: "create the charter with front matter status: draft|confirmed"
+rules.h5_fm_unreadable: "front matter unreadable: %s"
+rules.h5_fm_unreadable_fix: "fix the front matter according to the §6.1 subset"
+rules.h5_fm_missing: "front matter missing (required)"
+rules.h5_fm_missing_fix: "add '---\\nstatus: draft\\n---' at the top of the file"
+rules.h5_charter_bad_status: "invalid charter status: %q (draft|confirmed)"
+rules.h5_charter_bad_status_fix: "use status: draft or status: confirmed"
+rules.h5_feature_fm_missing: "front matter missing (status and anchor are required)"
+rules.h5_feature_fm_missing_fix: "add '---\\nstatus: draft\\nanchor: RN-NNN\\n---' at the top of the file"
+rules.h5_feature_bad_status: "invalid status: %q (draft|ready|in_progress|done|cancelled)"
+rules.h5_feature_bad_status_fix: "use a status from the Feature vocabulary (§7.5)"
+rules.h5_anchor_missing: "anchor missing (required)"
+rules.h5_anchor_missing_fix: "add anchor: RN-NNN to the front matter"
+rules.h5_anchor_malformed: "malformed anchor: %q"
+rules.h5_anchor_malformed_fix: "use anchor: RN-NNN"
+
+# ---- H6 ----
+rules.h6_bad_state: "state %q outside the %s vocabulary"
+rules.h6_bad_state_fix: "use a state from the %s vocabulary (§7)"
+rules.h6_dest_required: "%s %s requires a destination (%s)"
+rules.h6_dest_required_fix: "use 'estado: %s → %s-NNN'"
+rules.h6_illegal_transition: "illegal transition %s → %s (index records %s)"
+rules.h6_illegal_transition_fix: "follow the legal transitions of %s (§7)"
+rules.h6_feature_transition_fix: "follow the sequential transitions of the Feature (§7.5)"
+rules.h6_task_transition_fix: "tasks move freely among non-final states; done is final (§7.6)"
+rules.h6_feature_bad_state: "status %q outside the Feature vocabulary"
+rules.h6_feature_bad_state_fix: "use draft|ready|in_progress|done|cancelled (§7.5)"
+rules.h6_task_bad_state: "state %q outside the Task vocabulary"
+rules.h6_task_bad_state_fix: "use todo|in_progress|done|blocked (§7.6)"
+
+# ---- H7 ----
+rules.h7_malformed: "evidence not parseable: [%s:%d @%s]"
+rules.h7_malformed_fix: "use the canonical form [path:line @hash] - lowercase 7-40 hex (§5)"
+rules.h7_git_unavailable: "git unavailable - hash %s resolution degraded"
+rules.h7_git_unavailable_fix: "install git for evidence validation"
+rules.h7_no_repos: "no repos in charter §1 - hash %s not resolvable"
+rules.h7_no_repos_fix: "register the product repos in §1 of PROJECT_CHARTER.md"
+rules.h7_hash_unresolved: "hash %s does not resolve in any repo of charter §1"
+rules.h7_hash_unresolved_fix: "fix the hash or register the repo in charter §1"
+rules.h7_hash_ambiguous: "hash %s resolves in more than 1 repo (ambiguity)"
+rules.h7_hash_ambiguous_fix: "use the full hash (40 hex) of the correct repo"
+
+# ---- H8 ----
+rules.h8_msg: "accepted ADR content was modified (section hash diverges from the index)"
+rules.h8_fix: "restore the original content or register a new ADR - append-only (§7.8)"
+
+# ---- H9 ----
+rules.h9_msg: "stale Spec without reason: CR-XXX"
+rules.h9_fix: "write '> estado: stale · reason: CR-XXX' citing the CR that invalidated it"
+
+# ---- H10 ----
+rules.h10_msg: "broken reference - %s does not exist in the workspace"
+rules.h10_fix: "create the cited entity or fix the ID"
+
+# ---- S1 ----
+rules.s1_msg: "CR implemented with stale Spec (debt pending propagation)"
+rules.s1_stale_count: " - %d stale spec(s) in the workspace"
+rules.s1_fix: "update the stale specs to current after the propagation"
+
+# ---- S2 ----
+rules.s2_msg: "hash %s ≠ repo HEAD (%s) — stale evidence"
+rules.s2_fix: "refresh the evidence at the current hash of %s"
+
+# ---- S3 ----
+rules.s3_requires_err: "skill without parseable requires"
+rules.s3_requires_err_fix: "declare 'requires: [capability, ...]' in the front matter"
+rules.s3_missing: "requires not satisfied by the detected engine: %s"
+rules.s3_missing_fix: "use the skill's degradation ladder or install a FULL engine (§10)"
+
+# ---- S4 ----
+rules.s4_msg: "legacy evidence without hash: [%s:%d]"
+rules.s4_fix: "refresh to [path:line @hash]"
+
+# ---- S5 ----
+rules.s5_missing: "capability %s declared and missing from the environment"
+rules.s5_jev_fix: "configure the Typesafe/Jev runtime (DR-015)"
+rules.s5_graph_fix: "enable the kit's code graph (DR-016)"

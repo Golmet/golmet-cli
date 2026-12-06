@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // H9 — Spec stale DEVE carregar reason: CR-XXX (FORMAT §7.7/§9).
@@ -15,8 +16,8 @@ func H9(ctx *Context) []core.GolmetError {
 		}
 		if sp.Dir.Reason == "" || !strings.HasPrefix(sp.Dir.Reason, "CR-") {
 			out = append(out, verr("H9", "Spec", sp.ID, sp.File, sp.Dir.Line,
-				"Spec stale sem reason: CR-XXX",
-				"escreva '> estado: stale · reason: CR-XXX' citando o CR que invalidou"))
+				i18n.T("rules.h9_msg"),
+				i18n.T("rules.h9_fix")))
 		}
 	}
 	return out

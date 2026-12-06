@@ -1,7 +1,7 @@
 ---
 name: gm-agent-health-monitor
 description: >-
-   Monitor de saúde dos components do workflow: subagents registrados, skills com erros, artefatos órfãos, staleness, propagation status, checklists, índice lazy do AGENTS.md e coerência PERMISSIONS.md. Read-only absoluto; relatório de módulo é commitável, de raiz é efêmero.
+   Health monitor of the workflow components: registered subagents, skills with errors, orphan artifacts, staleness, propagation status, checklists, the AGENTS.md lazy index and PERMISSIONS.md coherence. Absolute read-only; the module report is committable, the root one is ephemeral.
 requires: [file, glob, grep, ask, shell]
 ---
 

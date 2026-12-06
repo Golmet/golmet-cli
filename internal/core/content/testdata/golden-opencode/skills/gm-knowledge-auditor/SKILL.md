@@ -1,7 +1,7 @@
 ---
 name: gm-knowledge-auditor
 description: >-
-   Auditoria do PAR de métricas de conhecimento (P-09) — hit rate + tokens de conhecimento por tarefa — em MODO DEGRADADO: denominadores são PROXY (heurística de globs), declaração obrigatória em todo relatório. Métricas global, por store (T1/T2/T3) e por modelo (P-11); merge incremental no METRICS.md do pack (T2). Capacidade db-introspect FULL-only (fallback N/A declarado). Fundação T1: knowledge-management v1.5.0.
+   Audit of the knowledge metrics PAIR (P-09) — hit rate + knowledge tokens per task — in DEGRADED MODE: denominators are PROXY (glob heuristic), mandatory declaration in every report. Metrics global, per store (T1/T2/T3) and per model (P-11); incremental merge in the pack's METRICS.md (T2). Capability db-introspect FULL-only (declared N/A fallback). T1 foundation: knowledge-management v1.5.0.
 requires: [file, glob, shell, ask, skill]
 degrades: [edit, write, webfetch]
 ---

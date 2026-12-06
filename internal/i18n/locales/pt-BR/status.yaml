@@ -1,0 +1,13 @@
+# catálogo do domínio status - populado pelo batch i18n do status (G2e2)
+# valores = strings pt-BR ORIGINAIS do código (pré-migração), byte-a-byte
+status.workspace_invalid: "workspace inválido"
+status.workspace_not_found: "workspace não encontrado: %s"
+status.yaml_missing: "golmet.yaml ausente em %s — workspace não inicializado (rode 'golmet init')"
+status.yaml_unreadable: "golmet.yaml ilegível: %v"
+status.yaml_no_format: "golmet.yaml sem format (DEVE ser 1)"
+status.format_unsupported: "formato %s não suportado — este kit suporta format: 1 (§12)"
+status.format_unsupported_short: "(NÃO suportado por este kit)"
+status.pends_open: "PENDs abertas"
+status.crs_not_implemented: "CRs não-implementados"
+status.pending_tasks: " — tasks pendentes: %s"
+status.debt_propagation: "propagação devedora: SIM — CR implemented com spec stale (S1)\n"

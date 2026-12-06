@@ -73,7 +73,7 @@ func TestInstallSqliteOK(t *testing.T) {
 	if !bytes.Equal(got, exe) {
 		t.Errorf("binário instalado diverge do conteúdo do zip")
 	}
-	if !strings.Contains(rep.Attestation, "sem attestation") {
+	if !strings.Contains(rep.Attestation, "without SLSA attestation") {
 		t.Errorf("ausência de attestation deveria ser declarada: %s", rep.Attestation)
 	}
 	if len(rep.Warnings) == 0 {
@@ -94,7 +94,7 @@ func TestInstallSqliteHashMismatch(t *testing.T) {
 	if _, err := InstallSqlite(context.Background(), SqliteOptions{
 		BaseURL: srv.URL,
 		DestDir: dest,
-	}); err == nil || !strings.Contains(err.Error(), "SHA-256 divergente") {
+	}); err == nil || !strings.Contains(err.Error(), "SHA-256 diverges") {
 		t.Fatalf("hash divergente deveria falhar fechado: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(dest, SqliteBinaryName())); !os.IsNotExist(err) {

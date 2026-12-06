@@ -5,12 +5,15 @@
 package db
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // NamingPair é o par entidade (singular, snapshot) ↔ tabela (plural,
@@ -108,13 +111,13 @@ func findDotnetMigrations(repoPath string) (dir string, count int, err error) {
 		return nil
 	})
 	if err != nil {
-		return "", 0, fmt.Errorf("varredura do repo: %w", err)
+		return "", 0, errors.New(i18n.T("db.err_repo_walk", err.Error()))
 	}
 	if len(candidates) == 0 {
-		return "", 0, fmt.Errorf("pasta Migrations não encontrada em %s", repoPath)
+		return "", 0, errors.New(i18n.T("db.err_migrations_missing", repoPath))
 	}
 	if len(candidates) > 1 {
-		return "", 0, fmt.Errorf("múltiplas pastas Migrations (%s) — desambigue com --migrations-dir", strings.Join(candidates, "; "))
+		return "", 0, errors.New(i18n.T("db.err_migrations_ambiguous", strings.Join(candidates, "; ")))
 	}
 	dir = candidates[0]
 	entries, _ := os.ReadDir(dir)
@@ -273,7 +276,7 @@ func Drift(workspace, repoPath string) (*Report, error) {
 		}
 	}
 	if snapshotPath == "" {
-		return nil, fmt.Errorf("ModelSnapshot não encontrado em %s", migDir)
+		return nil, errors.New(i18n.T("db.err_snapshot_missing", migDir))
 	}
 	entities, infra, err := extractSnapshotEntities(snapshotPath)
 	if err != nil {
@@ -340,48 +343,49 @@ func Drift(workspace, repoPath string) (*Report, error) {
 func (r *Report) RenderMarkdown() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# DB DRIFT — DATA_MODEL ↔ Migrations\n\n")
-	fmt.Fprintf(&b, "> Gerado por `golmet db drift` (determinístico). Interpretação: gm-dba.\n")
-	fmt.Fprintf(&b, "> Schema vivo: não conectado nesta rodada.\n\n")
-	fmt.Fprintf(&b, "**Fontes:** DATA_MODEL.md (%d tabelas) · Migrations (%d, `%s`) · ModelSnapshot (%d entidades)\n\n",
-		len(r.DocumentedTables), r.MigrationsCount, filepath.Base(r.MigrationsPath), len(r.SnapshotEntities))
+	b.WriteString(i18n.T("db.report_generated_by"))
+	b.WriteString(i18n.T("db.report_live_schema"))
+	fmt.Fprintf(&b, "%s", i18n.T("db.report_sources",
+		len(r.DocumentedTables), r.MigrationsCount, filepath.Base(r.MigrationsPath), len(r.SnapshotEntities)))
 
-	fmt.Fprintf(&b, "## 1. Documentado sem backing de schema (%d)\n\n", len(r.DocumentedWithoutSchema))
+	fmt.Fprintf(&b, "%s", i18n.T("db.report_section_doc_no_schema", len(r.DocumentedWithoutSchema)))
 	if len(r.DocumentedWithoutSchema) == 0 {
-		b.WriteString("Nenhum.\n\n")
+		b.WriteString(i18n.T("db.report_none"))
 	} else {
-		b.WriteString("| Tabela documentada | Ação sugerida |\n|---|---|\n")
+		b.WriteString(i18n.T("db.report_table_header"))
 		for _, t := range r.DocumentedWithoutSchema {
-			fmt.Fprintf(&b, "| `%s` | Verificar delivery: spec à frente (aguardando implementação) ou atualizar o modelo |\n", t)
+			fmt.Fprintf(&b, "%s", i18n.T("db.report_doc_no_schema_row", t))
 		}
 		b.WriteString("\n")
 	}
 
-	fmt.Fprintf(&b, "## 2. Schema sem documentação (%d)\n\n", len(r.SchemaWithoutDocs))
+	fmt.Fprintf(&b, "%s", i18n.T("db.report_section_schema_no_docs", len(r.SchemaWithoutDocs)))
 	if len(r.SchemaWithoutDocs) == 0 {
-		b.WriteString("Nenhum.\n\n")
+		b.WriteString(i18n.T("db.report_none"))
 	} else {
-		b.WriteString("| Entidade/Tabela | Ação sugerida |\n|---|---|\n")
+		b.WriteString(i18n.T("db.report_entity_header"))
 		for _, e := range r.SchemaWithoutDocs {
-			fmt.Fprintf(&b, "| `%s` | Documentar no DATA_MODEL (ou confirmar como infra) |\n", e)
+			fmt.Fprintf(&b, "%s", i18n.T("db.report_schema_no_docs_row", e))
 		}
 		b.WriteString("\n")
 	}
 	if len(r.InfraEntities) > 0 {
-		fmt.Fprintf(&b, "Infra de framework (aceitável, citada à parte): %s\n\n", strings.Join(r.InfraEntities, ", "))
+		fmt.Fprintf(&b, "%s", i18n.T("db.report_infra", strings.Join(r.InfraEntities, ", ")))
 	}
 
-	fmt.Fprintf(&b, "## 3. Naming entidade ↔ tabela (%d pares)\n\n", len(r.NamingPairs))
+	fmt.Fprintf(&b, "%s", i18n.T("db.report_section_naming", len(r.NamingPairs)))
 	if len(r.NamingPairs) == 0 {
-		b.WriteString("Nenhum — nomes batem.\n\n")
+		b.WriteString(i18n.T("db.report_none_names"))
 	} else {
-		b.WriteString("| Entidade (snapshot) | Tabela (migração/DB) |\n|---|---|\n")
+		b.WriteString(i18n.T("db.report_naming_header"))
 		for _, p := range r.NamingPairs {
 			fmt.Fprintf(&b, "| `%s` | `%s` |\n", p.Entity, p.Table)
 		}
 		b.WriteString("\n")
 	}
 
-	fmt.Fprintf(&b, "## Resumo\n\nmatched: %d · documented-without-schema: %d · schema-without-docs: %d · naming-pairs: %d\n",
+	b.WriteString(i18n.T("db.report_summary_header"))
+	fmt.Fprintf(&b, "matched: %d · documented-without-schema: %d · schema-without-docs: %d · naming-pairs: %d\n",
 		len(r.Matched), len(r.DocumentedWithoutSchema), len(r.SchemaWithoutDocs), len(r.NamingPairs))
 	return b.String()
 }

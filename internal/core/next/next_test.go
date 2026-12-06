@@ -9,7 +9,16 @@ import (
 
 	"github.com/Golmet/golmet-cli/internal/core/scaffold"
 	"github.com/Golmet/golmet-cli/internal/core/update"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 func copyDir(t *testing.T, src, dst string) {
 	t.Helper()
@@ -112,7 +121,7 @@ func TestNextStatusFixture(t *testing.T) {
 		t.Errorf("esperava índice ausente, veio %v", m)
 	}
 	// PEND-001 open (PEND-002 é deferred)
-	if acts := actionsFor(rep, PPendOpen); len(acts) != 1 || !reflect.DeepEqual(acts, []string{"decida/promova PEND-001 com gm-clarify + gm-requirements"}) {
+	if acts := actionsFor(rep, PPendOpen); len(acts) != 1 || !reflect.DeepEqual(acts, []string{"decide/promote PEND-001 with gm-clarify + gm-requirements"}) {
 		t.Errorf("PENDs = %+v", rep.Recommendations)
 	}
 	// CR-001 approved + CR-002 pending (CR-003 implemented fora)

@@ -5,6 +5,7 @@ import (
 
 	"github.com/Golmet/golmet-cli/internal/core"
 	"github.com/Golmet/golmet-cli/internal/core/entities"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // H10 — Referências cruzadas resolvem (FORMAT §9): todo RN/PEND/CR/ADR/
@@ -55,8 +56,8 @@ func H10(ctx *Context) []core.GolmetError {
 				}
 				seen[key] = true
 				out = append(out, verr("H10", ns, id, doc.Rel, i+1,
-					"referência quebrada — "+id+" não existe no workspace",
-					"crie a entidade citada ou corrija o ID"))
+					i18n.T("rules.h10_msg", id),
+					i18n.T("rules.h10_fix")))
 			}
 		}
 	}

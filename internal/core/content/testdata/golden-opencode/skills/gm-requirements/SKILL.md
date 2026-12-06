@@ -1,337 +1,338 @@
 ---
 name: gm-requirements
 description: >-
-   Gera ou atualiza REQUIREMENTS.md a partir da transcrição de reunião de negócios: criação inicial e merge incremental, promoção de PEND a RN (a RN ancora feature; PEND nunca), decisões em DECISIONS.md e CHANGELOG.md como efeito colateral.
+   Generates or updates REQUIREMENTS.md from the business meeting transcript: initial creation and incremental merge, promotion of PEND to RN (the RN anchors the feature; PEND never), decisions in DECISIONS.md and CHANGELOG.md as a side effect.
 requires: [file, edit, ask, tracker]
 ---
 
-# gm-requirements — Gerenciamento de REQUIREMENTS.md
 
-Gera ou atualiza `<modulo>/<projeto>/REQUIREMENTS.md` a partir de transcrição
-de reunião de negócios. Faz merge incremental, nunca reescreve do zero.
-Promove PEND a RN (nova RN sequencial com proveniência da PEND de origem) —
-a RN ancora feature; PEND nunca ancora feature.
+# gm-requirements — REQUIREMENTS.md Management
 
-## Referências
+Generates or updates `<module>/<project>/REQUIREMENTS.md` from a business meeting
+transcript. Does merge incremental, never rewrites from scratch.
+Promotes PEND to RN (new sequential RN with provenance of the source PEND) —
+the RN anchors the feature; a PEND never anchors a feature.
+
+## References
 
 - EARS: `docs/CONSTITUTION.md §3`
 - Front matter: `docs/CONSTITUTION.md §2`
 - IDs RN-XXX, PEND-XXX: `docs/CONSTITUTION.md §1`
-- Template de 11 seções: `docs/CONSTITUTION.md` (aqui embutido por praticidade)
-- Fonte primária de dados: `docs/CONSTITUTION.md §6`
+- 11-section template: `docs/CONSTITUTION.md` (embedded here for convenience)
+- Primary data source: `docs/CONSTITUTION.md §6`
 
-## Resolução de caminhos
+## Path resolution
 
-Os artefatos do módulo seguem a estrutura com subpastas:
+Module artifacts follow the structure with subfolders:
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
 - **`delivery/`:** TASKS.md, TASKS_*.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do módulo (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Módulos ainda não migrados via `gm-restructure`
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check the
+new path first (e.g. `specs/DATA_MODEL.md`); if it does not exist, use the
+legacy path at the module root (e.g. `DATA_MODEL.md`). When
+**WRITING/GENERATING**, always use the new path. Modules not yet migrated via
+`gm-restructure` remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<modulo>/<projeto>/PROJECT_CHARTER.md` (para escopo, stakeholders)
-- `<modulo>/<projeto>/REQUIREMENTS.md` (se existir)
-- `<modulo>/<projeto>/DECISIONS.md` (se existir)
-- `<modulo>/<projeto>/meetings/` (checkpoints do gm-clarify e meetings anteriores)
-- `<modulo>/<projeto>/LINGUAGEM_UBIQUA.md` (opcional — se existir, use os termos canônicos; termo divergente na transcrição vira nota de rodapé)
+- `<module>/<project>/PROJECT_CHARTER.md` (for scope, stakeholders)
+- `<module>/<project>/REQUIREMENTS.md` (if it exists)
+- `<module>/<project>/DECISIONS.md` (if it exists)
+- `<module>/<project>/meetings/` (checkpoints from gm-clarify and previous meetings)
+- `<module>/<project>/LINGUAGEM_UBIQUA.md` (optional — if it exists, use its canonical terms; a divergent term in the transcript becomes a footnote)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<modulo>/<projeto>/REQUIREMENTS.md`
-- `<modulo>/<projeto>/DECISIONS.md` (se houver novas decisões)
-- `<modulo>/<projeto>/CHANGELOG.md` (efeito colateral automático)
-- `<modulo>/<projeto>/meetings/YYYY-MM-DD-NN.md` (resumo da reunião + perguntas/respostas, NN = próximo sequencial na pasta)
+- `<module>/<project>/REQUIREMENTS.md`
+- `<module>/<project>/DECISIONS.md` (if there are new decisions)
+- `<module>/<project>/CHANGELOG.md` (automatic side effect)
+- `<module>/<project>/meetings/YYYY-MM-DD-NN.md` (meeting summary + questions/answers, NN = next sequential in the folder)
 
-## Nunca edita
+## Never edits
 
-- `support/CHANGE_REQUESTS.md` (mudança em RN existente só por CR; fallback: raiz)
+- `support/CHANGE_REQUESTS.md` (change to an existing RN only via CR; fallback: root)
 - `PROJECT_CHARTER.md`
 
-## Capacidades
+## Capabilities
 
-- `file` (ler arquivos existentes)
-- `write`/`edit` (escrever/atualizar REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md)
-- `ask` (para ambiguidades não cobertas pelo CLARIFY — sem ask nativo, pergunte no chat e PARE — nunca adivinhe)
+- `file` (read existing files)
+- `write`/`edit` (write/update REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md)
+- `ask` (for ambiguities not covered by CLARIFY — without native ask, ask in the chat and STOP — never guess)
 
-## Modo de erro
+## Error mode
 
-`strict` — se REQUIREMENTS.md não for gerado/atualizado, o fluxo para.
+`strict` — if REQUIREMENTS.md is not generated/updated, the flow stops.
 
-## Algoritmo
+## Algorithm
 
-1. Leia o checkpoint mais recente em `meetings/` (saída do `gm-clarify`) e o REQUIREMENTS.md existente, se houver
-2. Extraia da transcrição: RNs candidatas, PENDs, decisões (com decisor), campos, atores e escopo
-3. Se o arquivo existe, faça merge incremental (novas RNs/PENDs sequenciais a partir da última; PENDs resolvidas movem para a seção de resolvidas; PENDs promovidas a RN seguem a seção "Promoção de PEND a RN"); se não, gere do template
-4. Registre novas decisões em DECISIONS.md e atualize o CHANGELOG.md como efeito colateral
-5. Escreva o checkpoint da reunião em `meetings/YYYY-MM-DD-NN.md` (NN = próximo sequencial)
-6. Se houver ambiguidade não coberta pelo clarify, use `ask` antes de registrar
-7. **Portão de cobertura downstream:** ao fechar um lote de RNs novas (≥ 3 RNs), verifique antes de encerrar se cada RN nova tem downstream previsto — rode `gm-traceability` (ou verifique os gaps na matriz) e reporte explicitamente: `RN sem downstream em DATA_MODEL/API_CONTRACTS/UI_SPEC = pendência do lote`. Um lote NÃO está encerrado enquanto houver RN nova sem destino downstream declarado (ou justificativa explícita de por que não aplica). Isso evita repetir gaps reais já vistos em retrospectivas (lote de RNs de uma feature sem seção dedicada no DATA_MODEL — ver retrospectivas do produto).
-8. **Confiança de RNs induzidas (legado):** quando a fonte é relatório de engenharia reversa do `gm-reverse-orchestrator` (módulo com `sistema_existente: true`), cada RN induzida carrega no corpo a tag de confiança da análise reversa: `**Confiança:** Alta` | `Média` | `Baixa` (escala: Alta→CONFIRMADO, Média→INFERIDO, Baixa→GAP; na dúvida, registre o nível mais baixo). RN com confiança **Baixa** que não passar por validação humana segue a regra de promoção (vira PEND — nunca ancora feature).
+1. Read the most recent checkpoint in `meetings/` (output of `gm-clarify`) and the existing REQUIREMENTS.md, if any
+2. Extract from the transcript: candidate RNs, PENDs, decisions (with decision-maker), fields, actors and scope
+3. If the file exists, do merge incremental (new RNs/PENDs sequential from the last existing one; resolved PENDs move to the resolved section; PENDs promoted to RN follow the "PEND to RN Promotion" section); if not, generate from the template
+4. Record new decisions in DECISIONS.md and update the CHANGELOG.md as a side effect
+5. Write the meeting checkpoint in `meetings/YYYY-MM-DD-NN.md` (NN = next sequential)
+6. If there is ambiguity not covered by clarify, use `ask` before recording
+7. **Downstream coverage gate:** when closing a batch of new RNs (≥ 3 RNs), before ending check whether each new RN has expected downstream — run `gm-traceability` (or check the gaps in the matrix) and report explicitly: `RN without downstream in DATA_MODEL/API_CONTRACTS/UI_SPEC = pending item of the batch`. A batch is NOT closed while a new RN has no declared downstream destination (or an explicit justification of why it does not apply). This avoids repeating real gaps already seen in retrospectives (batch of RNs of a feature without a dedicated section in the DATA_MODEL — see product retrospectives).
+8. **Confidence of induced RNs (legacy):** when the source is a reverse-engineering report from `gm-reverse-orchestrator` (module with `sistema_existente: true`), each induced RN carries in the body the confidence tag of the reverse analysis: `**Confidence:** High` | `Medium` | `Low` (scale: High→CONFIRMED, Medium→INFERRED, Low→GAP; when in doubt, record the lowest level). An RN with **Low** confidence that does not go through human validation follows the promotion rule (becomes a PEND — never anchors a feature).
 
-### Segunda camada de classificação calibrada (Jev, opcional) — passo 8
+### Second calibrated classification layer (Jev, optional) — step 8
 
-- **Regra conservadora:** se o Jev retorna `confirmada` com probabilidade < 0.7 (ou retorna `inferida`/`lacuna`), **rebaixe** um nível (Alta→Média→Baixa) e anote no corpo da RN: `Jev: inferida (p=0.55)` — o Jev **só rebaixa, nunca eleva** o grau.
-- Agrupe as chamadas em lote (uma sessão do subagent para todas as RNs do lote), nunca 1 sessão por RN.
-- O Jev é **opcional** — nunca gate bloqueante; se indisponível/falhar, grave a tag original e siga sem ele (avise no checkpoint da reunião).
+- **Conservative rule:** if the Jev returns `confirmed` with probability < 0.7 (or returns `inferred`/`gap`), **downgrade** one level (High→Medium→Low) and note in the RN body: `Jev: inferred (p=0.55)` — the Jev **only downgrades, never upgrades** the degree.
+- Group the calls in a batch (one subagent session for all the RNs of the batch), never 1 session per RN.
+- The Jev is **optional** — never a blocking gate; if unavailable/failed, record the original tag and proceed without it (warn in the meeting checkpoint).
 
-### Contradição semântica no merge (Jev, opcional) — passo 3
+### Semantic contradiction in the merge (Jev, optional) — step 3
 
-- `contraditoria` com p >= 0.7 → **NÃO sobrescrever silenciosamente**: registre como candidato a Change Request (CR) em `support/CHANGE_REQUESTS.md` e sinalize no CHANGELOG.md, seguindo o fluxo de CR existente.
-- O Jev é **opcional** — se indisponível/falhar, siga o merge normal (regra geral 2) e registre o aviso; nunca bloqueie.
+- `contradictory` with p >= 0.7 → **DO NOT silently overwrite**: record as a Change Request (CR) candidate in `support/CHANGE_REQUESTS.md` and flag in the CHANGELOG.md, following the existing CR flow.
+- The Jev is **optional** — if unavailable/failed, proceed with the normal merge (general rule 2) and record the warning; never block.
 
-## Formato de commit
+## Commit format
 
 ```
 docs: add/update requirements from meeting YYYY-MM-DD
 ```
 
-## Regras Gerais
+## General Rules
 
-1. **Não invente** — definições, prazos, regras ou valores que não estiverem na transcrição. Se algo não estiver claro, use `ask`.
+1. **Do not invent** — definitions, deadlines, rules or values that are not in the transcript. If something is not clear, use `ask`.
 
-2. **Se o arquivo já existe**, leia-o primeiro e faça merge incremental:
-   - Nunca reescreva do zero
-   - Novas RNs seguem numeração sequencial a partir da última existente
-   - Novas PENDs seguem numeração sequencial a partir da última existente
-   - PENDs resolvidas na reunião atual → mover para a seção 10 (Decisões) com marcação `[confirmado] (data da reunião)`
-   - Contradições com o existente → use `ask` em vez de corrigir
+2. **If the file already exists**, read it first and do merge incremental:
+   - Never rewrite from scratch
+   - New RNs follow sequential numbering from the last existing one
+   - New PENDs follow sequential numbering from the last existing one
+   - PENDs resolved in the current meeting → move to section 10 (Decisions) with the mark `[confirmed] (meeting date)`
+   - Contradictions with the existing content → use `ask` instead of fixing
 
-3. **Se o arquivo não existe**, gere do zero seguindo o template.
+3. **If the file does not exist**, generate from scratch following the template.
 
-4. **Toda RN nova deve ser registrada no CHANGELOG.md** como efeito colateral.
+4. **Every new RN must be recorded in the CHANGELOG.md** as a side effect.
 
-5. **Tabelas markdown: o número de segmentos `|---|` no separador deve ser idêntico ao número de colunas do cabeçalho.** Conte manualmente. Exemplo: 4 colunas → `|---|---|---|` (4 segmentos). 3 colunas → `|---|---|` (3 segmentos). Um segmento a mais ou a menos quebra a renderização.
+5. **Markdown tables: the number of `|---|` segments in the separator must be identical to the number of columns in the header.** Count manually. Example: 4 columns → `|---|---|---|` (4 segments). 3 columns → `|---|---|` (3 segments). One segment more or less breaks rendering.
 
-6. **Decisões de design/escopo** mencionadas na reunião devem ser registradas em DECISIONS.md no formato MADR:
-   - Extraia da transcrição **quem decidiu** (autor/decisor da decisão). Pode ser uma pessoa, um papel ('Lead Técnico', 'Cliente') ou múltiplos nomes separados por vírgula.
-   - Se o decisor não estiver explícito na transcrição, use `ask` para perguntar ao usuário.
-   - Persista o decisor no campo `Decisor:` de cada novo ADR (ver template abaixo).
-   - Novos ADRs seguem numeração sequencial a partir do último existente; nunca renumerar ADRs antigos.
-   - ADRs existentes sem o campo `Decisor:` devem ser preservados inalterados (merge incremental; não adicione `Decisor:` retroativamente).
+6. **Design/scope decisions** mentioned in the meeting must be recorded in DECISIONS.md in the MADR format:
+   - Extract from the transcript **who decided** (author/decision-maker of the decision). It can be a person, a role ('Tech Lead', 'Client') or multiple names separated by comma.
+   - If the decision-maker is not explicit in the transcript, use `ask` to ask the user.
+   - Persist the decision-maker in the `Decisor:` field of each new ADR (see template below).
+   - New ADRs follow sequential numbering from the last existing one; never renumber old ADRs.
+   - Existing ADRs without the `Decisor:` field must be preserved unchanged (merge incremental; do not add `Decisor:` retroactively).
 
-7. **LINGUAGEM_UBIQUA.md** — se existir no módulo, use exatamente os termos definidos nele. Termo divergente na transcrição: use o termo canônico e registre a variante em nota de rodapé.
+7. **LINGUAGEM_UBIQUA.md** — if it exists in the module, use exactly the terms defined in it. Divergent term in the transcript: use the canonical term and record the variant in a footnote.
 
-8. **Gatilho de divisão do documento** — se o REQUIREMENTS.md resultante ultrapassar ~600-700 linhas, ou a transcrição cobrir mais de uma funcionalidade/módulo independente, avise o usuário que pode fazer sentido dividir em múltiplos arquivos (ex. `REQUIREMENTS_VACINACAO.md`) e pergunte antes de decidir. Nunca divida automaticamente sem confirmação.
+8. **Document split trigger** — if the resulting REQUIREMENTS.md exceeds ~600-700 lines, or the transcript covers more than one independent feature/module, warn the user that it may make sense to split into multiple files (e.g. `REQUIREMENTS_VACCINATION.md`) and ask before deciding. Never split automatically without confirmation.
 
-9. **Regra removida com relevância externa** — se uma RN deixou de se aplicar mas tem relevância externa (ex.: referenciada em tarefa do Azure DevOps — capacidade `tracker`), marque como `[removido]` com uma frase breve do motivo em vez de apagar silenciosamente. Se era puramente interna e nunca referenciada fora do documento, pode remover a linha — na dúvida, marque como removido.
+9. **Rule removed with external relevance** — if an RN no longer applies but has external relevance (e.g. referenced in an Azure DevOps task — `tracker` capability), mark it as `[removed]` with a brief sentence of the reason instead of deleting silently. If it was purely internal and never referenced outside the document, the line can be removed — when in doubt, mark as removed.
 
-10. **Promoção de PEND a RN (IMP-094)** — PEND sai do estado aberta por promoção a RN, por virar CR (altera RN confirmada — `gm-change-request`) ou por encerrar como decisão; PEND NUNCA ancora feature. Ao promover, siga a seção "Promoção de PEND a RN".
+10. **Promotion of PEND to RN (IMP-094)** — a PEND leaves the open state by promotion to RN, by becoming a CR (changes a confirmed RN — `gm-change-request`) or by being closed as a decision; a PEND NEVER anchors a feature. When promoting, follow the "PEND to RN Promotion" section.
 
-## Promoção de PEND a RN (IMP-094)
+## PEND to RN Promotion (IMP-094)
 
-PEND sai do estado aberta SOMENTE por promoção a RN (resolução define
-requisito novo/complementar), por virar CR (resolução revela alteração em
-RN já confirmada — via `gm-change-request`) ou por encerrar
-como decisão. PEND NUNCA ancora feature — a feature nasce da
+A PEND leaves the open state ONLY by promotion to RN (the resolution defines a
+new/complementary requirement), by becoming a CR (the resolution reveals a
+change to an already confirmed RN — via `gm-change-request`) or by being closed
+as a decision. A PEND NEVER anchors a feature — the feature is born from the
 RN.
 
-Ao promover uma PEND-NNN a RN:
+When promoting a PEND-NNN to an RN:
 
-1. **Numeração sequencial NOVA** — a RN recebe o próximo número sequencial
-   de RNs de REQUIREMENTS.md; NUNCA reutilize o número da PEND.
-2. **Conteúdo derivado da PEND** — texto da resolução esclarecida
-   (respostas do checkpoint de clarify / decisão do cliente), no padrão
-   EARS das demais RNs, com tag `[confirmado]` e data.
-3. **Proveniência obrigatória** — logo abaixo da linha da RN nova, inclua:
-   `> Promovida de PEND-NNN em DD/MM/AAAA.`
-4. **Marque a PEND de origem na §11** — mantenha a linha da PEND com a
-   marcação `**Promovida a RN-XXX em DD/MM/AAAA**` (nunca apague a linha
-   silenciosamente — rastreabilidade).
-5. **Registre no CHANGELOG.md** — efeito colateral padrão (RN adicionada).
-6. **A RN promovida é uma RN comum** — qualquer alteração posterior passa
-   por CR (`gm-change-request`); nunca edite a RN promovida diretamente.
+1. **NEW sequential numbering** — the RN receives the next sequential
+   number of RNs in REQUIREMENTS.md; NEVER reuse the PEND number.
+2. **Content derived from the PEND** — text of the clarified resolution
+   (answers from the clarify checkpoint / client decision), in the EARS
+   pattern of the other RNs, with tag `[confirmed]` and date.
+3. **Mandatory provenance** — right below the new RN line, include:
+   `> Promoted from PEND-NNN on DD/MM/YYYY.`
+4. **Mark the source PEND in §11** — keep the PEND line with the
+   mark `**Promoted to RN-XXX on DD/MM/YYYY**` (never delete the line
+   silently — traceability).
+5. **Record in the CHANGELOG.md** — standard side effect (RN added).
+6. **The promoted RN is a regular RN** — any later change goes
+   through a CR (`gm-change-request`); never edit the promoted RN directly.
 
-A RN criada é a âncora legítima da feature: `gm-taskspec` gera a análise
-e o Feature.md com a RN como âncora.
+The created RN is the legitimate anchor of the feature: `gm-taskspec` generates the
+analysis and the Feature.md with the RN as anchor.
 
-## Template — REQUIREMENTS.md (11 seções)
+## Template — REQUIREMENTS.md (11 sections)
 
 ```yaml
 ---
-project: <NOME>
-module: requisitos
-audience: [tecnica, negocio]
+project: <NAME>
+module: requirements
+audience: [technical, business]
 status: draft
 ---
 ```
 
 ```markdown
-# [Nome do Sistema] — [Subtítulo descritivo]
+# [System Name] — [Descriptive Subtitle]
 
-> **Última atualização:** DD/MM/AAAA
-> **Objetivo:** [descrição concisa]
-
----
-
-## 1. Escopo
-
-- [item dentro do escopo]
-
-> Fora do escopo:
-> - [item fora]
+> **Last updated:** DD/MM/YYYY
+> **Objective:** [concise description]
 
 ---
 
-## 2. Atores e Permissões
+## 1. Scope
 
-| Papel | Pode fazer | Não pode fazer |
+- [item inside the scope]
+
+> Out of scope:
+> - [excluded item]
+
+---
+
+## 2. Actors and Permissions
+
+| Role | Can do | Cannot do |
 |---|---|---|
 
 ---
 
-## 3. Estrutura da Aplicação
+## 3. Application Structure
 
-[descrição textual]
+[textual description]
 
 ---
 
-## 4. Conceitos de Domínio
+## 4. Domain Concepts
 
-| Termo | API | Descrição |
+| Term | API | Description |
 |---|---|---|
 
 ---
 
-## 5. Regras de Negócio
+## 5. Business Rules
 
-### [Tema]
+### [Topic]
 
-- **RN-XXX** `[confirmado]` (DD/MM/AAAA) — `[tipo EARS]` [frase]
+- **RN-XXX** `[confirmed]` (DD/MM/YYYY) — `[EARS type]` [sentence]
 
 ---
 
-## 6. Dados e Campos
+## 6. Data and Fields
 
-### [Entidade]
+### [Entity]
 
-| Campo | Obrigatório | Formato | Comportamento |
+| Field | Required | Format | Behavior |
 |---|---|---|---|
 
 ---
 
-## 7. Casos de Uso / Fluxos
+## 7. Use Cases / Flows
 
-1. [passo]
-
----
-
-## 8. Saídas e Integrações
+1. [step]
 
 ---
 
-## 9. Persistência e Auditoria
+## 8. Outputs and Integrations
 
-| Entidade | Tabela | Finalidade | Rastreabilidade |
+---
+
+## 9. Persistence and Auditing
+
+| Entity | Table | Purpose | Traceability |
 |---|---|---|---|
 
 ---
 
-## 10. Decisões e Fora do Escopo
+## 10. Decisions and Out of Scope
 
-| Item | Decisão | Motivo |
+| Item | Decision | Reason |
 |---|---|---|
 
 ---
 
-> **Regra de idioma:** Requisitos em português brasileiro (PT-BR). Títulos de seção, descrições de RNs, UCs e campos em PT-BR. Apenas notação EARS (shall, must, should), identificadores (RN-001, UC-001) e termos técnicos do domínio permanecem no original.
+> **Language rule:** Requirements in Brazilian Portuguese (PT-BR). Section titles, RN descriptions, UCs and fields in PT-BR. Only EARS notation (shall, must, should), identifiers (RN-001, UC-001) and technical domain terms remain in the original.
 
-## 11. Pendências e Dúvidas em Aberto
+## 11. Open Issues and Questions
 
-- **PEND-XXX** (DD/MM/AAAA) — [descrição]
-- **PEND-YYY** (DD/MM/AAAA) — [descrição] `**Promovida a RN-ZZZ em DD/MM/AAAA**`
+- **PEND-XXX** (DD/MM/YYYY) — [description]
+- **PEND-YYY** (DD/MM/YYYY) — [description] `**Promoted to RN-ZZZ on DD/MM/YYYY**`
 ```
 
 ## Template — Meeting (Checkpoint)
 
-Arquivo: `<modulo>/<projeto>/meetings/YYYY-MM-DD-NN.md` (NN = próximo sequencial)
+File: `<module>/<project>/meetings/YYYY-MM-DD-NN.md` (NN = next sequential)
 
 ```markdown
 ---
-project: <NOME>
+project: <NAME>
 module: meeting
-audience: [tecnica]
+audience: [technical]
 status: draft
 ---
 
-# Requisitos — DD/MM/AAAA
+# Requirements — DD/MM/YYYY
 
-**Resumo:** [descrição concisa do que foi discutido e incorporado]
+**Summary:** [concise description of what was discussed and incorporated]
 
-## Perguntas e Respostas
+## Questions and Answers
 
-### [pergunta]
+### [question]
 
-**Resposta:** [resposta]
+**Answer:** [answer]
 ```
 
 ## Template — CHANGELOG.md
 
 ```markdown
-# Histórico de Mudanças
+# Change History
 
-## [data] — [descrição curta]
+## [date] — [short description]
 
-### Adicionado
-- RN-XXX: [descrição]
+### Added
+- RN-XXX: [description]
 
-### Alterado
-- RN-YYY: [descrição da mudança]
+### Changed
+- RN-YYY: [description of the change]
 
-### Removido
-- RN-ZZZ: [descrição]
+### Removed
+- RN-ZZZ: [description]
 ```
 
 ## Template — DECISIONS.md
 
 ```markdown
-# Architecture Decision Records — [Nome do Módulo]
+# Architecture Decision Records — [Module Name]
 
-## ADR-NNN: [título curto]
+## ADR-NNN: [short title]
 
-**Status:** Aceito | Proposto | Rejeitado | Superseded
-**Data:** DD/MM/AAAA
-**Decisor:** [nome do decisor/autor da decisão] | Não informado
-**Contexto:** [censo que levou à decisão]
-**Decisão:** [o que foi decidido — usar linguagem direta]
-**Consequências:** [impactos positivos, negativos, riscos, dívidas técnicas]
+**Status:** Accepted | Proposed | Rejected | Superseded
+**Date:** DD/MM/YYYY
+**Decisor:** [name of the decision-maker/author of the decision] | Not informed
+**Context:** [survey that led to the decision]
+**Decision:** [what was decided — use direct language]
+**Consequences:** [positive impacts, negative impacts, risks, technical debt]
 ```
 
-## Exemplo de Commit
+## Commit Example
 
 ```bash
-git add <modulo>/<projeto>/REQUIREMENTS.md <modulo>/<projeto>/DECISIONS.md <modulo>/<projeto>/CHANGELOG.md <modulo>/<projeto>/meetings/
+git add <module>/<project>/REQUIREMENTS.md <module>/<project>/DECISIONS.md <module>/<project>/CHANGELOG.md <module>/<project>/meetings/
 git commit -m "docs: update requirements from meeting 2026-07-21
 
-- Add RN-027 `[evento]` and RN-028 `[indesejado]` for batch validation
-- Move PEND-001 para Decisoes (confirmado)
-- Record decision on autocadastro workflow (Decisor: [nome])"
+- Add RN-027 `[event]` and RN-028 `[undesired]` for batch validation
+- Move PEND-001 to Decisions (confirmed)
+- Record decision on signup workflow (Decisor: [name])"
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Transcrição sem RNs novas** — atualize apenas o que mudou (escopo, decisões); não gere seções vazias.
-- **Contradição com RN existente** — não corrija silenciosamente; use `ask` e, se confirmada, registre CR em `support/CHANGE_REQUESTS.md` (nunca edite a RN diretamente).
-- **Documento ultrapassando ~600-700 linhas** — avise sobre divisão em múltiplos arquivos e pergunte antes.
-- **Linguagem ubíqua divergente da transcrição** — use o termo canônico e registre a variante em nota (regra geral).
-- **RN com relevância externa deixando de se aplicar** — marque `[removido]` com motivo em vez de apagar.
-- **Promoção de PEND a RN** — resolução de PEND define requisito: crie RN sequencial NOVA com proveniência `> Promovida de PEND-NNN em <data>` e marque a PEND na §11 (nunca reutilize o número da PEND; nunca edite a RN promovida sem CR). Se a resolução altera RN já confirmada, o destino é CR (`gm-change-request`), não RN nova.
+- **Transcript without new RNs** — update only what changed (scope, decisions); do not generate empty sections.
+- **Contradiction with an existing RN** — do not fix silently; use `ask` and, if confirmed, record a CR in `support/CHANGE_REQUESTS.md` (never edit the RN directly).
+- **Document exceeding ~600-700 lines** — warn about splitting into multiple files and ask first.
+- **Ubiquitous language diverging from the transcript** — use the canonical term and record the variant in a note (general rule).
+- **RN with external relevance no longer applying** — mark `[removed]` with the reason instead of deleting.
+- **Promotion of PEND to RN** — a PEND resolution defines a requirement: create a NEW sequential RN with provenance `> Promoted from PEND-NNN on <date>` and mark the PEND in §11 (never reuse the PEND number; never edit the promoted RN without a CR). If the resolution changes an already confirmed RN, the destination is a CR (`gm-change-request`), not a new RN.
 
-## Convergência com a twin BASE
+## Convergence with the BASE twin
 
-A twin BASE `gm-requirements` (publicada no kit) cobre o fluxo essencial
-(geração e merge). Esta edição FULL adiciona: promoção de PEND a RN com
-proveniência, portão de cobertura downstream, segunda camada de
-classificação calibrada (Jev opcional), templates completos e casos de
-borda. Ao convergir, a FULL sobrepõe a BASE sem perder os passos BASE.
+The BASE twin `gm-requirements` (published in the kit) covers the essential
+flow (generation and merge). This FULL edition adds: promotion of PEND to RN with
+provenance, downstream coverage gate, second layer of
+calibrated classification (optional Jev), complete templates and edge
+cases. When converging, the FULL overrides the BASE without losing the BASE steps.

@@ -23,11 +23,11 @@ func TestPickProfilePlainNumbersAndDefaultsEssencial(t *testing.T) {
 	}
 	out := buf.String()
 	for _, want := range []string{
-		"Escolha o perfil:",
+		"Choose the profile:",
 		"  1. essencial",
 		"  2. completo",
-		"limitação:",
-		"número [1-2] (default: 1)",
+		"limitation:",
+		"number [1-2] (default: 1)",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("saída do wizard sem %q:\n%s", want, out)
@@ -46,7 +46,7 @@ func TestPickProfileChoosesCompleto(t *testing.T) {
 	if profile != "completo" {
 		t.Errorf("opção 2 deveria escolher completo, veio %q", profile)
 	}
-	if !strings.Contains(buf.String(), "resposta inválida") {
+	if !strings.Contains(buf.String(), "invalid answer") {
 		t.Errorf("entrada inválida deveria repetir o prompt:\n%s", buf.String())
 	}
 }
@@ -61,13 +61,13 @@ func TestPickProfileShowsContractCopy(t *testing.T) {
 	}
 	out := buf.String()
 	for _, want := range []string{
-		"16 skills gm-* na zona .golmet/",
-		"versionadas com o repo",
-		"sem agents nativos",
-		"126 componentes",
-		"config global",
-		"compatível apenas com opencode e claude-code",
-		"use o perfil essencial",
+		"16 gm-* skills in the .golmet/ zone",
+		"versioned with the repo",
+		"no native agents",
+		"126 components",
+		"global config",
+		"compatible only with opencode and claude-code",
+		"use the essencial profile",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("copy do perfil sem %q:\n%s", want, out)
@@ -112,7 +112,7 @@ func TestUpdateFullWeakEngineErrors(t *testing.T) {
 	if code, ok := ExitCodeOf(err); !ok || code != 2 {
 		t.Fatalf("update --full --engine cursor deveria sair 2, veio %d (ok=%v)", code, ok)
 	}
-	if !strings.Contains(out, "perfil completo exige engine com skills nativas") ||
+	if !strings.Contains(out, "completo profile requires an engine with native skills") ||
 		!strings.Contains(out, "opencode") || !strings.Contains(out, "essencial") {
 		t.Errorf("mensagem de erro incompleta:\n%s", out)
 	}
@@ -198,22 +198,22 @@ func TestInstallPlainWizardNumbersProfileFirstAndCompletoFlows(t *testing.T) {
 		}
 	}
 	// o passo perfil aparece ANTES do passo engine
-	idxPerfil := strings.Index(out, "Escolha o perfil:")
-	idxEngine := strings.Index(out, "Escolha o engine:")
+	idxPerfil := strings.Index(out, "Choose the profile:")
+	idxEngine := strings.Index(out, "Choose the engine:")
 	if idxPerfil < 0 || idxEngine < 0 || idxPerfil > idxEngine {
 		t.Errorf("perfil deveria vir antes do engine (perfil=%d engine=%d):\n%s", idxPerfil, idxEngine, out)
 	}
 	for _, want := range []string{
 		"  1. essencial",
 		"  2. completo",
-		"número [1-2] (default: 1)",
+		"number [1-2] (default: 1)",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("wizard numerado sem %q:\n%s", want, out)
 		}
 	}
 	// resumo do confirm mostra a escolha; o relatório cita o canônico
-	if !strings.Contains(out, "perfil:   completo") {
+	if !strings.Contains(out, "profile:  completo") {
 		t.Errorf("resumo deveria mostrar o perfil escolhido (completo):\n%s", out)
 	}
 	rep := decodeInstallReport(t, out)

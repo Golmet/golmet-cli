@@ -1,87 +1,88 @@
 ---
 name: gm-known-error
 description: >-
-   Registra incidentes de suporte reais em KNOWN_ERRORS.md — reativo, NUNCA proativo. Cada entrada documenta sintoma, causa, workaround e status. Erro já previsto em contrato é referenciado, não duplicado.
+   Records real support incidents in KNOWN_ERRORS.md — reactive, NEVER proactive. Each entry documents symptom, cause, workaround and status. An error already covered by contract is referenced, not duplicated.
 requires: [file, write, ask]
 ---
 
-# gm-known-error — Erros Conhecidos
 
-Registra incidentes de suporte reais em `<modulo>/<projeto>/support/KNOWN_ERRORS.md`.
-Reativo — nunca proativo. Só executado quando há um incidente real.
+# gm-known-error — Known Errors
 
-## Referências
+Records real support incidents in `<module>/<project>/support/KNOWN_ERRORS.md`.
+Reactive — never proactive. Only executed when there is a real incident.
 
-- Fronteira ERROR_CATALOG vs KNOWN_ERRORS: `docs/CONSTITUTION.md §7`
+## References
 
-## Resolução de caminhos
+- ERROR_CATALOG vs KNOWN_ERRORS boundary: `docs/CONSTITUTION.md §7`
 
-Os artefatos do módulo seguem a estrutura com subpastas:
+## Path resolution
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+Module artifacts follow the structure with subfolders:
+
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
 - **`delivery/`:** TASKS.md, TASKS_*.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo; se não existir, use o caminho legado na raiz do módulo. Ao
-**ESCREVER/GERAR**, use sempre o caminho novo. Módulos ainda não migrados
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check the new
+path first; if it does not exist, use the legacy path at the module root. When
+**WRITING/GENERATING**, always use the new path. Modules not yet migrated
+remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<modulo>/<projeto>/support/KNOWN_ERRORS.md` (se existir, para merge; fallback: raiz)
-- `<modulo>/<projeto>/specs/ERROR_CATALOG.md` (se existir, para evitar duplicação; fallback: raiz)
+- `<module>/<project>/support/KNOWN_ERRORS.md` (if it exists, for merging; fallback: root)
+- `<module>/<project>/specs/ERROR_CATALOG.md` (if it exists, to avoid duplication; fallback: root)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<modulo>/<projeto>/support/KNOWN_ERRORS.md`
+- `<module>/<project>/support/KNOWN_ERRORS.md`
 
-## Nunca edita
+## Never edits
 
 - `ERROR_CATALOG.md`
 
-## Capacidades
+## Capabilities
 
-- `file` (ler KNOWN_ERRORS.md existente, ERROR_CATALOG.md)
-- `write` (escrever/atualizar KNOWN_ERRORS.md)
-- `ask` (coletar detalhes do incidente — sem ask nativo: pergunte no chat e PARE)
+- `file` (read existing KNOWN_ERRORS.md, ERROR_CATALOG.md)
+- `write` (write/update KNOWN_ERRORS.md)
+- `ask` (collect incident details — no native ask: ask in the chat and STOP)
 
-## Modo de erro
+## Error mode
 
-`continue` — se falhar, loga warning. Não bloqueia suporte.
+`continue` — if it fails, logs a warning. Does not block support.
 
-## Algoritmo
+## Algorithm
 
-1. Colete os detalhes do incidente com o usuário via `ask` (sintoma, data, contexto, quem reportou)
-2. Verifique se o erro já existe em `specs/ERROR_CATALOG.md` — se sim, referencie em vez de duplicar
-3. Leia `support/KNOWN_ERRORS.md` existente e determine o próximo ID `KE-XXX` sequencial
-4. Redija a entrada com sintoma, causa, workaround e status (template)
-5. Faça merge incremental no KNOWN_ERRORS.md — nunca remova nem renumere entradas existentes
+1. Collect the incident details from the user via `ask` (symptom, date, context, who reported it)
+2. Check whether the error already exists in `specs/ERROR_CATALOG.md` — if so, reference it instead of duplicating
+3. Read the existing `support/KNOWN_ERRORS.md` and determine the next sequential `KE-XXX` ID
+4. Draft the entry with symptom, cause, workaround and status (template)
+5. Merge incrementally into KNOWN_ERRORS.md — never remove or renumber existing entries
 
-## Formato de commit
+## Commit format
 
 ```
-docs: add known error for <sintoma>
+docs: add known error for <symptom>
 ```
 
-## Regras
+## Rules
 
-1. NUNCA gere entradas proativamente — só quando houver um incidente real
-2. Se o erro já existe em ERROR_CATALOG.md, referencie-o em vez de duplicar
-3. Faça merge incremental com KNOWN_ERRORS.md existente
-4. Inclua workaround sempre que possível
+1. NEVER generate entries proactively — only when there is a real incident
+2. If the error already exists in ERROR_CATALOG.md, reference it instead of duplicating
+3. Merge incrementally with the existing KNOWN_ERRORS.md
+4. Include a workaround whenever possible
 
 ## Template — KNOWN_ERRORS.md
 
 ```yaml
 ---
-project: <NOME>
-audience: [suporte, usuario_final]
+project: <NAME>
+audience: [support, end_user]
 status: draft
 ---
 ```
@@ -89,32 +90,32 @@ status: draft
 ```markdown
 # Known Errors
 
-> Incidentes de suporte reais. Erros de API previstos em contrato vão em
-> ERROR_CATALOG.md (ver CONSTITUTION.md §7).
+> Real support incidents. API errors covered by contract go in
+> ERROR_CATALOG.md (see CONSTITUTION.md §7).
 
 ---
 
-## [KE-XXX] — [Sintoma resumido]
+## [KE-XXX] — [Short symptom]
 
-**Data do incidente:** DD/MM/AAAA
-**Status:** aberto | em_andamento | resolvido | workaround
+**Incident date:** DD/MM/YYYY
+**Status:** open | in_progress | resolved | workaround
 
-**Sintoma:**
-[descrição do que o usuário reportou]
+**Symptom:**
+[description of what the user reported]
 
-**Causa:**
-[causa raiz, se conhecida]
+**Cause:**
+[root cause, if known]
 
 **Workaround:**
-[passo a passo para contornar até resolução definitiva]
+[step-by-step to work around until definitive resolution]
 
-**Resolução definitiva:**
-[se resolvido, como foi corrigido]
+**Definitive resolution:**
+[if resolved, how it was fixed]
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Erro já catalogado em ERROR_CATALOG.md** — não duplique; crie KE apenas se for incidente real distinto do erro previsto em contrato.
-- **Incidente sem causa conhecida** — registre com causa "em investigação" e status `aberto`; workaround opcional.
-- **Incidente já resolvido** — status `resolvido` com "Resolução definitiva" preenchida; registre mesmo assim (histórico de suporte).
-- **KNOWN_ERRORS.md inexistente** — crie o arquivo com front matter e cabeçalho do template antes da primeira entrada.
+- **Error already cataloged in ERROR_CATALOG.md** — do not duplicate it; create a KE only if it is a real incident distinct from the contract-covered error.
+- **Incident with unknown cause** — record it with cause "under investigation" and status `open`; workaround optional.
+- **Incident already resolved** — status `resolved` with "Definitive resolution" filled in; record it anyway (support history).
+- **KNOWN_ERRORS.md nonexistent** — create the file with the template front matter and header before the first entry.

@@ -17,6 +17,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // errWizardCancelled — o sentinel de cancelamento limpo: o CLI imprime
@@ -33,7 +35,7 @@ func readWizardLine(in *bufio.Reader, tty bool, scriptFix string) (string, bool,
 		if tty {
 			return "", true, nil // CTRL+C no terminal = cancelamento limpo
 		}
-		return "", false, fmt.Errorf("stdin fechado (EOF) — o wizard precisa de entrada; em script/CI %s", scriptFix)
+		return "", false, fmt.Errorf(i18n.T("cli.wizard.script_eof"), scriptFix)
 	}
 	s := strings.TrimSpace(line)
 	if s == "\x1b" || strings.EqualFold(s, "esc") {

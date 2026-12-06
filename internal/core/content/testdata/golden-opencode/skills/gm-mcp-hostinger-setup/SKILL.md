@@ -1,7 +1,7 @@
 ---
 name: gm-mcp-hostinger-setup
 description: >-
-   Wizard de configuração do MCP oficial da Hostinger no OpenCode — servidor REMOTE (Streamable HTTP em https://mcp.hostinger.com) com OAuth (tokens fora da config, refresh via PKCE — NUNCA pedir API token no chat), instalação via CLI `opencode mcp add --global` (formato V2, preserva config existente), sign-in pelo TUI /mcps e smoke test com billing_subscriptions_list. Dá ao workflow a API Hostinger completa (~410 operações em 13 grupos: VPS, hosting, domains, dns, billing, mail, wordpress e outros) via 3 ferramentas (search/execute/multi-execute). Idempotente, executado por demanda; consumidor natural: gm-devops. Use quando o usuário pedir "configurar MCP Hostinger", "mcp hostinger", "hostinger api no opencode" ou "conectar hostinger".
+   Official Hostinger MCP configuration wizard in OpenCode — REMOTE server (Streamable HTTP at https://mcp.hostinger.com) with OAuth (tokens outside the config, refresh via PKCE — NEVER ask for the API token in chat), installation via CLI `opencode mcp add --global` (V2 format, preserves the existing config), sign-in via the TUI /mcps and smoke test with billing_subscriptions_list. Gives the workflow the complete Hostinger API (~410 operations in 13 groups: VPS, hosting, domains, dns, billing, mail, wordpress and others) via 3 tools (search/execute/multi-execute). Idempotent, executed on demand; natural consumer: gm-devops. Use when the user asks for "configurar MCP Hostinger", "mcp hostinger", "hostinger api no opencode" or "conectar hostinger".
 requires: [file, edit, glob, grep, shell, ask]
 ---
 

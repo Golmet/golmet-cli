@@ -34,8 +34,8 @@ canvas:active{cursor:grabbing}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
 </style></head><body>
 <header>
-  <span class="marca">GOLMET</span><span class="sub">grafo do conhecimento T1-T5 — leitura da base</span>
-  <input id="busca" placeholder="buscar nó…" autocomplete="off">
+  <span class="marca">GOLMET</span><span class="sub">knowledge graph T1-T5 — reading the base</span>
+  <input id="busca" placeholder="search node…" autocomplete="off">
   <div class="filtros" id="filtros"></div>
   <span id="stats"></span>
 </header>
@@ -48,7 +48,7 @@ canvas:active{cursor:grabbing}
 <script>
 const G = JSON.parse(document.getElementById('grafo').textContent);
 const CORES = { T1:'#4da3ff', T2:'#b48cff', T3:'#4dd0a3', T4:'#e05c7a', T5:'#E8B44A' };
-const NOMES = { t5_config:'T5 · config', t5_primary:'T5 · primary', t5_subagent:'T5 · subagent', t5_skill:'T5 · skill', t5_dominio:'T5 · domínio', t1_indice:'T1 · índice', t1_dominio:'T1 · domínio', t3_rule:'T3 · rule', t2_pack:'T2 · pack', t2_pattern:'T2 · pattern', t4_modulo:'T4 · módulo', t4_rn:'T4 · RN', t4_pend:'T4 · pendência', t4_adr:'T4 · decisão', t4_feature:'T4 · feature', t4_spec:'T4 · spec' };
+const NOMES = { t5_config:'T5 · config', t5_primary:'T5 · primary', t5_subagent:'T5 · subagent', t5_skill:'T5 · skill', t5_dominio:'T5 · domain', t1_indice:'T1 · index', t1_dominio:'T1 · domain', t3_rule:'T3 · rule', t2_pack:'T2 · pack', t2_pattern:'T2 · pattern', t4_modulo:'T4 · module', t4_rn:'T4 · RN', t4_pend:'T4 · pend', t4_adr:'T4 · decision', t4_feature:'T4 · feature', t4_spec:'T4 · spec' };
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const painel = document.getElementById('painel'), stats = document.getElementById('stats');
 let W=0,H=0,DPR=window.devicePixelRatio||1;
@@ -182,12 +182,12 @@ function draw(){
 }
 // layout assíncrono em chunks (>= 200 nós; < 200 síncrono) com progresso no #stats;
 // pan/zoom/seleção funcionam durante o layout (event-driven, um tick por frame)
-function statsFinal(){ stats.textContent = N.length + ' nós · ' + G.edges.length + ' arestas · ' + G.gerado_em.slice(0,10); }
+function statsFinal(){ stats.textContent = N.length + ' nodes · ' + G.edges.length + ' edges · ' + G.gerado_em.slice(0,10); }
 function frame(){
   if (layouting){
     tick();
     if (alpha <= 0 || alpha < 0.015){ alpha = 0; layouting = false; autoFit(); statsFinal(); }
-    else stats.textContent = 'layout ' + Math.max(0,Math.round((1-alpha)*100)) + '% · ' + N.length + ' nós · ' + G.edges.length + ' arestas';
+    else stats.textContent = 'layout ' + Math.max(0,Math.round((1-alpha)*100)) + '% · ' + N.length + ' nodes · ' + G.edges.length + ' edges';
   }
   draw();
   requestAnimationFrame(frame);
@@ -218,17 +218,17 @@ function pega(wx,wy){ let best=null,bd=14/view.k; for(const d of N){ const dx=d.
 // labels na voz inversa p/ o painel "Vizinhos" — aresta que CHEGA no selecionado;
 // fallback: label direto (com seta) p/ types futuros não mapeados
 const INVERSOS = {
-  'agrega': 'agregado(a) por',
-  'invoca': 'invocado(a) por',
-  'invoca_direta': 'invocado(a) diretamente por',
-  'delega': 'delegado(a) por',
-  'orquestra': 'orquestrado(a) por',
-  'fundado_em': 'fundado(a) em',
-  'indice': 'indexado(a) por',
-  'indice_lazy': 'indexado(a) por',
-  'disponivel_para': 'disponível para',
-  'pertence': 'pertence a',
-  'pertence_a': 'pertence a',
+  'agrega': 'aggregated by',
+  'invoca': 'invoked by',
+  'invoca_direta': 'invoked directly by',
+  'delega': 'delegated by',
+  'orquestra': 'orchestrated by',
+  'fundado_em': 'founded on',
+  'indice': 'indexed by',
+  'indice_lazy': 'indexed by',
+  'disponivel_para': 'available to',
+  'pertence': 'belongs to',
+  'pertence_a': 'belongs to',
 };
 
 function seleciona(nRaw){
@@ -263,7 +263,7 @@ function seleciona(nRaw){
       .map(n=>'<span class="v" data-id="'+n.id+'">'+n.label+'</span>').join(', ');
     return '<div class="vl"><span style="color:var(--tx2)">'+pre+'</span> '+nomes+'</div>';
   }).join('');
-  document.getElementById('vizinhos').innerHTML = linhas ? '<strong style="color:#E8B44A">Vizinhos</strong>'+linhas : '';
+  document.getElementById('vizinhos').innerHTML = linhas ? '<strong style="color:#E8B44A">Neighbors</strong>'+linhas : '';
   painel.querySelectorAll('.v').forEach(function(el){ el.addEventListener('click',function(){ const d=pos.get(el.dataset.id); if(d){ seleciona(d); const s=toScreen(d); // pan por DELTA — computar absoluto jogava o nó no canto
     animaPan({ x: view.x + (W/2-s[0]), y: view.y + (H/2-s[1]) }); } }); });
 }
@@ -291,7 +291,7 @@ document.getElementById('reset').addEventListener('click', function(){ autoFit()
 
 // legenda
 const leg=document.getElementById('legenda');
-leg.innerHTML = stores.map(function(s){ return '<div class="l"><span class="dot" style="background:'+CORES[s]+'"></span>'+s+' · '+G.nodes.filter(function(n){return n.store===s}).length+' nós</div>'; }).join('') + '<div class="l" style="margin-top:.4rem">'+G.edges.length+' arestas</div>';
+leg.innerHTML = stores.map(function(s){ return '<div class="l"><span class="dot" style="background:'+CORES[s]+'"></span>'+s+' · '+G.nodes.filter(function(n){return n.store===s}).length+' nodes</div>'; }).join('') + '<div class="l" style="margin-top:.4rem">'+G.edges.length+' edges</div>';
 
 resize(); autoFit(); statsFinal();
 if (N.length >= 200) { layouting = true; } // assíncrono com indicador no #stats

@@ -11,6 +11,7 @@
 package adopt
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -27,6 +28,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/frontmatter"
 	"github.com/Golmet/golmet-cli/internal/core/scaffold"
 	"github.com/Golmet/golmet-cli/internal/core/scan"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // Seções do relatório (passo 1 da skill: conforme / julgamento /
@@ -83,7 +85,7 @@ func (o *Options) Validate() error {
 		o.CharterStatus = "draft"
 	}
 	if o.CharterStatus != "draft" && o.CharterStatus != "confirmed" {
-		return fmt.Errorf("charter-status %q inválido — use draft ou confirmed (§7.1)", o.CharterStatus)
+		return errors.New(i18n.T("adopt.invalid_charter_status", o.CharterStatus))
 	}
 	return nil
 }
@@ -108,7 +110,7 @@ type inventory struct {
 func loadInventory(root string) (*inventory, error) {
 	files, err := fsutil.Walk(root)
 	if err != nil {
-		return nil, fmt.Errorf("falha ao caminhar o workspace: %w", err)
+		return nil, errors.New(i18n.T("adopt.walk_failed", err.Error()))
 	}
 	inv := &inventory{root: root, files: files, hasYaml: fileExists(filepath.Join(root, "golmet.yaml"))}
 	byRel := map[string]*fsutil.FileDoc{}
@@ -164,10 +166,10 @@ func Run(dir string, opt Options) (*Report, error) {
 	}
 	root, err := filepath.Abs(dir)
 	if err != nil {
-		return nil, fmt.Errorf("workspace inválido: %w", err)
+		return nil, fmt.Errorf(i18n.T("adopt.invalid_workspace"), err)
 	}
 	if st, serr := os.Stat(root); serr != nil || !st.IsDir() {
-		return nil, fmt.Errorf("workspace não encontrado: %s", root)
+		return nil, errors.New(i18n.T("adopt.workspace_not_found", root))
 	}
 	inv, err := loadInventory(root)
 	if err != nil {
@@ -201,7 +203,7 @@ func Run(dir string, opt Options) (*Report, error) {
 	// 2. scaffold mínimo / ensure idempotente do §2 (reuse integral do init)
 	srep, err := scaffold.Run(root, "", scaffold.Options{CharterStatus: opt.CharterStatus})
 	if err != nil {
-		return nil, fmt.Errorf("scaffold da adoção falhou: %w", err)
+		return nil, fmt.Errorf(i18n.T("adopt.scaffold_failed"), err)
 	}
 	for _, f := range srep.Files {
 		if f.Skipped {
@@ -220,7 +222,7 @@ func Run(dir string, opt Options) (*Report, error) {
 	// escritor; ForceIndex recompõe ignorando divergências)
 	res, serr := scan.Run(root, scan.Options{Tolerant: true, WriteIndex: true, ForceIndex: true})
 	if serr != nil {
-		return nil, fmt.Errorf("validate pós-apply falhou (config): %w", serr)
+		return nil, fmt.Errorf(i18n.T("adopt.post_apply_validate_failed"), serr)
 	}
 	vs := &ValidateSummary{
 		Errors:   res.Errors,
@@ -229,7 +231,7 @@ func Run(dir string, opt Options) (*Report, error) {
 	}
 	for _, e := range res.Errors {
 		rep.Worklist = append(rep.Worklist, Finding{
-			Item:   e.Entity + " " + e.ID + " em " + e.File + ":" + fmt.Sprint(e.Line),
+			Item:   i18n.T("adopt.finding_item", e.Entity, e.ID, e.File, fmt.Sprint(e.Line)),
 			Detail: e.Message,
 			Fix:    e.Fix,
 			Rule:   e.Rule,
@@ -238,7 +240,7 @@ func Run(dir string, opt Options) (*Report, error) {
 	for _, w := range res.Warnings {
 		if w.Rule == "S2" || w.Rule == "H4" || w.Rule == "H7" {
 			rep.Worklist = append(rep.Worklist, Finding{
-				Item:   w.Entity + " " + w.ID + " em " + w.File + ":" + fmt.Sprint(w.Line),
+				Item:   i18n.T("adopt.finding_item", w.Entity, w.ID, w.File, fmt.Sprint(w.Line)),
 				Detail: w.Message,
 				Fix:    w.Fix,
 				Rule:   w.Rule,
@@ -247,7 +249,7 @@ func Run(dir string, opt Options) (*Report, error) {
 	}
 	rep.IndexWritten = res.IndexWritten
 	rep.Validate = vs
-	rep.Applied = append(rep.Applied, "golmet.index.json (recomposto pelo kit)")
+	rep.Applied = append(rep.Applied, i18n.T("adopt.index_rebuilt"))
 	return rep, nil
 }
 
@@ -257,38 +259,38 @@ func (rep *Report) classify(inv *inventory, opt Options) {
 	switch {
 	case inv.charter == nil:
 		rep.KitResolve = append(rep.KitResolve, Finding{
-			Item:   "criar PROJECT_CHARTER.md",
-			Detail: "charter ausente — o apply cria o scaffold mínimo com status " + opt.CharterStatus,
-			Fix:    "rode o apply (charter nasce draft; confirmed exige gate §7.1)",
+			Item:   i18n.T("adopt.item_create_charter"),
+			Detail: i18n.T("adopt.charter_missing_detail", opt.CharterStatus),
+			Fix:    i18n.T("adopt.charter_missing_fix"),
 		})
 	case inv.charter.FMError != nil:
 		rep.Julgamento = append(rep.Julgamento, Finding{
-			Item:   "front matter do charter ilegível",
+			Item:   i18n.T("adopt.charter_fm_unreadable"),
 			Detail: inv.charter.FMError.Error(),
-			Fix:    "corrija o front matter conforme o subset §6.1 (julgamento — o kit não altera prosa ilegível)",
+			Fix:    i18n.T("adopt.charter_fm_unreadable_fix"),
 			Rule:   "H5",
 		})
 	case !inv.charter.HasFM:
 		rep.KitResolve = append(rep.KitResolve, Finding{
-			Item:   "prefixar front matter do charter",
-			Detail: "sem bloco --- … --- — o apply prefixa 'status: " + opt.CharterStatus + "' sem tocar o corpo",
+			Item:   i18n.T("adopt.item_prefix_charter_fm"),
+			Detail: i18n.T("adopt.charter_no_fm_detail", opt.CharterStatus),
 		})
 	case valueOf(inv.charter.FM, "status") == "":
 		rep.KitResolve = append(rep.KitResolve, Finding{
-			Item:   "adicionar status ao front matter do charter",
-			Detail: "front matter presente sem status — o apply insere 'status: " + opt.CharterStatus + "'",
+			Item:   i18n.T("adopt.item_add_charter_status"),
+			Detail: i18n.T("adopt.charter_fm_no_status_detail", opt.CharterStatus),
 		})
 	default:
 		st := valueOf(inv.charter.FM, "status")
 		if st == "draft" || st == "confirmed" {
 			rep.Conforme = append(rep.Conforme, Finding{
-				Item:   "charter com status: " + st,
-				Detail: mapBool(st == "draft", "transição para confirmed é gate humano (§7.1: §1 com repos+HEAD congelado)", "§1 deve registrar cada repo com HEAD congelado"),
+				Item:   i18n.T("adopt.item_charter_status", st),
+				Detail: mapBool(st == "draft", i18n.T("adopt.charter_draft_detail"), i18n.T("adopt.charter_confirmed_detail")),
 			})
 		} else {
 			rep.Julgamento = append(rep.Julgamento, Finding{
-				Item: "status do charter fora do vocabulário: " + st,
-				Fix:  "use draft|confirmed (§7.1) — julgamento, o kit não altera status existente",
+				Item: i18n.T("adopt.charter_status_unknown", st),
+				Fix:  i18n.T("adopt.charter_status_unknown_fix"),
 				Rule: "H6",
 			})
 		}
@@ -297,8 +299,8 @@ func (rep *Report) classify(inv *inventory, opt Options) {
 	// estrutura FORMAT §2 faltante — kit resolve no apply
 	for _, m := range missingSection2(inv.root) {
 		rep.KitResolve = append(rep.KitResolve, Finding{
-			Item:   "criar " + m,
-			Detail: "estrutura §2 ausente — o apply cria (existente não-vazio é preservado)",
+			Item:   i18n.T("adopt.item_create", m),
+			Detail: i18n.T("adopt.section2_missing_detail"),
 		})
 	}
 
@@ -308,9 +310,9 @@ func (rep *Report) classify(inv *inventory, opt Options) {
 			continue
 		}
 		rep.Julgamento = append(rep.Julgamento, Finding{
-			Item:   fmt.Sprintf("evidência sem hash [%s:%d] em %s:%d", f.Ev.Path, f.Ev.Line, f.File, f.Line),
-			Detail: "re-pin é julgamento do agente — qual linha sustenta a RN?",
-			Fix:    "substitua por [caminho:linha @hash] com o hash atual do repo",
+			Item:   i18n.T("adopt.evidence_no_hash_item", f.Ev.Path, f.Ev.Line, f.File, f.Line),
+			Detail: i18n.T("adopt.evidence_no_hash_detail"),
+			Fix:    i18n.T("adopt.evidence_no_hash_fix"),
 			Rule:   "S4",
 		})
 	}
@@ -331,9 +333,9 @@ func (rep *Report) classify(inv *inventory, opt Options) {
 			continue
 		}
 		rep.Julgamento = append(rep.Julgamento, Finding{
-			Item:   rn.ID + " active sem evidência parseável (" + rn.File + ":" + fmt.Sprint(rn.Line) + ")",
-			Detail: "decida: re-pin da evidência ou rebaixar para draft (gate)",
-			Fix:    "adicione [caminho:linha @hash] ao corpo da seção",
+			Item:   i18n.T("adopt.rn_active_no_evidence_item", rn.ID, rn.File, rn.Line),
+			Detail: i18n.T("adopt.rn_active_no_evidence_detail"),
+			Fix:    i18n.T("adopt.rn_active_no_evidence_fix"),
 			Rule:   "H4",
 		})
 	}
@@ -342,9 +344,9 @@ func (rep *Report) classify(inv *inventory, opt Options) {
 	dups := duplicateIDs(inv)
 	for _, d := range dups {
 		rep.Julgamento = append(rep.Julgamento, Finding{
-			Item:   "ID duplicado: " + d.id + " (" + strings.Join(d.files, ", ") + ")",
-			Detail: "IDs são únicos e imutáveis — separe os conteúdos e cite a proveniência",
-			Fix:    "desambigue manualmente antes do apply",
+			Item:   i18n.T("adopt.dup_id_item", d.id, strings.Join(d.files, ", ")),
+			Detail: i18n.T("adopt.dup_id_detail"),
+			Fix:    i18n.T("adopt.dup_id_fix"),
 			Rule:   "H2",
 		})
 	}
@@ -356,14 +358,14 @@ func (rep *Report) classify(inv *inventory, opt Options) {
 	for _, l := range legacyLayouts(inv.root, inv.files) {
 		if opt.KeepLegacyLayouts {
 			rep.Conforme = append(rep.Conforme, Finding{
-				Item:   "layout legado mantido por escolha: " + l.desc,
+				Item:   i18n.T("adopt.layout_kept_item", l.desc),
 				Detail: l.fix,
 			})
 		} else {
 			rep.Julgamento = append(rep.Julgamento, Finding{
-				Item:   "variante legada de layout: " + l.desc,
-				Detail: "o validate aceita ambas as formas e recomenda a normalização",
-				Fix:    l.fix + " — ou declare --keep-legacy-layouts",
+				Item:   i18n.T("adopt.legacy_layout_item", l.desc),
+				Detail: i18n.T("adopt.legacy_layout_detail"),
+				Fix:    i18n.T("adopt.legacy_layout_fix", l.fix),
 			})
 		}
 	}
@@ -376,8 +378,8 @@ func (rep *Report) classifyEvidenceRepos(inv *inventory) {
 	if !g.Available() {
 		if len(inv.evidence) > 0 {
 			rep.Worklist = append(rep.Worklist, Finding{
-				Item:   "verificação H7 adiada",
-				Detail: "git indisponível no dry-run — hashes não foram resolvidos contra os repos",
+				Item:   i18n.T("adopt.h7_deferred_item"),
+				Detail: i18n.T("adopt.h7_deferred_detail"),
 			})
 		}
 		return
@@ -403,14 +405,14 @@ func (rep *Report) classifyEvidenceRepos(inv *inventory) {
 		if n == 1 {
 			continue
 		}
-		detail := "hash não resolve em nenhum repo do charter §1 — corrija o charter (gate) ou a evidência"
+		detail := i18n.T("adopt.h7_hash_not_found")
 		if n > 1 {
-			detail = "hash ambíguo — resolve em mais de um repo do charter §1"
+			detail = i18n.T("adopt.h7_hash_ambiguous")
 		}
 		rep.Julgamento = append(rep.Julgamento, Finding{
-			Item:   fmt.Sprintf("evidência [%s:%d @%s] em %s:%d", f.Ev.Path, f.Ev.Line, f.Ev.Hash, f.File, f.Line),
+			Item:   i18n.T("adopt.evidence_item", f.Ev.Path, f.Ev.Line, f.Ev.Hash, f.File, f.Line),
 			Detail: detail,
-			Fix:    "registre o repo no charter §1 ou re-pine o hash correto",
+			Fix:    i18n.T("adopt.h7_fix"),
 			Rule:   "H7",
 		})
 	}
@@ -456,28 +458,27 @@ func legacyLayouts(root string, files []fsutil.FileDoc) []legacyLayout {
 	for _, dir := range dirs {
 		fs2 := perDir[dir]
 		if len(fs2) >= 2 {
-			add(fmt.Sprintf("pasta própria %s com %d arquivo(s) RN-* (feature dentro de pasta — variante §2)",
-				dir, len(fs2)),
-				"mova para "+dir+"/RN-NNN — <título> — Feature.md")
+			add(i18n.T("adopt.layout_dir_own", dir, len(fs2)),
+				i18n.T("adopt.layout_dir_own_fix", dir))
 		}
 	}
 	// 2. estrutura docs/projects/
 	if dirExists(filepath.Join(root, "docs", "projects")) {
-		add("estrutura docs/projects/ (layout pré-FORMAT)",
-			"mover os docs para o layout §2 (charter na raiz do workspace, analysis/, delivery/, specs/)")
+		add(i18n.T("adopt.layout_docs_projects"),
+			i18n.T("adopt.layout_docs_projects_fix"))
 	}
 	// 3. TASKS*.md / TASKS.md em qualquer lugar
 	for _, d := range files {
 		if rxTasks.MatchString(filepath.Base(d.Rel)) {
-			add("arquivo de tasks legado: "+d.Rel,
-				"converter para delivery/<grupo>/RN-NNN — <título> — Feature.md (tasks como seções RN-NNN-M)")
+			add(i18n.T("adopt.layout_tasks_file", d.Rel),
+				i18n.T("adopt.layout_tasks_file_fix"))
 		}
 	}
 	// 4. RN-*.md flat na raiz do delivery (sem grupo)
 	for _, d := range files {
 		if filepath.Dir(d.Rel) == "delivery" && rxFileRN.MatchString(filepath.Base(d.Rel)) {
-			add("RN-* na raiz do delivery (sem grupo): "+d.Rel,
-				"mova para delivery/<grupo>/"+filepath.Base(d.Rel))
+			add(i18n.T("adopt.layout_flat_rn", d.Rel),
+				i18n.T("adopt.layout_flat_rn_fix", filepath.Base(d.Rel)))
 		}
 	}
 	return out
@@ -544,7 +545,7 @@ func repairCharterFrontMatter(root, status string) (string, error) {
 		if os.IsNotExist(err) {
 			return "", nil // scaffold cria
 		}
-		return "", fmt.Errorf("charter ilegível: %w", err)
+		return "", fmt.Errorf(i18n.T("adopt.charter_unreadable"), err)
 	}
 	doc, has, perr := frontmatter.Extract(string(data))
 	if perr != nil {
@@ -559,9 +560,9 @@ func repairCharterFrontMatter(root, status string) (string, error) {
 	if !has {
 		prefixed := "---" + eol + "status: " + status + eol + "---" + eol + string(data)
 		if err := os.WriteFile(path, []byte(prefixed), 0o644); err != nil {
-			return "", fmt.Errorf("falha ao prefixar o front matter do charter: %w", err)
+			return "", fmt.Errorf(i18n.T("adopt.prefix_fm_failed"), err)
 		}
-		return "PROJECT_CHARTER.md (front matter prefixado: status " + status + ")", nil
+		return i18n.T("adopt.applied_prefix_fm", status), nil
 	}
 	if _, ok := doc.Fields["status"]; ok {
 		return "", nil // status presente — nada a fazer (transição é gate §7.1)
@@ -573,9 +574,9 @@ func repairCharterFrontMatter(root, status string) (string, error) {
 	out := []string{lines[0], "status: " + status}
 	out = append(out, lines[1:]...)
 	if err := os.WriteFile(path, []byte(strings.Join(out, eol)), 0o644); err != nil {
-		return "", fmt.Errorf("falha ao inserir status no charter: %w", err)
+		return "", fmt.Errorf(i18n.T("adopt.insert_status_failed"), err)
 	}
-	return "PROJECT_CHARTER.md (status inserido no front matter: " + status + ")", nil
+	return i18n.T("adopt.applied_insert_status", status), nil
 }
 
 // missingSection2 devolve os itens do layout §2 ausentes no workspace.
@@ -607,9 +608,9 @@ func (r *Report) Human() string {
 	var b strings.Builder
 	mode := r.Mode
 	if mode == "dry-run" {
-		mode += " (leitura pura — zero escrita)"
+		mode += i18n.T("adopt.human_dry_run_suffix")
 	}
-	fmt.Fprintf(&b, "workspace: %s — adoção do FORMAT v1 [%s]\n", r.Workspace, mode)
+	fmt.Fprint(&b, i18n.T("adopt.human_header", r.Workspace, mode))
 
 	section := func(title string, items []Finding) {
 		if len(items) == 0 {
@@ -622,30 +623,28 @@ func (r *Report) Human() string {
 				fmt.Fprintf(&b, "      %s\n", f.Detail)
 			}
 			if f.Fix != "" {
-				fmt.Fprintf(&b, "      fix: %s\n", f.Fix)
+				fmt.Fprint(&b, i18n.T("adopt.human_fix", f.Fix))
 			}
 			if f.Rule != "" {
-				fmt.Fprintf(&b, "      regra: %s\n", f.Rule)
+				fmt.Fprint(&b, i18n.T("adopt.human_rule", f.Rule))
 			}
 		}
 	}
-	section("conforme", r.Conforme)
-	section("precisa de julgamento (gate humano — o kit nunca decide)", r.Julgamento)
-	section("kit resolve no apply", r.KitResolve)
-	section("worklist do validate tolerant (passo 6)", r.Worklist)
+	section(i18n.T("adopt.human_section_conforme"), r.Conforme)
+	section(i18n.T("adopt.human_section_julgamento"), r.Julgamento)
+	section(i18n.T("adopt.human_section_kit_resolve"), r.KitResolve)
+	section(i18n.T("adopt.human_section_worklist"), r.Worklist)
 
 	if r.Mode == "apply" {
-		fmt.Fprintf(&b, "\nadoção aplicada — %d escrito(s), %d preservado(s) (existente não-vazio)\n",
-			len(r.Applied), len(r.Skipped))
+		fmt.Fprintf(&b, i18n.T("adopt.human_apply_summary"), len(r.Applied), len(r.Skipped))
 		for _, p := range r.Preserved {
-			fmt.Fprintf(&b, "  layout legado mantido por escolha: %s\n", p)
+			fmt.Fprint(&b, i18n.T("adopt.human_preserved_line", p))
 		}
 		if r.Validate != nil {
-			fmt.Fprintf(&b, "validate tolerant: %d erro(s), %d aviso(s) — worklist acima; strict entra no CI só no gate de conclusão (passo 7)\n",
-				len(r.Validate.Errors), len(r.Validate.Warnings))
+			fmt.Fprintf(&b, i18n.T("adopt.human_validate_summary"), len(r.Validate.Errors), len(r.Validate.Warnings))
 		}
 	} else if len(r.KitResolve) > 0 {
-		fmt.Fprintf(&b, "\npróximo passo: revise os gates e rode 'golmet adopt --apply --charter-status %s'\n", r.CharterStatus)
+		fmt.Fprintf(&b, i18n.T("adopt.human_next_step"), r.CharterStatus)
 	}
 	return b.String()
 }

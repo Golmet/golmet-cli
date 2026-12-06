@@ -1,9 +1,20 @@
 package frontmatter
 
 import (
+	"os"
 	"strings"
 	"testing"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 func TestExtractValid(t *testing.T) {
 	in := "---\nstatus: confirmed\nanchor: RN-001\nrequires: [file, ask, kit]\nquoted: \"draft 1\"\ncomments: draft # nota\n---\n# Corpo\n"
@@ -60,17 +71,17 @@ func TestExtractErrors(t *testing.T) {
 		in   string
 		want string
 	}{
-		{"sem fechamento", "---\nstatus: draft\n", "fechamento"},
+		{"sem fechamento", "---\nstatus: draft\n", "closing delimiter"},
 		{"multiline |", "---\nstatus: |\n  draft\n---\n", "multiline"},
 		{"multiline >", "---\ndescription: >\n  texto\n---\n", "multiline"},
 		{"anchor &", "---\nstatus: &x draft\n---\n", "anchor"},
 		{"alias *", "---\nstatus: *x\n---\n", "alias"},
 		{"tag !!", "---\nstatus: !!str draft\n---\n", "tag"},
-		{"aspas abertas", "---\nstatus: \"draft\n---\n", "aspas"},
-		{"array aberto", "---\ntags: [a, b\n---\n", "não fechado"},
-		{"aninhamento 2 níveis", "---\na:\n  b:\n    c: 1\n---\n", "1 nível"},
-		{"chave duplicada", "---\nstatus: draft\nstatus: done\n---\n", "duplicada"},
-		{"linha sem chave", "---\nsó texto\n---\n", "chave: valor"},
+		{"aspas abertas", "---\nstatus: \"draft\n---\n", "unclosed quotes"},
+		{"array aberto", "---\ntags: [a, b\n---\n", "not closed"},
+		{"aninhamento 2 níveis", "---\na:\n  b:\n    c: 1\n---\n", "1 level"},
+		{"chave duplicada", "---\nstatus: draft\nstatus: done\n---\n", "duplicate key"},
+		{"linha sem chave", "---\nsó texto\n---\n", "key: value"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

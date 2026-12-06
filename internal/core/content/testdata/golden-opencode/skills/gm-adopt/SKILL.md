@@ -1,7 +1,7 @@
 ---
 name: gm-adopt
 description: >-
-   Conduz a adoção do formato GOLMET por um workspace existente — handshake de 7 passos com o kit (dry-run → julgamento → gates → apply → validate tolerant → correção → strict), agente conduz e kit executa.
+   Conducts the adoption of the GOLMET format by an existing workspace — 7-step handshake with the kit (dry-run → judgment → gates → apply → validate tolerant → correction → strict), agent conducts and kit executes.
 requires: [file, edit, glob, grep, shell, ask]
 ---
 

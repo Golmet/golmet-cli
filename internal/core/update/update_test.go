@@ -11,7 +11,16 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/doctor"
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
 	"github.com/Golmet/golmet-cli/internal/core/scaffold"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 // scaffoldWS prepara um workspace válido via o scaffold do kit.
 func scaffoldWS(t *testing.T) string {
@@ -70,10 +79,10 @@ func TestValidateFrontMatterRejectsCorrupted(t *testing.T) {
 		content string
 		wantSub string
 	}{
-		{"sem front matter", "# skill solta\n", "front matter ausente"},
-		{"sem name", "---\ndescription: x\nrequires: [file]\n---\n", "name ausente"},
-		{"name sem gm-", "---\nname: charter\ndescription: x\n---\n", "prefixo gm-"},
-		{"requires escalar", "---\nname: gm-x\nrequires: file\n---\n", "array inline"},
+		{"sem front matter", "# skill solta\n", "front matter missing"},
+		{"sem name", "---\ndescription: x\nrequires: [file]\n---\n", "name field missing"},
+		{"name sem gm-", "---\nname: charter\ndescription: x\n---\n", "gm- prefix"},
+		{"requires escalar", "---\nname: gm-x\nrequires: file\n---\n", "inline array"},
 		{"multiline rejeitado", "---\nname: gm-x\ndescription: |\n  bloco\n---\n", "multiline"},
 	}
 	for _, tc := range cases {

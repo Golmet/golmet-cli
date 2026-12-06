@@ -5,6 +5,7 @@ import (
 
 	"github.com/Golmet/golmet-cli/internal/core"
 	"github.com/Golmet/golmet-cli/internal/core/entities"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // H6 — Estados no vocabulário da entidade; só transições legais
@@ -90,21 +91,21 @@ func H6(ctx *Context) []core.GolmetError {
 			st := e.state
 			if !vocab[kind][st] {
 				out = append(out, verr("H6", kind, e.id, e.file, e.line,
-					"estado \""+st+"\" fora do vocabulário de "+kind,
-					"use um estado do vocabulário de "+kind+" (§7)"))
+					i18n.T("rules.h6_bad_state", st, kind),
+					i18n.T("rules.h6_bad_state_fix", kind)))
 				continue
 			}
 			if need, ok := destNeed[kind+":"+st]; ok && e.dirLine > 0 && !matchNS(need, e.dest) {
 				out = append(out, verr("H6", kind, e.id, e.file, e.dirLine,
-					kind+" "+st+" exige destino ("+need+")",
-					"use 'estado: "+st+" → "+strings.ReplaceAll(need, "|", "/")+"-NNN'"))
+					i18n.T("rules.h6_dest_required", kind, st, need),
+					i18n.T("rules.h6_dest_required_fix", st, strings.ReplaceAll(need, "|", "/"))))
 			}
 			if ctx.Index != nil {
 				old := ctx.Index.Estado(indexNS[kind], e.id)
 				if old != "" && old != st && !legal(kind, old, st) {
 					out = append(out, verr("H6", kind, e.id, e.file, e.line,
-						"transição ilegal "+old+" → "+st+" (índice registra "+old+")",
-						"siga as transições legais de "+kind+" (§7)"))
+						i18n.T("rules.h6_illegal_transition", old, st, old),
+						i18n.T("rules.h6_illegal_transition_fix", kind)))
 				}
 			}
 		}
@@ -148,13 +149,13 @@ func H6(ctx *Context) []core.GolmetError {
 		if st := strings.ToLower(strings.TrimSpace(f.FMString("status"))); st != "" {
 			if !vocab["Feature"][st] {
 				out = append(out, verr("H6", "Feature", fid, f.File, 1,
-					"status \""+st+"\" fora do vocabulário de Feature",
-					"use draft|ready|in_progress|done|cancelled (§7.5)"))
+					i18n.T("rules.h6_feature_bad_state", st),
+					i18n.T("rules.h6_feature_bad_state_fix")))
 			} else if ctx.Index != nil {
 				if old := ctx.Index.Estado("feature", fid); old != "" && old != st && !legal("Feature", old, st) {
 					out = append(out, verr("H6", "Feature", fid, f.File, 1,
-						"transição ilegal "+old+" → "+st+" (índice registra "+old+")",
-						"siga as transições sequenciais da Feature (§7.5)"))
+						i18n.T("rules.h6_illegal_transition", old, st, old),
+						i18n.T("rules.h6_feature_transition_fix")))
 				}
 			}
 		}
@@ -162,15 +163,15 @@ func H6(ctx *Context) []core.GolmetError {
 			st := stateOf(t, entities.Default("Task"))
 			if !vocab["Task"][st] {
 				out = append(out, verr("H6", "Task", t.ID, t.File, t.Line,
-					"estado \""+st+"\" fora do vocabulário de Task",
-					"use todo|in_progress|done|blocked (§7.6)"))
+					i18n.T("rules.h6_task_bad_state", st),
+					i18n.T("rules.h6_task_bad_state_fix")))
 				continue
 			}
 			if ctx.Index != nil && fid != "" {
 				if old := ctx.Index.Task(fid, t.ID); old != "" && old != st && !legal("Task", old, st) {
 					out = append(out, verr("H6", "Task", t.ID, t.File, t.Line,
-						"transição ilegal "+old+" → "+st+" (índice registra "+old+")",
-						"tasks transitam livre entre não-finais; done é final (§7.6)"))
+						i18n.T("rules.h6_illegal_transition", old, st, old),
+						i18n.T("rules.h6_task_transition_fix")))
 				}
 			}
 		}

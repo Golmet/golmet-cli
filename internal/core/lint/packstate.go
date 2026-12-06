@@ -25,6 +25,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // ruleTriggerPatterns — padrões de gatilho explícito no topo de uma norma
@@ -65,8 +67,8 @@ func lintL10PackState(rep *Report, configRoot string) {
 				// depende do pack.yaml
 				rep.Findings = append(rep.Findings, Finding{
 					Check: "L10", Severity: "error", File: packRel,
-					Description: "state pack sem pack.yaml — a fonte da verdade do pack sumiu (é o pack.yaml que torna o dir reconhecível como state pack)",
-					Fix:         "restaure o pack.yaml (kind: state) ou remova o working copy",
+					Description: i18n.T("lint.l10_pack_yaml_missing"),
+					Fix:         i18n.T("lint.l10_pack_yaml_missing_fix"),
 				})
 			}
 			continue // nem pack nem working copy — checks existentes, sem duplicar
@@ -83,8 +85,8 @@ func lintL10PackState(rep *Report, configRoot string) {
 			}
 			rep.Findings = append(rep.Findings, Finding{
 				Check: "L10", Severity: "warning", File: packRel + "/" + rel,
-				Description: "norma sem gatilho explícito no topo (formato canônico: H1 + \"> Gatilho: AO …\" — uma norma por arquivo)",
-				Fix:         "norma sem gatilho — rode o gm-rule-keeper para aplicar o formato canônico",
+				Description: i18n.T("lint.l10_rule_no_trigger"),
+				Fix:         i18n.T("lint.l10_rule_no_trigger_fix"),
 			})
 		}
 
@@ -98,8 +100,8 @@ func lintL10PackState(rep *Report, configRoot string) {
 				}
 				rep.Findings = append(rep.Findings, Finding{
 					Check: "L10", Severity: "warning", File: packRel + "/accumulation/patterns/" + t.Name(),
-					Description: "tipo de pattern fora da taxonomia EN (process|architecture|code|ui|test|data) — regressão da taxonomia PT",
-					Fix:         "tipo fora da taxonomia EN — renomeie (gm-pattern-extractor define a taxonomia)",
+					Description: i18n.T("lint.l10_pattern_type"),
+					Fix:         i18n.T("lint.l10_pattern_type_fix"),
 				})
 			}
 		}
@@ -110,8 +112,8 @@ func lintL10PackState(rep *Report, configRoot string) {
 			if !fileExists(filepath.Join(domDir, "INDEX.md")) {
 				rep.Findings = append(rep.Findings, Finding{
 					Check: "L10", Severity: "warning", File: packRel + "/domains",
-					Description: "domains/ sem INDEX.md — o índice é obrigatório (merge incremental)",
-					Fix:         "veja gm-domain-research (Split/fundação)",
+					Description: i18n.T("lint.l10_domains_no_index"),
+					Fix:         i18n.T("lint.l10_see_domain_research"),
 				})
 			}
 			for _, d := range doms {
@@ -120,8 +122,8 @@ func lintL10PackState(rep *Report, configRoot string) {
 				}
 				rep.Findings = append(rep.Findings, Finding{
 					Check: "L10", Severity: "warning", File: packRel + "/domains/" + d.Name(),
-					Description: "domínio sem KNOWLEDGE.md (formato: fontes primárias com URL + data de acesso)",
-					Fix:         "veja gm-domain-research (Split/fundação)",
+					Description: i18n.T("lint.l10_domain_no_knowledge"),
+					Fix:         i18n.T("lint.l10_see_domain_research"),
 				})
 			}
 		}

@@ -6,6 +6,7 @@ package doctor
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -22,6 +23,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/rules"
 	"github.com/Golmet/golmet-cli/internal/core/scan"
 	"github.com/Golmet/golmet-cli/internal/core/tools"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // Status de um check: ok | warn | fail.
@@ -99,8 +101,8 @@ func Run(dir string, opt Options) (*Report, error) {
 	rep := &Report{Version: indexstate.KitVersion, Context: ContextWorkspaceProduct}
 	root, err := filepath.Abs(dir)
 	if err != nil {
-		rep.add("golmet.yaml", Fail, "caminho inválido: "+err.Error(), "informe um caminho válido")
-		return rep, fmt.Errorf("workspace inválido: %w", err)
+		rep.add("golmet.yaml", Fail, i18n.T("doctor.golmet_yaml.invalid_path", err.Error()), i18n.T("doctor.fix.valid_path"))
+		return rep, fmt.Errorf("%s: %w", i18n.T("doctor.error.workspace_invalid"), err)
 	}
 	rep.Workspace = filepath.Base(root)
 	if st, serr := os.Stat(root); serr != nil || !st.IsDir() {
@@ -110,8 +112,8 @@ func Run(dir string, opt Options) (*Report, error) {
 		if opt.EngineConfigRoot != "" && samePath(root, opt.EngineConfigRoot) {
 			return rep.runEngineConfigContext(root, opt)
 		}
-		rep.add("golmet.yaml", Fail, "workspace não encontrado: "+root, "informe um workspace existente")
-		return rep, fmt.Errorf("workspace não encontrado: %s", root)
+		rep.add("golmet.yaml", Fail, i18n.T("doctor.ws_not_found", root), i18n.T("doctor.fix.existing_workspace"))
+		return rep, errors.New(i18n.T("doctor.ws_not_found", root))
 	}
 
 	// 1. golmet.yaml — presente + parseável + format suportado
@@ -126,22 +128,22 @@ func Run(dir string, opt Options) (*Report, error) {
 		if opt.EngineConfigRoot != "" && samePath(root, opt.EngineConfigRoot) {
 			return rep.runEngineConfigContext(root, opt)
 		}
-		rep.add("golmet.yaml", Fail, "ausente em "+root, "rode 'golmet init'")
-		return rep, fmt.Errorf("golmet.yaml ausente em %s — workspace não inicializado (rode 'golmet init')", root)
+		rep.add("golmet.yaml", Fail, i18n.T("doctor.golmet_yaml.missing_in", root), i18n.T("doctor.fix.run_init"))
+		return rep, errors.New(i18n.T("doctor.error.not_initialized", root))
 	}
 	fields, perr := frontmatter.ParseBlock(string(cfgData))
 	if perr != nil {
-		rep.add("golmet.yaml", Fail, "ilegível: "+perr.Error(), "corrija conforme o subset §6.1")
-		return rep, fmt.Errorf("golmet.yaml ilegível: %v", perr)
+		rep.add("golmet.yaml", Fail, i18n.T("doctor.golmet_yaml.unreadable", perr.Error()), i18n.T("doctor.golmet_yaml.unreadable_fix"))
+		return rep, errors.New(i18n.T("doctor.error.yaml_unreadable", perr))
 	}
 	fv, ok := fields["format"]
 	if !ok || fv.Str == "" {
-		rep.add("golmet.yaml", Fail, "sem format", "adicione 'format: 1'")
-		return rep, fmt.Errorf("golmet.yaml sem format (DEVE ser 1)")
+		rep.add("golmet.yaml", Fail, i18n.T("doctor.golmet_yaml.no_format"), i18n.T("doctor.golmet_yaml.no_format_fix"))
+		return rep, errors.New(i18n.T("doctor.error.no_format"))
 	}
 	if fv.Str != "1" {
-		rep.add("golmet.yaml", Fail, "format "+fv.Str+" não suportado", "este kit suporta format: 1 (§12)")
-		return rep, fmt.Errorf("formato %s não suportado — este kit suporta format: 1 (§12)", fv.Str)
+		rep.add("golmet.yaml", Fail, i18n.T("doctor.golmet_yaml.format_unsupported", fv.Str), i18n.T("doctor.golmet_yaml.format_unsupported_fix"))
+		return rep, errors.New(i18n.T("doctor.error.format_unsupported", fv.Str))
 	}
 	rep.add("golmet.yaml", OK, "format: 1", "")
 
@@ -166,15 +168,15 @@ func Run(dir string, opt Options) (*Report, error) {
 	idxOK := false
 	var generatedAt time.Time
 	if data, rerr := os.ReadFile(idxPath); rerr != nil {
-		rep.add("indice", Warn, "golmet.index.json ausente", "rode 'golmet validate' — cria o baseline")
+		rep.add("indice", Warn, i18n.T("doctor.indice.missing"), i18n.T("doctor.indice.missing_fix"))
 	} else if idx, perr := parseIndexLoose(data); perr != nil {
-		rep.add("indice", Warn, "golmet.index.json ilegível ("+perr.Error()+")", "rode 'golmet index' — recomposição")
+		rep.add("indice", Warn, i18n.T("doctor.indice.unreadable", perr.Error()), i18n.T("doctor.indice.unreadable_fix"))
 	} else {
 		idxOK = true
 		if t, terr := time.Parse(time.RFC3339, idx.GeneratedAt); terr == nil {
 			generatedAt = t
 		}
-		rep.add("indice", OK, "última validação boa: "+idx.GeneratedAt, "")
+		rep.add("indice", OK, i18n.T("doctor.indice.ok", idx.GeneratedAt), "")
 	}
 	// idade: prosa (.md) modificada após a última validação boa (2s de
 	// tolerância para precisão de filesystem)
@@ -182,10 +184,10 @@ func Run(dir string, opt Options) (*Report, error) {
 		newest, nerr := fsutil.NewestMDMod(root)
 		if nerr == nil && newest.Sub(generatedAt) > 2*time.Second {
 			rep.add("indice-idade", Warn,
-				"prosa modificada após a última validação boa ("+generatedAt.Format(time.RFC3339)+")",
-				"rode 'golmet validate' para reconciliar o índice")
+				i18n.T("doctor.indice_age.stale", generatedAt.Format(time.RFC3339)),
+				i18n.T("doctor.indice_age.stale_fix"))
 		} else {
-			rep.add("indice-idade", OK, "índice em dia com a prosa", "")
+			rep.add("indice-idade", OK, i18n.T("doctor.indice_age.ok"), "")
 		}
 	}
 
@@ -200,11 +202,11 @@ func Run(dir string, opt Options) (*Report, error) {
 	switch {
 	case rerr != nil:
 		// golmet.yaml ok mas scan falhou — improvável; não bloqueia os demais
-		rep.add("worklist-s2", Warn, "scan falhou: "+rerr.Error(), "rode 'golmet validate' para o diagnóstico")
+		rep.add("worklist-s2", Warn, i18n.T("doctor.s2.scan_failed", rerr.Error()), i18n.T("doctor.s2.scan_failed_fix"))
 	case !gitOK:
-		rep.add("worklist-s2", Warn, "git indisponível — S2 não verificável", "instale o git no PATH")
+		rep.add("worklist-s2", Warn, i18n.T("doctor.s2.git_missing"), i18n.T("doctor.git.missing_fix"))
 	case repos == 0:
-		rep.add("worklist-s2", OK, "nenhum repo no charter §1 — S2 não aplicável", "")
+		rep.add("worklist-s2", OK, i18n.T("doctor.s2.no_repos"), "")
 	default:
 		var stale []string
 		for _, w := range res.Warnings {
@@ -213,12 +215,12 @@ func Run(dir string, opt Options) (*Report, error) {
 			}
 		}
 		if len(stale) == 0 {
-			rep.add("worklist-s2", OK, "evidência em dia com o HEAD dos repos", "")
+			rep.add("worklist-s2", OK, i18n.T("doctor.s2.ok"), "")
 		} else {
 			sort.Strings(stale)
 			rep.add("worklist-s2", Warn,
-				fmt.Sprintf("%d evidência(s) stale: %s", len(stale), strings.Join(stale, ", ")),
-				"refresh dos hashes para o HEAD atual (worklist S2)")
+				i18n.T("doctor.s2.stale", len(stale), strings.Join(stale, ", ")),
+				i18n.T("doctor.s2.stale_fix"))
 		}
 	}
 
@@ -227,9 +229,9 @@ func Run(dir string, opt Options) (*Report, error) {
 	skillDirs := readSkillDirs(root)
 	switch {
 	case merr != nil && os.IsNotExist(merr):
-		rep.add("manifest", Warn, ".golmet/manifest.json ausente", "rode 'golmet update' — reinstala a zona do kit")
+		rep.add("manifest", Warn, i18n.T("doctor.manifest.missing"), i18n.T("doctor.manifest.missing_fix"))
 	case merr != nil:
-		rep.add("manifest", Warn, "manifest ilegível ("+merr.Error()+")", "rode 'golmet update' — reescreve preservando modificados")
+		rep.add("manifest", Warn, i18n.T("doctor.manifest.unreadable", merr.Error()), i18n.T("doctor.manifest.unreadable_fix"))
 	default:
 		inManifest := map[string]bool{}
 		for _, s := range manifestSkills {
@@ -252,22 +254,22 @@ func Run(dir string, opt Options) (*Report, error) {
 		}
 		if len(missing) == 0 && len(extra) == 0 {
 			if len(manifestSkills) == 0 {
-				rep.add("manifest", OK, "zona do kit vazia (subset BASE não instalado — válido)", "rode 'golmet update' para instalar o BASE")
+				rep.add("manifest", OK, i18n.T("doctor.manifest.empty_ok"), i18n.T("doctor.manifest.empty_ok_fix"))
 			} else {
-				rep.add("manifest", OK, fmt.Sprintf("%d skill(es) conforme(s) ao manifest", len(manifestSkills)), "")
+				rep.add("manifest", OK, i18n.T("doctor.manifest.ok", len(manifestSkills)), "")
 			}
 		} else {
 			detail := ""
 			if len(missing) > 0 {
-				detail += "no manifest mas ausente em disco: " + strings.Join(missing, ", ")
+				detail += i18n.T("doctor.manifest.missing_disk", strings.Join(missing, ", "))
 			}
 			if len(extra) > 0 {
 				if detail != "" {
 					detail += "; "
 				}
-				detail += "em disco mas ausente do manifest: " + strings.Join(extra, ", ")
+				detail += i18n.T("doctor.manifest.extra_disk", strings.Join(extra, ", "))
 			}
-			rep.add("manifest", Warn, detail, "rode 'golmet update' — reescreve a zona preservando modificados (DR-008)")
+			rep.add("manifest", Warn, detail, i18n.T("doctor.manifest.drift_fix"))
 		}
 	}
 
@@ -291,7 +293,7 @@ func Run(dir string, opt Options) (*Report, error) {
 	capsOK := true
 	for _, sk := range skills {
 		if sk.RequiresErr {
-			rep.add("capacidades", Warn, sk.Name+": requires ilegível", "declara 'requires: [cap, ...]' no front matter")
+			rep.add("capacidades", Warn, i18n.T("doctor.caps.requires_unreadable", sk.Name), i18n.T("doctor.caps.requires_unreadable_fix"))
 			capsOK = false
 			continue
 		}
@@ -364,30 +366,29 @@ func Run(dir string, opt Options) (*Report, error) {
 			strategies = append(strategies, s)
 		}
 		sort.Strings(strategies)
-		detail := fmt.Sprintf("%d skill(es) usam %s — ausente no engine detectado (degradação declarada: %s)",
-			len(names), cap, strings.Join(strategies, ", "))
+		detail := i18n.T("doctor.caps.aggregated", len(names), cap, strings.Join(strategies, ", "))
 		summary := strings.Join(shown, ", ")
 		if extra > 0 {
 			summary += fmt.Sprintf(", … +%d", extra)
 		}
 		detail += " — skills: " + summary
-		fix := fmt.Sprintf("em contexto CLI as skills degradam conforme declarado; para %s nativo, use um engine com a capacidade (§10)", cap)
+		fix := i18n.T("doctor.caps.aggregated_fix", cap)
 		rep.add("capacidades", Warn, detail, fix)
 	}
 	// avisos individuais — skill sem degradação declarada para o que falta
 	for _, ind := range individual {
 		rep.add("capacidades", Warn,
-			ind.skill+": exige "+strings.Join(ind.missing, ", ")+" — ausente no engine detectado (sem degradação declarada)",
-			"declare 'degrades' no front matter ou use um engine FULL (§10)")
+			i18n.T("doctor.caps.individual", ind.skill, strings.Join(ind.missing, ", ")),
+			i18n.T("doctor.caps.individual_fix"))
 	}
 	if capsOK {
-		detail := "engine BASE (file+shell"
+		detail := i18n.T("doctor.caps.base_engine")
 		if caps["mcp"] {
 			detail += "+mcp"
 		}
 		detail += ")"
 		if len(skills) == 0 {
-			detail += " — nenhuma skill vendored"
+			detail += i18n.T("doctor.caps.no_vendored")
 		}
 		rep.add("capacidades", OK, detail, "")
 	}
@@ -476,7 +477,7 @@ func (r *Report) Human() string {
 	if ctx == "" {
 		ctx = ContextWorkspaceProduct
 	}
-	fmt.Fprintf(&b, "workspace: %s — golmet %s — contexto: %s\n", r.Workspace, indexstate.KitVersion, ctx)
+	b.WriteString(i18n.T("doctor.human.header", r.Workspace, indexstate.KitVersion, ctx))
 	mark := map[Status]string{OK: "✅", Warn: "⚠️ ", Fail: "❌"}
 	for _, c := range r.Checks {
 		fmt.Fprintf(&b, "%s %-14s %s\n", mark[c.Status], c.Item, c.Detail)
@@ -487,7 +488,7 @@ func (r *Report) Human() string {
 		// compacto do workspace-produto).
 		if c.Item == "engine-config" && r.EngineConfig != nil {
 			if ctx == ContextEngineConfig {
-				fmt.Fprintln(&b, "     relatório completo do engine-config:")
+				b.WriteString(i18n.T("doctor.human.full_report"))
 			}
 			r.EngineConfig.renderLines(&b, ctx == ContextEngineConfig)
 		}
@@ -496,6 +497,6 @@ func (r *Report) Human() string {
 			fmt.Fprintf(&b, "     fix: %s\n", c.Fix)
 		}
 	}
-	fmt.Fprintf(&b, "\n%d ok, %d aviso(s), %d falha(s)\n", r.OKs, r.Warns, r.Fails)
+	b.WriteString(i18n.T("doctor.human.summary", r.OKs, r.Warns, r.Fails))
 	return b.String()
 }

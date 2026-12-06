@@ -1,143 +1,144 @@
 ---
 name: gm-traceability
 description: >-
-   Gera quality/TRACEABILITY.md — matriz de rastreabilidade entre RNs e documentos downstream (DATA_MODEL, API_CONTRACTS, UI_SPEC). Atualizado após cada skill de tradução técnica rodar. Consome pré-scan determinístico do kit golmet validate quando disponível; modo de erro skip (não bloqueia o fluxo).
+   Generates quality/TRACEABILITY.md — traceability matrix between RNs and downstream documents (DATA_MODEL, API_CONTRACTS, UI_SPEC). Updated after each technical translation skill runs. Consumes the deterministic pre-scan of the golmet validate kit when available; error mode skip (does not block the flow).
 requires: [file, grep, write, glob]
 degrades: [edit, webfetch]
 ---
 
-# gm-traceability — Rastreabilidade
 
-Gera `<modulo>/<projeto>/quality/TRACEABILITY.md` — a matriz de rastreabilidade
-que mapeia cada RN-XXX aos documentos downstream que a implementam.
+# gm-traceability — Traceability
 
-## Referências
+Generates `<module>/<project>/quality/TRACEABILITY.md` — the traceability matrix
+that maps each RN-XXX to the downstream documents that implement it.
+
+## References
 
 - IDs RN-XXX, CR-XXX, DEC-XXX: `docs/CONSTITUTION.md §1`
-- Fonte primária de dados: `docs/CONSTITUTION.md §6`
+- Primary data source: `docs/CONSTITUTION.md §6`
 
-## Resolução de caminhos
+## Path resolution
 
-Os artefatos do módulo seguem a estrutura com subpastas:
+Module artifacts follow the structure with subfolders:
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
-- **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md — agregados técnicos também podem estar **quebrados por micro-contexto** (FORMAT §7.7.1): `specs/data_model/` com `INDEX.md` + escopos (idem `api_contracts/`, `ui_spec/`)
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+- **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md — technical aggregates may also be **split by micro-context** (FORMAT §7.7.1): `specs/data_model/` with `INDEX.md` + scopes (same for `api_contracts/`, `ui_spec/`)
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
-- **`delivery/`:** arquivos de feature/tasks, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
+- **`delivery/`:** feature/tasks files, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
-- **`glossaries/`:** os 3 glossários (DEV, BUSINESS, USER) e variações
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`glossaries/`:** the 3 glossaries (DEV, BUSINESS, USER) and variants
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do módulo (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Módulos ainda não migrados via `gm-restructure`
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check first
+the new path (e.g., `specs/DATA_MODEL.md`); if it does not exist, use the legacy path
+at the module root (e.g., `DATA_MODEL.md`). When **WRITING/GENERATING**, use
+always the new path. Modules not yet migrated via `gm-restructure`
+remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<modulo>/<projeto>/REQUIREMENTS.md` (para lista de RNs)
-- `<modulo>/<projeto>/specs/DATA_MODEL.md` (se existir; fallback: raiz do módulo) — se o agregado estiver **quebrado** (`specs/data_model/`), comece pelo `INDEX.md` e leia só os escopos que citam RNs
-- `<modulo>/<projeto>/specs/API_CONTRACTS.md` (se existir; fallback: raiz do módulo)
-- `<modulo>/<projeto>/specs/ERROR_CATALOG.md` (se existir; fallback: raiz do módulo)
-- `<modulo>/<projeto>/specs/UI_SPEC.md` (se existir; fallback: raiz do módulo)
-- `<modulo>/<projeto>/specs/ARCHITECTURE.md` (se existir; fallback: raiz do módulo)
-- `<modulo>/<projeto>/specs/SECURITY.md` (se existir; fallback: raiz do módulo)
-- `<modulo>/<projeto>/support/CHANGE_REQUESTS.md` (se existir, para CRs implementados; fallback: raiz do módulo)
-- `<modulo>/<projeto>/quality/TRACEABILITY.md` (se existir, para merge incremental; fallback: raiz do módulo)
+- `<module>/<project>/REQUIREMENTS.md` (for the RN list)
+- `<module>/<project>/specs/DATA_MODEL.md` (if present; fallback: module root) — if the aggregate is **split** (`specs/data_model/`), start from the `INDEX.md` and read only the scopes that cite RNs
+- `<module>/<project>/specs/API_CONTRACTS.md` (if present; fallback: module root)
+- `<module>/<project>/specs/ERROR_CATALOG.md` (if present; fallback: module root)
+- `<module>/<project>/specs/UI_SPEC.md` (if present; fallback: module root)
+- `<module>/<project>/specs/ARCHITECTURE.md` (if present; fallback: module root)
+- `<module>/<project>/specs/SECURITY.md` (if present; fallback: module root)
+- `<module>/<project>/support/CHANGE_REQUESTS.md` (if present, for implemented CRs; fallback: module root)
+- `<module>/<project>/quality/TRACEABILITY.md` (if present, for incremental merge; fallback: module root)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<modulo>/<projeto>/quality/TRACEABILITY.md`
+- `<module>/<project>/quality/TRACEABILITY.md`
 
-## Nunca edita
+## Never edits
 
-- Nenhum documento de origem (é sink — só consome, não produz)
+- No source document (it is a sink — it only consumes, never produces)
 
 ## Tools
 
-- `file` (ler todos os documentos do projeto)
-- `grep` (buscar referências a RN-XXX nos documentos)
-- `write` (escrever TRACEABILITY.md)
+- `file` (read all the project documents)
+- `grep` (search for RN-XXX references in the documents)
+- `write` (write TRACEABILITY.md)
 
-## Modo de erro
+## Error mode
 
-`skip` — se falhar, loga warning. A rastreabilidade não bloqueia o fluxo.
+`skip` — if it fails, logs a warning. Traceability does not block the flow.
 
-## Formato de commit
+## Commit format
 
 ```
-docs: update traceability matrix for <projeto>
+docs: update traceability matrix for <project>
 ```
 
 ## Workflow
 
-0. **Pré-scan determinístico (determinístico > agêntico):** se `quality/scan.json` existir (gerado pelo pré-scan do kit golmet `validate`), consuma `coverage` e `coberturaCandidatos` — a matriz de presença RN × downstream dos passos 2–3 já está computada (com expansão de ranges). O julgamento permanece seu no merge (passo 6) e na narração dos gaps.
-1. Leia `REQUIREMENTS.md` — extraia todas as RN-XXX
-2. Leia cada documento downstream — identifique quais RNs cada um implementa; se o DATA_MODEL estiver **quebrado por micro-contexto** (FORMAT §7.7.1), o escopo `<escopo>.md` que cita a RN é o caminho do mapeamento
-3. Para cada RN, marque se está coberta em cada documento — com o agregado quebrado, registre o **caminho de escopo específico** (ex.: `specs/data_model/agendamento.md`), não o agregado inteiro: quem implementa a RN lê só o escopo, não o arquivo todo (finura maior da matriz)
-4. Identifique RNs sem cobertura (gap) — registre na seção de gaps
-5. Identifique CRs aprovados e verifique se já foram refletidos nos downstreams
-6. Faça merge incremental com TRACEABILITY.md existente (se houver)
-7. Escreva `quality/TRACEABILITY.md`
-8. Aponte o próximo passo natural: fechado o conjunto de specs do módulo, a camada seguinte da DAG é a de features — proponha gerá-la com `gm-taskspec` (análise `analysis/RN-NNN — <título>/` + `delivery/<grupo>/RN-NNN — <título> — Feature.md`) ou confirme a ordem com o kit golmet (`next`).
+0. **Deterministic pre-scan (deterministic > agentic):** if `quality/scan.json` exists (generated by the golmet kit `validate` pre-scan), consume `coverage` and `coberturaCandidatos` — the RN × downstream presence matrix of steps 2–3 is already computed (with range expansion). Judgment remains yours in the merge (step 6) and in narrating the gaps.
+1. Read `REQUIREMENTS.md` — extract all the RN-XXX
+2. Read each downstream document — identify which RNs each one implements; if the DATA_MODEL is **split by micro-context** (FORMAT §7.7.1), the `<scope>.md` scope citing the RN is the mapping path
+3. For each RN, mark whether it is covered in each document — with the split aggregate, record the **specific scope path** (e.g., `specs/data_model/agendamento.md`), not the whole aggregate: whoever implements the RN reads only the scope, not the whole file (finer matrix granularity)
+4. Identify RNs without coverage (gap) — record them in the gaps section
+5. Identify approved CRs and check whether they have already been reflected in the downstreams
+6. Do an incremental merge with the existing TRACEABILITY.md (if any)
+7. Write `quality/TRACEABILITY.md`
+8. Point to the natural next step: with the module spec set closed, the next DAG layer is features — propose generating it with `gm-taskspec` (analysis `analysis/RN-NNN — <title>/` + `delivery/<group>/RN-NNN — <title> — Feature.md`) or confirm the order with the golmet kit (`next`).
 
 ## Template — TRACEABILITY.md
 
 ```yaml
 ---
-project: <NOME>
-module: rastreabilidade
-audience: [tecnica]
+project: <NAME>
+module: traceability
+audience: [technical]
 status: draft
 ---
 ```
 
 ```markdown
-# Traceability Matrix — [Nome do Sistema]
+# Traceability Matrix — [System Name]
 
-> **Última atualização:** DD/MM/AAAA
+> **Last updated:** DD/MM/YYYY
 
 ---
 
-## 1. Matriz RN vs Downstreams
+## 1. RN vs Downstreams Matrix
 
-| RN | Descrição | DATA_MODEL | API_CONTRACTS | ERROR_CATALOG | UI_SPEC | Status |
+| RN | Description | DATA_MODEL | API_CONTRACTS | ERROR_CATALOG | UI_SPEC | Status |
 |---|---|---|---|---|---|---|
-| RN-001 | Regra de exemplo | ✅ | ✅ | ✅ | ❌ | parcial |
-| RN-002 | Outra regra | ✅ | ✅ | ✅ | ✅ | completo |
-| RN-003 | Pendente | ❌ | ❌ | ❌ | ❌ | gap |
+| RN-001 | Example rule | ✅ | ✅ | ✅ | ❌ | partial |
+| RN-002 | Another rule | ✅ | ✅ | ✅ | ✅ | complete |
+| RN-003 | Pending | ❌ | ❌ | ❌ | ❌ | gap |
 
-**Legenda:**
-- ✅ = coberto, ❌ = gap, — = não se aplica
+**Legend:**
+- ✅ = covered, ❌ = gap, — = not applicable
 
-**Agregado quebrado (FORMAT §7.7.1):** na célula do agregado quebrado, registre o caminho do escopo específico — ex.: `✅ data_model/agendamento.md` — em vez de só `✅`; a matriz ganha finura de leitura (a RN aponta o micro-contexto que a implementa).
+**Split aggregate (FORMAT §7.7.1):** in the split aggregate cell, record the specific scope path — e.g., `✅ data_model/agendamento.md` — instead of just `✅`; the matrix gains reading granularity (the RN points to the micro-context that implements it).
 
 ---
 
-## 2. Gaps Detectados
+## 2. Detected Gaps
 
-| RN | Downstream faltante | Impacto |
+| RN | Missing downstream | Impact |
 |---|---|---|
-| RN-001 | UI_SPEC | Frontend não tem especificação |
+| RN-001 | UI_SPEC | Frontend has no specification |
 
 ---
 
-## 3. CRs Aprovados vs Implementados
+## 3. Approved vs Implemented CRs
 
-| CR | RN afetada | Aprovado em | Refletido em downstreams |
+| CR | Affected RN | Approved on | Reflected in downstreams |
 |---|---|---|---|
 | CR-001 | RN-001 | 10/07/2026 | ✅ DATA_MODEL, ❌ API_CONTRACTS |
 ```
 
-Se não houver documentos downstream, a matriz fica vazia — isso é esperado para projetos novos.
+If there are no downstream documents, the matrix stays empty — this is expected for new projects.
 
-## Casos de Borda
+## Edge Cases
 
-- **Sem documentos downstream** — matriz vazia é esperado em projeto novo; registre o fato, não invente cobertura.
-- **RN sem cobertura (gap)** — registre com downstream faltante e impacto; nunca marque ✅ sem evidência no documento.
-- **Merge incremental** — nunca remova linhas existentes da matriz; apenas atualize status e adicione RNs novas.
-- **CR implementado** — verifique o reflexo nos downstreams e atualize o status por artefato.
-- **Documento downstream existe mas não menciona a RN** — considere gap, mesmo com o arquivo presente.
-- **Agregado quebrado sem INDEX** (`specs/data_model/` sem `INDEX.md`) — estrutura inválida (error L7); registre o gap e aponte o Split do gm-datamodel — não adivinhe o escopo de cada RN.
+- **No downstream documents** — an empty matrix is expected in a new project; record the fact, do not invent coverage.
+- **RN without coverage (gap)** — record it with the missing downstream and impact; never mark ✅ without evidence in the document.
+- **Incremental merge** — never remove existing rows from the matrix; only update status and add new RNs.
+- **Implemented CR** — check the reflection in the downstreams and update the status per artifact.
+- **Downstream document exists but does not mention the RN** — consider it a gap, even with the file present.
+- **Split aggregate without INDEX** (`specs/data_model/` without `INDEX.md`) — invalid structure (error L7); record the gap and point to the gm-datamodel Split — do not guess the scope of each RN.

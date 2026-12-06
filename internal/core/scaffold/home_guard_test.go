@@ -19,7 +19,7 @@ func TestScaffoldNeverCreatesInHome(t *testing.T) {
 
 	// workspace NA RAIZ do home = bloqueado (com e sem --org)
 	_, err := Run(home, "", Options{})
-	if err == nil || !strings.Contains(err.Error(), "HOME do operador") {
+	if err == nil || !strings.Contains(err.Error(), "operator's HOME") {
 		t.Fatalf("init na raiz do home deveria bloquear: %v", err)
 	}
 	if _, serr := os.Stat(filepath.Join(home, "golmet.yaml")); serr == nil {

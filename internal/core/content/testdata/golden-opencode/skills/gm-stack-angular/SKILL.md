@@ -1,7 +1,7 @@
 ---
 name: gm-stack-angular
 description: >-
-   Playbook de stack Angular para os executors de dev (gm-dev-frontend). Comandos de build/verify (ng test builder-aware, ng lint), estrutura de MFE com Webpack Module Federation, padrões (módulos federados, componentes compartilhados, services HTTP, guards), validações reativas e convenções de spec Karma/Jasmine. Stack angular.json.
+   Angular stack playbook for the dev executors (gm-dev-frontend). Build/verify commands (ng test builder-aware, ng lint), MFE structure with Webpack Module Federation, patterns (federated modules, shared components, HTTP services, guards), reactive validations and Karma/Jasmine spec conventions. Stack angular.json.
 requires: [file, glob, grep, shell]
 degrades: [edit, write, webfetch]
 ---

@@ -8,7 +8,16 @@ import (
 	"testing"
 
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 // ---- helpers ----
 
@@ -151,19 +160,19 @@ func TestDryRunReportItems(t *testing.T) {
 	}
 
 	// charter ausente? não — sem front matter → kit resolve (prefixa)
-	if !hasFinding(rep.KitResolve, "prefixar front matter do charter") {
+	if !hasFinding(rep.KitResolve, "prefix the charter front matter") {
 		t.Errorf("kit_resolve deveria propor prefixar o front matter do charter: %+v", rep.KitResolve)
 	}
 	// evidência sem hash → julgamento (re-pin é do agente)
-	if !hasFinding(rep.Julgamento, "evidência sem hash [src/pay.cs:10]") {
+	if !hasFinding(rep.Julgamento, "evidence without hash [src/pay.cs:10]") {
 		t.Errorf("julgamento deveria listar a evidência sem hash: %+v", rep.Julgamento)
 	}
 	// RN active sem evidência parseável (H4)
-	if !hasFinding(rep.Julgamento, "RN-001 active sem evidência parseável") {
+	if !hasFinding(rep.Julgamento, "RN-001 active without parseable evidence") {
 		t.Errorf("julgamento deveria listar RN-001 (H4): %+v", rep.Julgamento)
 	}
 	// ID duplicado (H2)
-	if !hasFinding(rep.Julgamento, "ID duplicado: RN-003") {
+	if !hasFinding(rep.Julgamento, "duplicate ID: RN-003") {
 		t.Errorf("julgamento deveria listar RN-003 duplicado: %+v", rep.Julgamento)
 	}
 	// evidência com hash fora do charter §1 (H7) — repo ../Legado-API não existe
@@ -171,7 +180,7 @@ func TestDryRunReportItems(t *testing.T) {
 		t.Errorf("julgamento deveria listar a evidência H7 @a1b2c3d: %+v", rep.Julgamento)
 	}
 	// variantes legadas de layout (heurísticas)
-	if !hasFinding(rep.Julgamento, "pasta própria delivery/2026-11/RN-001 — Pedidos") {
+	if !hasFinding(rep.Julgamento, "own folder delivery/2026-11/RN-001 — Pedidos") {
 		t.Errorf("julgamento deveria detectar feature em pasta própria: %+v", rep.Julgamento)
 	}
 	if !hasFinding(rep.Julgamento, "docs/projects/") {
@@ -180,11 +189,11 @@ func TestDryRunReportItems(t *testing.T) {
 	if !hasFinding(rep.Julgamento, "TASKS.md") {
 		t.Errorf("julgamento deveria detectar TASKS.md: %+v", rep.Julgamento)
 	}
-	if !hasFinding(rep.Julgamento, "raiz do delivery") {
+	if !hasFinding(rep.Julgamento, "delivery root") {
 		t.Errorf("julgamento deveria detectar RN-* flat na raiz do delivery: %+v", rep.Julgamento)
 	}
 	// estrutura §2 faltante → kit resolve
-	if !hasFinding(rep.KitResolve, "criar golmet.yaml") {
+	if !hasFinding(rep.KitResolve, "create golmet.yaml") {
 		t.Errorf("kit_resolve deveria listar golmet.yaml: %+v", rep.KitResolve)
 	}
 	if !hasFinding(rep.KitResolve, "specs/") {
@@ -195,7 +204,7 @@ func TestDryRunReportItems(t *testing.T) {
 	}
 	// RN-004 active COM evidência canônica não vira H4 (só H7)
 	for _, f := range rep.Julgamento {
-		if strings.Contains(f.Item, "RN-004 active sem evidência") {
+		if strings.Contains(f.Item, "RN-004 active without parseable evidence") {
 			t.Errorf("RN-004 tem evidência canônica — não deveria gerar H4: %+v", f)
 		}
 	}
@@ -297,7 +306,7 @@ func TestApplyCharterFrontMatter(t *testing.T) {
 	if readFile(t, filepath.Join(ws4, "PROJECT_CHARTER.md")) != before {
 		t.Errorf("apply alterou charter com status existente")
 	}
-	if !hasFinding(rep.Conforme, "charter com status: draft") {
+	if !hasFinding(rep.Conforme, "charter with status: draft") {
 		t.Errorf("charter draft deveria aparecer como conforme: %+v", rep.Conforme)
 	}
 }
@@ -340,11 +349,11 @@ func TestApplyKeepLegacyLayouts(t *testing.T) {
 	if len(rep.Preserved) == 0 {
 		t.Errorf("--keep-legacy-layouts deveria popular Preserved: %+v", rep.Preserved)
 	}
-	if !hasFinding(rep.Conforme, "mantido por escolha") {
+	if !hasFinding(rep.Conforme, "kept by choice") {
 		t.Errorf("layouts mantidos deveriam aparecer como conforme: %+v", rep.Conforme)
 	}
 	for _, f := range rep.Julgamento {
-		if strings.Contains(f.Item, "variante legada") {
+		if strings.Contains(f.Item, "legacy layout variant") {
 			t.Errorf("com keep, variantes não deveriam ficar em julgamento: %+v", f)
 		}
 	}
@@ -362,7 +371,7 @@ func TestApplyKeepLegacyLayouts(t *testing.T) {
 	if len(rep2.Preserved) != 0 {
 		t.Errorf("sem keep, Preserved deveria ser vazio: %+v", rep2.Preserved)
 	}
-	if !hasFinding(rep2.Julgamento, "variante legada") {
+	if !hasFinding(rep2.Julgamento, "legacy layout variant") {
 		t.Errorf("sem keep, variantes deveriam ficar em julgamento: %+v", rep2.Julgamento)
 	}
 }
@@ -400,7 +409,7 @@ func TestApplyIdempotent(t *testing.T) {
 	}
 	// applied do re-run não deve repetir o reparo do charter
 	for _, a := range rep2.Applied {
-		if strings.Contains(a, "front matter prefixado") || strings.Contains(a, "status inserido") {
+		if strings.Contains(a, "front matter prefixed") || strings.Contains(a, "status inserted") {
 			t.Errorf("re-run repetiu o reparo de front matter: %s", a)
 		}
 	}

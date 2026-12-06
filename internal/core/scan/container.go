@@ -10,13 +10,13 @@
 package scan
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 
 	"github.com/Golmet/golmet-cli/internal/core"
 	"github.com/Golmet/golmet-cli/internal/core/frontmatter"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // ContainerReport é o retrato do validate em contexto container: a
@@ -31,8 +31,7 @@ type ContainerReport struct {
 // Summary — a linha de estado da declaração (relatório humano e insumo do
 // MCP `gm_validate`).
 func (c *ContainerReport) Summary() string {
-	return fmt.Sprintf("container %s: %d produto(s) — %d adotado(s) · %d não-adotado(s) — o validate de produto fica disponível ao adotar com `golmet init <produto> --into <container>`",
-		c.Name, c.Total, len(c.Adopted), len(c.NotAdopted))
+	return i18n.T("scan.container_summary", c.Name, c.Total, len(c.Adopted), len(c.NotAdopted))
 }
 
 // validateContainer valida a declaração da org contra o disco. Nome do
@@ -46,8 +45,8 @@ func validateContainer(root string, fields map[string]frontmatter.Value) (*Conta
 		if !isContainerDir(filepath.Join(root, filepath.FromSlash(p))) {
 			errs = append(errs, core.GolmetError{
 				Rule: "C1", Entity: "Container", File: "golmet.yaml", Severity: core.SeverityError,
-				Message: fmt.Sprintf("produto declarado no products: sem dir no disco: %s", p),
-				Fix:     "remova do products: do golmet.yaml (o produto não existe mais) ou crie o dir com 'golmet init <produto> --into <container>'",
+				Message: i18n.T("scan.c1_missing_dir", p),
+				Fix:     i18n.T("scan.c1_missing_dir_fix"),
 			})
 			continue
 		}

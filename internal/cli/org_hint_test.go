@@ -21,9 +21,9 @@ func TestInitOrgVersioningHintOnCreation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("init --org: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "repositório de versionamento") ||
+	if !strings.Contains(out, "versioning repository") ||
 		!strings.Contains(out, "git init") ||
-		!strings.Contains(out, ".gitignore já protege a zona de trabalho") {
+		!strings.Contains(out, ".gitignore already protects the working zone") {
 		t.Errorf("hint do versionamento ausente da saída:\n%s", out)
 	}
 	// a org foi registrada no catálogo (o fluxo normal segue)
@@ -56,7 +56,7 @@ func TestInitOrgVersioningHintNotOnAdoption(t *testing.T) {
 	if err != nil {
 		t.Fatalf("init --org adoção: %v\n%s", err, out)
 	}
-	if strings.Contains(out, "repositório de versionamento") {
+	if strings.Contains(out, "versioning repository") {
 		t.Errorf("o hint de criação não deveria aparecer na adoção:\n%s", out)
 	}
 }

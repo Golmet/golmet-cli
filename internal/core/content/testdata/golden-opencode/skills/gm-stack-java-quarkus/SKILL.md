@@ -1,7 +1,7 @@
 ---
 name: gm-stack-java-quarkus
 description: >-
-   Playbook de stack Java/Quarkus para os executors de dev (gm-dev-backend). Comandos de build/verify (mvn), estrutura de projeto, padrões dominantes (REST Client, Panache/Hibernate, OpenAPI, Flyway), convenções de teste JUnit (@QuarkusTest, @InjectMock) e pitfalls (JDK vs pom.xml, form-urlencoded, config por profile). Validação condicional de schema Oracle antes de mapear @JoinColumn. Stack pom.xml/build.gradle.
+   Java/Quarkus stack playbook for the dev executors (gm-dev-backend). Build/verify commands (mvn), project structure, dominant patterns (REST Client, Panache/Hibernate, OpenAPI, Flyway), JUnit test conventions (@QuarkusTest, @InjectMock) and pitfalls (JDK vs pom.xml, form-urlencoded, per-profile config). Conditional Oracle schema validation before mapping @JoinColumn. Stack pom.xml/build.gradle.
 requires: [file, glob, grep, shell]
 degrades: [edit, write, webfetch]
 ---

@@ -9,7 +9,17 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 // kitFixture monta um sandbox kit mínimo: registry + sources/rules/docs.
 func kitFixture(t *testing.T) string {
@@ -455,7 +465,7 @@ func TestL7SpecAggregatesUnitaryAndBroken(t *testing.T) {
 	if len(l75) != 1 || l75[0].Severity != "error" || l75[0].File != "specs/data_model" {
 		t.Fatalf("quebrado sem INDEX = %+v, want 1 error em specs/data_model", l75)
 	}
-	if !strings.Contains(l75[0].Fix, "crie o INDEX") || !strings.Contains(l75[0].Fix, "gm-datamodel Split") {
+	if !strings.Contains(l75[0].Fix, "create the INDEX") || !strings.Contains(l75[0].Fix, "gm-datamodel Split") {
 		t.Errorf("remediação deveria citar o INDEX e o Split: %+v", l75[0])
 	}
 }
@@ -505,7 +515,7 @@ func TestL7SizeWarningsEarlyCandidates(t *testing.T) {
 		if f.Severity != "warning" || f.File != tc.path {
 			t.Errorf("aviso %s = %+v, want warning em %s", tc.path, f, tc.path)
 		}
-		if !strings.Contains(f.Fix, "gm-doc") || !strings.Contains(f.Fix, "ainda não está declarada no FORMAT") {
+		if !strings.Contains(f.Fix, "gm-doc") || !strings.Contains(f.Fix, "not yet declared in the FORMAT") {
 			t.Errorf("remediação deveria apontar planejamento com gm-doc (sem gramática declarada): %+v", f)
 		}
 	}
@@ -683,8 +693,8 @@ func TestL9StackTemplatesSchema(t *testing.T) {
 		content string
 		want    string // substring esperada na description do finding
 	}{
-		"yaml quebrado":       {"boilerplate_org: [unclosed\n  templates: {", "não é YAML parseável"},
-		"arquivo vazio":       {"\n", "vazio"},
+		"yaml quebrado":       {"boilerplate_org: [unclosed\n  templates: {", "is not parseable YAML"},
+		"arquivo vazio":       {"\n", "is empty"},
 		"sem boilerplate_org": {"templates:\n  .NET:\n    boilerplate: null\n    detect: [\"x\"]\n", "boilerplate_org"},
 		"boilerplate_org vazio": {"boilerplate_org: \"\"\ntemplates:\n  .NET:\n    boilerplate: null\n    detect: [\"x\"]\n",
 			"boilerplate_org"},
@@ -694,7 +704,7 @@ func TestL9StackTemplatesSchema(t *testing.T) {
 		"detect vazio": {"boilerplate_org: Acme\ntemplates:\n  .NET:\n    boilerplate: null\n    detect: []\n",
 			"detect"},
 		"sem chave boilerplate": {"boilerplate_org: Acme\ntemplates:\n  .NET:\n    detect: [\"x\"]\n    description: d\n",
-			"chave `boilerplate`"},
+			"the `boilerplate` key"},
 		"sem description": {"boilerplate_org: Acme\ntemplates:\n  .NET:\n    boilerplate: Acme/Boilerplate.NET-API\n    detect: [\"x\"]\n",
 			"description"},
 	}

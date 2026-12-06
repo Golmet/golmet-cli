@@ -1,7 +1,7 @@
 ---
 name: gm-knowledge-graph
 description: >-
-   Gera visualização em grafo navegável da base de conhecimento (stores T1-T5 do knowledge-routing) — HTML self-contained interativo (force-directed, filtros, file:// offline) + fallback Mermaid + graph.json. Arestas REAIS derivadas dos metadados: registry.yaml (T5), knowledge/INDEX.md (T1 staleness), patterns INDEX (T2), índice lazy + rules/ (T3) e módulos T4. Modo global e delta (--scope). Read-only nas fontes; idempotente na saída; strict só no registry.
+   Generates a navigable graph visualization of the knowledge base (T1-T5 stores of knowledge-routing) — interactive self-contained HTML (force-directed, filters, file:// offline) + Mermaid fallback + graph.json. REAL edges derived from the metadata: registry.yaml (T5), knowledge/INDEX.md (T1 staleness), patterns INDEX (T2), lazy index + rules/ (T3) and T4 modules. Global and delta mode (--scope). Read-only on sources; idempotent on output; strict only in the registry.
 requires: [file, glob, shell, ask]
 degrades: [edit, write, webfetch]
 ---

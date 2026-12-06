@@ -1,7 +1,7 @@
 ---
 name: gm-mcp-codegraph-setup
 description: >-
-   Wizard de configuração do MCP codebase-memory-mcp (DeusData — grafo de conhecimento de código via tree-sitter + Hybrid LSP) no OpenCode — detecta instalação existente (idempotente), baixa a release oficial com verificação OBRIGATÓRIA de supply-chain (SHA-256 do checksums.txt + gh attestation verify SLSA L3 + scan Windows Defender), configura MANUALMENTE no opencode.jsonc global (escopo corrente desta máquina — servidor agnóstico a repo, decisão do operador 2026-10-23; escopo de projeto só se pedido; install.ps1 NUNCA executado) e valida com smoke test. Use quando o usuário pedir "configurar MCP codegraph", "setup codebase-memory", "codegraph mcp", "grafo de código via MCP", "indexar repo no grafo" ou "codebase-memory-mcp".
+   MCP configuration wizard for codebase-memory-mcp (DeusData — code knowledge graph via tree-sitter + Hybrid LSP) in OpenCode — detects an existing installation (idempotent), downloads the official release with MANDATORY supply-chain verification (SHA-256 of checksums.txt + gh attestation verify SLSA L3 + Windows Defender scan), configures MANUALLY in the global opencode.jsonc (current scope of this machine — repo-agnostic server, operator decision 2026-10-23; project scope only if requested; install.ps1 NEVER executed) and validates with a smoke test. Use when the user asks for "configurar MCP codegraph", "setup codebase-memory", "codegraph mcp", "grafo de código via MCP", "indexar repo no grafo" or "codebase-memory-mcp".
 requires: [file, edit, glob, grep, shell, ask]
 ---
 

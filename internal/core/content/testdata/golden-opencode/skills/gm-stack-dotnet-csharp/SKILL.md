@@ -1,7 +1,7 @@
 ---
 name: gm-stack-dotnet-csharp
 description: >-
-   Playbook de stack .NET C# para os executors de dev (gm-dev-backend). Comandos de build/test (dotnet CLI), Clean Architecture (Api/Application/Domain/Infrastructure), padrões dominantes (MediatR CQRS, FluentValidation, EF Core, Result pattern), convenções de teste (xUnit, Moq, FluentAssertions) e pitfalls (DI lifecycle, async/await, nullable refs, EF tracking). Stack *.csproj/*.sln.
+   .NET C# stack playbook for the dev executors (gm-dev-backend). Build/test commands (dotnet CLI), Clean Architecture (Api/Application/Domain/Infrastructure), dominant patterns (MediatR CQRS, FluentValidation, EF Core, Result pattern), test conventions (xUnit, Moq, FluentAssertions) and pitfalls (DI lifecycle, async/await, nullable refs, EF tracking). Stack *.csproj/*.sln.
 requires: [file, glob, grep, shell]
 degrades: [edit, write, webfetch]
 ---

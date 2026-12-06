@@ -1,7 +1,7 @@
 ---
 name: gm-mcp-figma-setup
 description: >-
-   Wizard de configuração do MCP Figma (figma-developer-mcp / Framelink) para o OpenCode — verifica o server no opencode.jsonc global ou cria entrada no escopo do projeto (.opencode/opencode.json), orienta o cadastro da env var FIGMA_API_KEY (nunca imprime, loga ou comita o token), habilita enabled: true e valida a conexão com a API Figma. Idempotente e executado por demanda. Use quando o usuário pedir "configurar MCP Figma", "setup figma mcp", "conectar figma ao opencode", "token do figma" ou "configurar figma developer mcp".
+   Figma MCP configuration wizard (figma-developer-mcp / Framelink) for OpenCode — verifies the server in the global opencode.jsonc or creates an entry in the project scope (.opencode/opencode.json), guides the registration of the FIGMA_API_KEY env var (never prints, logs or commits the token), enables enabled: true and validates the connection with the Figma API. Idempotent and executed on demand. Use when the user asks for "configurar MCP Figma", "setup figma mcp", "conectar figma ao opencode", "token do figma" or "configurar figma developer mcp".
 requires: [file, edit, glob, grep, shell, ask]
 ---
 

@@ -27,6 +27,7 @@ import (
 
 	"github.com/Golmet/golmet-cli/internal/core/content"
 	"github.com/Golmet/golmet-cli/internal/core/pack"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // untrackedListCap — cap de cada lista de paths na seção/render (o resumo
@@ -34,8 +35,10 @@ import (
 const untrackedListCap = 20
 
 // dirRootLabel — rótulo do grupo de arquivos soltos na raiz do config
-// (sem diretório de 1º nível).
-const dirRootLabel = "(raiz)"
+// (sem diretório de 1º nível). Traduzido no locale ativo (i18n): a
+// construção (summarizeUntracked) e as comparações (summaryLine/renderLines)
+// rodam no mesmo processo/locale — sempre casam.
+func dirRootLabel() string { return i18n.T("doctor.engineconfig.root_label") }
 
 // personalManifestRel — designação pessoal-por-design do usuário
 // (<root>/.golmet/personal.json), irmã do manifest de conteúdo.
@@ -102,32 +105,32 @@ func (s *EngineConfigSection) AtRisk() int {
 func (r *Report) runEngineConfig(root string) {
 	if st, serr := os.Stat(root); serr != nil || !st.IsDir() {
 		r.EngineConfig = &EngineConfigSection{Root: root}
-		r.add("engine-config", OK, "raiz do config inexistente ("+root+") — nada gerido, nada a perder", "")
+		r.add("engine-config", OK, i18n.T("doctor.engineconfig.root_missing", root), "")
 		return
 	}
 	sec, aerr := analyzeEngineConfig(root)
 	r.EngineConfig = sec
 	switch {
 	case aerr != nil:
-		r.add("engine-config", Warn, "manifest de conteúdo ilegível em "+root+" ("+aerr.Error()+")",
-			"corrija o .golmet/manifest.json do config ou rode o update do kit para reescrevê-lo")
+		r.add("engine-config", Warn, i18n.T("doctor.engineconfig.manifest_unreadable", root, aerr.Error()),
+			i18n.T("doctor.engineconfig.manifest_unreadable_fix"))
 	case sec.AtRisk() == 0 && len(sec.Unreadable) == 0 && sec.ManagedOK == 0 && sec.PersonalTotal == 0:
 		if sec.PackVersioned > 0 {
 			r.add("engine-config", OK,
-				fmt.Sprintf("%d arquivo(s) versionado(s) em working copy de state pack (seguro) — nada a perder", sec.PackVersioned), "")
+				i18n.T("doctor.engineconfig.pack_safe_empty", sec.PackVersioned), "")
 			return
 		}
-		r.add("engine-config", OK, "config root vazio (sem arquivos nem manifest) — nada a perder", "")
+		r.add("engine-config", OK, i18n.T("doctor.engineconfig.empty_root"), "")
 	case sec.AtRisk() == 0 && len(sec.Unreadable) == 0 && sec.ManagedOK == 0:
 		r.add("engine-config", OK,
-			fmt.Sprintf("%d pessoal-por-design (isento) — nada gerido pelo kit, nada em risco", sec.PersonalTotal), "")
+			i18n.T("doctor.engineconfig.personal_only", sec.PersonalTotal), "")
 	case sec.AtRisk() == 0 && len(sec.Unreadable) == 0:
-		detail := fmt.Sprintf("cache reconstrutível — %d arquivo(s) gerido(s) conforme(s) ao manifest", sec.ManagedOK)
+		detail := i18n.T("doctor.engineconfig.cache_ok", sec.ManagedOK)
 		if sec.PersonalTotal > 0 {
-			detail += fmt.Sprintf(" · %d pessoal-por-design (isento)", sec.PersonalTotal)
+			detail += i18n.T("doctor.engineconfig.personal_suffix", sec.PersonalTotal)
 		}
 		if sec.PackVersioned > 0 {
-			detail += fmt.Sprintf(" · %d em working copy de state pack (seguro)", sec.PackVersioned)
+			detail += i18n.T("doctor.engineconfig.pack_safe_suffix", sec.PackVersioned)
 		}
 		r.add("engine-config", OK, detail, "")
 	default:
@@ -158,44 +161,42 @@ func (r *Report) runEngineConfigContext(root string, opt Options) (*Report, erro
 func (s *EngineConfigSection) summaryLine() string {
 	var parts []string
 	if s.ManagedOK > 0 {
-		parts = append(parts, fmt.Sprintf("%d gerido(s) conforme(s)", s.ManagedOK))
+		parts = append(parts, i18n.T("doctor.engineconfig.summary_managed", s.ManagedOK))
 	}
 	if s.GitVersioned > 0 {
-		parts = append(parts, fmt.Sprintf("%d versionado(s) pelo git do config", s.GitVersioned))
+		parts = append(parts, i18n.T("doctor.engineconfig.summary_git_versioned", s.GitVersioned))
 	}
 	if s.PersonalTotal > 0 {
-		parts = append(parts, fmt.Sprintf("%d pessoal-por-design (isento)", s.PersonalTotal))
+		parts = append(parts, i18n.T("doctor.engineconfig.summary_personal", s.PersonalTotal))
 	}
 	if s.CustomizedTotal > 0 {
-		parts = append(parts, fmt.Sprintf("%d customização(ões) local(is)", s.CustomizedTotal))
+		parts = append(parts, i18n.T("doctor.engineconfig.summary_customized", s.CustomizedTotal))
 	}
 	if s.UntrackedTotal > 0 {
 		var dirs []string
 		for _, d := range s.UntrackedDirs {
-			if d.Dir == dirRootLabel {
-				dirs = append(dirs, fmt.Sprintf("%s %d", dirRootLabel, d.Count))
+			if d.Dir == dirRootLabel() {
+				dirs = append(dirs, fmt.Sprintf("%s %d", dirRootLabel(), d.Count))
 			} else {
 				dirs = append(dirs, fmt.Sprintf("%s/ %d", d.Dir, d.Count))
 			}
 		}
-		parts = append(parts, fmt.Sprintf("%d arquivo(s) não-reconstrutível(is) pelo kit (%s)",
-			s.UntrackedTotal, strings.Join(dirs, ", ")))
+		parts = append(parts, i18n.T("doctor.engineconfig.summary_untracked", s.UntrackedTotal, strings.Join(dirs, ", ")))
 	}
 	if s.RemovedLocalTotal > 0 {
-		parts = append(parts, fmt.Sprintf("%d local(is) removido(s) do disco", s.RemovedLocalTotal))
+		parts = append(parts, i18n.T("doctor.engineconfig.summary_removed", s.RemovedLocalTotal))
 	}
 	if s.PackVersioned > 0 {
-		parts = append(parts, fmt.Sprintf("%d em working copy de state pack (seguro)", s.PackVersioned))
+		parts = append(parts, i18n.T("doctor.engineconfig.summary_pack_safe", s.PackVersioned))
 	}
 	if s.PackDirty > 0 {
-		parts = append(parts, fmt.Sprintf("%d mudança(s) não-commitada(s) em state pack(s) (%s)",
-			s.PackDirty, strings.Join(s.PackDirtyDirs, ", ")))
+		parts = append(parts, i18n.T("doctor.engineconfig.summary_pack_dirty", s.PackDirty, strings.Join(s.PackDirtyDirs, ", ")))
 	}
 	if s.GitRepo && s.GitDirty > 0 {
-		parts = append(parts, fmt.Sprintf("%d mudança(s) não-commitada(s)", s.GitDirty))
+		parts = append(parts, i18n.T("doctor.engineconfig.summary_git_dirty", s.GitDirty))
 	}
 	if len(s.Unreadable) > 0 {
-		parts = append(parts, fmt.Sprintf("%d arquivo(s) ilegível(is)", len(s.Unreadable)))
+		parts = append(parts, i18n.T("doctor.engineconfig.summary_unreadable", len(s.Unreadable)))
 	}
 	return strings.Join(parts, " — ")
 }
@@ -206,16 +207,16 @@ func (s *EngineConfigSection) summaryLine() string {
 // por design NÃO gera fix — é isento por decisão do usuário.
 func (s *EngineConfigSection) fixText() string {
 	if s.PackDirty > 0 {
-		return "commite ou publique o WIP do state pack — 'golmet pack publish <origem>' (commit + push) ou git commit no working copy; o kit nunca descarta acumulação"
+		return i18n.T("doctor.fix.pack_publish")
 	}
 	if !s.GitRepo && s.AtRisk() > 0 {
-		return fmt.Sprintf("config não versionado — %d arquivo(s) não-reconstrutíveis; versione com 'git init && git add -A && git commit' em %s, ou mova o conteúdo para a zona do workspace (.golmet/) ou para um pack", s.AtRisk(), s.Root)
+		return i18n.T("doctor.fix.unversioned", s.AtRisk(), s.Root)
 	}
 	if s.AtRisk() > 0 {
-		return "revise e commite o estado local — o kit só rematerializa o que está no manifest; sobrescrever divergente exige --force explícito"
+		return i18n.T("doctor.fix.commit_local")
 	}
 	if len(s.Unreadable) > 0 {
-		return "verifique as permissões dos arquivos ilegíveis em " + s.Root
+		return i18n.T("doctor.fix.unreadable_perms", s.Root)
 	}
 	return ""
 }
@@ -340,7 +341,7 @@ func layerCounts(layers map[string]int) []DirCount {
 	for _, k := range keys {
 		label := k
 		if label == "" {
-			label = "(sem camada)"
+			label = i18n.T("doctor.engineconfig.no_layer")
 		}
 		out = append(out, DirCount{Dir: label, Count: layers[k]})
 	}
@@ -544,7 +545,7 @@ func sha256Hex(data []byte) string {
 func summarizeUntracked(paths []string) []DirCount {
 	groups := map[string][]string{} // 1º componente → caminhos (arquivos soltos na raiz compartilham o grupo)
 	for _, p := range paths {
-		key := dirRootLabel
+		key := dirRootLabel()
 		if i := strings.IndexByte(p, '/'); i >= 0 {
 			key = p[:i]
 		}
@@ -554,7 +555,7 @@ func summarizeUntracked(paths []string) []DirCount {
 	for _, members := range groups {
 		dir := commonDirPrefix(members)
 		if dir == "" {
-			dir = dirRootLabel
+			dir = dirRootLabel()
 		}
 		out = append(out, DirCount{Dir: dir, Count: len(members)})
 	}
@@ -621,47 +622,47 @@ func (s *EngineConfigSection) renderLines(b *strings.Builder, detailed bool) {
 		for _, l := range s.ManagedLayers {
 			parts = append(parts, fmt.Sprintf("%s: %d", l.Dir, l.Count))
 		}
-		fmt.Fprintf(b, "     gerido pelo kit (conforme ao manifest): %s\n", strings.Join(parts, ", "))
+		b.WriteString(i18n.T("doctor.render.managed_layers", strings.Join(parts, ", ")))
 	}
 	for _, p := range s.Customized {
-		fmt.Fprintf(b, "     customização local: %s\n", p)
+		b.WriteString(i18n.T("doctor.render.customization", p))
 	}
 	if len(s.UntrackedDirs) > 0 {
 		var parts []string
 		for _, d := range s.UntrackedDirs {
-			if d.Dir == dirRootLabel {
-				parts = append(parts, fmt.Sprintf("%s: %d arquivo(s)", dirRootLabel, d.Count))
+			if d.Dir == dirRootLabel() {
+				parts = append(parts, i18n.T("doctor.render.dir_count", dirRootLabel(), d.Count))
 			} else {
-				parts = append(parts, fmt.Sprintf("%s/: %d arquivo(s)", d.Dir, d.Count))
+				parts = append(parts, i18n.T("doctor.render.dir_count_slash", d.Dir, d.Count))
 			}
 		}
-		fmt.Fprintf(b, "     não-reconstrutível pelo kit: %s\n", strings.Join(parts, ", "))
+		b.WriteString(i18n.T("doctor.render.untracked_summary", strings.Join(parts, ", ")))
 	}
 	for _, p := range s.Untracked {
 		fmt.Fprintf(b, "       %s\n", p)
 	}
 	if s.UntrackedTotal > len(s.Untracked) {
-		fmt.Fprintf(b, "       … +%d arquivo(s)\n", s.UntrackedTotal-len(s.Untracked))
+		b.WriteString(i18n.T("doctor.render.untracked_more", s.UntrackedTotal-len(s.Untracked)))
 	}
 	for _, p := range s.RemovedLocal {
-		fmt.Fprintf(b, "     local removido (dado perdido): %s\n", p)
+		b.WriteString(i18n.T("doctor.render.removed_local", p))
 	}
 	for _, p := range s.Personal {
-		fmt.Fprintf(b, "     pessoal-por-design (isento): %s\n", p)
+		b.WriteString(i18n.T("doctor.render.personal", p))
 	}
 	if s.PackVersioned > 0 {
-		fmt.Fprintf(b, "     versionado no repo do pack (working copy): %d arquivo(s) — seguro\n", s.PackVersioned)
+		b.WriteString(i18n.T("doctor.render.pack_versioned", s.PackVersioned))
 	}
 	for _, d := range s.PackDirtyDirs {
-		fmt.Fprintf(b, "     state pack com mudanças não-commitadas: %s\n", d)
+		b.WriteString(i18n.T("doctor.render.pack_dirty", d))
 	}
 	if s.PersonalTotal > len(s.Personal) {
-		fmt.Fprintf(b, "     … +%d pessoal-por-design\n", s.PersonalTotal-len(s.Personal))
+		b.WriteString(i18n.T("doctor.render.personal_more", s.PersonalTotal-len(s.Personal)))
 	}
 	if s.CustomizedTotal > len(s.Customized) {
-		fmt.Fprintf(b, "     … +%d customização(ões)\n", s.CustomizedTotal-len(s.Customized))
+		b.WriteString(i18n.T("doctor.render.customization_more", s.CustomizedTotal-len(s.Customized)))
 	}
 	if s.RemovedLocalTotal > len(s.RemovedLocal) {
-		fmt.Fprintf(b, "     … +%d removido(s)\n", s.RemovedLocalTotal-len(s.RemovedLocal))
+		b.WriteString(i18n.T("doctor.render.removed_more", s.RemovedLocalTotal-len(s.RemovedLocal)))
 	}
 }

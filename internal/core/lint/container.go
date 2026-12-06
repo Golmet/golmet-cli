@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core/container"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // lintL7Container — estrutura canônica do CONTAINER: products declarados
@@ -26,29 +27,29 @@ func lintL7Container(rep *Report, ws string, st *container.Structure) {
 		rep.Findings = append(rep.Findings, Finding{Check: "L7", Severity: "warning", File: file, Description: desc, Fix: fix})
 	}
 	for _, p := range st.MissingProducts {
-		structErr(p, "produto declarado no products: do container não existe no disco",
-			"remova do products: do golmet.yaml (o produto não existe mais) ou restaure o diretório")
+		structErr(p, i18n.T("lint.l7_container_missing_product"),
+			i18n.T("lint.l7_container_missing_product_fix"))
 	}
 	for _, d := range st.UndeclaredDirs {
 		switch d {
 		case "docs":
-			structWarn(d, "docs/ não é estrutura canônica do container",
-				"docs de produto vão no produto; docs do kit vão no repo do kit; históricos em .golmet/migrations/")
+			structWarn(d, i18n.T("lint.l7_container_docs"),
+				i18n.T("lint.l7_container_docs_fix"))
 		case "meetings", "migrations":
-			structWarn(d, d+"/ na raiz do container — migrou para a zona de trabalho do kit (M19)",
-				"mova para .golmet/"+d+"/ (a zona é gitignored — trabalho do kit, não conteúdo da org)")
+			structWarn(d, i18n.T("lint.l7_container_legacy_zone", d),
+				i18n.T("lint.l7_container_legacy_zone_fix", d))
 		default:
-			structWarn(d, "dir de produto na raiz fora do products: declarado",
-				"declare no golmet.yaml do container ('golmet init <produto> --into <container>') ou mova para .golmet/ (trabalho/histórico) se não for produto")
+			structWarn(d, i18n.T("lint.l7_container_undeclared_dir"),
+				i18n.T("lint.l7_container_undeclared_dir_fix"))
 		}
 	}
 	for _, f := range st.MissingCanonical {
-		structWarn(f, "arquivo canônico do container ausente (INDEX.md é a navegação — IMP-012)",
-			"crie o arquivo (o stub vem do 'golmet init --org' — idempotente, nada existente é sobrescrito)")
+		structWarn(f, i18n.T("lint.l7_container_missing_canonical"),
+			i18n.T("lint.l7_container_missing_canonical_fix"))
 	}
 	for _, f := range st.LooseMDs {
-		structWarn(f, "artefato org-level na raiz do container",
-			"mova para .golmet/ (zona de trabalho do kit — gitignored na org) ou declare allowlist")
+		structWarn(f, i18n.T("lint.l7_container_loose_md"),
+			i18n.T("lint.l7_container_loose_md_fix"))
 	}
 }
 

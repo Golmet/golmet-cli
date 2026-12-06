@@ -1,7 +1,7 @@
 ---
 name: gm-mcp-postgres-setup
 description: >-
-   Guia completo para configurar o MCP PostgreSQL (@microsoft/postgres-mcp) em projetos OpenCode, sempre no escopo do projeto (.opencode/opencode.json). Use quando o usuário pedir "configurar MCP postgres", "setup postgres mcp", "adicionar MCP de banco", "conectar postgres ao opencode", "criar profile de conexão postgres".
+   Complete guide to configure the PostgreSQL MCP (@microsoft/postgres-mcp) in OpenCode projects, always in the project scope (.opencode/opencode.json). Use when the user asks for "configurar MCP postgres", "setup postgres mcp", "adicionar MCP de banco", "conectar postgres ao opencode", "criar profile de conexão postgres".
 requires: [file, edit, glob, grep, shell, ask]
 ---
 

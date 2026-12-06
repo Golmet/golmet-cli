@@ -16,6 +16,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -25,6 +26,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 const (
@@ -71,7 +74,7 @@ func (o *Options) fill() error {
 	if o.DestDir == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			return fmt.Errorf("sem HOME para o destino do tool: %w", err)
+			return fmt.Errorf(i18n.T("tools.no_home"), err)
 		}
 		o.DestDir = filepath.Join(home, ".golmet", "tools", "codegraph")
 	}
@@ -93,7 +96,7 @@ func runAttestation(ctx context.Context, file string) error {
 	cmd := exec.CommandContext(cctx, "gh", "attestation", "verify", file, "--repo", RepoOficial)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		return fmt.Errorf("gh attestation rejeitou o asset: %w — %s", err, strings.TrimSpace(string(out)))
+		return fmt.Errorf(i18n.T("tools.attestation_rejected"), err, strings.TrimSpace(string(out)))
 	}
 	return nil
 }
@@ -133,9 +136,9 @@ func DetectCodegraph() bool {
 // List devolve o estado dos tools geridos pelo kit (tools list).
 func List() []string {
 	if DetectCodegraph() {
-		return []string{"codegraph: instalado (" + RepoOficial + ")"}
+		return []string{i18n.T("tools.list_installed", RepoOficial)}
 	}
-	return []string{"codegraph: não instalado — rode 'golmet tools install codegraph'"}
+	return []string{i18n.T("tools.list_not_installed")}
 }
 
 // InstallCodegraph baixa, verifica e instala o binário do grafo.
@@ -159,17 +162,17 @@ func InstallCodegraph(ctx context.Context, opt Options) (*Report, error) {
 	// 2. download do asset + checksums.txt para temp
 	tmp, err := os.MkdirTemp("", "golmet-codegraph-")
 	if err != nil {
-		return nil, fmt.Errorf("falha ao criar o temp de download: %w", err)
+		return nil, fmt.Errorf(i18n.T("tools.temp_failed"), err)
 	}
 	defer os.RemoveAll(tmp)
 	assetPath := filepath.Join(tmp, assetName)
 	checksumsPath := filepath.Join(tmp, "checksums.txt")
 	base := strings.TrimRight(opt.BaseURL, "/") + "/" + rel.TagName
 	if err := download(ctx, opt.Client, base+"/"+assetName, assetPath); err != nil {
-		return nil, fmt.Errorf("download do asset falhou — verifique conectividade ou instale manualmente em %s: %w", opt.DestDir, err)
+		return nil, fmt.Errorf(i18n.T("tools.asset_download_failed", opt.DestDir), err)
 	}
 	if err := download(ctx, opt.Client, base+"/checksums.txt", checksumsPath); err != nil {
-		return nil, fmt.Errorf("download do checksums.txt falhou — verifique conectividade ou instale manualmente em %s: %w", opt.DestDir, err)
+		return nil, fmt.Errorf(i18n.T("tools.checksums_download_failed", opt.DestDir), err)
 	}
 
 	// 3. SHA-256 vs checksums.txt — divergência = FALHA FECHADA
@@ -189,12 +192,12 @@ func InstallCodegraph(ctx context.Context, opt Options) (*Report, error) {
 		Bytes:   size,
 	}
 	if _, err := opt.LookPath("gh"); err != nil {
-		rep.Attestation = "skipped (gh ausente)"
+		rep.Attestation = i18n.T("tools.attestation_skipped_gh")
 		rep.Warnings = append(rep.Warnings,
-			"gh CLI não encontrado — attestation SLSA NÃO verificado; verifique a provenance manualmente ou instale o gh e re rode o install")
+			i18n.T("tools.attestation_skipped_warning"))
 	} else {
 		if err := opt.RunAttestation(ctx, assetPath); err != nil {
-			return nil, fmt.Errorf("attestation falhou — NÃO instalar: %w", err)
+			return nil, fmt.Errorf(i18n.T("tools.attestation_failed"), err)
 		}
 		rep.Attestation = "verified"
 	}
@@ -211,24 +214,24 @@ func InstallCodegraph(ctx context.Context, opt Options) (*Report, error) {
 func fetchRelease(ctx context.Context, opt Options) (*Release, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, opt.APIURL, nil)
 	if err != nil {
-		return nil, fmt.Errorf("url da release inválida: %w", err)
+		return nil, fmt.Errorf(i18n.T("tools.invalid_release_url"), err)
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
 	resp, err := opt.Client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("consulta da release latest falhou — verifique conectividade ou instale manualmente em %s: %w", opt.DestDir, err)
+		return nil, fmt.Errorf(i18n.T("tools.release_fetch_failed", opt.DestDir), err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("consulta da release latest respondeu %d — verifique conectividade ou instale manualmente em %s", resp.StatusCode, opt.DestDir)
+		return nil, fmt.Errorf(i18n.T("tools.release_status"), resp.StatusCode, opt.DestDir)
 	}
 	var rel Release
 	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
-		return nil, fmt.Errorf("JSON da release ilegível: %w", err)
+		return nil, fmt.Errorf(i18n.T("tools.release_json_unreadable"), err)
 	}
 	if rel.TagName == "" || len(rel.Assets) == 0 {
-		return nil, fmt.Errorf("release latest sem tag/assets — verifique a publicação em %s", RepoOficial)
+		return nil, fmt.Errorf(i18n.T("tools.release_empty"), RepoOficial)
 	}
 	return &rel, nil
 }
@@ -249,8 +252,7 @@ func pickAsset(rel *Release, goos, goarch string) (string, string, error) {
 			}
 		}
 	}
-	return "", "", fmt.Errorf("asset indisponível para %s/%s na release %s — confira as plataformas publicadas em %s",
-		goos, goarch, rel.TagName, RepoOficial)
+	return "", "", fmt.Errorf(i18n.T("tools.asset_unavailable"), goos, goarch, rel.TagName, RepoOficial)
 }
 
 // verifyChecksums compara o hash do asset baixado contra o checksums.txt
@@ -258,7 +260,7 @@ func pickAsset(rel *Release, goos, goarch string) (string, string, error) {
 func verifyChecksums(path, assetName, got string) error {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return fmt.Errorf("checksums.txt ilegível: %w", err)
+		return fmt.Errorf(i18n.T("tools.checksums_unreadable"), err)
 	}
 	for _, line := range strings.Split(string(data), "\n") {
 		fields := strings.Fields(strings.TrimSpace(line))
@@ -272,17 +274,16 @@ func verifyChecksums(path, assetName, got string) error {
 		if want == got {
 			return nil
 		}
-		return fmt.Errorf("SHA-256 divergente do checksums.txt oficial para %s — NÃO instalar (esperado %s, obtido %s)",
-			assetName, want, got)
+		return errors.New(i18n.T("tools.checksum_mismatch", assetName, want, got))
 	}
-	return fmt.Errorf("asset %s não listado no checksums.txt oficial — NÃO instalar", assetName)
+	return errors.New(i18n.T("tools.asset_not_listed", assetName))
 }
 
 // extractBinary extrai apenas o binário do asset para destDir (nenhum
 // outro arquivo do zip é instalado — install.ps1 nunca é executado).
 func extractBinary(assetPath, assetName, destDir string) (string, error) {
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
-		return "", fmt.Errorf("falha ao criar o destino %s: %w", destDir, err)
+		return "", fmt.Errorf(i18n.T("tools.mkdir_failed"), destDir, err)
 	}
 	target := filepath.Join(destDir, BinaryName())
 	var data []byte
@@ -300,10 +301,10 @@ func extractBinary(assetPath, assetName, destDir string) (string, error) {
 			return "", err
 		}
 	default:
-		return "", fmt.Errorf("formato de asset não suportado: %s", assetName)
+		return "", errors.New(i18n.T("tools.unsupported_asset_format", assetName))
 	}
 	if err := os.WriteFile(target, data, 0o755); err != nil {
-		return "", fmt.Errorf("falha ao instalar o binário em %s: %w", target, err)
+		return "", fmt.Errorf(i18n.T("tools.install_binary_failed"), target, err)
 	}
 	return target, nil
 }
@@ -311,7 +312,7 @@ func extractBinary(assetPath, assetName, destDir string) (string, error) {
 func readZipBinary(path string) ([]byte, error) {
 	r, err := zip.OpenReader(path)
 	if err != nil {
-		return nil, fmt.Errorf("zip do asset ilegível: %w", err)
+		return nil, fmt.Errorf(i18n.T("tools.zip_unreadable"), err)
 	}
 	defer r.Close()
 	for _, f := range r.File {
@@ -320,23 +321,23 @@ func readZipBinary(path string) ([]byte, error) {
 		}
 		rc, err := f.Open()
 		if err != nil {
-			return nil, fmt.Errorf("entrada %s ilegível: %w", f.Name, err)
+			return nil, fmt.Errorf(i18n.T("tools.zip_entry_unreadable", f.Name), err)
 		}
 		defer rc.Close()
 		return io.ReadAll(rc)
 	}
-	return nil, fmt.Errorf("binário %s não encontrado dentro do asset zip", BinaryName())
+	return nil, errors.New(i18n.T("tools.binary_not_in_zip", BinaryName()))
 }
 
 func readTarGzBinary(path string) ([]byte, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, fmt.Errorf("asset ilegível: %w", err)
+		return nil, fmt.Errorf(i18n.T("tools.asset_unreadable"), err)
 	}
 	defer f.Close()
 	gz, err := gzip.NewReader(f)
 	if err != nil {
-		return nil, fmt.Errorf("gzip do asset ilegível: %w", err)
+		return nil, fmt.Errorf(i18n.T("tools.gzip_unreadable"), err)
 	}
 	defer gz.Close()
 	tr := tar.NewReader(gz)
@@ -346,20 +347,20 @@ func readTarGzBinary(path string) ([]byte, error) {
 			break
 		}
 		if err != nil {
-			return nil, fmt.Errorf("tar do asset ilegível: %w", err)
+			return nil, fmt.Errorf(i18n.T("tools.tar_unreadable"), err)
 		}
 		if filepath.Base(hdr.Name) != BinaryName() {
 			continue
 		}
 		return io.ReadAll(tr)
 	}
-	return nil, fmt.Errorf("binário %s não encontrado dentro do asset tar.gz", BinaryName())
+	return nil, errors.New(i18n.T("tools.binary_not_in_targz", BinaryName()))
 }
 
 func download(ctx context.Context, client *http.Client, url, dst string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return fmt.Errorf("url inválida %q: %w", url, err)
+		return fmt.Errorf(i18n.T("tools.invalid_url", url), err)
 	}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -367,7 +368,7 @@ func download(ctx context.Context, client *http.Client, url, dst string) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("download de %s respondeu %d", url, resp.StatusCode)
+		return errors.New(i18n.T("tools.download_status", url, resp.StatusCode))
 	}
 	f, err := os.Create(dst)
 	if err != nil {
@@ -381,13 +382,13 @@ func download(ctx context.Context, client *http.Client, url, dst string) error {
 func fileSHA256(path string) (string, int64, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return "", 0, fmt.Errorf("asset baixado ilegível: %w", err)
+		return "", 0, fmt.Errorf(i18n.T("tools.downloaded_asset_unreadable"), err)
 	}
 	defer f.Close()
 	h := sha256.New()
 	size, err := io.Copy(h, f)
 	if err != nil {
-		return "", 0, fmt.Errorf("falha ao hashear o asset: %w", err)
+		return "", 0, fmt.Errorf(i18n.T("tools.hash_failed"), err)
 	}
 	return hex.EncodeToString(h.Sum(nil)), size, nil
 }

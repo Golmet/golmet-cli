@@ -12,13 +12,15 @@
 package graph
 
 import (
-	"fmt"
+	"errors"
 	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // Options controla uma execução do motor (espelha as flags do comando
@@ -146,7 +148,7 @@ func parseWhat(what string) (selected, string, error) {
 		case "docs":
 			sel.t4 = true
 		default:
-			return selected{}, "", fmt.Errorf("valor inválido em --what: %q (use workflow|pack|docs|all, combináveis com +)", t)
+			return selected{}, "", errors.New(i18n.T("graph.what_invalid", t))
 		}
 		seen[t] = true
 	}
@@ -315,7 +317,7 @@ func Run(opt Options) (*Summary, error) {
 			return nil, serr
 		}
 		sum := emitAll(g, opt)
-		sum.What = "grafo congelado"
+		sum.What = i18n.T("graph.frozen_what")
 		return sum, nil
 	}
 
@@ -381,7 +383,7 @@ func (g *engine) buildMeta(sel selected, whatLabel string) Meta {
 		fontes = append(fontes, g.projectsDisp()+"/{REQUIREMENTS.md, DECISIONS.md, quality/TRACEABILITY.md, delivery/**, specs/}")
 	}
 	if g.opt.Scope != "" && len(g.t4Modulos) == 0 {
-		g.aviso("delta sem módulo correspondente — grafo sem T4")
+		g.aviso(i18n.T("graph.aviso_delta_no_module"))
 	}
 	var escopo string
 	if sel.t4 && g.opt.ProjectsRoot != "" && dirExists(g.opt.ProjectsRoot) && len(g.t4Modulos) > 0 {
@@ -391,7 +393,7 @@ func (g *engine) buildMeta(sel selected, whatLabel string) Meta {
 			escopo = strings.Join(g.t4Modulos, ", ")
 		}
 	} else {
-		escopo = "estrutura do próprio Golmet (T1-T5)"
+		escopo = i18n.T("graph.scope_default")
 		if g.pack != "" {
 			escopo += " · pack " + g.pack
 		}
@@ -476,7 +478,7 @@ func (g *engine) prune() {
 		}
 	}
 	g.nodes = kept
-	g.podado = &PodadoInfo{Antes: antes, Removidos: len(drop), Criterio: "RN/PEND do modo global primeiro, depois menor grau (id asc)"}
+	g.podado = &PodadoInfo{Antes: antes, Removidos: len(drop), Criterio: i18n.T("graph.prune_criterion")}
 }
 
 func (g *engine) sanitize() {
@@ -485,7 +487,7 @@ func (g *engine) sanitize() {
 		if g.byID[e.From] != nil && g.byID[e.To] != nil {
 			validas = append(validas, e)
 		} else {
-			g.aviso("aresta descartada (ponta solta): " + e.From + " --" + e.Type + "--> " + e.To)
+			g.aviso(i18n.T("graph.aviso_dangling_edge", e.From, e.Type, e.To))
 		}
 	}
 	g.edges = validas

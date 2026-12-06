@@ -1,0 +1,97 @@
+# eval domain catalog - populated by the eval i18n batch (G2c).
+# EN canonical. EVAL_REPORT note: the report is written and re-read by the
+# runtime (LLM prose, never code-parsed) — only the FILE NAME is parsed by
+# code (eval-<skill>-<fixture>-<ts>.md regex, locale-neutral). The title
+# "# Eval Report —" stays byte-identical in every locale (canonical marker,
+# asserted by the CLI tests); the "estado:" directive keyword cited in some
+# FIX texts is the on-disk DSL (entities directiveRe) - never translated.
+
+# ---- criteria parse/usage errors ----
+eval.criteria_unreadable: "criteria.yaml unreadable: %w"
+eval.criteria_no_checks: "criteria.yaml has no checks - nothing to score"
+eval.check_missing_type: "check #%d missing type"
+eval.check_detail_prefix: "check #%d (%s): %w"
+eval.pattern_required: "pattern is required for %s"
+eval.section_required: "section is required for section_exists"
+eval.patterns_required: "patterns is required for no_todos"
+eval.minmax_required: "min and max are required for line_count_range"
+eval.sections_required: "sections is required for section_order"
+eval.columns_required: "columns is required for table_has_columns"
+eval.path_required: "path is required for %s"
+eval.expected_required: "expected is required for reference_match (baseline relative to the fixture)"
+
+# ---- engine: check details/fixes ----
+eval.unknown_type: "unknown type: %s"
+eval.expect_fail_not_discriminated: "runner did not discriminate (expected fail, got PASS)"
+eval.expect_fail_caught: "expected failure caught: %s"
+
+eval.file_missing: "file missing: %s"
+eval.file_missing_fix: "generate the artifact in %s"
+eval.file_unexpected: "file exists and should not: %s"
+eval.file_unexpected_fix: "remove %s (abort/non-invention contract)"
+eval.dir_missing: "directory missing: %s"
+eval.dir_missing_fix: "create the directory %s with at least 1 file"
+eval.dir_files_count: "files=%d"
+eval.dir_has_files_fix: "generate at least 1 file in %s"
+eval.frontmatter_missing: "front matter missing (expected leading ---)"
+eval.frontmatter_missing_fix: "generate %s with front matter --- … ---"
+eval.frontmatter_prefix_fix: "prefix the front matter --- … --- in %s"
+eval.pattern_not_found: "pattern %q not found in %s"
+eval.pattern_not_found_fix: "generate the expected content (%s) in %s"
+eval.pattern_forbidden_found: "forbidden pattern %q found in %s"
+eval.pattern_forbidden_found_fix: "remove the forbidden content (%s) from %s"
+eval.todo_markers_found: "markers found: %s"
+eval.todo_markers_found_fix: "remove the markers (%s) from %s"
+eval.section_missing: "section %q missing in %s"
+eval.section_missing_fix: "generate the section %s in %s"
+eval.generate_file: "generate %s"
+eval.sections_missing: "missing sections: %s"
+eval.sections_missing_fix: "generate the missing sections in %s"
+eval.sections_out_of_order: "sections out of order (first appearance must be increasing)"
+eval.sections_out_of_order_fix: "reorder the sections according to the criteria in %s"
+eval.line_count_detail: "lines=%d (range %d-%d)"
+eval.content_truncated_fix: "content truncated - generate the complete document in %s"
+eval.content_inflated_fix: "content bloated - review %s"
+eval.id_first_appearance: "first appearance: %s"
+eval.id_sequence_fix: "numbering out of sequence in %s"
+eval.hallucinated_ids: "hallucinated IDs (do not exist in the sources): %s"
+eval.hallucinated_ids_fix: "remove or fix the cited IDs in %s"
+eval.mermaid_no_block: "no ```mermaid block found in %s"
+eval.mermaid_no_block_fix: "include the mermaid diagram in %s"
+eval.mermaid_empty_block: "empty mermaid block in %s"
+eval.mermaid_empty_block_fix: "generate the diagram in %s"
+eval.mermaid_invalid_type: "mermaid block without a valid type on the 1st line: %s"
+eval.mermaid_invalid_type_fix: "declare the diagram type (erDiagram, flowchart, …) in %s"
+eval.mermaid_unbalanced: "unbalanced braces/brackets in the mermaid block"
+eval.mermaid_unbalanced_fix: "close the braces/brackets of the diagram in %s"
+eval.table_columns_missing: "no table with the columns %v in %s"
+eval.table_columns_missing_fix: "generate the table with the expected columns in %s"
+eval.baseline_missing: "baseline missing: %s"
+eval.baseline_missing_fix: "freeze the reference output as %s in the fixture"
+eval.output_diverges: "output diverges from the baseline beyond the tolerances (dates/times, trailing spaces, blank lines)"
+eval.output_diverges_fix: "compare with %s"
+
+# ---- suite/fixture errors ----
+eval.fixture_invalid: "invalid fixture: %w"
+eval.fixture_not_found: "fixture not found: %s"
+eval.criteria_missing: "criteria.yaml missing"
+eval.root_not_found: "root not found: %s"
+eval.fixtures_root_unreadable: "fixtures root unreadable: %w"
+eval.mirror_workspace_missing: "mirrored workspace missing: %s/%s"
+
+# ---- human render (fixture + suite) ----
+eval.summary_line: "  summary: %d PASS, %d FAIL, %d WARN, %d SKIPPED\n"
+eval.suite_header: "eval suite - fixtures: %s · workspaces: %s\n"
+eval.suite_totals: "overall: %d fixture(s) - %d PASS, %d FAIL, %d WARN, %d SKIPPED · %d failed fixture(s)\n"
+
+# ---- report errors ----
+eval.report_nil_result: "fixture result missing"
+eval.report_no_homedir: "no UserHomeDir and empty reportsDir: %w"
+eval.report_mkdir_failed: "did not create the reports directory: %w"
+eval.report_write_failed: "did not write the report: %w"
+eval.report_list_failed: "did not list the reports directory: %w"
+
+# ---- report render (markdown EVAL_REPORT) ----
+eval.report_date: "- date (UTC): %s\n"
+eval.report_summary: "- summary: %d PASS, %d FAIL, %d WARN, %d SKIPPED\n\n"
+eval.report_table_header: "| Check | Type | Severity | Status | Detail |\n|---|---|---|---|---|\n"

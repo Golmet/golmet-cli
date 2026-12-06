@@ -1,7 +1,7 @@
 ---
 name: gm-azure-setup
 description: >-
-   Wizard de configuração do MCP Azure DevOps para o workflow — verifica o server `azure-devops` no opencode.jsonc global, orienta o cadastro do PAT na env var de usuário ADO_PAT_B64 (nunca imprime, loga ou comita o token), habilita enabled: true, valida conexão com a org/projeto definidos no perfil do cliente (profile/client-profile.md) e confirma as tools do MCP. Idempotente e executado por demanda; delegado pelo gm-setup. Use quando o usuário pedir "configurar MCP Azure DevOps", "setup azure devops mcp", "configurar PAT do azure", "token do azure devops", "conectar azure boards ao opencode" ou "onboarding azure".
+   Azure DevOps MCP configuration wizard for the workflow — verifies the `azure-devops` server in the global opencode.jsonc, guides the registration of the PAT in the ADO_PAT_B64 user env var (never prints, logs or commits the token), enables enabled: true, validates the connection with the org/project defined in the client profile (profile/client-profile.md) and confirms the MCP tools. Idempotent and executed on demand; delegated by gm-setup. Use when the user asks for "configurar MCP Azure DevOps", "setup azure devops mcp", "configurar PAT do azure", "token do azure devops", "conectar azure boards ao opencode" or "onboarding azure".
 requires: [file, edit, glob, grep, shell, ask]
 ---
 

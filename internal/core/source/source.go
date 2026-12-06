@@ -9,6 +9,7 @@ import (
 	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -17,6 +18,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 type SyncReport struct {
@@ -145,7 +148,7 @@ func Sync(sourceURL, cacheRoot string) (*SyncReport, error) {
 // compatível para o CLI existente.
 func SyncWithOptions(sourceURL, cacheRoot string, opt SyncOptions) (*SyncReport, error) {
 	if strings.TrimSpace(sourceURL) == "" {
-		return nil, fmt.Errorf("source vazio")
+		return nil, errors.New(i18n.T("source.empty_source"))
 	}
 	local := sourceURL
 	if st, err := os.Stat(local); err == nil && st.IsDir() {
@@ -155,7 +158,7 @@ func SyncWithOptions(sourceURL, cacheRoot string, opt SyncOptions) (*SyncReport,
 				return nil, statusErr
 			}
 			if strings.TrimSpace(string(status)) != "" {
-				return nil, fmt.Errorf("fonte Git local suja; commit ou descarte as alterações antes de sincronizar: %s", strings.TrimSpace(redactText(string(status))))
+				return nil, errors.New(i18n.T("source.dirty_local", strings.TrimSpace(redactText(string(status)))))
 			}
 		}
 		sha, err := head(local)
@@ -171,14 +174,14 @@ func SyncWithOptions(sourceURL, cacheRoot string, opt SyncOptions) (*SyncReport,
 	report := &SyncReport{Source: Redact(sourceURL), Path: path}
 	if opt.DryRun {
 		if _, err := os.Stat(filepath.Join(path, ".git")); err != nil {
-			return nil, fmt.Errorf("dry-run não sincroniza cache Git e a fonte não está em cache: %s", Redact(sourceURL))
+			return nil, errors.New(i18n.T("source.dryrun_not_cached", Redact(sourceURL)))
 		}
 		sha, err := head(path)
 		if err != nil {
 			return nil, err
 		}
 		report.SHA = sha
-		report.CacheWarning = "dry-run: cache Git não foi sincronizado; SHA é o HEAD local"
+		report.CacheWarning = i18n.T("source.dryrun_cache_warning")
 		return report, nil
 	}
 	if err := os.MkdirAll(cacheRoot, 0o755); err != nil {
@@ -190,7 +193,7 @@ func SyncWithOptions(sourceURL, cacheRoot string, opt SyncOptions) (*SyncReport,
 			return nil, err
 		}
 		if strings.TrimSpace(string(status)) != "" {
-			return nil, fmt.Errorf("cache Git sujo para %s; limpe ou remova o cache antes de sincronizar: %s", Redact(sourceURL), path)
+			return nil, errors.New(i18n.T("source.dirty_cache", Redact(sourceURL), path))
 		}
 		if _, err := run(path, "pull", "--ff-only"); err != nil {
 			return nil, err
@@ -198,7 +201,7 @@ func SyncWithOptions(sourceURL, cacheRoot string, opt SyncOptions) (*SyncReport,
 		report.Updated = true
 	} else {
 		if _, err := os.Stat(path); err == nil {
-			return nil, fmt.Errorf("cache existe mas não é um repo Git: %s", path)
+			return nil, errors.New(i18n.T("source.cache_not_git", path))
 		}
 		if _, err := run(cacheRoot, "clone", "--depth", "1", "--", sourceURL, path); err != nil {
 			return nil, err

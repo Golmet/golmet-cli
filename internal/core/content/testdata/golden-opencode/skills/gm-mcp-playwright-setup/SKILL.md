@@ -1,7 +1,7 @@
 ---
 name: gm-mcp-playwright-setup
 description: >-
-   Guia completo para configurar o MCP Playwright (@playwright/mcp) em projetos OpenCode, sempre no escopo do projeto (.opencode/opencode.json). Use quando o usuário pedir "configurar MCP Playwright", "setup playwright mcp", "adicionar MCP de browser", "conectar playwright ao opencode", "criar profile de conexão playwright".
+   Complete guide to configure the Playwright MCP (@playwright/mcp) in OpenCode projects, always in the project scope (.opencode/opencode.json). Use when the user asks for "configurar MCP Playwright", "setup playwright mcp", "adicionar MCP de browser", "conectar playwright ao opencode", "criar profile de conexão playwright".
 requires: [file, edit, glob, grep, shell, ask]
 ---
 

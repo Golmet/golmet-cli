@@ -11,7 +11,17 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 const testdata = "../../testdata"
 
@@ -169,7 +179,7 @@ func TestDoctorJevRequiredSimulatedEnv(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Run 2: %v", err)
 	}
-	if c := checkOf(t, rep2, "kit.jev"); c.Status != OK || !strings.Contains(c.Detail, "smoke não executado") {
+	if c := checkOf(t, rep2, "kit.jev"); c.Status != OK || !strings.Contains(c.Detail, "smoke not run") {
 		t.Errorf("kit.jev com key (--no-network) = %s (%s)", c.Status, c.Detail)
 	}
 }
@@ -193,8 +203,8 @@ func TestDoctorJevSmokeOK(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 	c := checkOf(t, rep, "kit.jev")
-	if c.Status != OK || !strings.Contains(strings.ToLower(c.Detail), "operacional") {
-		t.Errorf("kit.jev com smoke ok = %s (%s), want OK operacional", c.Status, c.Detail)
+	if c.Status != OK || !strings.Contains(strings.ToLower(c.Detail), "operational") {
+		t.Errorf("kit.jev com smoke ok = %s (%s), want OK operational", c.Status, c.Detail)
 	}
 }
 
@@ -216,8 +226,8 @@ func TestDoctorJevSmokeNetFailWarn(t *testing.T) {
 	if c.Status == Fail {
 		t.Errorf("kit.jev com rede falhando NUNCA é Fail: %s (%s)", c.Status, c.Detail)
 	}
-	if c.Status != Warn || !strings.Contains(c.Detail, "não respondeu") {
-		t.Errorf("kit.jev com rede falhando = %s (%s), want warn 'não respondeu'", c.Status, c.Detail)
+	if c.Status != Warn || !strings.Contains(c.Detail, "did not respond") {
+		t.Errorf("kit.jev com rede falhando = %s (%s), want warn 'did not respond'", c.Status, c.Detail)
 	}
 }
 
@@ -242,8 +252,8 @@ func TestDoctorJevSmokeRejectedWarn(t *testing.T) {
 	if c.Status == Fail {
 		t.Errorf("kit.jev rejeitada NUNCA é Fail: %s (%s)", c.Status, c.Detail)
 	}
-	if c.Status != Warn || !strings.Contains(strings.ToLower(c.Detail), "rejeitada") {
-		t.Errorf("kit.jev rejeitada = %s (%s), want warn 'rejeitada'", c.Status, c.Detail)
+	if c.Status != Warn || !strings.Contains(strings.ToLower(c.Detail), "rejected") {
+		t.Errorf("kit.jev rejeitada = %s (%s), want warn 'rejected'", c.Status, c.Detail)
 	}
 }
 
@@ -276,7 +286,7 @@ func TestDoctorManifestDrift(t *testing.T) {
 		t.Fatalf("Run 2: %v", err)
 	}
 	c2 := checkOf(t, rep2, "manifest")
-	if c2.Status != Warn || !strings.Contains(c2.Detail, "ausente") {
+	if c2.Status != Warn || !strings.Contains(c2.Detail, "missing") {
 		t.Errorf("manifest ausente = %s (%s), want warn", c2.Status, c2.Detail)
 	}
 }
@@ -421,10 +431,10 @@ func TestDoctorCapabilitiesAggregatedByDegradation(t *testing.T) {
 	if c.Status != Warn {
 		t.Errorf("status = %s, want warn", c.Status)
 	}
-	if !strings.Contains(c.Detail, "12 skill(es) usam ask") {
+	if !strings.Contains(c.Detail, "12 skill(s) use ask") {
 		t.Errorf("contagem ausente: %s", c.Detail)
 	}
-	if !strings.Contains(c.Detail, "degradação declarada: chat-stop") {
+	if !strings.Contains(c.Detail, "declared degradation: chat-stop") {
 		t.Errorf("degradação ausente: %s", c.Detail)
 	}
 	// nomes: 6 exibidos + ellipsis com o restante
@@ -441,7 +451,7 @@ func TestDoctorCapabilitiesAggregatedByDegradation(t *testing.T) {
 			t.Errorf("nomes além do truncamento vazaram: %s", c.Detail)
 		}
 	}
-	if !strings.Contains(c.Fix, "degradam conforme declarado") {
+	if !strings.Contains(c.Fix, "degrade as declared") {
 		t.Errorf("fix agregado ausente: %s", c.Fix)
 	}
 }
@@ -471,11 +481,11 @@ func TestDoctorCapabilitiesDistinct(t *testing.T) {
 	var agg *Check
 	individuals := 0
 	for i := range caps {
-		if strings.Contains(caps[i].Detail, "usam ask") {
+		if strings.Contains(caps[i].Detail, "use ask") {
 			agg = &caps[i]
 		} else {
 			individuals++
-			if !strings.Contains(caps[i].Detail, "exige mcp") || !strings.Contains(caps[i].Detail, "sem degradação declarada") {
+			if !strings.Contains(caps[i].Detail, "requires mcp") || !strings.Contains(caps[i].Detail, "no declared degradation") {
 				t.Errorf("individual malformado: %+v", caps[i])
 			}
 		}
@@ -483,7 +493,7 @@ func TestDoctorCapabilitiesDistinct(t *testing.T) {
 	if agg == nil || individuals != 2 {
 		t.Fatalf("agregação por capacidade não separou os grupos: %+v", caps)
 	}
-	if !strings.Contains(agg.Detail, "3 skill(es) usam ask") {
+	if !strings.Contains(agg.Detail, "3 skill(s) use ask") {
 		t.Errorf("contagem do agregado ask errada: %s", agg.Detail)
 	}
 	// capacidades nunca se misturam na mesma linha

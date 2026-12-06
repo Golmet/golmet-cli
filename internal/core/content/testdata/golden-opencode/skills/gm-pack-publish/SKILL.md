@@ -1,112 +1,113 @@
 ---
 name: gm-pack-publish
 description: >-
-   Publica o pack da organização no repo remoto — valida o working tree do clone, roda os evals do pack, commita por path explícito, faz push origin main (nunca força), reaplica o overlay no engine (`golmet pack update <repo> --engine <id>` ou MCP `gm_pack_update` com confirm), move o pin do `golmet.yaml` para o SHA novo e reporta o delta. Par de publicação do `gm-pack-update` (que consome).
+   Publishes the organization's pack to the remote repo — validates the clone's working tree, runs the pack evals, commits by explicit path, pushes to origin main (never force), reapplies the overlay in the engine (`golmet pack update <repo> --engine <id>` or MCP `gm_pack_update` with confirm), moves the `golmet.yaml` pin to the new SHA and reports the delta. Publishing counterpart of `gm-pack-update` (which consumes).
 requires: [file, glob, grep, shell, ask]
 degrades: [edit, write, webfetch]
 ---
 
-# gm-pack-publish — Publicação do pack da organização
 
-Fecha o ciclo do mantenedor: editou o conteúdo do pack → publica (commit +
-push) → reaplica no engine → move o pin. Espelho do par: `gm-pack-update`
-traz do remote para o engine; esta skill leva do working tree do clone para
-o remote e o engine. Contrato do `pack.yaml` em FORMAT §3.1;
-compatibilidade em `BREAKING-CHANGES.md`.
+# gm-pack-publish — Publishing the organization's pack
 
-## Lê (upstream)
+Closes the maintainer loop: edited the pack content → publish (commit +
+push) → reapply in the engine → move the pin. Mirror of the pair:
+`gm-pack-update` brings from the remote to the engine; this skill takes from
+the clone's working tree to the remote and the engine. `pack.yaml`
+contract in FORMAT §3.1; compatibility in `BREAKING-CHANGES.md`.
 
-- Clone do pack — working tree, estado git, `pack.yaml`
+## Reads (upstream)
+
+- Pack clone — working tree, git state, `pack.yaml`
 - `pack.yaml` — version/requires-core/no-override/provides
-- `golmet.yaml` — registro do pack (`packs: [{id, repo, pin}]`)
-- Registry + `BREAKING-CHANGES.md` — versão do core e compatibilidade
-- Manifest de conteúdo do engine — camada `pack:<id>` com origem e SHA-256
+- `golmet.yaml` — pack registry (`packs: [{id, repo, pin}]`)
+- Registry + `BREAKING-CHANGES.md` — core version and compatibility
+- Engine content manifest — `pack:<id>` layer with origin and SHA-256
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Commit + push do repo do pack (origin main) — nunca força push
-- Bump de versão no `pack.yaml` quando o conteúdo muda (SemVer)
-- Reaplicação do overlay no engine — `golmet pack update <repo> --engine
-  <id>` (ou MCP `gm_pack_update` com `confirm=true`)
-- Pin movido no `golmet.yaml` para o SHA novo
-- Relatório do delta (arquivos ±, versão e SHA novos, escritos/conflitos).
-  **Nunca persiste nada fora disso.**
+- Commit + push of the pack repo (origin main) — never force pushes
+- Version bump in `pack.yaml` when the content changes (SemVer)
+- Overlay reapplied in the engine — `golmet pack update <repo> --engine
+  <id>` (or MCP `gm_pack_update` with `confirm=true`)
+- Pin moved in `golmet.yaml` to the new SHA
+- Delta report (files ±, new version and SHA, written/conflicts).
+  **Never persists anything beyond that.**
 
-## Nunca edita
+## Never edits
 
-- Componentes canônicos do core (L1) — no-override: `provides` só instala
-  paths novos; colisão com path canônico aborta a aplicação inteira
-- `accumulation/` do pack — é conteúdo da organização: publique via commit
-  normal do pack, mas NUNCA altere você mesmo o conteúdo acumulado
-- Packs de terceiros — só o pack registrado em operação
-- `golmet.yaml` fora do campo `pin` — repo/id são decisão do scaffold
+- Canonical core components (L1) — no-override: `provides` only installs
+  new paths; collision with a canonical path aborts the entire apply
+- Pack `accumulation/` — it is organization content: publish via a normal
+  pack commit, but NEVER alter the accumulated content yourself
+- Third-party packs — only the pack registered in the operation
+- `golmet.yaml` outside the `pin` field — repo/id are a scaffold decision
 
 ## Tools
 
 - `file`/`glob`/`grep`: **allow** — `pack.yaml`, `golmet.yaml`, manifest,
   compat
-- `ask`: **allow** — confirmações agrupadas (mensagem de commit, push, bump
-  de versão, movimento de pin)
-- `shell`: **ask** — `git status/diff/add/commit/push` no clone do pack,
+- `ask`: **allow** — grouped confirmations (commit message, push, version
+  bump, pin move)
+- `shell`: **ask** — `git status/diff/add/commit/push` on the pack clone,
   `golmet pack update`, `golmet eval`
-- `edit`/`write`: **apenas** `pack.yaml` (bump de versão) e `golmet.yaml`
-  (campo `pin`)
+- `edit`/`write`: **only** `pack.yaml` (version bump) and `golmet.yaml`
+  (`pin` field)
 
-## Modo de erro
+## Error mode
 
-- **Working tree limpo e nada a publicar** → informa *"nada a publicar"* e
-  encerra sem tocar em nada.
-- **Push rejeitado (non-FF)** → **ABORTA** e orienta rebase manual no clone;
-  nunca força push.
-- **`requires-core` incompatível** com o core local → **ABORTA** apontando
-  `BREAKING-CHANGES.md` (o que mudou no major e como migrar).
-- **Colisão de path canônico × `provides`** → **ABORTA** sem aplicar nada
-  deste pack (no-override — transacional; o runtime não fica pela metade).
-- **Eval de regressão do pack falhou** → NÃO publique; corrija primeiro
+- **Clean working tree and nothing to publish** → reports *"nothing to
+  publish"* and finishes without touching anything.
+- **Push rejected (non-FF)** → **ABORTS** and guides a manual rebase on the clone;
+  never force pushes.
+- **`requires-core` incompatible** with the local core → **ABORTS** pointing to
+  `BREAKING-CHANGES.md` (what changed in the major and how to migrate).
+- **Canonical path × `provides` collision** → **ABORTS** without applying
+  anything from this pack (no-override — transactional; the runtime is never left half-applied).
+- **Pack regression eval failed** → do NOT publish; fix first
   (`golmet eval <fixture> --workspace <ws> --json`).
 
 ## Workflow
 
-1. **Valide o id:** confira o `<id>` do pack no `golmet.yaml`; ausente →
-   pergunte (pode ser pack novo — ofereça o `gm-pack-scaffold`).
-2. **Inspecione o clone:** `git status` + `git diff` — resuma o delta
-   (arquivos ±).
-3. **Rode os evals do pack** (se houver fixtures): pontue com `golmet eval
-   <fixture> --workspace <ws> --json` — todas com status PASS antes de
-   publicar.
-4. **Confirme (uma rodada única):** apresente o pacote completo — arquivos,
-   mensagem de commit sugerida (Conventional Commits), bump de versão, push
-   e movimento de pin — opções aprovar / ajustar / cancelar.
-5. **Commite:** `git add` por path explícito (nunca `git add -A`/`git add .`)
-   + commit; bump de `version` no `pack.yaml` quando conteúdo muda.
-6. **Pusha:** `git push origin main` sem travar em prompt de credencial
-   (falha rápida); credencial ausente → commit local mantido + pendência de
-   push no relatório.
-7. **Reaplique:** `golmet pack update <repo> --engine <id>` — valida
-   `requires-core` × core local e no-override, ressincroniza o cache
-   `~/.golmet/packs/` e aplica o overlay; arquivos locais divergentes são
-   preservados e reportados. Alternativa agêntica: MCP `gm_pack_update` com
-   `source`, `engine` e `confirm=true` (`dry_run=true` para ensaiar sem
-   escrever).
-8. **Mova o pin:** atualize o `pin` no `golmet.yaml` para o SHA novo.
-9. **Reporte:** delta de arquivos (±), versão e SHA novos, resultado da
-   aplicação (escritos/preservados/conflitos).
+1. **Validate the id:** check the pack `<id>` in `golmet.yaml`; absent →
+   ask (may be a new pack — offer `gm-pack-scaffold`).
+2. **Inspect the clone:** `git status` + `git diff` — summarize the delta
+   (files ±).
+3. **Run the pack evals** (if there are fixtures): score with `golmet eval
+   <fixture> --workspace <ws> --json` — all with PASS status before
+   publishing.
+4. **Confirm (a single round):** present the complete package — files,
+   suggested commit message (Conventional Commits), version bump, push
+   and pin move — options approve / adjust / cancel.
+5. **Commit:** `git add` by explicit path (never `git add -A`/`git add .`)
+   + commit; bump `version` in `pack.yaml` when content changes.
+6. **Push:** `git push origin main` without hanging on a credential prompt
+   (fail fast); missing credential → local commit kept + push
+   pending item in the report.
+7. **Reapply:** `golmet pack update <repo> --engine <id>` — validates
+   `requires-core` × local core and no-override, resynchronizes the
+   `~/.golmet/packs/` cache and applies the overlay; divergent local files are
+   preserved and reported. Agentic alternative: MCP `gm_pack_update` with
+   `source`, `engine` and `confirm=true` (`dry_run=true` to rehearse without
+   writing).
+8. **Move the pin:** update the `pin` in `golmet.yaml` to the new SHA.
+9. **Report:** file delta (±), new version and SHA, apply result
+   (written/preserved/conflicts).
 
-## Formato de commit
+## Commit format
 
 ```
-release(pack): v<nova-versão> do pack <id>
+release(pack): v<new-version> of pack <id>
 ```
 
-## Casos de borda
+## Edge cases
 
-- **Primeiro publish pós-scaffold:** repo do pack sem remote `origin` →
-  publica apenas local (commit ok, push pendente) e registra a pendência de
-  `git remote add origin` no relatório.
-- **Pack sem mudanças:** working tree limpo e HEAD == origin/main → *"nada a
-  publicar"*; nada é commitado nem reaplicado.
-- **`provides` colidindo com path do core:** aborta a aplicação
-  (no-override) — commit/push já feitos permanecem; oriente renomear o path
-  no `pack.yaml`.
-- **Múltiplos packs:** rode por pack, um de cada vez — nunca em lote; falha
-  de um não publica os demais por cima.
+- **First publish post-scaffold:** pack repo without the `origin` remote →
+  publishes locally only (commit ok, push pending) and records the
+  `git remote add origin` pending item in the report.
+- **Pack without changes:** clean working tree and HEAD == origin/main → *"nothing to
+  publish"*; nothing is committed or reapplied.
+- **`provides` colliding with a core path:** aborts the apply
+  (no-override) — commit/push already done remain; guide renaming the path
+  in `pack.yaml`.
+- **Multiple packs:** run per pack, one at a time — never in batch; one
+  failing does not publish the others over it.

@@ -6,9 +6,11 @@
 package frontmatter
 
 import (
-	"fmt"
+	"errors"
 	"regexp"
 	"strings"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // Value é um valor do subset: escalar, array inline ou mapa de 1 nível.
@@ -59,7 +61,7 @@ func Extract(content string) (*Doc, bool, error) {
 		}
 	}
 	if closeIdx < 0 {
-		return nil, true, fmt.Errorf("delimitador de fechamento '---' ausente")
+		return nil, true, errors.New(i18n.T("frontmatter.err_no_close"))
 	}
 	fields, keyLines, err := parseFields(lines[1:closeIdx], 2)
 	if err != nil {
@@ -98,22 +100,22 @@ func parseFields(lines []string, baseLine int) (map[string]Value, map[string]int
 		}
 		kv := strings.SplitN(content, ":", 2)
 		if len(kv) != 2 {
-			return nil, nil, fmt.Errorf("linha %d: esperado 'chave: valor' — encontrei %q", lineNo, content)
+			return nil, nil, errors.New(i18n.T("frontmatter.err_expected_kv", lineNo, content))
 		}
 		key := strings.TrimSpace(kv[0])
 		if !keyRe.MatchString(key) {
-			return nil, nil, fmt.Errorf("linha %d: chave inválida %q — use escalares simples (§6.1)", lineNo, key)
+			return nil, nil, errors.New(i18n.T("frontmatter.err_invalid_key", lineNo, key))
 		}
 		valRaw := strings.TrimSpace(kv[1])
 		if indented {
 			// linha de mapa de 1 nível: exige chave-pi pendente
 			if pendingMap == "" || prevIndentedEmpty {
-				return nil, nil, fmt.Errorf("linha %d: aninhamento além de 1 nível não é suportado (§6.1)", lineNo)
+				return nil, nil, errors.New(i18n.T("frontmatter.err_nesting", lineNo))
 			}
 			mv := fields[pendingMap]
 			if !mv.IsMap {
 				if mv.Str != "" || mv.IsArr {
-					return nil, nil, fmt.Errorf("linha %d: conflito de tipos na chave %q (§6.1)", lineNo, pendingMap)
+					return nil, nil, errors.New(i18n.T("frontmatter.err_type_conflict", lineNo, pendingMap))
 				}
 				mv = Value{IsMap: true, Map: map[string]string{}}
 			}
@@ -122,7 +124,7 @@ func parseFields(lines []string, baseLine int) (map[string]Value, map[string]int
 				return nil, nil, err
 			}
 			if v.IsArr {
-				return nil, nil, fmt.Errorf("linha %d: valor de mapa só aceita escalar (§6.1)", lineNo)
+				return nil, nil, errors.New(i18n.T("frontmatter.err_map_scalar_only", lineNo))
 			}
 			if mv.Map == nil {
 				mv.Map = map[string]string{}
@@ -137,7 +139,7 @@ func parseFields(lines []string, baseLine int) (map[string]Value, map[string]int
 		prevIndentedEmpty = false
 		if valRaw == "" {
 			if _, exists := fields[key]; exists {
-				return nil, nil, fmt.Errorf("linha %d: chave %q duplicada", lineNo, key)
+				return nil, nil, errors.New(i18n.T("frontmatter.err_duplicate_key", lineNo, key))
 			}
 			fields[key] = Value{}
 			keyLines[key] = lineNo
@@ -149,7 +151,7 @@ func parseFields(lines []string, baseLine int) (map[string]Value, map[string]int
 			return nil, nil, err
 		}
 		if _, exists := fields[key]; exists {
-			return nil, nil, fmt.Errorf("linha %d: chave %q duplicada", lineNo, key)
+			return nil, nil, errors.New(i18n.T("frontmatter.err_duplicate_key", lineNo, key))
 		}
 		fields[key] = v
 		keyLines[key] = lineNo
@@ -183,7 +185,7 @@ func parseValue(s string, lineNo int) (Value, error) {
 	switch s[0] {
 	case '[':
 		if !strings.HasSuffix(s, "]") {
-			return Value{}, fmt.Errorf("linha %d: array inline não fechado em ']' (§6.1)", lineNo)
+			return Value{}, errors.New(i18n.T("frontmatter.err_array_unclosed", lineNo))
 		}
 		inner := strings.TrimSpace(s[1 : len(s)-1])
 		v := Value{IsArr: true}
@@ -191,7 +193,7 @@ func parseValue(s string, lineNo int) (Value, error) {
 			for _, part := range strings.Split(inner, ",") {
 				item := strings.TrimSpace(part)
 				if item == "" {
-					return Value{}, fmt.Errorf("linha %d: item vazio em array inline (§6.1)", lineNo)
+					return Value{}, errors.New(i18n.T("frontmatter.err_empty_array_item", lineNo))
 				}
 				sc, err := scalar(item, lineNo)
 				if err != nil {
@@ -202,13 +204,13 @@ func parseValue(s string, lineNo int) (Value, error) {
 		}
 		return v, nil
 	case '|', '>':
-		return Value{}, fmt.Errorf("linha %d: bloco multiline (%q) não é suportado — use string de uma linha (§6.1)", lineNo, string(s[0]))
+		return Value{}, errors.New(i18n.T("frontmatter.err_multiline", lineNo, string(s[0])))
 	case '&':
-		return Value{}, fmt.Errorf("linha %d: anchors (&) não são suportados (§6.1)", lineNo)
+		return Value{}, errors.New(i18n.T("frontmatter.err_anchors", lineNo))
 	case '*':
-		return Value{}, fmt.Errorf("linha %d: aliases (*) não são suportados (§6.1)", lineNo)
+		return Value{}, errors.New(i18n.T("frontmatter.err_aliases", lineNo))
 	case '!':
-		return Value{}, fmt.Errorf("linha %d: tags (!!) não são suportadas (§6.1)", lineNo)
+		return Value{}, errors.New(i18n.T("frontmatter.err_tags", lineNo))
 	}
 	sc, err := scalar(s, lineNo)
 	if err != nil {
@@ -219,13 +221,13 @@ func parseValue(s string, lineNo int) (Value, error) {
 
 func scalar(s string, lineNo int) (string, error) {
 	if s[0] == '!' || s[0] == '&' || s[0] == '*' {
-		return "", fmt.Errorf("linha %d: constructo %q não é suportado (§6.1)", lineNo, string(s[0]))
+		return "", errors.New(i18n.T("frontmatter.err_construct", lineNo, string(s[0])))
 	}
 	if len(s) >= 2 && ((s[0] == '"' && s[len(s)-1] == '"') || (s[0] == '\'' && s[len(s)-1] == '\'')) {
 		return s[1 : len(s)-1], nil
 	}
 	if s[0] == '"' || s[0] == '\'' {
-		return "", fmt.Errorf("linha %d: aspas não fechadas (§6.1)", lineNo)
+		return "", errors.New(i18n.T("frontmatter.err_unclosed_quotes", lineNo))
 	}
 	return s, nil
 }

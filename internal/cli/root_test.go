@@ -42,8 +42,8 @@ func TestPrintHuman(t *testing.T) {
 	for _, want := range []string{
 		"[REQUIREMENTS.md:12] RN RN-042 [H4] RN active sem evidência parseável",
 		"  fix: adicione [caminho:linha @hash]",
-		"AVISO [REQUIREMENTS.md:5] Evidence [S4]",
-		"1 erro(s), 1 aviso(s)",
+		"WARN [REQUIREMENTS.md:5] Evidence [S4]",
+		"1 error(s), 1 warning(s)",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("saída não contém %q:\n%s", want, out)
@@ -54,7 +54,7 @@ func TestPrintHuman(t *testing.T) {
 func TestPrintHumanOk(t *testing.T) {
 	var buf bytes.Buffer
 	printHuman(&buf, &scan.Result{Counts: map[string]int{}})
-	if !strings.Contains(buf.String(), "ok — workspace conforme") {
+	if !strings.Contains(buf.String(), "ok — workspace conforms") {
 		t.Errorf("saída ok ausente:\n%s", buf.String())
 	}
 }

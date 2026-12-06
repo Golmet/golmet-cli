@@ -1,7 +1,7 @@
 ---
 name: gm-typesafe-ai
 description: >-
-   Build AI-powered software with TypeSafe: units of AI intelligence (System One models — Choice, Noul, Score) como primitivas de programação. Transporte Jev no workflow É o kit (gm_jev_classify via golmet mcp — DR-015; plugin legado jev-tool.js substituído). Skill advisory/read-only — docs vivas typesafe.ai são a fonte de verdade.
+   Build AI-powered software with TypeSafe: units of AI intelligence (System One models — Choice, Noul, Score) as programming primitives. Jev transport in the workflow IS the kit (gm_jev_classify via golmet mcp — DR-015; legacy jev-tool.js plugin replaced). Skill advisory/read-only — living typesafe.ai docs are the source of truth.
 requires: [file]
 degrades: [edit, write, shell, webfetch]
 ---

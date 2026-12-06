@@ -1,7 +1,7 @@
 ---
 name: gm-ui-capture
 description: >-
-   Captura evidência visual em runtime do sistema legado para migração (golden master de UI) via MCP Playwright — screenshots por rota/estado + ária snapshots (paridade dual P-17), requisições observadas e erros de console, gravados em reverse/ui/ com manifesto reverse/UI_CAPTURE.md e candidatas na fila reverse/CANDIDATES.md. NUNCA produção — linha dura. Complemento runtime do gm-reverse-orchestrator.
+   Captures runtime visual evidence of the legacy system for migration (UI golden master) via MCP Playwright — screenshots per route/state + aria snapshots (dual parity P-17), observed requests and console errors, recorded in reverse/ui/ with the reverse/UI_CAPTURE.md manifest and candidates in the reverse/CANDIDATES.md queue. NEVER production — hard line. Runtime complement of gm-reverse-orchestrator.
 requires: [file, write, glob, grep]
 degrades: [edit, shell, webfetch]
 ---

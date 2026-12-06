@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core/install"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"github.com/spf13/cobra"
 )
 
@@ -20,7 +21,7 @@ func newInstallCmd() *cobra.Command {
 	var yes, jsonOut, force, full, plain, listEngines, listMcps, noBanner bool
 	cmd := &cobra.Command{
 		Use:   "install",
-		Short: "Onboarding do kit: engine + skills gm-* + MCPs + doctor (um comando)",
+		Short: i18n.T("cli.install.short"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
 
@@ -66,7 +67,7 @@ func newInstallCmd() *cobra.Command {
 						return exitError(2)
 					}
 					if cancelled {
-						fmt.Fprintln(out, "cancelado — nada foi aplicado")
+						fmt.Fprintln(out, i18n.T("cli.install.cancelled"))
 						return nil
 					}
 					req = model.ToOptions()
@@ -76,7 +77,7 @@ func newInstallCmd() *cobra.Command {
 					if mode == "plain-auto" {
 						// conhost legado sem VT: o clear ANSI não seria
 						// interpretado (frames empilham) — degradação elegante
-						fmt.Fprintln(out, "ℹ️ terminal sem suporte a VT — modo plain (use Windows Terminal para o wizard completo)")
+						fmt.Fprintln(out, i18n.T("cli.install.no_vt"))
 					}
 					// não-TTY sem flags suficientes → erro com o comando exato
 					// (--plain força o modo numerado, que também lê stdin)
@@ -100,10 +101,10 @@ func newInstallCmd() *cobra.Command {
 					if req.EngineID, werr = w.pick("engine", engineChoices(req.Profile, w.home()), func(id string) string {
 						for _, info := range install.DetectEngines(w.home(), ".") {
 							if info.ID == id {
-								return "[detectado]"
+								return i18n.T("cli.install.engine_detected_mark")
 							}
 						}
-						return "[ausente  ]"
+						return i18n.T("cli.install.engine_missing_mark")
 					}); werr != nil {
 						return installExit(cmd, werr)
 					}
@@ -118,7 +119,7 @@ func newInstallCmd() *cobra.Command {
 						return installExit(cmd, werr)
 					}
 					if !ok {
-						fmt.Fprintln(out, "cancelado — nada foi aplicado")
+						fmt.Fprintln(out, i18n.T("cli.install.cancelled"))
 						return nil
 					}
 				}
@@ -140,7 +141,7 @@ func newInstallCmd() *cobra.Command {
 			// --json é o caminho da máquina: sem progresso, relatório intacto
 			ttyExec := !jsonOut && !plain && isTTY()
 			if ttyExec {
-				fmt.Fprintln(out, "◆ Instalando...")
+				fmt.Fprintln(out, i18n.T("cli.install.installing"))
 			}
 			prog := &installProgress{out: out, tty: ttyExec, colors: newTTYColors(ttyExec)}
 			if !jsonOut {
@@ -155,7 +156,7 @@ func newInstallCmd() *cobra.Command {
 			}
 			if jsonOut {
 				if err := newJSONEncoder(out).Encode(res.Report); err != nil {
-					fmt.Fprintln(cmd.ErrOrStderr(), "golmet: falha ao serializar JSON: "+err.Error())
+					fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.err.json_encode", err.Error()))
 					return exitError(2)
 				}
 			} else if ttyExec {
@@ -169,18 +170,18 @@ func newInstallCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&engineID, "engine", "", "engine de destino: opencode | claude-code | vscode-copilot | cursor | gemini-cli | codex | copilot-cli")
-	cmd.Flags().StringVar(&profile, "profile", "", "perfil do kit: essencial (default — kit do repositório) | completo (experiência completa na máquina; atalho: --full)")
-	cmd.Flags().StringVar(&mcpsCSV, "mcp", "", "MCPs a registrar, separados por vírgula (golmet é sempre incluído)")
-	cmd.Flags().StringVar(&workspace, "workspace", "", "workspace para o doctor final (default: atual)")
-	cmd.Flags().BoolVar(&yes, "yes", false, "não-interativo: executa direto com as flags informadas")
-	cmd.Flags().BoolVar(&jsonOut, "json", false, "saída estruturada (relatório do install)")
-	cmd.Flags().BoolVar(&force, "force", false, "sobrescreve skills/blocos divergentes no engine")
-	cmd.Flags().BoolVar(&full, "full", false, "materializa o workflow FULL (126 componentes embarcados) no engine")
-	cmd.Flags().BoolVar(&plain, "plain", false, "wizard em modo numerado (fallback sem teclas de seta)")
-	cmd.Flags().BoolVar(&listEngines, "list-engines", false, "lista os engines suportados (detectado/ausente) e sai")
-	cmd.Flags().BoolVar(&listMcps, "list-mcps", false, "lista o catálogo de MCPs e sai")
-	cmd.Flags().BoolVar(&noBanner, "no-banner", false, "pula o banner visual do onboarding")
+	cmd.Flags().StringVar(&engineID, "engine", "", i18n.T("cli.install.flag_engine"))
+	cmd.Flags().StringVar(&profile, "profile", "", i18n.T("cli.install.flag_profile"))
+	cmd.Flags().StringVar(&mcpsCSV, "mcp", "", i18n.T("cli.install.flag_mcp"))
+	cmd.Flags().StringVar(&workspace, "workspace", "", i18n.T("cli.install.flag_workspace"))
+	cmd.Flags().BoolVar(&yes, "yes", false, i18n.T("cli.install.flag_yes"))
+	cmd.Flags().BoolVar(&jsonOut, "json", false, i18n.T("cli.install.flag_json"))
+	cmd.Flags().BoolVar(&force, "force", false, i18n.T("cli.install.flag_force"))
+	cmd.Flags().BoolVar(&full, "full", false, i18n.T("cli.install.flag_full"))
+	cmd.Flags().BoolVar(&plain, "plain", false, i18n.T("cli.install.flag_plain"))
+	cmd.Flags().BoolVar(&listEngines, "list-engines", false, i18n.T("cli.install.flag_list_engines"))
+	cmd.Flags().BoolVar(&listMcps, "list-mcps", false, i18n.T("cli.install.flag_list_mcps"))
+	cmd.Flags().BoolVar(&noBanner, "no-banner", false, i18n.T("cli.install.flag_no_banner"))
 	return cmd
 }
 
@@ -188,7 +189,7 @@ func installExit(cmd *cobra.Command, err error) error {
 	if errors.Is(err, errWizardCancelled) {
 		// ESC/CTRL+C/EOF no TTY = cancelamento limpo (o padrão único de
 		// wizard_read.go) — NUNCA a mensagem de script/CI aqui
-		fmt.Fprintln(cmd.OutOrStdout(), "cancelado — nada foi aplicado")
+		fmt.Fprintln(cmd.OutOrStdout(), i18n.T("cli.install.cancelled"))
 		return nil
 	}
 	fmt.Fprintln(cmd.ErrOrStderr(), "golmet: "+err.Error())
@@ -244,10 +245,10 @@ func printInstallSummaryTTY(out interface{ Write([]byte) (int, error) }, res *in
 			oks++
 		}
 	}
-	fmt.Fprintf(out, "✅ Instalação concluída — %d ok · %d pendente(s)\n", oks, len(rep.Pending))
+	fmt.Fprintf(out, i18n.T("cli.install.tty_summary_done"), oks, len(rep.Pending))
 	// destino do FULL declarado no fechamento (fallback zona do workspace)
 	if rep.FullZone == install.FullZoneWorkspace {
-		fmt.Fprintf(out, "   ℹ workflow FULL na zona do workspace (%s) — engine %s não tem skills nativas\n", rep.FullZonePath, rep.Engine)
+		fmt.Fprintf(out, i18n.T("cli.install.tty_full_zone"), rep.FullZonePath, rep.Engine)
 	}
 	// falhas e instruções manuais com o texto completo
 	for _, m := range rep.MCPs {
@@ -273,36 +274,36 @@ func printInstallSummaryTTY(out interface{ Write([]byte) (int, error) }, res *in
 	if d := rep.Doctor; d != nil && (d.Warns > 0 || d.Fails > 0) {
 		fmt.Fprintf(out, "\n%s", d.Human)
 	}
-	fmt.Fprintf(out, "\ninstall concluído — passo seguinte: rode 'golmet validate' no workspace após o primeiro uso\n")
+	fmt.Fprint(out, i18n.T("cli.install.tty_next_step"))
 }
 
 func runInstallList(cmd *cobra.Command, engines, mcps bool) error {
 	out := cmd.OutOrStdout()
 	if engines {
-		fmt.Fprintln(out, "engines suportados:")
+		fmt.Fprintln(out, i18n.T("cli.install.list_engines_header"))
 		for _, info := range install.DetectEngines(mustHome(), ".") {
-			mark := "[ausente  ]"
+			mark := i18n.T("cli.install.engine_missing_mark")
 			if info.Detected {
-				mark = "[detectado]"
+				mark = i18n.T("cli.install.engine_detected_mark")
 			}
 			fmt.Fprintf(out, "  %s %s\n", mark, info.ID)
 		}
 	}
 	if mcps {
-		fmt.Fprintln(out, "catálogo de MCPs:")
+		fmt.Fprintln(out, i18n.T("cli.install.list_mcps_header"))
 		for _, def := range install.Catalog() {
-			tag := "opcional   "
+			tag := i18n.T("cli.install.tag_optional")
 			if def.Required {
-				tag = "obrigatório"
+				tag = i18n.T("cli.install.tag_required")
 			} else if def.Recommended {
-				tag = "recomendado"
+				tag = i18n.T("cli.install.tag_recommended")
 			}
 			envInfo := ""
 			if len(def.EnvRequired) > 0 {
-				envInfo = " · env: " + strings.Join(def.EnvRequired, ",")
+				envInfo = i18n.T("cli.install.env_line") + strings.Join(def.EnvRequired, ",")
 			}
 			if len(def.EnvOptional) > 0 {
-				envInfo += " · env opcional: " + strings.Join(def.EnvOptional, ",")
+				envInfo += i18n.T("cli.install.env_optional_line") + strings.Join(def.EnvOptional, ",")
 			}
 			fmt.Fprintf(out, "  %s %-10s %-10s%s\n", tag, def.Type, def.Name, envInfo)
 		}
@@ -320,23 +321,23 @@ func mustHome() string {
 
 // printInstallReport — progresso por passo + relatório final.
 func printInstallReport(out interface{ Write([]byte) (int, error) }, rep *install.Report) {
-	fmt.Fprintf(out, "golmet %s — install [%s · perfil %s]\n", rep.Version, rep.Engine, rep.Profile)
+	fmt.Fprintf(out, i18n.T("cli.install.report_header"), rep.Version, rep.Engine, rep.Profile)
 
 	if rep.SkillsSupported {
 		if len(rep.SkillsWritten) > 0 {
-			fmt.Fprintf(out, "✅ skills gm-* — %d escrita(s) em %s\n", len(rep.SkillsWritten), rep.SkillsDir)
+			fmt.Fprintf(out, i18n.T("cli.install.report_skills"), len(rep.SkillsWritten), rep.SkillsDir)
 		}
 		for _, p := range rep.SkillsPreserved {
-			fmt.Fprintf(out, "⚠️  skill %s preservada (modificada localmente — use --force p/ sobrescrever)\n", p)
+			fmt.Fprintf(out, i18n.T("cli.install.report_skill_preserved"), p)
 		}
 	} else {
-		fmt.Fprintf(out, "ℹ️  engine %s não tem sistema de skills — skills ficam no workspace golmet (zona .golmet/), não no engine\n", rep.Engine)
+		fmt.Fprintf(out, i18n.T("cli.install.report_no_skills_system"), rep.Engine)
 	}
 
 	// destino do FULL declarado: engine sem skills nativas recebe o FULL na
 	// zona do workspace — o usuário não pode achar que foi para o config global
 	if rep.FullZone == install.FullZoneWorkspace {
-		fmt.Fprintf(out, "ℹ️  workflow FULL materializado na zona do workspace (%s) — engine %s não tem skills nativas\n", rep.FullZonePath, rep.Engine)
+		fmt.Fprintf(out, i18n.T("cli.install.report_full_zone"), rep.FullZonePath, rep.Engine)
 	}
 
 	for _, m := range rep.MCPs {
@@ -346,7 +347,7 @@ func printInstallReport(out interface{ Write([]byte) (int, error) }, rep *instal
 		case install.OutcomeUnchanged:
 			fmt.Fprintf(out, "✅ mcp %s — %s\n", m.Name, m.Detail)
 		case install.OutcomeManual:
-			fmt.Fprintf(out, "ℹ️  mcp %s — registro manual necessário: %s\n", m.Name, m.Detail)
+			fmt.Fprintf(out, i18n.T("cli.install.report_mcp_manual"), m.Name, m.Detail)
 		case install.OutcomeDiverged, install.OutcomeError, install.OutcomeUnsupported, install.OutcomeSkipped:
 			fmt.Fprintf(out, "❌ mcp %s — %s\n", m.Name, m.Detail)
 			if m.Fix != "" {
@@ -355,7 +356,7 @@ func printInstallReport(out interface{ Write([]byte) (int, error) }, rep *instal
 		}
 	}
 	for _, p := range rep.Pending {
-		fmt.Fprintf(out, "⚠️  pendente: %s — %s\n", p.Name, p.Detail)
+		fmt.Fprintf(out, i18n.T("cli.install.report_pending"), p.Name, p.Detail)
 		if p.Fix != "" {
 			fmt.Fprintf(out, "     fix: %s\n", p.Fix)
 		}
@@ -364,7 +365,7 @@ func printInstallReport(out interface{ Write([]byte) (int, error) }, rep *instal
 	if rep.Doctor != nil {
 		fmt.Fprintf(out, "\n%s", rep.Doctor.Human)
 	}
-	fmt.Fprintf(out, "\ninstall concluído — passo seguinte: rode 'golmet validate' no workspace após o primeiro uso\n")
+	fmt.Fprint(out, i18n.T("cli.install.tty_next_step"))
 }
 
 // installWizard — prompts numerados lendo stdin (hand-rolled). tty é o
@@ -388,7 +389,7 @@ func (w *installWizard) home() string {
 func (w *installWizard) prompt(question string) (string, error) {
 	fmt.Fprint(w.out, question)
 	line, cancelled, serr := readWizardLine(w.in, w.tty,
-		"use --engine/--mcp/--yes para não-interativo")
+		i18n.T("cli.install.wizard_script_fix"))
 	switch {
 	case cancelled:
 		fmt.Fprintln(w.out) // quebra a linha do prompt antes da saída
@@ -401,9 +402,9 @@ func (w *installWizard) prompt(question string) (string, error) {
 
 func (w *installWizard) pick(label string, options []string, decorate func(string) string) (string, error) {
 	if len(options) == 0 {
-		return "", fmt.Errorf("nenhum %s disponível", label)
+		return "", fmt.Errorf(i18n.T("cli.install.wizard_none_available"), label)
 	}
-	fmt.Fprintf(w.out, "\nEscolha o %s:\n\n", label)
+	fmt.Fprintf(w.out, i18n.T("cli.install.wizard_choose"), label)
 	for i, opt := range options {
 		if i > 0 {
 			fmt.Fprint(w.out, "\n") // respiro entre as opções
@@ -411,7 +412,7 @@ func (w *installWizard) pick(label string, options []string, decorate func(strin
 		fmt.Fprintf(w.out, "  %d. %s %s\n", i+1, decorate(opt), opt)
 	}
 	for {
-		answer, perr := w.prompt(fmt.Sprintf("número [1-%d]: ", len(options)))
+		answer, perr := w.prompt(fmt.Sprintf(i18n.T("cli.install.wizard_number_prompt"), len(options)))
 		if perr != nil {
 			return "", perr
 		}
@@ -419,7 +420,7 @@ func (w *installWizard) pick(label string, options []string, decorate func(strin
 		if err == nil && n >= 1 && n <= len(options) {
 			return options[n-1], nil
 		}
-		fmt.Fprintf(w.out, "  resposta inválida (%q) — informe um número da lista\n", answer)
+		fmt.Fprintf(w.out, i18n.T("cli.install.wizard_invalid_number"), answer)
 	}
 }
 
@@ -429,7 +430,7 @@ func (w *installWizard) pick(label string, options []string, decorate func(strin
 // vazio fica no default (essencial).
 func (w *installWizard) pickProfile() (string, error) {
 	fmt.Fprintf(w.out, "\n%s\n", install.Blurb())
-	fmt.Fprintf(w.out, "Escolha o perfil:\n")
+	fmt.Fprint(w.out, i18n.T("cli.install.wizard_choose_profile"))
 	choices := install.ProfileChoices()
 	for i, ch := range choices {
 		if i > 0 {
@@ -437,11 +438,11 @@ func (w *installWizard) pickProfile() (string, error) {
 		}
 		fmt.Fprintf(w.out, "  %d. %s\n", i+1, ch.ID)
 		fmt.Fprintf(w.out, "     %s\n", ch.What)
-		fmt.Fprintf(w.out, "     indicado para: %s\n", ch.For)
-		fmt.Fprintf(w.out, "     limitação: %s\n", ch.Limitation)
+		fmt.Fprintf(w.out, i18n.T("cli.install.wizard_indicated_for"), ch.For)
+		fmt.Fprintf(w.out, i18n.T("cli.install.wizard_limitation"), ch.Limitation)
 	}
 	for {
-		answer, perr := w.prompt("número [1-2] (default: 1): ")
+		answer, perr := w.prompt(i18n.T("cli.install.wizard_profile_prompt"))
 		if perr != nil {
 			return "", perr
 		}
@@ -452,12 +453,12 @@ func (w *installWizard) pickProfile() (string, error) {
 		if err == nil && n >= 1 && n <= len(choices) {
 			return choices[n-1].ID, nil
 		}
-		fmt.Fprintf(w.out, "  resposta inválida (%q) — informe um número da lista\n", answer)
+		fmt.Fprintf(w.out, i18n.T("cli.install.wizard_invalid_number"), answer)
 	}
 }
 
 func (w *installWizard) pickMCPs(installed map[string]string) ([]string, error) {
-	fmt.Fprintf(w.out, "\nMCPs do catálogo (o golmet é obrigatório e já está incluído):\n\n")
+	fmt.Fprint(w.out, i18n.T("cli.install.wizard_mcps_header"))
 	var catalog []string
 	i := 0
 	for _, def := range install.Catalog() {
@@ -468,27 +469,27 @@ func (w *installWizard) pickMCPs(installed map[string]string) ([]string, error) 
 		tag := ""
 		switch {
 		case def.Required:
-			tag = "[obrigatório]"
+			tag = i18n.T("cli.install.wizard_tag_required")
 		case def.Recommended:
-			tag = "[recomendado]"
+			tag = i18n.T("cli.install.wizard_tag_recommended")
 		default:
-			tag = "[opcional  ]"
+			tag = i18n.T("cli.install.wizard_tag_optional")
 		}
 		// badge de status: já registrado no engine → substitui os atributos
 		if status, reg := installed[def.Name]; reg {
-			fmt.Fprintf(w.out, "  %s %s — já registrado (%s)\n", tag, def.Name, status)
+			fmt.Fprintf(w.out, i18n.T("cli.install.wizard_badge_registered"), tag, def.Name, status)
 			catalog = append(catalog, def.Name)
 			continue
 		}
 		extra := ""
 		if def.Param != "" {
-			extra = " · exige parâmetro " + def.Param
+			extra = i18n.T("cli.install.wizard_needs_param") + def.Param
 		}
 		if len(def.EnvRequired) > 0 {
-			extra += " · precisa env: " + strings.Join(def.EnvRequired, ",")
+			extra += i18n.T("cli.install.wizard_needs_env") + strings.Join(def.EnvRequired, ",")
 		}
 		if len(def.EnvOptional) > 0 {
-			extra += " · env opcional: " + strings.Join(def.EnvOptional, ",")
+			extra += i18n.T("cli.install.wizard_optional_env") + strings.Join(def.EnvOptional, ",")
 		}
 		if def.Type == "remote" {
 			extra += " · remote"
@@ -496,7 +497,7 @@ func (w *installWizard) pickMCPs(installed map[string]string) ([]string, error) 
 		fmt.Fprintf(w.out, "  %s %s — %s%s\n", tag, def.Name, def.Description, extra)
 		catalog = append(catalog, def.Name)
 	}
-	answer, perr := w.prompt("\nNúmeros dos MCPs a registrar (ex.: 1,2,4) [default: 1 (golmet)]: ")
+	answer, perr := w.prompt(i18n.T("cli.install.wizard_mcps_prompt"))
 	if perr != nil {
 		return nil, perr
 	}
@@ -518,7 +519,7 @@ func (w *installWizard) pickMCPs(installed map[string]string) ([]string, error) 
 		if !ok || def.Param == "" {
 			continue
 		}
-		value, verr := w.prompt(fmt.Sprintf("Valor de %s para o %s (ex.: MinhaOrg): ", def.Param, def.Name))
+		value, verr := w.prompt(fmt.Sprintf(i18n.T("cli.install.wizard_param_prompt"), def.Param, def.Name))
 		if verr != nil {
 			return nil, verr
 		}
@@ -540,12 +541,13 @@ func (w *installWizard) pickMCPs(installed map[string]string) ([]string, error) 
 }
 
 func (w *installWizard) confirm(req install.Options) (bool, error) {
-	fmt.Fprintf(w.out, "\nResumo:\n\n  engine:   %s\n  perfil:   %s\n  mcps:     %s\n  workspace (doctor final): %s\n\n",
+	fmt.Fprintf(w.out, i18n.T("cli.install.wizard_confirm_summary"),
 		req.EngineID, req.Profile, strings.Join(req.MCPs, ", "), req.Workspace)
 	// o frame ◆ isolado do resumo (o padrão visual do install — M28):
 	// ENTER confirma, n/esc cancelam (o install não tem passo de edição)
-	fmt.Fprintf(w.out, "%s◆ Confirmar e instalar?%s %s(ENTER confirma · n/esc cancelam)%s\n\n",
-		wizardANSI("\x1b[1m"), wizardANSI("\x1b[0m"), wizardANSI("\x1b[90m"), wizardANSI("\x1b[0m"))
+	fmt.Fprintf(w.out, "%s%s%s %s%s%s\n\n",
+		wizardANSI("\x1b[1m"), i18n.T("cli.install.wizard_confirm_frame"), wizardANSI("\x1b[0m"),
+		wizardANSI("\x1b[90m"), i18n.T("cli.install.wizard_confirm_hint"), wizardANSI("\x1b[0m"))
 	answer, perr := w.prompt("> ")
 	if perr != nil {
 		return false, perr
@@ -553,8 +555,8 @@ func (w *installWizard) confirm(req install.Options) (bool, error) {
 	switch {
 	case answer == "":
 		return true, nil // ENTER confirma (o default)
-	case strings.EqualFold(answer, "s"):
-		return true, nil // alias do ENTER (compat)
+	case strings.EqualFold(answer, "s"), strings.EqualFold(answer, "y"):
+		return true, nil // alias do ENTER (compat — s/sim pt, y/yes en)
 	}
 	return false, nil // n (ou qualquer outra coisa) cancela
 }

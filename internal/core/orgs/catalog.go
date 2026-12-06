@@ -9,12 +9,15 @@ package orgs
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // FileName — o catálogo na zona global do kit.
@@ -50,7 +53,7 @@ func Load(home string) (*Catalog, error) {
 	}
 	var c Catalog
 	if err := json.Unmarshal(data, &c); err != nil {
-		return nil, fmt.Errorf("catálogo ilegível (%s): %w", Path(home), err)
+		return nil, fmt.Errorf("%s: %w", i18n.T("orgs.catalog_unreadable", Path(home)), err)
 	}
 	return &c, nil
 }
@@ -79,7 +82,7 @@ func (c *Catalog) checkName(name, path string) error {
 		if samePath(e.Path, path) {
 			return nil
 		}
-		return fmt.Errorf("já existe uma Organização com este nome registrada em %s — use outro nome ou remova a entrada do catálogo (%s)", e.Path, fileNameRef)
+		return errors.New(i18n.T("orgs.name_conflict", e.Path, fileNameRef))
 	}
 	return nil
 }
@@ -97,7 +100,7 @@ func Register(home, name, path string) error {
 	name = strings.TrimSpace(name)
 	abs, aerr := filepath.Abs(path)
 	if aerr != nil {
-		return fmt.Errorf("caminho da organização inválido: %w", aerr)
+		return fmt.Errorf("%s: %w", i18n.T("orgs.invalid_path"), aerr)
 	}
 	if err := c.checkName(name, abs); err != nil {
 		return err

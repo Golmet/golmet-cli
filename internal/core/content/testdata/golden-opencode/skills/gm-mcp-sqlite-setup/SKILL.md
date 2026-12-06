@@ -1,7 +1,7 @@
 ---
 name: gm-mcp-sqlite-setup
 description: >-
-   Guia completo para configurar o MCP SQLite (rusq/mcp-sqlite — binário nativo Go) no OpenCode — baixa o release oficial com verificação SHA256 do checksums.txt (nunca instala binário sem hash conferido), instala em %LOCALAPPDATA%\Programs\mcp-sqlite\, grava o bloco mcp.sqlite no opencode.jsonc global (sem banco fixo — o .db é escolhido por sessão via open_database) e valida com smoke test (handshake MCP + banco descartável no Temp). Idempotente, executado por demanda; delegado pelo gm-setup. Use quando o usuário pedir "configurar MCP SQLite", "setup sqlite mcp", "conectar sqlite ao opencode" ou "mcp de banco sqlite".
+   Complete guide to configure the SQLite MCP (rusq/mcp-sqlite — native Go binary) in OpenCode — downloads the official release with SHA256 verification of checksums.txt (never installs a binary without a checked hash), installs in %LOCALAPPDATA%\Programs\mcp-sqlite\, writes the mcp.sqlite block in the global opencode.jsonc (no fixed database — the .db is chosen per session via open_database) and validates with a smoke test (MCP handshake + disposable database in Temp). Idempotent, executed on demand; delegated by gm-setup. Use when the user asks for "configurar MCP SQLite", "setup sqlite mcp", "conectar sqlite ao opencode" or "mcp de banco sqlite".
 requires: [file, edit, glob, grep, shell, ask]
 ---
 

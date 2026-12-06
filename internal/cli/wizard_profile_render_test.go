@@ -84,7 +84,7 @@ func TestWizardTTYDispatchNavigatesProfileFirstChoosesCompleto(t *testing.T) {
 
 	// backspace no primeiro passo = no-op com notice
 	applyWizardKey(m, &step, keyBack)
-	if step != 0 || !strings.Contains(m.ProfileNotice, "primeiro passo") {
+	if step != 0 || !strings.Contains(m.ProfileNotice, "first step") {
 		t.Errorf("back no primeiro passo: step=%d notice=%q", step, m.ProfileNotice)
 	}
 
@@ -95,12 +95,12 @@ func TestWizardTTYDispatchNavigatesProfileFirstChoosesCompleto(t *testing.T) {
 	}
 	applyWizardKey(m, &step, keyBack) // volta ao perfil
 	applyWizardKey(m, &step, "?")
-	if !strings.Contains(m.ProfileNotice, "126 componentes") {
+	if !strings.Contains(m.ProfileNotice, "126 components") {
 		t.Errorf("`?` não trouxe o blurb do completo: %q", m.ProfileNotice)
 	}
 	applyWizardKey(m, &step, keyUp)
 	applyWizardKey(m, &step, "?")
-	if !strings.Contains(m.ProfileNotice, "16 skills") {
+	if !strings.Contains(m.ProfileNotice, "16 gm-* skills") {
 		t.Errorf("`?` não trouxe o blurb do essencial: %q", m.ProfileNotice)
 	}
 
@@ -125,18 +125,18 @@ func TestWizardTTYDrawProfileStep(t *testing.T) {
 	out := buf.String()
 
 	for _, want := range []string{
-		"Perfil",
+		"Profile",
 		"essencial",
 		"completo",
-		"kit acoplado ao repositório",
-		"quem clona o projeto herda o kit",
-		"indicado para: equipes que querem o workflow versionado",
-		"limitação: sem agents nativos (nenhum subagent spawnável)",
-		"126 componentes (agents + skills + rules)",
-		"formato nativo do engine",
-		"indicado para: quem adota o workflow como padrão pessoal",
-		"compatível apenas com opencode e claude-code",
-		"use o perfil essencial",
+		"kit coupled to the repository",
+		"whoever clones the project inherits the kit",
+		"indicated for: teams that want the workflow versioned",
+		"limitation: no native agents (no spawnable subagent)",
+		"126 components (agents + skills + rules)",
+		"engine's native format",
+		"indicated for: those who adopt the workflow as their personal working standard",
+		"compatible only with opencode and claude-code",
+		"use the essencial profile",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("frame do perfil sem %q:\n%s", want, out)
@@ -194,7 +194,7 @@ func TestWizardTTYPlanShowsProfile(t *testing.T) {
 	var buf strings.Builder
 	c := newTTYColors(false)
 	drawPlanStep(&rawWriter{alt: &buf, c: c}, m, c)
-	if !strings.Contains(buf.String(), "perfil:    completo") {
+	if !strings.Contains(buf.String(), "profile:   completo") {
 		t.Errorf("plano sem a linha do perfil:\n%s", buf.String())
 	}
 }

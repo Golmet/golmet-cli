@@ -1,149 +1,161 @@
 ---
 name: gm-client-report
 description: >-
-   Gera delivery/CLIENT_REPORT_<periodo>.md — relatório periódico para o cliente em linguagem de negócio: entregas do período, andamentos, pendências de decisão do cliente e mudanças de escopo (por Origem do CR — IMP-099). Read-only nos insumos; IDs técnicos só no apêndice. Modo continue (dado ausente = N/A declarado).
+   Generates delivery/CLIENT_REPORT_<period>.md — periodic report for the client in business language: deliveries of the period, work in progress, client decision pendings and scope changes (by CR Origin — IMP-099). Read-only on inputs; technical IDs only in the appendix. Continue mode (missing data = declared N/A).
 requires: [file, write, glob, grep, ask]
 degrades: [edit, shell, webfetch]
 ---
 
-# gm-client-report — Relatório Periódico para o Cliente
 
-Gera `<modulo>/<projeto>/delivery/CLIENT_REPORT_<periodo>.md` — relatório
-periódico em **linguagem de negócio** para o cliente: entregas do período,
-andamentos, pendências de decisão e mudanças de escopo. Fecha o artefato
-órfão `CLIENT_REPORT_*.md` da estrutura de módulo (IMP-011).
+# gm-client-report — Periodic Report for the Client
 
-## Resolução de caminhos (IMP-011)
+Generates `<module>/<project>/delivery/CLIENT_REPORT_<period>.md` — a
+periodic report in **business language** for the client: deliveries of the
+period, work in progress, pending decisions and scope changes. Closes the
+orphan artifact `CLIENT_REPORT_*.md` of the module structure (IMP-011).
 
-- **`delivery/`:** SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md (este artefato), arquivos de feature (IMP-093)
+## Path resolution (IMP-011)
+
+- **`delivery/`:** SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md (this artifact), feature files (IMP-093)
 - **`support/`:** CHANGE_REQUESTS.md
-- **Regra de fallback:** ao LER, caminho novo primeiro; raiz como fallback (módulos pré-IMP-011). Ao ESCREVER, sempre `delivery/`.
+- **Fallback rule:** when READING, new path first; root as fallback (pre-IMP-011 modules). When WRITING, always `delivery/`.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<modulo>/<projeto>/delivery/SCOPE_AGREEMENT.md` — RNs confirmadas e status de aprovação (fallback: raiz)
-- `<modulo>/<projeto>/delivery/CLIENT_REQUIREMENTS.md` — visão business-only atual (fallback: raiz)
-- `<modulo>/<projeto>/delivery/**/RN-NNN — <título> — Feature.md` — metadados: `status` no front matter, `entregue_em` (glob recursivo; fallback `— Tasks.md` IMP-092)
-- `<modulo>/<projeto>/support/CHANGE_REQUESTS.md` — CRs do período com `Origem:` (IMP-099)
-- Saída do dashboard de progresso do kit golmet (`progress`, bloco **E. Resultado** — IMP-099): PENDs abertos/resolvidos, CRs por origem, features entregues e drift-check pendente. Se o dashboard não foi rodado nesta sessão, recomende rodá-lo antes — ou derive os mesmos dados diretamente dos artefatos (mesmas fontes do progress).
-- `<modulo>/<projeto>/REQUIREMENTS.md` — proveniência de PENDs (para linguagem do cliente)
+- `<module>/<project>/delivery/SCOPE_AGREEMENT.md` — confirmed RNs and approval status (fallback: root)
+- `<module>/<project>/delivery/CLIENT_REQUIREMENTS.md` — current business-only view (fallback: root)
+- `<module>/<project>/delivery/**/RN-NNN — <title> — Feature.md` — metadata: `status` in the front matter, `entregue_em` (recursive glob; fallback `— Tasks.md` IMP-092)
+- `<module>/<project>/support/CHANGE_REQUESTS.md` — CRs of the period with `Origin:` (IMP-099)
+- Output of the golmet kit progress dashboard (`progress`, block **E. Outcome** — IMP-099): open/resolved PENDs, CRs by origin, delivered features and pending drift-check. If the dashboard was not run in this session, recommend running it first — or derive the same data directly from the artifacts (same sources as the progress dashboard).
+- `<module>/<project>/REQUIREMENTS.md` — PEND provenance (for client language)
+- T1 writing bases of the active pack (conditional — if they exist in `packs/<pack>/domains/`): `neurociencia-atencao-leitor` v1.0.0 (attention/engagement — opening hook, self-reference "you", narrative transportation, fluency) and `clareza-textual` v1.0.0 (comprehension/usage — plain language, given-new order, referential ambiguity forbidden; counterweight: **clarity > informality**) — source of the writing criteria for the section "In client language" (IMP-024; ROUTE, DO NOT REPLICATE)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<modulo>/<projeto>/delivery/CLIENT_REPORT_<yyyy-MM>.md` — um arquivo por
-  período (default: mês corrente `yyyy-MM`; operador pode passar período
-  arbitrário, ex: `CLIENT_REPORT_2026-Q4.md`)
+- `<module>/<project>/delivery/CLIENT_REPORT_<yyyy-MM>.md` — one file per
+  period (default: current month `yyyy-MM`; the operator may pass an
+  arbitrary period, e.g.: `CLIENT_REPORT_2026-Q4.md`)
 
-## Nunca edita
+## Never edits
 
-- Qualquer insumo — SCOPE_AGREEMENT, CLIENT_REQUIREMENTS, Feature.md,
-  CHANGE_REQUESTS, REQUIREMENTS são **read-only** para esta skill
-- IDs técnicos no corpo executivo — RN-XXX/CR-XXX/PEND-XXX ficam no
-  apêndice técnico, nunca na seção "Em linguagem do cliente"
+- Any input — SCOPE_AGREEMENT, CLIENT_REQUIREMENTS, Feature.md,
+  CHANGE_REQUESTS, REQUIREMENTS are **read-only** for this skill
+- Technical IDs in the executive body — RN-XXX/CR-XXX/PEND-XXX stay in the
+  technical appendix, never in the "In client language" section
 
 ## Tools
 
-- `file` (ler insumos)
-- `glob` (localizar Feature.md e reports anteriores)
-- `grep` (buscar status, entregue_em, origem de CRs)
-- `write` (escrever apenas o CLIENT_REPORT)
-- `ask` (confirmar período e fatos destacados)
+- `file` (read the inputs)
+- `glob` (locate Feature.md and previous reports)
+- `grep` (search status, entregue_em, CR origin)
+- `write` (write only the CLIENT_REPORT)
+- `ask` (confirm the period and the highlighted facts)
 
-## Modo de erro
+## Error mode
 
-`continue` — insumo ausente → seção correspondente sai como "sem dados no
-período", nunca inventada. Feature.md sem front matter `status` → trate
-como "em andamento" com observação. Dado ausente → `N/A (sem dados)`
-declarado (IMP-099), nunca número estimado.
+`continue` — missing input → the corresponding section comes out as "no
+data in the period", never invented. Feature.md without front matter
+`status` → treat it as "in progress" with a note. Missing data →
+declared `N/A (no data)` (IMP-099), never an estimated number.
 
-## Algoritmo
+## Algorithm
 
-1. **Período** — confirme com o operador (uma pergunta se ambíguo):
-   default mês corrente (`yyyy-MM`); aceite período arbitrário.
-2. **Colete entregas** — glob de `delivery/**/*Feature.md` (fallback
-   `— Tasks.md`); filtre as com `entregue_em` dentro do período; para cada
-   uma, extraia a descrição funcional do RN-NNN — Analise-Funcional.md.
-3. **Colete andamentos** — features do período com status
-   `in_progress`/`approved` (não entregues); CRs do período por status e
-   `Origem` (requisito-mal-capturado, evolucao, bug, decisao-cliente).
-4. **Colete pendências de decisão** — PENDs abertos que aguardam o cliente
-   (do progress/REQUIREMENTS) — estas são **pedidos de ação do cliente**,
-   destacadas no topo.
-5. **Redija em linguagem de negócio** — seção executiva "Em linguagem do
-   cliente" sem IDs técnicos; apêndice técnico com a tabela de
-   rastreabilidade (feature → RN → status).
-6. **Compare com o report anterior** (se existir, mesmo padrão de nome) —
-   não repita entregas já reportadas; destaque variação de PENDs/CRs.
-7. Escreva `delivery/CLIENT_REPORT_<periodo>.md` e informe o caminho.
+1. **Period** — confirm with the operator (one question if ambiguous):
+   default current month (`yyyy-MM`); accept an arbitrary period.
+2. **Collect deliveries** — glob of `delivery/**/*Feature.md` (fallback
+   `— Tasks.md`); filter those with `entregue_em` within the period; for
+   each one, extract the functional description from the RN-NNN — Analise-Funcional.md.
+3. **Collect work in progress** — features of the period with status
+   `in_progress`/`approved` (not delivered); CRs of the period by status and
+   `Origin` (requisito-mal-capturado, evolucao, bug, decisao-cliente).
+4. **Collect pending decisions** — open PENDs awaiting the client
+   (from progress/REQUIREMENTS) — these are **action requests to the client**,
+   highlighted at the top.
+5. **Write in business language** — executive section "In client
+   language" without technical IDs; technical appendix with the
+   traceability table (feature → RN → status). Humanized writing (IMP-024):
+   open the period with a hook (what changed in the client's operation), write
+   for the reader ("you/your operation") and prefer ONE NARRATIVE PARAGRAPH per
+   front over dry bullet lists — the "Overview" table and the appendix
+   technical stay as they are (scanning and traceability). Clarity >
+   informality: no ambiguous reference, each front named by its proper
+   name. Sources of the criteria (conditional — active pack): T1
+   `neurociencia-atencao-leitor` v1.0.0 + T1 `clareza-textual` v1.0.0.
+6. **Compare with the previous report** (if it exists, same name pattern) —
+   do not repeat deliveries already reported; highlight PEND/CR variation.
+7. Write `delivery/CLIENT_REPORT_<period>.md` and report the path.
 
-## Template — CLIENT_REPORT_<periodo>.md
+## Template — CLIENT_REPORT_<period>.md
 
 ```yaml
 ---
-project: <NOME>
+project: <NAME>
 module: client_report
-audience: [negocio]
+audience: [business]
 status: final
 period: <yyyy-MM>
 ---
 ```
 
 ```markdown
-# Relatório do Projeto — [Nome do Sistema] — [período]
+# Project Report — [System Name] — [period]
 
-> **Cliente:** [nome do contratante]
-> **Período:** DD/MM a DD/MM/AAAA
-> **Gerado em:** DD/MM/AAAA
+> **Client:** [contracting party name]
+> **Period:** DD/MM to DD/MM/YYYY
+> **Generated on:** DD/MM/YYYY
 
-## ⚡ Precisamos de você
+## ⚡ We need you
 
-[decisões/definições que aguardam o cliente — vazio = "nenhuma pendência
-de decisão neste período"]
+[decisions/definitions awaiting the client — empty = "no pending
+decision in this period"]
 
-## Em linguagem do cliente
+## In client language
 
-### Entregamos neste período
-- [funcionalidade em linguagem de negócio — o que o cliente passa a ter]
+### Delivered in this period
+[1 narrative paragraph per delivered front — what the client's operation
+gained and how the day-to-day changes; limit: 1 paragraph per front (IMP-024).
+A discrete and comparable item can become a bullet]
 
-### Em andamento
-- [funcionalidade — previsão]
+### In progress
+[short paragraph or bullets — what is advancing and the forecast]
 
-### Mudanças de escopo
-- [mudança pedida/aprovada em linguagem de negócio — origem: pedido do
-  cliente | ajuste do nosso lado | correção]
+### Scope changes
+[change requested/approved in business language — origin: client
+  request | adjustment on our side | correction]
 
-## Panorama geral
+## Overview
 
-| Frente | Situação |
+| Front | Status |
 |---|---|
-| [tema do escopo] | ✅ concluída / 🔄 em andamento / ⏸️ aguardando decisão |
+| [scope theme] | ✅ done / 🔄 in progress / ⏸️ awaiting decision |
 
 ---
 
-## Apêndice técnico (rastreabilidade)
+## Technical appendix (traceability)
 
-| Feature | RN | Status | Entregue em |
+| Feature | RN | Status | Delivered on |
 |---|---|---|---|
 | RN-010-M1 | RN-010 | done | 12/10/2026 |
 ```
 
-## Formato de commit
+## Commit format
 
 ```
-docs: client report <periodo> for <projeto>
+docs: client report <period> for <project>
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Período sem entregas** — reporte com honestidade: "nenhuma entrega
-  concluída no período" + o que avançou; nunca disfarce andamento como entrega.
-- **Report do período já existe** — pergunte: sobrescrever (mesmo período,
-  revisão) ou gerar revisão com sufixo? Nunca sobrescreva sem confirmar.
-- **CR de origem `requisito-mal-capturado`** — no corpo executivo, apresente
-  como "ajuste de entendimento do requisito" (sem tom de culpa); a
-  classificação técnica fica só no apêndice/CHANGE_REQUESTS.
-- **PEND de origem nossa vs. do cliente** — só PEND que aguarda o cliente
-  entram em "Precisamos de você"; as demais vão no panorama como
-  "em tratamento pela equipe".
-- **Multi-repositório (produto unificado)** — o relatório é do PRODUTO
-  (unidade = produto); não separe seções por repo, apenas por tema/funcionalidade.
+- **Period without deliveries** — report honestly: "no delivery
+  completed in the period" + what advanced; never disguise work in
+  progress as a delivery.
+- **Report for the period already exists** — ask: overwrite (same period,
+  revision) or generate a revision with a suffix? Never overwrite without confirming.
+- **CR of origin `requisito-mal-capturado`** — in the executive body, present
+  it as "an adjustment to the understanding of the requirement" (no blame
+  tone); the technical classification stays only in the appendix/CHANGE_REQUESTS.
+- **PEND of our origin vs. the client's** — only PENDs awaiting the client
+  enter "We need you"; the others go in the overview as
+  "being handled by the team".
+- **Multi-repository (unified product)** — the report is for the PRODUCT
+  (unit = product); do not split sections by repo, only by theme/functionality.

@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"gopkg.in/yaml.v3"
 )
 
@@ -92,9 +93,9 @@ func ParseCriteria(data []byte) (*Criteria, error) {
 		return buildCriteria(&doc)
 	}
 	if lastErr != nil {
-		return nil, fmt.Errorf("criteria.yaml ilegível: %w", lastErr)
+		return nil, fmt.Errorf(i18n.T("eval.criteria_unreadable"), lastErr)
 	}
-	return nil, fmt.Errorf("criteria.yaml sem checks — nada a pontuar")
+	return nil, fmt.Errorf("%s", i18n.T("eval.criteria_no_checks"))
 }
 
 // buildCriteria valida os checks do documento escolhido.
@@ -108,13 +109,13 @@ func buildCriteria(doc *criteriaDoc) (*Criteria, error) {
 	for i := range c.Checks {
 		chk := &c.Checks[i]
 		if strings.TrimSpace(chk.Type) == "" {
-			return nil, fmt.Errorf("check #%d sem type", i+1)
+			return nil, fmt.Errorf(i18n.T("eval.check_missing_type"), i+1)
 		}
 		if chk.Severity == "" {
 			chk.Severity = SeverityError
 		}
 		if err := validateParams(chk); err != nil {
-			return nil, fmt.Errorf("check #%d (%s): %w", i+1, chk.Type, err)
+			return nil, fmt.Errorf(i18n.T("eval.check_detail_prefix"), i+1, chk.Type, err)
 		}
 	}
 	return c, nil
@@ -126,35 +127,35 @@ func validateParams(chk *Check) error {
 	switch chk.Type {
 	case "contains", "not_contains", "id_sequence", "cross_ref":
 		if chk.Pattern == "" {
-			return fmt.Errorf("pattern é obrigatório para %s", chk.Type)
+			return fmt.Errorf(i18n.T("eval.pattern_required"), chk.Type)
 		}
 	case "section_exists":
 		if chk.Section == "" {
-			return fmt.Errorf("section é obrigatória para section_exists")
+			return fmt.Errorf("%s", i18n.T("eval.section_required"))
 		}
 	case "no_todos":
 		if len(chk.Patterns) == 0 {
-			return fmt.Errorf("patterns é obrigatório para no_todos")
+			return fmt.Errorf("%s", i18n.T("eval.patterns_required"))
 		}
 	case "line_count_range":
 		if chk.Min == nil || chk.Max == nil {
-			return fmt.Errorf("min e max são obrigatórios para line_count_range")
+			return fmt.Errorf("%s", i18n.T("eval.minmax_required"))
 		}
 	case "section_order":
 		if len(chk.Sections) == 0 {
-			return fmt.Errorf("sections é obrigatório para section_order")
+			return fmt.Errorf("%s", i18n.T("eval.sections_required"))
 		}
 	case "table_has_columns":
 		if len(chk.Columns) == 0 {
-			return fmt.Errorf("columns é obrigatório para table_has_columns")
+			return fmt.Errorf("%s", i18n.T("eval.columns_required"))
 		}
 	case "file_exists", "not_file_exists", "dir_has_files", "frontmatter_valid", "mermaid_valid":
 		if chk.Path == "" {
-			return fmt.Errorf("path é obrigatório para %s", chk.Type)
+			return fmt.Errorf(i18n.T("eval.path_required"), chk.Type)
 		}
 	case "reference_match":
 		if chk.Expected == "" {
-			return fmt.Errorf("expected é obrigatório para reference_match (baseline relativo à fixture)")
+			return fmt.Errorf("%s", i18n.T("eval.expected_required"))
 		}
 	default:
 		// tipo desconhecido NÃO é erro de parse — vira SKIPPED no engine

@@ -1,0 +1,181 @@
+// Package i18n fornece o catálogo de mensagens user-facing do golmet-cli:
+// keys em dot-notation flat, base canônica EN embarcada (locales/en.yaml —
+// fonte das keys) com pt-BR como locale secundário também embarcado
+// (locales/pt-BR.yaml).
+//
+// Cadeia de resolução do locale: SetLocale explícito > env GOLMET_LOCALE >
+// locale do OS (LC_ALL/LANG, prefixo de 2 letras) > en. Aliases normalizados
+// (pt/pt-BR/pt_BR → pt-BR); desconhecido → en.
+//
+// Fallback de key: locale ativo → EN (base canônica) → marcador visível
+// "??<key>??" em T / fallback explícito em TDefault — nunca panica.
+//
+// Os catálogos são parseados uma única vez (sync.Once) a partir do embed;
+// falha de parse degrada para catálogo vazio (marcador), sem crash.
+package i18n
+
+import (
+	"embed"
+	"fmt"
+	"io/fs"
+	"os"
+	"strings"
+	"sync"
+
+	"gopkg.in/yaml.v3"
+)
+
+//go:embed locales/en.yaml locales/pt-BR.yaml locales/en/*.yaml locales/pt-BR/*.yaml
+var localeFS embed.FS
+
+// BaseLocale - base canônica do catálogo (fonte das keys e fallback final).
+const BaseLocale = "en"
+
+// EnvLocale - env var consultada na cadeia de resolução do locale.
+const EnvLocale = "GOLMET_LOCALE"
+
+// baseFiles - catálogo base por locale (fonte das keys). Locale novo =
+// nova linha + arquivo YAML base em locales/.
+var baseFiles = map[string]string{
+	"en":    "locales/en.yaml",
+	"pt-BR": "locales/pt-BR.yaml",
+}
+
+var (
+	loadOnce sync.Once
+	// catalogs — locale normalizado → key → valor (flat dot-notation).
+	catalogs map[string]map[string]string
+
+	mu       sync.RWMutex
+	explicit bool   // SetLocale já foi chamado? (env/OS só resolvem o default)
+	current  string // locale ativo quando explicit
+)
+
+// parseCatalogs lê e parseia os YAML embedados: base por locale
+// (baseFiles) + merge dos arquivos de domínio em locales/<locale>/*.yaml
+// (um arquivo por domínio — batches paralelos escrevem arquivos disjuntos).
+// Falha de leitura/parse = catálogo vazio para o locale (T cai no
+// marcador/fallback - nunca panica).
+func parseCatalogs() {
+	catalogs = make(map[string]map[string]string, len(baseFiles))
+	for loc, file := range baseFiles {
+		cat := map[string]string{}
+		if data, err := localeFS.ReadFile(file); err == nil {
+			var m map[string]string
+			if uerr := yaml.Unmarshal(data, &m); uerr == nil && m != nil {
+				cat = m
+			}
+		}
+		// merge dos arquivos de domínio do locale (ex.: locales/en/doctor.yaml)
+		if matches, gerr := fs.Glob(localeFS, "locales/"+loc+"/*.yaml"); gerr == nil {
+			for _, mf := range matches {
+				if mdata, merr := localeFS.ReadFile(mf); merr == nil {
+					var mm map[string]string
+					if muerr := yaml.Unmarshal(mdata, &mm); muerr == nil && mm != nil {
+						for k, v := range mm {
+							cat[k] = v
+						}
+					}
+				}
+			}
+		}
+		catalogs[loc] = cat
+	}
+}
+
+// load garante o parse único dos catálogos.
+func load() { loadOnce.Do(parseCatalogs) }
+
+// normalize mapeia variantes de locale para os suportados: pt/pt-BR/pt_BR →
+// pt-BR; qualquer outra variante desconhecida → en (base canônica).
+func normalize(l string) string {
+	l = strings.ToLower(strings.TrimSpace(strings.ReplaceAll(l, "_", "-")))
+	if l == "pt" || l == "pt-br" {
+		return "pt-BR"
+	}
+	return BaseLocale
+}
+
+// resolveDefault — locale sem SetLocale explícito: env GOLMET_LOCALE >
+// OS (LC_ALL tem precedência sobre LANG; prefixo de 2 letras) > en.
+func resolveDefault() string {
+	if v := strings.TrimSpace(os.Getenv(EnvLocale)); v != "" {
+		return normalize(v)
+	}
+	for _, k := range []string{"LC_ALL", "LANG"} {
+		if v := strings.TrimSpace(os.Getenv(k)); v != "" {
+			if len(v) > 2 {
+				v = v[:2]
+			}
+			return normalize(v)
+		}
+	}
+	return BaseLocale
+}
+
+// SetLocale fixa o locale ativo (normalizado; desconhecido → en). Depois da
+// primeira chamada, env/OS deixam de ser consultados até novo SetLocale.
+func SetLocale(l string) {
+	load()
+	mu.Lock()
+	defer mu.Unlock()
+	explicit = true
+	current = normalize(l)
+}
+
+// Locale devolve o locale ativo normalizado: SetLocale explícito > env
+// GOLMET_LOCALE > OS (LC_ALL/LANG) > en.
+func Locale() string {
+	load()
+	mu.RLock()
+	defer mu.RUnlock()
+	if explicit {
+		return current
+	}
+	return resolveDefault()
+}
+
+// T resolve key no catálogo do locale ativo com fallback EN; key ausente em
+// ambos → marcador visível "??<key>??" (nunca panica). Com args, aplica
+// fmt.Sprintf sobre o valor do catálogo; sem args, o valor volta cru
+// ('%' literal não vira verbo).
+func T(key string, a ...any) string {
+	v, ok := lookup(key)
+	if !ok {
+		return "??" + key + "??"
+	}
+	return format(v, a)
+}
+
+// TDefault idem T, usando fallback (formatado com os mesmos args) no lugar
+// do marcador quando a key não existe nem no locale ativo nem no EN.
+func TDefault(key, fallback string, a ...any) string {
+	v, ok := lookup(key)
+	if !ok {
+		v = fallback
+	}
+	return format(v, a)
+}
+
+// lookup — locale ativo → EN (base canônica). ok=false = key inexistente.
+func lookup(key string) (string, bool) {
+	load()
+	loc := Locale()
+	if loc != BaseLocale {
+		if v, ok := catalogs[loc][key]; ok {
+			return v, true
+		}
+	}
+	if v, ok := catalogs[BaseLocale][key]; ok {
+		return v, true
+	}
+	return "", false
+}
+
+// format — fmt.Sprintf apenas quando há args (valor sem args volta cru).
+func format(v string, a []any) string {
+	if len(a) == 0 {
+		return v
+	}
+	return fmt.Sprintf(v, a...)
+}

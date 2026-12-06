@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core/uninstall"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"github.com/spf13/cobra"
 )
 
@@ -22,7 +23,7 @@ func newUninstallCmd() *cobra.Command {
 	var dryRun, jsonOut, yes bool
 	cmd := &cobra.Command{
 		Use:   "uninstall",
-		Short: "Remove a estrutura global do Golmet da máquina, por camadas (pack: só working copy local — repo remoto é manual)",
+		Short: i18n.T("cli.uninstall.short"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
 			plan, err := uninstall.Discover(uninstall.Options{
@@ -42,7 +43,7 @@ func newUninstallCmd() *cobra.Command {
 			var selected []string
 			if only != "" {
 				if !yes {
-					fmt.Fprintln(cmd.ErrOrStderr(), "golmet: modo não-interativo (--only) exige --yes — a remoção é destrutiva")
+					fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.uninstall.only_requires_yes"))
 					return exitError(2)
 				}
 				for _, part := range strings.Split(only, ",") {
@@ -51,7 +52,7 @@ func newUninstallCmd() *cobra.Command {
 						continue
 					}
 					if !slices.Contains(uninstall.ValidLayerIDs(), p) {
-						fmt.Fprintf(cmd.ErrOrStderr(), "golmet: camada %q não existe — válidas: %s\n",
+						fmt.Fprintf(cmd.ErrOrStderr(), i18n.T("cli.uninstall.layer_missing")+"\n",
 							p, strings.Join(uninstall.ValidLayerIDs(), ", "))
 						return exitError(2)
 					}
@@ -63,7 +64,7 @@ func newUninstallCmd() *cobra.Command {
 				sel, err := uninstallWizardSelect(out, plan)
 				if err != nil {
 					if errors.Is(err, errWizardCancelled) {
-						fmt.Fprintln(out, "cancelado — nada foi removido")
+						fmt.Fprintln(out, i18n.T("cli.uninstall.cancelled"))
 						return nil
 					}
 					fmt.Fprintln(cmd.ErrOrStderr(), "golmet: "+err.Error())
@@ -72,7 +73,7 @@ func newUninstallCmd() *cobra.Command {
 				selected = sel
 				// confirmação final (com aviso do pack, se presente)
 				if !confirmUninstall(out, plan, selected) {
-					fmt.Fprintln(out, "cancelado — nada foi removido")
+					fmt.Fprintln(out, i18n.T("cli.uninstall.cancelled"))
 					return nil
 				}
 			}
@@ -84,7 +85,7 @@ func newUninstallCmd() *cobra.Command {
 			}
 			if jsonOut {
 				if encErr := newJSONEncoder(out).Encode(rep); encErr != nil {
-					fmt.Fprintf(cmd.ErrOrStderr(), "golmet: falha ao serializar JSON: %s\n", encErr.Error())
+					fmt.Fprintf(cmd.ErrOrStderr(), i18n.T("cli.err.json_encode")+"\n", encErr.Error())
 				}
 				return nil
 			}
@@ -92,13 +93,13 @@ func newUninstallCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&engine, "engine", "opencode", "engine alvo (opencode nesta versão)")
-	cmd.Flags().StringVar(&home, "home", "", "home do usuário (default: UserHomeDir — override p/ testes)")
-	cmd.Flags().StringVar(&workspace, "workspace", ".", "workspace de contexto (reservado)")
-	cmd.Flags().StringVar(&only, "only", "", "não-interativo: CSV das camadas a remover (ferramental,estado,packs,pessoal,nao-geridos,engine) — exige --yes")
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "lista o que apagaria — apaga nada (a descoberta é sempre read-only; a bandeira é declarativa)")
-	cmd.Flags().BoolVar(&jsonOut, "json", false, "saída estruturada (report do uninstall)")
-	cmd.Flags().BoolVar(&yes, "yes", false, "não-interativo: assume sim na confirmação (obrigatório com --only)")
+	cmd.Flags().StringVar(&engine, "engine", "opencode", i18n.T("cli.uninstall.flag_engine"))
+	cmd.Flags().StringVar(&home, "home", "", i18n.T("cli.uninstall.flag_home"))
+	cmd.Flags().StringVar(&workspace, "workspace", ".", i18n.T("cli.uninstall.flag_workspace"))
+	cmd.Flags().StringVar(&only, "only", "", i18n.T("cli.uninstall.flag_only"))
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, i18n.T("cli.uninstall.flag_dry_run"))
+	cmd.Flags().BoolVar(&jsonOut, "json", false, i18n.T("cli.uninstall.flag_json"))
+	cmd.Flags().BoolVar(&yes, "yes", false, i18n.T("cli.uninstall.flag_yes"))
 	return cmd
 }
 
@@ -106,7 +107,7 @@ func newUninstallCmd() *cobra.Command {
 // todas as camadas com contagem real; seleção default = tudo MENOS packs
 // (o pack vem DESELECIONADO e com o aviso do repo remoto).
 func uninstallWizardSelect(out interface{ Write([]byte) (int, error) }, plan *uninstall.Plan) ([]string, error) {
-	fmt.Fprintf(out, "\nCamadas do Golmet nesta máquina (%s) — ENTER aceita o default (pack fica FORA):\n\n", plan.ConfigRoot)
+	fmt.Fprintf(out, i18n.T("cli.uninstall.wizard_header"), plan.ConfigRoot)
 	var catalog []uninstall.Layer
 	for _, l := range plan.Layers {
 		catalog = append(catalog, l)
@@ -114,18 +115,18 @@ func uninstallWizardSelect(out interface{ Write([]byte) (int, error) }, plan *un
 		if l.Default {
 			mark = "[x]"
 		}
-		fmt.Fprintf(out, "  %s %d. %s — %d alvo(s)\n      %s\n", mark, len(catalog), l.Label, l.Count, l.Hint)
+		fmt.Fprintf(out, i18n.T("cli.uninstall.wizard_layer"), mark, len(catalog), l.Label, l.Count, l.Hint)
 		if l.ID == "packs" {
-			fmt.Fprintf(out, "      ⚠️ APAGA APENAS O WORKING COPY LOCAL (packs/<id>/). O repositório remoto\n")
-			fmt.Fprintf(out, "         NÃO é tocado — delete-o manualmente no GitHub se quiser remover de vez.\n")
+			fmt.Fprint(out, i18n.T("cli.uninstall.wizard_pack_warn_1"))
+			fmt.Fprint(out, i18n.T("cli.uninstall.wizard_pack_warn_2"))
 		}
 	}
 	defaultList := uninstall.SelectedDefaults()
-	fmt.Fprintf(out, "\nNúmeros das camadas a remover [default: %s]: ", strings.Join(defaultList, ", "))
+	fmt.Fprintf(out, i18n.T("cli.uninstall.wizard_layers_prompt"), strings.Join(defaultList, ", "))
 
 	reader := bufio.NewReader(os.Stdin)
 	answer, cancelled, serr := readWizardLine(reader, isTTY(),
-		"use --only <camadas> --yes para modo não-interativo")
+		i18n.T("cli.uninstall.wizard_script_fix"))
 	if cancelled {
 		return nil, errWizardCancelled
 	}
@@ -154,7 +155,7 @@ func uninstallWizardSelect(out interface{ Write([]byte) (int, error) }, plan *un
 			}
 		}
 		if len(selected) == 0 {
-			fmt.Fprintf(out, "nenhuma camada válida selecionada — nada será apagado\n")
+			fmt.Fprint(out, i18n.T("cli.uninstall.no_valid_layer"))
 		}
 	}
 	return selected, nil
@@ -164,30 +165,32 @@ func uninstallWizardSelect(out interface{ Write([]byte) (int, error) }, plan *un
 // "confirma a remoção?" (s/N). false = cancela sem apagar nada.
 func confirmUninstall(out interface{ Write([]byte) (int, error) }, plan *uninstall.Plan, selected []string) bool {
 	total := 0
-	fmt.Fprintf(out, "\nVai remover:\n")
+	fmt.Fprint(out, i18n.T("cli.uninstall.confirm_will_remove"))
 	for _, l := range plan.Layers {
 		if !slices.Contains(selected, l.ID) {
 			continue
 		}
 		total += l.Count
-		fmt.Fprintf(out, "  • %s — %d alvo(s)\n", l.Label, l.Count)
+		fmt.Fprintf(out, i18n.T("cli.uninstall.confirm_layer"), l.Label, l.Count)
 		if l.ID == "packs" {
-			fmt.Fprintf(out, "    ⚠️ Apaga APENAS o working copy local (packs/<id>/). O repositório remoto\n")
-			fmt.Fprintf(out, "       (ex.: github.com/<org>/<pack-repo>) NÃO é tocado — delete-o\n")
-			fmt.Fprintf(out, "       manualmente no GitHub se quiser remover de vez.\n")
+			fmt.Fprint(out, i18n.T("cli.uninstall.confirm_pack_warn_1"))
+			fmt.Fprint(out, i18n.T("cli.uninstall.confirm_pack_warn_2"))
+			fmt.Fprint(out, i18n.T("cli.uninstall.confirm_pack_warn_3"))
 		}
 	}
-	fmt.Fprintf(out, "\nTotal: %d alvo(s)\n\n", total)
+	fmt.Fprintf(out, i18n.T("cli.uninstall.confirm_total"), total)
 	// o frame ◆ isolado do resumo (o padrão visual do install — M28):
 	// a remoção é DESTRUTIVA — o default permanece NÃO (ENTER NÃO confirma)
-	fmt.Fprintf(out, "%s◆ Confirmar a remoção?%s %s(s confirma · ENTER/n/esc cancelam)%s\n\n",
-		wizardANSI("\x1b[1m"), wizardANSI("\x1b[0m"), wizardANSI("\x1b[90m"), wizardANSI("\x1b[0m"))
+	fmt.Fprintf(out, "%s%s%s %s%s%s\n\n",
+		wizardANSI("\x1b[1m"), i18n.T("cli.uninstall.confirm_frame"), wizardANSI("\x1b[0m"),
+		wizardANSI("\x1b[90m"), i18n.T("cli.uninstall.confirm_hint"), wizardANSI("\x1b[0m"))
 	answer, cancelled, serr := readWizardLine(bufio.NewReader(os.Stdin), isTTY(),
-		"use --only <camadas> --yes para modo não-interativo")
+		i18n.T("cli.uninstall.wizard_script_fix"))
 	if cancelled || serr != nil {
 		// cancelado (ESC/CTRL+C) ou stdin fechado — nada é removido
 		return false
 	}
+	// DUAL-PATTERN: aceita s/sim (pt) e y/yes (en) — input do usuário, não prompt
 	answer = strings.ToLower(answer)
 	return answer == "s" || answer == "sim" || answer == "y" || answer == "yes"
 }

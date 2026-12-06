@@ -1,0 +1,155 @@
+# i18n catalog - doctor domain (golmet doctor checklist).
+# Check item identifiers (golmet.yaml, indice, worklist-s2, manifest,
+# capacidades, kit.jev, kit.graph, git, engine-config, container-*) are
+# contract/IDs - never translated. The jev smoke suffix concatenated into
+# kit.jev details lives in internal/core/jev (own domain, out of scope).
+
+# ---- Run() failures (report + error returned to the CLI) ----
+doctor.golmet_yaml.invalid_path: "invalid path: %s"
+doctor.fix.valid_path: "provide a valid path"
+doctor.error.workspace_invalid: "invalid workspace"
+doctor.ws_not_found: "workspace not found: %s"
+doctor.fix.existing_workspace: "provide an existing workspace"
+doctor.golmet_yaml.missing_in: "missing at %s"
+doctor.fix.run_init: "run 'golmet init'"
+doctor.error.not_initialized: "golmet.yaml missing at %s — workspace not initialized (run 'golmet init')"
+doctor.golmet_yaml.unreadable: "unreadable: %s"
+doctor.golmet_yaml.unreadable_fix: "fix it according to subset §6.1"
+doctor.error.yaml_unreadable: "golmet.yaml unreadable: %v"
+doctor.golmet_yaml.no_format: "missing format"
+doctor.golmet_yaml.no_format_fix: "add 'format: 1'"
+doctor.error.no_format: "golmet.yaml without format (MUST be 1)"
+doctor.golmet_yaml.format_unsupported: "unsupported format %s"
+doctor.golmet_yaml.format_unsupported_fix: "this kit supports format: 1 (§12)"
+doctor.error.format_unsupported: "unsupported format %s — this kit supports format: 1 (§12)"
+
+# ---- index check (present/parsable/age vs prose, §8) ----
+doctor.indice.missing: "golmet.index.json missing"
+doctor.indice.missing_fix: "run 'golmet validate' — creates the baseline"
+doctor.indice.unreadable: "golmet.index.json unreadable (%s)"
+doctor.indice.unreadable_fix: "run 'golmet index' — rebuilds it"
+doctor.indice.ok: "last good validation: %s"
+doctor.indice_age.stale: "prose modified after the last good validation (%s)"
+doctor.indice_age.stale_fix: "run 'golmet validate' to reconcile the index"
+doctor.indice_age.ok: "index up to date with the prose"
+
+# ---- S2 worklist (evidence hash vs HEAD) ----
+doctor.s2.scan_failed: "scan failed: %s"
+doctor.s2.scan_failed_fix: "run 'golmet validate' for the diagnosis"
+doctor.s2.git_missing: "git unavailable — S2 not verifiable"
+doctor.s2.no_repos: "no repo in charter §1 — S2 not applicable"
+doctor.s2.ok: "evidence up to date with the repos' HEAD"
+doctor.s2.stale: "%d stale evidence file(s): %s"
+doctor.s2.stale_fix: "refresh the hashes to the current HEAD (S2 worklist)"
+
+# ---- kit zone manifest vs skills on disk (DR-008) ----
+doctor.manifest.missing: ".golmet/manifest.json missing"
+doctor.manifest.missing_fix: "run 'golmet update' — reinstalls the kit zone"
+doctor.manifest.unreadable: "manifest unreadable (%s)"
+doctor.manifest.unreadable_fix: "run 'golmet update' — rewrites it preserving modified files"
+doctor.manifest.empty_ok: "empty kit zone (BASE subset not installed — valid)"
+doctor.manifest.empty_ok_fix: "run 'golmet update' to install the BASE"
+doctor.manifest.ok: "%d skill(s) conforming to the manifest"
+doctor.manifest.missing_disk: "in the manifest but missing on disk: %s"
+doctor.manifest.extra_disk: "on disk but missing from the manifest: %s"
+doctor.manifest.drift_fix: "run 'golmet update' — rewrites the zone preserving modified files (DR-008)"
+
+# ---- capabilities S3/S5 (aggregated presentation) ----
+doctor.caps.requires_unreadable: "%s: unreadable requires"
+doctor.caps.requires_unreadable_fix: "declare 'requires: [cap, ...]' in the front matter"
+doctor.caps.aggregated: "%d skill(s) use %s — missing in the detected engine (declared degradation: %s)"
+doctor.caps.aggregated_fix: "in CLI context the skills degrade as declared; for native %s, use an engine with the capability (§10)"
+doctor.caps.individual: "%s: requires %s — missing in the detected engine (no declared degradation)"
+doctor.caps.individual_fix: "declare 'degrades' in the front matter or use a FULL engine (§10)"
+doctor.caps.base_engine: "BASE engine (file+shell"
+doctor.caps.no_vendored: " — no vendored skills"
+
+# ---- machine checks: kit.jev (TYPESAFE_API_KEY + smoke) ----
+doctor.kit_jev.missing_required: "TYPESAFE_API_KEY missing — a skill requires kit.jev"
+doctor.kit_jev.missing_fix: "configure the Typesafe/Jev runtime (DR-015)"
+doctor.kit_jev.offline: "offline (not required by any skill)"
+doctor.kit_jev.no_network: "TYPESAFE_API_KEY present (smoke not run — --no-network)"
+doctor.kit_jev.check_key_fix: "check the key at console.typesafe.ai/keys"
+doctor.kit_jev.smoke_ok: "%s — key present and runtime operational"
+doctor.kit_jev.smoke_rejected: "key present but REJECTED by the runtime — %s"
+doctor.kit_jev.rejected_fix: "check the key at console.typesafe.ai/keys and the endpoint"
+doctor.kit_jev.smoke_unavailable: "key present but the runtime did not respond — check the endpoint (%s)"
+
+# ---- machine checks: kit.graph / git ----
+doctor.kit_graph.missing_required: "DeusData binary missing at ~/.golmet/tools/codegraph/ — a skill requires kit.graph"
+doctor.kit_graph.missing_fix: "install the kit code graph (DR-016)"
+doctor.kit_graph.not_installed: "not installed (not required by any skill)"
+doctor.kit_graph.ok: "binary detected at ~/.golmet/tools/codegraph/"
+doctor.git.ok: "git available"
+doctor.git.missing: "git unavailable — H7/S2 degrade"
+doctor.git.missing_fix: "install git on the PATH"
+
+# ---- container checklist (FORMAT §2) ----
+doctor.container.workzone_ok: ".golmet/ work zone recognized (meetings/, migrations/ — gitignored in the org)"
+doctor.container.workzone_missing: ".golmet/ work zone not created yet — created on demand (checkpoints → .golmet/meetings/, history → .golmet/migrations/)"
+doctor.container.products_missing: "product(s) declared in products: missing on disk — %s"
+doctor.container.products_missing_fix: "remove it from products: in golmet.yaml (the product no longer exists) or restore the directory"
+doctor.container.no_products: "no product declared in products: yet"
+doctor.container.no_products_fix: "create the first one with 'golmet init <produto> --into <container>'"
+doctor.container.products_ok: "%d product(s) declared and present on disk"
+doctor.container.docs_legacy: "docs/ is not canonical container structure"
+doctor.container.docs_legacy_fix: "product docs go in the product; kit docs go in the kit repo; history in .golmet/migrations/"
+doctor.container.legacy_dir: "%s/ at the container root — migrated to the kit work zone (M19)"
+doctor.container.legacy_dir_fix: "move it to .golmet/%s/ (the zone is gitignored — kit work, not org content)"
+doctor.container.undeclared_dirs: "product dir(s) at the root outside the declared products: — %s"
+doctor.container.undeclared_dirs_fix: "declare it in the container's golmet.yaml ('golmet init <produto> --into <container>') or move it to .golmet/ (work/history) if it is not a product"
+doctor.container.canonical_missing: "container canonical file(s) missing — %s"
+doctor.container.canonical_missing_fix: "create the file (the stub comes from 'golmet init --org' — idempotent, nothing existing is overwritten)"
+doctor.container.loose_md: "org-level artifact(s) at the container root — %s"
+doctor.container.loose_md_fix: "move it to .golmet/ (kit work zone — gitignored in the org) or declare an allowlist"
+
+# ---- engine-config check (rebuildable cache vs user state) ----
+doctor.engineconfig.root_label: "(root)"
+doctor.engineconfig.no_layer: "(no layer)"
+doctor.engineconfig.root_missing: "config root non-existent (%s) — nothing managed, nothing to lose"
+doctor.engineconfig.manifest_unreadable: "content manifest unreadable at %s (%s)"
+doctor.engineconfig.manifest_unreadable_fix: "fix the config's .golmet/manifest.json or run the kit update to rewrite it"
+doctor.engineconfig.pack_safe_empty: "%d file(s) versioned in state pack working copy (safe) — nothing to lose"
+doctor.engineconfig.empty_root: "empty config root (no files, no manifest) — nothing to lose"
+doctor.engineconfig.personal_only: "%d personal-by-design (exempt) — nothing managed by the kit, nothing at risk"
+doctor.engineconfig.cache_ok: "rebuildable cache — %d managed file(s) conforming to the manifest"
+doctor.engineconfig.personal_suffix: " · %d personal-by-design (exempt)"
+doctor.engineconfig.pack_safe_suffix: " · %d in state pack working copy (safe)"
+
+# ---- engine-config summary line (counts + aggregates) ----
+doctor.engineconfig.summary_managed: "%d managed file(s) conforming"
+doctor.engineconfig.summary_git_versioned: "%d versioned by the config's git"
+doctor.engineconfig.summary_personal: "%d personal-by-design (exempt)"
+doctor.engineconfig.summary_customized: "%d local customization(s)"
+doctor.engineconfig.summary_untracked: "%d file(s) unrecoverable by the kit (%s)"
+doctor.engineconfig.summary_removed: "%d local file(s) removed from disk"
+doctor.engineconfig.summary_pack_safe: "%d in state pack working copy (safe)"
+doctor.engineconfig.summary_pack_dirty: "%d uncommitted change(s) in state pack(s) (%s)"
+doctor.engineconfig.summary_git_dirty: "%d uncommitted change(s)"
+doctor.engineconfig.summary_unreadable: "%d unreadable file(s)"
+
+# ---- engine-config fix text (remediation) ----
+doctor.fix.pack_publish: "commit or publish the state pack WIP — 'golmet pack publish <origin>' (commit + push) or git commit in the working copy; the kit never discards accumulation"
+doctor.fix.unversioned: "config not versioned — %d unrecoverable file(s); version it with 'git init && git add -A && git commit' at %s, or move the content to the workspace zone (.golmet/) or to a pack"
+doctor.fix.commit_local: "review and commit the local state — the kit only rematerializes what is in the manifest; overwriting a divergent file requires an explicit --force"
+doctor.fix.unreadable_perms: "check the permissions of the unreadable files at %s"
+
+# ---- engine-config render lines (Human() block under the check line) ----
+doctor.render.managed_layers: "     managed by the kit (conforming to the manifest): %s\n"
+doctor.render.customization: "     local customization: %s\n"
+doctor.render.dir_count: "%s: %d file(s)"
+doctor.render.dir_count_slash: "%s/: %d file(s)"
+doctor.render.untracked_summary: "     unrecoverable by the kit: %s\n"
+doctor.render.untracked_more: "       … +%d file(s)\n"
+doctor.render.removed_local: "     removed local (lost data): %s\n"
+doctor.render.personal: "     personal-by-design (exempt): %s\n"
+doctor.render.pack_versioned: "     versioned in the pack repo (working copy): %d file(s) — safe\n"
+doctor.render.pack_dirty: "     state pack with uncommitted changes: %s\n"
+doctor.render.personal_more: "     … +%d personal-by-design\n"
+doctor.render.customization_more: "     … +%d customization(s)\n"
+doctor.render.removed_more: "     … +%d removed\n"
+
+# ---- Human() render ----
+doctor.human.header: "workspace: %s — golmet %s — context: %s\n"
+doctor.human.full_report: "     full engine-config report:\n"
+doctor.human.summary: "\n%d ok, %d warning(s), %d failure(s)\n"
