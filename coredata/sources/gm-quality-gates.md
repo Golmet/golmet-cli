@@ -1,133 +1,134 @@
-# gm-quality-gates — Checklist Universal de Qualidade de Código
 
-Skill transversal de qualidade para qualquer stack backend e frontend
-Angular. Verifica princípios de código, padrões de teste, segurança e
-performance. **Não substitui** o playbook da stack — complementa com
-verificações transversais que se aplicam a qualquer linguagem.
+# gm-quality-gates — Universal Code Quality Checklist
 
-## Lê (upstream)
+Transversal quality skill for any backend stack and the Angular
+frontend. Checks code principles, testing patterns, security and
+performance. **Does not replace** the stack playbook — it complements it
+with transversal checks that apply to any language.
 
-- Código-fonte do repo alvo (read-only) — arquivos modificados pela task
-- Playbook da stack carregado (se existir) — para comandos de verificação
-- `AGENTS.md` do repo — convenções específicas
-- Base de conhecimento do domínio (T1): `packs/<pack-ativo>/domains/security-review/KNOWLEDGE.md`
-  no config do engine — fonte canônica dos critérios de segurança
-  (seção D — OWASP ASVS 5.0.0 e Top 10:2025)
+## Reads (upstream)
 
-## Gera (downstream)
+- Source code of the target repo (read-only) — files modified by the task
+- Loaded stack playbook (if any) — for verification commands
+- `AGENTS.md` of the repo — specific conventions
+- Domain knowledge base (T1): `packs/<pack-ativo>/domains/security-review/KNOWLEDGE.md`
+  in the engine config — canonical source of the security criteria
+  (section D — OWASP ASVS 5.0.0 and Top 10:2025)
 
-- Nenhum artefato de módulo — esta skill gera checklist e métricas para
-  o relatório do `gm-dev-backend`
+## Generates (downstream)
 
-## Nunca edita
+- No module artifact — this skill generates a checklist and metrics for
+  the `gm-dev-backend` report
 
-- Código-fonte (read-only)
-- Artefatos de spec do módulo
+## Never edits
+
+- Source code (read-only)
+- Module spec artifacts
 
 ## Tools
 
-- `file`/`glob`/`grep` — inspecionar código (read-only)
-- `shell` — executar comandos de formatação/lint da stack
+- `file`/`glob`/`grep` — inspect code (read-only)
+- `shell` — run the stack's format/lint commands
 
-## Modo de erro
+## Error mode
 
-`warn` — ferramenta de automação indisponível ou com falha não bloqueia a
-auditoria: pule o comando, registre como "não executado" no relatório e
-siga com a verificação manual das seções A-E. Quality gate `FAIL` não
-aborta a skill — apenas bloqueia o `[done]` da task no `gm-dev-backend`.
+`warn` — an unavailable or failing automation tool does not block the
+audit: skip the command, record it as "not executed" in the report and
+proceed with the manual check of sections A-E. A quality gate `FAIL` does
+not abort the skill — it only blocks the task's `[done]` in `gm-dev-backend`.
 
-## A — Princípios de Código
+## A — Code Principles
 
 ### KISS (Keep It Simple, Stupid)
 
-> Manter soluções o mais simples possível. Se uma solução tem mais de 2
-> alternativas, escolha a mais direta e legível.
+> Keep solutions as simple as possible. If a solution has more than 2
+> alternatives, pick the most direct and readable one.
 
-| Regra | Verificação | Severidade |
+| Rule | Check | Severity |
 |-------|-------------|------------|
-| Método com ≤ 1 nível de abstração | Cada função faz UMA coisa | error |
-| Método com ≤ 30 linhas | `wc -l` ou contagem manual | error |
-| Solução mais direta escolhida | Sem frameworks complexos para problemas simples | warning |
-| Sem over-engineering | Classes/interfaces que não são usadas pela task atual | warning |
+| Method with ≤ 1 level of abstraction | Each function does ONE thing | error |
+| Method with ≤ 30 lines | `wc -l` or manual count | error |
+| Most direct solution chosen | No complex frameworks for simple problems | warning |
+| No over-engineering | Classes/interfaces not used by the current task | warning |
 
 ### YAGNI (You Ain't Gonna Need It)
 
-> Não implemente funcionalidade futura. Só code o que a spec pede HOJE.
+> Do not implement future functionality. Only code what the spec asks for TODAY.
 
-| Regra | Verificação | Severidade |
+| Rule | Check | Severity |
 |-------|-------------|------------|
-| Sem código "para o futuro" | Classes/métodos que não são chamados pela task | error |
-| Sem abstrações genéricas prematuras | Interfaces com 1 implementação | warning |
-| Sem features não solicitadas | Tudo que foi implementado mapeia para RN | error |
-| Sem parametrização excessiva | Config options que ninguém usa | warning |
+| No code "for the future" | Classes/methods not called by the task | error |
+| No premature generic abstractions | Interfaces with 1 implementation | warning |
+| No unsolicited features | Everything implemented maps to an RN | error |
+| No excessive parametrization | Config options nobody uses | warning |
 
 ### DRY (Don't Repeat Yourself)
 
-> Extraia lógica duplicada para métodos, services ou herança.
+> Extract duplicated logic into methods, services or inheritance.
 
-| Regra | Verificação | Severidade |
+| Rule | Check | Severity |
 |-------|-------------|------------|
-| Code duplication < 3% | Blocos > 10 linhas duplicados | error |
-| Lógica de negócio não duplicada | Mesma regra em 2+ lugares → extrair | error |
-| Validação não duplicada | Usar framework de validação (FluentValidation, etc.) | warning |
-| Config não duplicada | Constantes centralizadas, não hardcoded em vários arquivos | warning |
+| Code duplication < 3% | Duplicated blocks > 10 lines | error |
+| Business logic not duplicated | Same rule in 2+ places → extract | error |
+| Validation not duplicated | Use a validation framework (FluentValidation, etc.) | warning |
+| Config not duplicated | Centralized constants, not hardcoded across several files | warning |
 
 ### SOLID
 
-| Princípio | Regra | Verificação | Severidade |
+| Principle | Rule | Check | Severity |
 |-----------|-------|-------------|------------|
-| **SRP** | 1 classe = 1 responsabilidade | Max 5 métodos públicos, max 3 concerns | error |
-| **OCP** | Aberto para extensão, fechado para modificação | Strategy para > 3 branches no mesmo tipo | warning |
-| **LSP** | Subtipos são substituíveis | Sem `NotImplementedException` em overrides | error |
-| **ISP** | Interfaces pequenas | Max 5 métodos por interface | warning |
-| **DIP** | Depender de abstrações | Constructor injection, nenhum `new` de serviço | error |
+| **SRP** | 1 class = 1 responsibility | Max 5 public methods, max 3 concerns | error |
+| **OCP** | Open for extension, closed for modification | Strategy for > 3 branches in the same type | warning |
+| **LSP** | Subtypes are substitutable | No `NotImplementedException` in overrides | error |
+| **ISP** | Small interfaces | Max 5 methods per interface | warning |
+| **DIP** | Depend on abstractions | Constructor injection, no `new` of services | error |
 
 ### Clean Code
 
-| Regra | Verificação | Severidade |
+| Rule | Check | Severity |
 |-------|-------------|------------|
-| Nomes revelam intenção | `GetOverdueOrders()` não `GetOrders()` | warning |
-| Parâmetros ≤ 4 | Mais que 4 → usar record/objeto | warning |
-| Early return | Evitar if/else aninhado > 2 níveis | warning |
-| Funções puras quando possível | Sem side effects em lógica de negócio | warning |
-| Constantes nomeadas | Sem números mágicos (`MAX_RETRY = 3` não `if (count > 3)`) | error |
+| Names reveal intent | `GetOverdueOrders()` not `GetOrders()` | warning |
+| Parameters ≤ 4 | More than 4 → use a record/object | warning |
+| Early return | Avoid nested if/else > 2 levels | warning |
+| Pure functions when possible | No side effects in business logic | warning |
+| Named constants | No magic numbers (`MAX_RETRY = 3` not `if (count > 3)`) | error |
 
-## B — Checklist de Código
+## B — Code Checklist
 
-### Erros (error — bloqueante)
+### Errors (error — blocking)
 
-- [ ] Método > 30 linhas → refatore (Extract Method)
-- [ ] Classe > 300 linhas → divida por responsabilidade
-- [ ] Catch vazio (`catch { }`) → registre log ou re-throw
-- [ ] `Console.WriteLine` / `print` em código de produção → remova ou use logger
-- [ ] `new` direto de serviço (DI container) → use constructor injection
-- [ ] `async void` (exceto event handlers) → mude para `async Task`
-- [ ] TODO sem ticket → `TODO(autor): descrição [TICKET-123]`
-- [ ] Código comentado removido → use git history
-- [ ] Números mágicos → extraia para constante nomeada
-- [ ] SQL concatenado → use parameterized queries / ORM
+- [ ] Method > 30 lines → refactor (Extract Method)
+- [ ] Class > 300 lines → split by responsibility
+- [ ] Empty catch (`catch { }`) → log or re-throw
+- [ ] `Console.WriteLine` / `print` in production code → remove or use a logger
+- [ ] Direct `new` of a service (DI container) → use constructor injection
+- [ ] `async void` (except event handlers) → change to `async Task`
+- [ ] TODO without a ticket → `TODO(author): description [TICKET-123]`
+- [ ] Commented-out code removed → use git history
+- [ ] Magic numbers → extract to a named constant
+- [ ] Concatenated SQL → use parameterized queries / ORM
 
-### Warnings (warning — informativo)
+### Warnings (warning — informational)
 
-- [ ] Método com muitos níveis de abstração → extraia helpers
-- [ ] Classe com muitos dependencies → aplique ISP (interfaces menores)
-- [ ] Parâmetros > 4 → use record/DTO
-- [ ] Método faz muita coisa → divida (SRP)
-- [ ] Código duplicado em 2+ arquivos → extraia para service/shared
-- [ ] Validação inline → use framework (FluentValidation, etc.)
-- [ ] Magic strings → extraia para constants ou enums
+- [ ] Method with too many abstraction levels → extract helpers
+- [ ] Class with too many dependencies → apply ISP (smaller interfaces)
+- [ ] Parameters > 4 → use a record/DTO
+- [ ] Method does too much → split it (SRP)
+- [ ] Duplicated code in 2+ files → extract to a service/shared
+- [ ] Inline validation → use a framework (FluentValidation, etc.)
+- [ ] Magic strings → extract to constants or enums
 
-## C — Padrões de Teste
+## C — Testing Patterns
 
-### Pirâmide de Testes
+### Test Pyramid
 
 ```
         /\
-       / E2E \          ~10% — lento, caro, frágil
+       / E2E \          ~10% — slow, expensive, fragile
       /--------\
-     /Integração\       ~20% — velocidade moderada
+     /Integration\       ~20% — moderate speed
     /--------------\
-   /  Unitários     \   ~70% — rápido, isolado, barato
+   /  Unit            \   ~70% — fast, isolated, cheap
   /------------------\
 ```
 
@@ -149,193 +150,192 @@ public void CalculateTotal_WithValidItems_ReturnsSum()
 }
 ```
 
-### Naming de Testes
+### Test Naming
 
-| Stack | Formato | Exemplo |
+| Stack | Format | Example |
 |-------|---------|---------|
 | .NET | `Method_Scenario_ExpectedResult` | `GetUser_WithValidId_ReturnsUser` |
 | Java | `should ExpectedBehavior when Condition` | `shouldReturnUserWhenIdIsValid` |
 | Rust | `fn test_<scenario>_<expected>` | `fn test_get_user_valid_id_returns_user` |
 
-### Checklist de Testes
+### Test Checklist
 
-- [ ] 1 teste por RN mínimamente
-- [ ] Cenários de erro cobertos (contrato)
-- [ ] Testes independentes (ordem não importa)
-- [ ] Sem dependência de estado externo (mock/in-memory)
-- [ ] Determinísticos (sem random, sem time-dependent)
-- [ ] Nome descreve comportamento testado
-- [ ] AAA pattern (sem lógica no teste)
-- [ ] Assertions ≤ 3 por teste (ideal: 1 por behavior)
+- [ ] At least 1 test per RN
+- [ ] Error scenarios covered (contract)
+- [ ] Independent tests (order does not matter)
+- [ ] No external state dependency (mock/in-memory)
+- [ ] Deterministic (no random, no time-dependent)
+- [ ] Name describes the tested behavior
+- [ ] AAA pattern (no logic in the test)
+- [ ] Assertions ≤ 3 per test (ideal: 1 per behavior)
 
-## D — Segurança
+## D — Security
 
-Fonte canônica dos critérios: base T1 `packs/<pack-ativo>/domains/security-review/KNOWLEDGE.md`
+Canonical source of criteria: T1 base `packs/<pack-ativo>/domains/security-review/KNOWLEDGE.md`
 (OWASP ASVS 5.0.0 + Top 10:2025 + Secure Code Review Cheat Sheet) —
-tabela abaixo atualizada da lista 2021 para a **Top 10:2025** (A03
-Software Supply Chain Failures e A10 Mishandling of Exceptional
-Conditions são novas; Misconfiguration subiu para A02; Injection caiu
-para A05; SSRF foi absorvido em A01). Papéis: esta tabela é referência
-rasa no gate; a **triagem profunda de findings de segurança** é da skill
-`gm-security-audit` (consumida pelo `gm-dev-reviewer`, eixo de segurança).
+table below updated from the 2021 list to the **Top 10:2025** (A03
+Software Supply Chain Failures and A10 Mishandling of Exceptional
+Conditions are new; Misconfiguration moved up to A02; Injection dropped
+to A05; SSRF was absorbed into A01). Roles: this table is a shallow
+reference at the gate; **deep triage of security findings** belongs to
+the `gm-security-audit` skill (consumed by the `gm-dev-reviewer`, security axis).
 
 ### OWASP Top 10:2025 — Checklist
 
-| # | Risco (2025) | Verificação | Severidade |
+| # | Risk (2025) | Check | Severity |
 |---|--------------|-------------|------------|
-| A01 | Broken Access Control (SSRF absorvido) | Auth + AuthZ server-side por objeto, default deny, sem bypass por API direta (P-03) | error |
-| A02 | Security Misconfiguration | Defaults seguros por ambiente, headers/TLS, debug off em prod, segredos fora do código (P-05) | warning |
-| A03 | Software Supply Chain Failures | Triagem de CVE, versões pinadas, verificação de integridade de artefato/hash (P-06) | error |
-| A04 | Cryptographic Failures | Algoritmos modernos, hash de senha dedicado + salt, CSPRNG, IV/nonce correto (P-07) | error |
-| A05 | Injection | Queries parametrizadas / ORM, encode contextual na saída, allowlist (P-02) | error |
-| A06 | Insecure Design | Abuse cases em features novas, rate limit/quota em fluxos sensíveis (P-10) | warning |
-| A07 | Authentication Failures | Rate limiting, lockout, hash de senha dedicado, gestão de sessão (P-03/P-07) | error |
-| A08 | Software or Data Integrity Failures | Pinning/assinatura de artefatos e updates, pipeline protegido (P-06) | warning |
-| A09 | Security Logging & Alerting Failures | Eventos de segurança logados sem PII e com alerta correlato (P-08) | warning |
-| A10 | Mishandling of Exceptional Conditions | Fail closed, erros sem disclosure de stack/dado sensível (P-04) | error |
+| A01 | Broken Access Control (SSRF absorbed) | Server-side Auth + AuthZ per object, default deny, no bypass via the direct API (P-03) | error |
+| A02 | Security Misconfiguration | Secure defaults per environment, headers/TLS, debug off in prod, secrets out of the code (P-05) | warning |
+| A03 | Software Supply Chain Failures | CVE triage, pinned versions, artifact/hash integrity verification (P-06) | error |
+| A04 | Cryptographic Failures | Modern algorithms, dedicated password hash + salt, CSPRNG, correct IV/nonce (P-07) | error |
+| A05 | Injection | Parameterized queries / ORM, contextual output encoding, allowlist (P-02) | error |
+| A06 | Insecure Design | Abuse cases in new features, rate limit/quota on sensitive flows (P-10) | warning |
+| A07 | Authentication Failures | Rate limiting, lockout, dedicated password hash, session management (P-03/P-07) | error |
+| A08 | Software or Data Integrity Failures | Pinning/signing of artifacts and updates, protected pipeline (P-06) | warning |
+| A09 | Security Logging & Alerting Failures | Security events logged without PII and with a correlated alert (P-08) | warning |
+| A10 | Mishandling of Exceptional Conditions | Fail closed, errors without stack/sensitive data disclosure (P-04) | error |
 
-### Validação de Input
+### Input Validation
 
-- Usar framework de validação (FluentValidation, Jakarta Validation, etc.)
-- Validar no handler/command, não no controller
-- Limits de tamanho em strings (MaximumLength)
-- Tipos primitivos validados (não confiar em casting)
+- Use a validation framework (FluentValidation, Jakarta Validation, etc.)
+- Validate in the handler/command, not in the controller
+- Size limits on strings (MaximumLength)
+- Primitive types validated (do not trust casting)
 
 ### Secret Management
 
-- [ ] Nenhum segredo hardcoded no código
-- [ ] Segredos via environment variables ou secret manager
-- [ ] `appsettings.json` sem segredos reais
-- [ ] `.gitignore` exclui arquivos com segredos
+- [ ] No secret hardcoded in the code
+- [ ] Secrets via environment variables or a secret manager
+- [ ] `appsettings.json` without real secrets
+- [ ] `.gitignore` excludes files with secrets
 
 ## E — Performance
 
 ### N+1 Queries
 
 ```csharp
-// ERRADO: N+1 queries
+// WRONG: N+1 queries
 var orders = await context.Orders.ToListAsync();
 foreach (var order in orders)
 {
     order.Customer = await context.Customers.FindAsync(order.CustomerId); // N queries!
 }
 
-// CORRETO: Eager loading
+// CORRECT: Eager loading
 var orders = await context.Orders
     .Include(o => o.Customer)
     .ToListAsync(); // 1 query
 ```
 
-| Check | Severidade |
+| Check | Severity |
 |-------|------------|
-| Queries em loop → eager loading | error |
-| `ToList()` antes de filtro → filtrar antes | warning |
-| `AsNoTracking()` em queries de leitura | warning |
-| `Include()` faltando → N+1 | error |
+| Queries in a loop → eager loading | error |
+| `ToList()` before the filter → filter first | warning |
+| `AsNoTracking()` on read queries | warning |
+| Missing `Include()` → N+1 | error |
 
 ### Async/Await
 
-| Check | Severidade |
+| Check | Severity |
 |-------|------------|
 | `.Result` / `.Wait()` / `.GetAwaiter().GetResult()` → deadlock | error |
-| `Task.Run()` sem necessidade → thread pool starvation | warning |
-| CancellationToken não propagado → memória leak | error |
-| `ConfigureAwait(false)` em libraries | warning |
+| Unneeded `Task.Run()` → thread pool starvation | warning |
+| CancellationToken not propagated → memory leak | error |
+| `ConfigureAwait(false)` in libraries | warning |
 
-### Memória
+### Memory
 
-| Check | Severidade |
+| Check | Severity |
 |-------|------------|
-| IDisposable sem `using` / `await using` | error |
-| Coleções estáticas crescendo ilimitado | warning |
-| Streams não disposed | error |
-| Event handlers não unsubscribed | warning |
+| IDisposable without `using` / `await using` | error |
+| Static collections growing unbounded | warning |
+| Streams not disposed | error |
+| Event handlers not unsubscribed | warning |
 
-### Conexões
+### Connections
 
-| Check | Severidade |
+| Check | Severity |
 |-------|------------|
-| Connection pooling habilitado | warning |
-| Connection string com pooling params | warning |
-| HttpClient sem IHttpClientFactory | error |
+| Connection pooling enabled | warning |
+| Connection string with pooling params | warning |
+| HttpClient without IHttpClientFactory | error |
 
-## F — Automação por Stack (fonte única: playbook da stack)
+## F — Automation per Stack (single source: the stack playbook)
 
-Os comandos de automação **não são duplicados nesta skill** — consulte a
-seção "Comandos de build e verificação" / "Quality Checks" do playbook da
-stack carregado (`gm-stack-dotnet-csharp`, `gm-stack-java-quarkus`,
-`gm-stack-angular`, `gm-stack-rust`), que é a **fonte única**.
-Sem playbook carregado, aplique apenas o checklist manual (A-E) e registre
-automação como "não executada".
+Automation commands are **not duplicated in this skill** — see the
+"Build and verification commands" / "Quality Checks" section of the
+loaded stack playbook (`gm-stack-dotnet-csharp`, `gm-stack-java-quarkus`,
+`gm-stack-angular`, `gm-stack-rust`), which is the **single source**.
+Without a loaded playbook, apply only the manual checklist (A-E) and record
+automation as "not executed".
 
-**Interpretação de resultados frontend Angular:** budget de bundle
-excedido (`angular.json` budgets) = warning; erro de compilação
-TypeScript = error; componente sem spec = warning.
+**Interpreting Angular frontend results:** bundle budget
+exceeded (`angular.json` budgets) = warning; TypeScript compilation
+error = error; component without a spec = warning.
 
-## G — Métricas
+## G — Metrics
 
-Colete e reporte as seguintes métricas:
+Collect and report the following metrics:
 
-### Complexidade
+### Complexity
 
-| Métrica | Limite | Ação |
+| Metric | Limit | Action |
 |---------|--------|------|
-| Complexidade ciclomática | ≤ 10 por método | Refatorar se > 10 |
-| Complexidade cognitiva | ≤ 15 por método | Refatorar se > 15 |
-| Linhas por método | ≤ 30 | Extract Method |
-| Linhas por classe | ≤ 300 | Dividir responsabilidade |
+| Cyclomatic complexity | ≤ 10 per method | Refactor if > 10 |
+| Cognitive complexity | ≤ 15 per method | Refactor if > 15 |
+| Lines per method | ≤ 30 | Extract Method |
+| Lines per class | ≤ 300 | Split responsibility |
 
-### Cobertura
+### Coverage
 
-| Métrica | Mínimo | Ação |
+| Metric | Minimum | Action |
 |---------|--------|------|
-| Line coverage (novo código) | ≥ 80% | Adicionar testes |
-| Branch coverage | ≥ 75% | Testar todos os caminhos |
+| Line coverage (new code) | ≥ 80% | Add tests |
+| Branch coverage | ≥ 75% | Test all paths |
 | Mutation score | ≥ 70% | Mutation testing |
 
-### Duplicação
+### Duplication
 
-| Métrica | Limite | Ação |
+| Metric | Limit | Action |
 |---------|--------|------|
-| Code duplication rate | < 3% | Extrair método compartilhado |
-| Blocos duplicados > 10 linhas | 0 | Refatorar imediatamente |
+| Code duplication rate | < 3% | Extract a shared method |
+| Duplicated blocks > 10 lines | 0 | Refactor immediately |
 
 ### Technical Debt
 
-| Métrica | Limite | Ação |
+| Metric | Limit | Action |
 |---------|--------|------|
-| Debt ratio | < 5% | Corrigir issues acumuladas |
-| Issue density | < 1/1000 linhas | Resolver issues críticas |
+| Debt ratio | < 5% | Fix accumulated issues |
+| Issue density | < 1/1000 lines | Resolve critical issues |
 
-## G2 — Triagem de Severidade com Jev (opcional, não bloqueante)
+## G2 — Severity Triage with Jev (optional, non-blocking)
 
-Issues ambíguas entre níveis (ex.: número mágico que pode ser regra de
-negócio oculta × simples estilo) podem receber uma **segunda opinião
-calibrada** do modelo Jev antes de classificar. Uso opcional e por exceção:
-apenas quando a severidade não for óbvia pelas tabelas A-F. Executor:
-quem a tem** (ex.: primary `gm-dev` executando inline) — subagents como o
-`gm-dev-backend` usam o curl diretamente abaixo; os dois caminhos são
-equivalentes.
+Issues ambiguous between levels (e.g., a magic number that could be a hidden business
+rule != plain style) can get a **calibrated second opinion**
+from the Jev model before classification. Optional, exception-based use:
+only when the severity is not obvious from the A-F tables. Executor: whoever has it** (e.g., primary `gm-dev` running inline) — subagents like the
+`gm-dev-backend` use the curl directly below; both paths are
+equivalent.
 
-**Chamada (PowerShell):**
+**Call (PowerShell):**
 
 ```powershell
 $key = [System.Environment]::GetEnvironmentVariable("TYPESAFE_API_KEY", "User")
-$state = "Issue: <descricao da issue com trecho do codigo>`nContexto: <RN ou regra relacionada, se houver>"
+$state = "Issue: <issue description with a code excerpt>`nContext: <related RN or rule, if any>"
 $body = @{
   state = $state; model = "jev-latest"
   questions = @{
-    severidade = @{ type = "choice"; criteria = @{ bloqueia_release = "Violacao de regra de negocio ou risco de bug em producao"; warning = "Divida tecnica ou legibilidade, sem quebra de regra"; info = "Estilo ou sugestao, sem efeito funcional" } }
-    evidencia = @{ type = "noul"; instructions = "A issue tem evidencia objetiva no codigo, sem depender de contexto adicional?" }
+    severidade = @{ type = "choice"; criteria = @{ bloqueia_release = "Business rule violation or production bug risk"; warning = "Technical debt or readability, no rule break"; info = "Style or suggestion, no functional effect" } }
+    evidencia = @{ type = "noul"; instructions = "Does the issue have objective evidence in the code, without depending on additional context?" }
   }
 } | ConvertTo-Json -Depth 10
 $r = Invoke-RestMethod -Uri "https://api.typesafe.ai/v1/systemone" -Method Post -ContentType "application/json" -Headers @{ Authorization = "Bearer $key" } -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
 # $r.answers.severidade.choice + .confidence ; $r.answers.evidencia.noul
 ```
 
-**Regras:**
+**Rules:**
 
-- Sem chave de API, sem rede ou confidence < 0.5 → classifique pelas
-  tabelas A-F e siga (a triagem Jev não aconteceu — não mencione no relatório)
-- Confidence ≥ 0.5 → use a severidade sugerida e registre no relatório:
-  `severidade: <nivel> (Jev, conf. <0.00-1.00>)`
+- Without an API key, without network, or confidence < 0.5 → classify from the
+  A-F tables and move on (the Jev triage did not happen — do not mention it in the report)
+- Confidence ≥ 0.5 → use the suggested severity and record it in the report:
+  `severity: <level> (Jev, conf. <0.00-1.00>)`

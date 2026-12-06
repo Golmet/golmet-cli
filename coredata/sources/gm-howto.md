@@ -1,62 +1,63 @@
-# gm-howto — Documentação de Uso
 
-Gera `docs/howto/<feature>.md` com documentação orientada a tarefas para
-as audiências de suporte e usuário final. Executado quando uma feature
-é marcada como `[done]`.
+# gm-howto — Usage Documentation
 
-## Referências
+Generates `docs/howto/<feature>.md` with task-oriented documentation for
+the support and end-user audiences. Run when a feature
+is marked as `[done]`.
+
+## References
 
 - Front matter: `docs/CONSTITUTION.md §2`
 
-## Resolução de caminhos
+## Path resolution
 
-Os artefatos do módulo seguem a estrutura com subpastas:
+Module artifacts follow the subfolder structure:
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
 - **`delivery/`:** TASKS.md, TASKS_*.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo; se não existir, use o caminho legado na raiz do módulo. Ao
-**ESCREVER/GERAR**, use sempre o caminho novo. Módulos ainda não migrados
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check the
+new path first; if it does not exist, use the legacy path at the module root. When
+**WRITING/GENERATING**, always use the new path. Modules not yet migrated
+remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<modulo>/<projeto>/REQUIREMENTS.md` (contexto da feature)
-- `<modulo>/<projeto>/specs/UI_SPEC.md` (se existir, para fluxos de tela; fallback: raiz)
-- `<modulo>/<projeto>/specs/US<NNN>.md` (se existir, para linguagem do usuário; fallback: raiz)
+- `<module>/<project>/REQUIREMENTS.md` (feature context)
+- `<module>/<project>/specs/UI_SPEC.md` (if it exists, for screen flows; fallback: root)
+- `<module>/<project>/specs/US<NNN>.md` (if it exists, for user language; fallback: root)
 
-## Gera (downstream)
+## Generates (downstream)
 
 - `docs/howto/<feature>.md`
 
-## Nunca edita
+## Never edits
 
-- Nenhum documento de requisito ou especificação
+- No requirements or specification document
 
-## Capacidades
+## Capabilities
 
-- `file` (ler documentos de contexto)
-- `write` (escrever howto)
-- `ask` (confirmar escopo da documentação — sem ask nativo: pergunte no chat e PARE)
+- `file` (read context documents)
+- `write` (write the howto)
+- `ask` (confirm the documentation scope — no native ask: ask in chat and STOP)
 
-## Modo de erro
+## Error mode
 
-`continue` — se falhar, loga warning. Documentação pós-lançamento não bloqueia.
+`continue` — on failure, log a warning. Post-launch documentation is non-blocking.
 
-## Algoritmo
+## Algorithm
 
-1. Confirme a feature marcada como `[done]` e o escopo da documentação via `ask`.
-2. Leia `REQUIREMENTS.md` (contexto da feature) e, se existirem, `specs/UI_SPEC.md` e `specs/US<NNN>.md` (fluxos de tela e linguagem do usuário).
-3. Escreva `docs/howto/<feature>.md` com o template — objetivo, passo a passo, dicas e erros comuns — em linguagem de suporte/usuário final, não técnica.
+1. Confirm the feature marked `[done]` and the documentation scope via `ask`.
+2. Read `REQUIREMENTS.md` (feature context) and, if they exist, `specs/UI_SPEC.md` and `specs/US<NNN>.md` (screen flows and user language).
+3. Write `docs/howto/<feature>.md` with the template — objective, step by step, tips and common errors — in support/end-user language, non-technical.
 
-## Formato de commit
+## Commit format
 
 ```
 docs: add howto for <feature>
@@ -66,44 +67,44 @@ docs: add howto for <feature>
 
 ```yaml
 ---
-project: <NOME>
+project: <NAME>
 module: howto
-audience: [suporte, usuario_final]
+audience: [support, end_user]
 status: draft
 ---
 ```
 
 ```markdown
-# How-to: [Título da Tarefa]
+# How-to: [Task Title]
 
-> **Feature:** [nome da feature]
-> **Disponível desde:** [versão/data]
+> **Feature:** [feature name]
+> **Available since:** [version/date]
 
 ---
 
-## Objetivo
+## Objective
 
-[o que esta tarefa resolve para o usuário]
+[what this task solves for the user]
 
-## Passo a Passo
+## Step by Step
 
-1. [passo]
-2. [passo]
-3. [passo]
+1. [step]
+2. [step]
+3. [step]
 
-## Dicas
+## Tips
 
-- [dica]
+- [tip]
 
-## Erros Comuns
+## Common Errors
 
-| Problema | Causa | Solução |
+| Problem | Cause | Solution |
 |---|---|---|
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Feature sem UI_SPEC nem US<NNN>.md**: derive o passo a passo apenas de REQUIREMENTS.md; se o fluxo de tela for ambíguo, pergunte via `ask`.
-- **Feature técnica sem interface de usuário** (ex: endpoint de integração): documente a tarefa do ponto de vista de quem opera/integra, mantendo a audiência [suporte, usuario_final].
-- **Howto já existe para a feature**: atualize o existente em vez de criar duplicado — uma fonte única por tarefa.
-- **Feature `[done]` parcial** (com pendências): documente apenas o que está disponível e indique a limitação na seção Objetivo.
+- **Feature without UI_SPEC or US<NNN>.md**: derive the step by step from REQUIREMENTS.md only; if the screen flow is ambiguous, ask via `ask`.
+- **Technical feature without a user interface** (e.g. integration endpoint): document the task from the perspective of whoever operates/integrates, keeping the [support, end_user] audience.
+- **Howto already exists for the feature**: update the existing one instead of creating a duplicate — a single source per task.
+- **Partial `[done]` feature** (with pending items): document only what is available and state the limitation in the Objective section.

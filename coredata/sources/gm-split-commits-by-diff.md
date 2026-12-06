@@ -1,31 +1,32 @@
-# gm-split-commits-by-diff — Organizar Commits por Assunto
 
-Use esta skill para transformar um working tree misto em commits limpos e
-escopados. Gatilhos: "split commits", "separar commits", "commits
-separados", "commits por assunto", "organizar commits" — sempre que o
-working tree tiver mudanças mistas que devem ser commitadas em grupos
-lógicos.
+# gm-split-commits-by-diff — Organize Commits by Subject
 
-## Lê (upstream)
+Use this skill to turn a mixed working tree into clean, scoped
+commits. Triggers: "split commits", "separate commits", "commits
+separated", "commits by subject", "organize commits" — whenever the
+working tree has mixed changes that should be committed in logical
+groups.
 
-- Estado do working tree do repo alvo: `git status` e `git diff` (inclui `git diff --cached`).
-- Histórico recente de commits do repo alvo, para alinhar o estilo das mensagens.
+## Reads (upstream)
 
-## Gera (downstream)
+- Working tree state of the target repo: `git status` and `git diff` (includes `git diff --cached`).
+- Recent commit history of the target repo, to align the message style.
 
-- Plano de commits agrupados por assunto (intenção), apresentado antes de tocar no index.
-- Commits atômicos no repo alvo — staging por paths explícitos (`git add <file>` / `git add -p`) e mensagens Conventional Commits no padrão do repo.
+## Generates (downstream)
 
-## Nunca edita
+- Commit plan grouped by subject (intent), presented before touching the index.
+- Atomic commits in the target repo — staging by explicit paths (`git add <file>` / `git add -p`) and Conventional Commits messages in the repo's style.
 
-- Conteúdo dos arquivos — atua apenas no index/staging e nas mensagens de commit.
-- `git add -A` / `git add .` — staging sempre por paths explícitos.
-- Push sem pedido explícito do operador (assim como reescrita de histórico e comandos destrutivos).
+## Never edits
 
-## Modo de erro
+- File contents — acts only on the index/staging and the commit messages.
+- `git add -A` / `git add .` — staging always by explicit paths.
+- Push without the operator's explicit request (same as history rewriting and destructive commands).
 
-- Conflitos/unmerged paths ou working tree com conversas em andamento → ABORTA sem commitar e reporta ao operador.
-- Se não houver mudanças reais → informa "nada a commitar" e encerra (nunca cria commit vazio).
+## Error mode
+
+- Conflicts/unmerged paths or working tree with ongoing conversations → ABORTS without committing and reports to the operator.
+- If there are no real changes → reports "nothing to commit" and stops (never creates an empty commit).
 
 ## Outcomes
 
@@ -82,24 +83,24 @@ If one hunk belongs to a different intent than the rest of the file, use patch s
 
 Default staging strategy:
 
-- Full-file stage when file is single-intent: `git add <file>`
-- Hunk-level stage when file is mixed-intent: `git add -p <file>`
+- Full-file stage when the file is single-intent: `git add <file>`
+- Hunk-level stage when the file is mixed-intent: `git add -p <file>`
 
 If interactive hunk selection is unavailable in the runtime, use this fallback:
 
-1. Stage full file.
+1. Stage the full file.
 2. Unstage unintended hunks or file parts with `git restore --staged` for specific files.
 3. Iterate until `git diff --cached` matches the current group exactly.
 
 ### 4) Commit the current group
 
-Commit with a concise message aligned to repo style.
+Commit with a concise message aligned to the repo style.
 
 Message guidance:
 
 - First line: short imperative summary.
 - Optional body: 1-2 lines explaining why.
-- Prefer semantic prefixes only if repository already uses them.
+- Prefer semantic prefixes only if the repository already uses them.
 
 Example styles:
 
@@ -120,6 +121,6 @@ Then repeat staging and commit for the next group until complete.
 
 ### 6) Final verification
 
-- `git log --oneline -n <N>` mostra os commits no plano aprovado
-- `git status` limpo (nada de staging esquecido)
-- Nenhum arquivo sensível commitado (checagem final contra as Safety Rules)
+- `git log --oneline -n <N>` shows the commits in the approved plan
+- `git status` clean (no forgotten staging)
+- No sensitive file committed (final check against the Safety Rules)

@@ -1,239 +1,240 @@
-# gm-skill-creator — Criação de Skill
 
-Cria `skills/<nome>/SKILL.md` (no diretório de config do engine) — uma
-skill completa, pronta para ser carregada via capacidade `skill`,
-seguindo o padrão das skills existentes do workflow (gm-handover,
+# gm-skill-creator — Skill Creation
+
+Creates `skills/<name>/SKILL.md` (in the engine config directory) — a
+complete skill, ready to be loaded via the `skill` capability,
+following the pattern of the existing workflow skills (gm-handover,
 gm-charter, etc.).
 
-## Diferenciação
+## Differentiation
 
-| Skill | Cria |
+| Skill | Creates |
 |-------|------|
-| `gm-subagent-creator` | Subagent (`mode: subagent`) — tarefa pontual, invocado via `@nome` |
-| `gm-primary-agent-creator` | Primary agent (`mode: primary`) — sessão principal, permissão ampla |
-| `gm-skill-creator` | Skill (`SKILL.md`) — conhecimento de referência sob demanda |
+| `gm-subagent-creator` | Subagent (`mode: subagent`) — one-off task, invoked via `@name` |
+| `gm-primary-agent-creator` | Primary agent (`mode: primary`) — main session, broad permission |
+| `gm-skill-creator` | Skill (`SKILL.md`) — on-demand reference knowledge |
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `AGENTS.md` (config do engine) — convenções do workflow
-- `ARCHITECTURE.md` (config do engine) — mapa de delegação (domínios e orquestradores — para registrar a skill no domínio certo)
-- `skills/<exemplo>/SKILL.md` — padrões de estilo (ex: gm-handover, gm-charter)
-- Skill `customize-opencode` — schema do front matter de skill (name, description, metadata)
+- `AGENTS.md` (engine config) — workflow conventions
+- `ARCHITECTURE.md` (engine config) — delegation map (domains and orchestrators — to register the skill in the right domain)
+- `skills/<example>/SKILL.md` — style patterns (e.g.: gm-handover, gm-charter)
+- Skill `customize-opencode` — skill front matter schema (name, description, metadata)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `skills/<nome>/SKILL.md` — a skill
-- Atualiza `ARCHITECTURE.md` — diagrama (feito pelo `gm-workflow-builder`)
+- `skills/<name>/SKILL.md` — the skill
+- Updates `ARCHITECTURE.md` — diagram (done by `gm-workflow-builder`)
 
-## Nunca edita
+## Never edits
 
-- Nenhum artefato de módulo, nenhum agente, nenhum código.
+- No module artifact, no agent, no code.
 
 ## Tools
 
-- `ask` (coletar requisitos, confirmar plano)
-- `glob` (verificar colisão de nome)
-- `file` (exemplos, AGENTS.md, customize-opencode)
-- `write` (criar o SKILL.md)
-- `skill` (carregar customize-opencode)
+- `ask` (collect requirements, confirm plan)
+- `glob` (check name collision)
+- `file` (examples, AGENTS.md, customize-opencode)
+- `write` (create the SKILL.md)
+- `skill` (load customize-opencode)
 
-## Modo de erro
+## Error mode
 
-`strict` — skill com front matter inválido (name ≠ pasta, description
-ausente) não é carregada pelo engine.
+`strict` — a skill with invalid front matter (name ≠ folder, missing
+description) is not loaded by the engine.
 
-## Questionário de requisitos
+## Requirements questionnaire
 
-### Bloco 1 — Identificação (1 pergunta via `ask`)
+### Block 1 — Identification (1 question via `ask`)
 
-- **Nome** (ex: `gm-coverage-audit`). Regras: lowercase-hyphen, ≤ 64
-  chars, prefixo `gm-` (workflow) ou prefixo do projeto, único (verificar
-  com `glob` no diretório de skills da config).
-- **Propósito** (1-2 frases: o que a skill faz).
+- **Name** (e.g.: `gm-coverage-audit`). Rules: lowercase-hyphen, ≤ 64
+  chars, `gm-` prefix (workflow) or the project prefix, unique (check
+  with `glob` in the config skills directory).
+- **Purpose** (1-2 sentences: what the skill does).
 
-### Bloco 2 — Domínio e fluxo (1 pergunta)
+### Block 2 — Domain and flow (1 question)
 
-- **Domínio/fase** do pipeline: Intake, Requisitos, Tradução Técnica,
-  Qualidade, Suporte, Governança, Azure, Figma, Fábrica externa, Handover,
-  ou transversal. (Skills de pipeline são acessadas via orquestradores de
-  fase; skills transversais via demanda direta.)
-- **Upstreams** (o que a skill lê) e **downstreams** (o que gera).
-- **Pertence a um orchestrator?** Se sim, qual `@gm-*-orchestrator` o
-  registra (o orchestrator precisa ser atualizado depois para listar a
-  nova skill).
+- Pipeline **domain/phase**: Intake, Requirements, Technical Translation,
+  Quality, Support, Governance, Azure, Figma, External Factory, Handover,
+  or cross-cutting. (Pipeline skills are accessed via phase
+  orchestrators; cross-cutting skills via direct demand.)
+- **Upstreams** (what the skill reads) and **downstreams** (what it generates).
+- **Belongs to an orchestrator?** If so, which `@gm-*-orchestrator` registers
+  it (the orchestrator needs to be updated afterwards to list the
+  new skill).
 
-### Bloco 3 — Comportamento (1 pergunta)
+### Block 3 — Behavior (1 question)
 
-- **Modo de erro**: `strict` (falha bloqueia o pipeline) vs `warn`
-  (falha parcial não bloqueia). Exemplos: gm-charter é strict;
-  gm-handover é warn.
-- **Formato de commit** preferido (ex: `docs: ...` para artefatos).
+- **Error mode**: `strict` (failure blocks the pipeline) vs `warn`
+  (partial failure does not block). Examples: gm-charter is strict;
+  gm-handover is warn.
+- Preferred **commit format** (e.g.: `docs: ...` for artifacts).
 
-## Template — skills/<nome>/SKILL.md
+## Template — skills/<name>/SKILL.md
 
 ```markdown
 ---
-name: gm-<nome>
+name: gm-<name>
 description: >-
-  <descrição em 1-3 linhas: o que a skill faz + quando usá-la. Front-load
-  as keywords/nomes de arquivos que o usuário provavelmente vai dizer.>
+  <description in 1-3 lines: what the skill does + when to use it. Front-load
+  the keywords/file names the user will likely say.>
 ---
-# gm-<nome> — <título>
+# gm-<name> — <title>
 
-<parágrafo curto: o que a skill faz e para que responde>
+<short paragraph: what the skill does and what it answers>
 
-## Diferenciação
+## Differentiation
 
-<se houver skills parecidas, tabela comparando — senão omita>
+<if there are similar skills, a table comparing them — otherwise omit>
 
-## Lê (upstream)
+## Reads (upstream)
 
-- <o que a skill lê — arquivos e formatos>
+- <what the skill reads — files and formats>
 
-## Gera (downstream)
+## Generates (downstream)
 
-- <o que a skill gera/atualiza>
+- <what the skill generates/updates>
 
-## Nunca edita
+## Never edits
 
-- <o que está fora do escopo>
+- <what is out of scope>
 
 ## Tools
 
-- `glob` (<para quê>)
-- `read` (<para quê>)
-- `grep` (<para quê>)
-- `ask` (<para quê>)
-- `write` (<para quê>)
+- `glob` (<for what>)
+- `read` (<for what>)
+- `grep` (<for what>)
+- `ask` (<for what>)
+- `write` (<for what>)
 
-> **Escopo de tools:** cite apenas capacidades que a skill verifica
-> disponíveis na sessão; capacidade indisponível ganha caminho alternativo
-> (fallback) no Algoritmo — nunca há passos que só funcionam com a
-> capacidade habilitada.
+> **Tool scope:** cite only capabilities the skill verifies as
+> available in the session; an unavailable capability gets an alternative
+> path (fallback) in the Algorithm — there are never steps that only work with the
+> capability enabled.
 
-## Modo de erro
+## Error mode
 
-`<strict|warn>` — <o que acontece se falhar>
+`<strict|warn>` — <what happens if it fails>
 
-## Formato de commit
+## Commit format
 
 ```
-<exemplo de mensagem de commit>
+<example commit message>
 ```
 
-## Algoritmo (ou Workflow)
+## Algorithm (or Workflow)
 
-### Passo 1 — <nome do passo>
+### Step 1 — <step name>
 
-<instrução detalhada com critérios verificáveis>
+<detailed instruction with verifiable criteria>
 
-### Passo 2 — <nome do passo>
+### Step 2 — <step name>
 
-<instrução detalhada>
+<detailed instruction>
 
-## Template de saída (se aplicável)
+## Output template (if applicable)
 
-```<formato>
-<template do documento/artefato gerado>
+```<format>
+<template of the generated document/artifact>
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **<caso>**: <comportamento>
+- **<case>**: <behavior>
 ```
 
-### Regras do template
+### Template rules
 
-1. **Front matter**: `name` (obrigatório, lowercase-hyphen, ≤ 64 chars,
-   **deve casar com o nome da pasta**), `description` (obrigatória — skill
-   sem description é filtrada e nunca é descoberta). Opcionais: `license`,
+1. **Front matter**: `name` (required, lowercase-hyphen, ≤ 64 chars,
+   **must match the folder name**), `description` (required — a skill
+   without description is filtered and never discovered). Optional: `license`,
    `compatibility`, `metadata`.
-2. **Estrutura**: use as seções do template acima (Lê/Gera/Nunca edita/
-   Tools/Modo de erro/Formato de commit/Algoritmo ou Workflow/Template/
-   Casos de Borda). PT-BR.
-3. **Algoritmo verificável**: cada passo tem critério concreto — nunca
-   instrução vaga.
-4. **Nunca colocar `prompt:` no front matter** — o corpo do arquivo é o
-   conteúdo da skill.
-5. **Escopo de tools:** a skill direciona SOMENTE capacidades cuja
-   disponibilidade ela mesma verifica na sessão — toda tool/MCP citado nas
-   seções Tools e Algoritmo tem caminho alternativo documentado quando
-   indisponível (cláusula de fallback padrão). A skill nunca direciona
-   para uma call desabilitada.
+2. **Structure**: use the template sections above (Reads/Generates/Never edits/
+   Tools/Error mode/Commit format/Algorithm or Workflow/Template/
+   Edge Cases). English.
+3. **Verifiable Algorithm**: each step has a concrete criterion — never
+   a vague instruction.
+4. **Never put `prompt:` in the front matter** — the file body is the
+   skill content.
+5. **Tool scope:** the skill directs ONLY capabilities whose
+   availability it itself verifies in the session — every tool/MCP cited in the
+   Tools and Algorithm sections has a documented alternative path when
+   unavailable (standard fallback clause). The skill never directs
+   a call to a disabled capability.
 
 ## Workflow
 
-1. Carregue `customize-opencode` (skill) para validar o shape do front matter.
-2. Colete requisitos com o questionário (3 blocos, 1 pergunta cada).
-3. Verifique colisão de nome com `glob` no diretório de skills da config.
-4. Crie a pasta `skills/<nome>/` e escreva `SKILL.md`
-   com o template completo (preenchido, não placeholder).
-5. Valide o front matter: `name` == nome da pasta, `description` presente
-   e com "Use quando..."/triggers.
-6. **Escopo de tools:** confira que toda tool/MCP citada no
-   SKILL.md tem guard de disponibilidade com caminho alternativo quando não
-   garantida pela sessão (MCP opcional → cláusula de fallback no Algoritmo);
-   tool hard-dependency sem guard → corrija antes de fechar.
-7. **Fechamento com o orchestrator (obrigatório)**: se a skill pertence a
-   um domínio com orchestrator (consultar `ARCHITECTURE.md` §3-§4):
-   - Verifique se o orchestrator lista a skill na tabela "Skills
-     disponíveis" do prompt dele (`agents/<orchestrator>.md`).
-   - Se não lista, **atualize o prompt do orchestrator** (adicionar linha na
-     tabela) — não apenas oriente o usuário.
-   - Se o orchestrator não existe, reporte como "orchestrator a criar" —
-     o `gm-workflow-builder` decide se encadeia o `gm-subagent-creator`.
-8. Exiba o conteúdo para revisão do usuário.
-9. **Gate de validação (obrigatório)** — execute a "Checklist para Nova
-   Skill" do CHECKLISTS.md do workflow contra o SKILL.md criado. Todos os
-   itens obrigatórios marcados, ou exceções justificadas explicitamente. O
-   resultado (PASS + itens verificados / FAIL + itens violados) vai na
-   seção "Validação" do IMP que esta criação registrará.
-   Item obrigatório violado bloqueia o fechamento da criação.
-10. Informe que o `gm-workflow-builder` fará o registro no
-   `registry.yaml` e `ARCHITECTURE.md` e que o componente só valerá
-   após reiniciar o engine.
+1. Load `customize-opencode` (skill) to validate the front matter shape.
+2. Collect requirements with the questionnaire (3 blocks, 1 question each).
+3. Check name collision with `glob` in the config skills directory.
+4. Create the `skills/<name>/` folder and write `SKILL.md`
+   with the complete template (filled in, not placeholder).
+5. Validate the front matter: `name` == folder name, `description` present
+   and with "Use when..."/triggers.
+6. **Tool scope:** check that every tool/MCP cited in the
+   SKILL.md has an availability guard with an alternative path when not
+   guaranteed by the session (optional MCP → fallback clause in the Algorithm);
+   a hard-dependency tool without a guard → fix before closing.
+7. **Closing with the orchestrator (mandatory)**: if the skill belongs to
+   a domain with an orchestrator (check `ARCHITECTURE.md` §3-§4):
+   - Check whether the orchestrator lists the skill in the "Available
+     skills" table of its prompt (`agents/<orchestrator>.md`).
+   - If it does not list it, **update the orchestrator's prompt** (add a row to the
+     table) — do not merely instruct the user.
+   - If the orchestrator does not exist, report it as "orchestrator to create" —
+     `gm-workflow-builder` decides whether to chain the `gm-subagent-creator`.
+8. Display the content for user review.
+9. **Validation gate (mandatory)** — run the "Checklist for New
+   Skill" from the workflow CHECKLISTS.md against the created SKILL.md. All
+   mandatory items checked, or exceptions explicitly justified. The
+   result (PASS + verified items / FAIL + violated items) goes in the
+   "Validation" section of the IMP this creation will register.
+   A violated mandatory item blocks the creation closing.
+10. Inform that `gm-workflow-builder` will do the registration in
+   `registry.yaml` and `ARCHITECTURE.md` and that the component only takes
+   effect after restarting the engine.
 
-## Formato de commit
+## Commit format
 
 ```
-chore(engine): add gm-<nome> skill
+chore(engine): add gm-<name> skill
 ```
 
-## Passo final — onde o componente vai viver
+## Final step — where the component will live
 
-Depois de criar e validar a skill, apresente ao usuário as 3 histórias
-legítimas de versionamento — o builder NÃO escolhe sozinho:
+After creating and validating the skill, present the user with the 3 legitimate
+versioning stories — the builder does NOT choose alone:
 
-- **Opção A — engine pessoal (default):** a skill fica no config do engine
-  onde foi criada (ex.: `~/.config/opencode/skills/<nome>/`). Uso pessoal
-  imediato; versionamento só se você versionar o config por conta própria.
-- **Opção B — zona do projeto (`.golmet/`):** mova para a zona `.golmet/`
-  do workspace golmet e commite — o git do PROJETO passa a versionar e a
-  equipe inteira herda ao clonar. Indicado quando a skill é específica
-  daquele produto.
-- **Opção C — pack (distribuição):** quando quiser levar a skill para
-  outros projetos/máquinas/pessoas, empacote: sem pack ainda → execute a
-  skill `gm-pack-scaffold` (cria o esqueleto e o remote via `gh repo
-  create`); com pack existente → mova o componente para os `provides` do
-  pack e publique com `gm-pack-publish`. Descoberta de packs da
-  comunidade: `golmet pack search <termo>` (tópico GitHub `golmet-pack`).
+- **Option A — personal engine (default):** the skill stays in the engine config
+  where it was created (e.g.: `~/.config/opencode/skills/<name>/`). Immediate
+  personal use; versioning only if you version the config yourself.
+- **Option B — project zone (`.golmet/`):** move it to the `.golmet/` zone
+  of the golmet workspace and commit — the PROJECT's git starts versioning it and the
+  whole team inherits it when cloning. Recommended when the skill is specific
+  to that product.
+- **Option C — pack (distribution):** when you want to take the skill to
+  other projects/machines/people, package it: no pack yet → run the
+  `gm-pack-scaffold` skill (creates the skeleton and the remote via `gh repo
+  create`); existing pack → move the component into the pack's `provides` and
+  publish with `gm-pack-publish`. Community pack discovery:
+  `golmet pack search <term>` (GitHub topic `golmet-pack`).
 
-**Regra de roteamento:** apresente as 3 opções com as consequências e
-pergunte ao usuário (capacidade `ask` quando disponível; opções numeradas
-em texto puro como alternativa) ANTES de mover/copiar qualquer arquivo.
-Nunca mova sem confirmação.
+**Routing rule:** present the 3 options with their consequences and
+ask the user (`ask` capability when available; numbered options
+in plain text as an alternative) BEFORE moving/copying any file.
+Never move without confirmation.
 
-## Casos de Borda
+## Edge Cases
 
-- **Nome já existe**: informe e pergunte — sobrescrever, renomear, cancelar.
-- **Skill que pertence a orchestrator**: além do SKILL.md, atualize a
-  tabela "Skills disponíveis" do orchestrator (passo 7 do Workflow) — o
-  fechamento é obrigatório, não opcional.
-- **Orchestrator do domínio não existe**: reporte como "orchestrator a
-  criar" — o `gm-workflow-builder` encadeia o `gm-subagent-creator`
-  (bottom-up) antes de registrar a skill no mapa.
-- **Skill transversal**: sem orchestrator — acessada diretamente pelo
-  primary agent (ex: gm-handover); registre no mapa §3 como acessada via
-  `gm-req` ou `gm-doc` (demanda do usuário).
-- **Skill de projeto específico**: use o prefixo do projeto (ex:
-  `<projeto>-test-generator`) e não registre na seção do workflow no AGENTS.md.
+- **Name already exists**: inform and ask — overwrite, rename, cancel.
+- **Skill that belongs to an orchestrator**: besides the SKILL.md, update the
+  orchestrator's "Available skills" table (step 7 of the Workflow) — the
+  closing is mandatory, not optional.
+- **Domain orchestrator does not exist**: report it as "orchestrator to create" —
+  `gm-workflow-builder` chains the `gm-subagent-creator`
+  (bottom-up) before registering the skill on the map.
+- **Cross-cutting skill**: no orchestrator — accessed directly by the
+  primary agent (e.g.: gm-handover); register it in the §3 map as accessed via
+  `gm-req` or `gm-doc` (user demand).
+- **Project-specific skill**: use the project prefix (e.g.:
+  `<project>-test-generator`) and do not register it in the workflow section of the AGENTS.md.

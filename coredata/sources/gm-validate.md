@@ -1,461 +1,462 @@
-# gm-validate — Validação de Integridade
 
-Percorre o grafo de documentos do projeto e valida a integridade das
-referências e cobertura. Gera `<modulo>/<projeto>/quality/VALIDATION_REPORT.md`.
+# gm-validate — Integrity Validation
 
-## Passo 0 — Pré-scan determinístico (R4, IMP-139)
+Walks the project document graph and validates the integrity of the
+references and coverage. Generates `<module>/<project>/quality/VALIDATION_REPORT.md`.
 
-Antes de ler o módulo, rode o scanner determinístico e consuma o JSON —
-as categorias mecânicas (2, cobertura, confiança, links, staleness) vêm
-prontas como evidência; o julgamento (cat. 1, 3, 4) permanece agêntico:
+## Step 0 — Deterministic pre-scan (R4, IMP-139)
+
+Before reading the module, run the deterministic scanner and consume the JSON —
+the mechanical categories (2, coverage, confidence, links, staleness) come
+ready as evidence; judgment (cat. 1, 3, 4) remains agentic:
 
 ```
-node ~/.config/opencode/skills/gm-validate/scripts/gm-scan.mjs <raiz-do-módulo>
+node ~/.config/opencode/skills/gm-validate/scripts/gm-scan.mjs <module-root>
 ```
 
-- Saída: `<modulo>/quality/scan.json` + resumo de 1 linha no stdout.
-- `ids.quebrados` = cat. 2 pronta; `ids.namespaceMismatch` = sugestão DEC→ADR.
-- `coberturaCandidatos` = candidatos da cat. 1 (presença por ID/range em
-  DATA_MODEL/API_CONTRACTS/UI_SPEC) — julgue "a RN envolve dado/API/UI?" antes de reportar.
-- `confidence` (pareamento contextual com "Confiança") + `calibrado` = insumo
-  do CONFIDENCE_REPORT — emojis de severidade (PEND/riscos) já excluídos.
-- `brokenLinks` e `staleness` = achados bônus (reporte; não falham o gate).
-- `--strict`: exit 1 se houver ref quebrada — use como gate de CI.
-- Regenerar o scan antes de escrever o relatório; nunca editar o scan.json manualmente.
-- **Subcomandos irmãos (IMP-140):** `tasks <raiz>` (delivery → tasks.json),
-  `config` (saúde do workflow → health.json), `diff <repo> --base <b>`
-  (evidência de review), `prop <raiz>` (CRs × PROPAGATION_STATUS). O modo
-  docs também emite `sequenciaRn.gaps` (numeração fora de sequência) e
-  acrescenta 1 linha de drift em `quality/scan-history.jsonl` (consumo do
-  gm-drift-detector; `--sem-historico` para loops de script).
+- Output: `<module>/quality/scan.json` + 1-line summary on stdout.
+- `ids.quebrados` = cat. 2 ready; `ids.namespaceMismatch` = DEC→ADR suggestion.
+- `coberturaCandidatos` = cat. 1 candidates (presence per ID/range in
+  DATA_MODEL/API_CONTRACTS/UI_SPEC) — judge "does the RN involve data/API/UI?" before reporting.
+- `confidence` (contextual pairing with "Confiança") + `calibrado` = input
+  for the CONFIDENCE_REPORT — severity emojis (PEND/risks) already excluded.
+- `brokenLinks` and `staleness` = bonus findings (report them; they do not fail the gate).
+- `--strict`: exit 1 if there is a broken ref — use it as a CI gate.
+- Regenerate the scan before writing the report; never edit scan.json manually.
+- **Sibling subcommands (IMP-140):** `tasks <root>` (delivery → tasks.json),
+  `config` (workflow health → health.json), `diff <repo> --base <b>`
+  (review evidence), `prop <root>` (CRs × PROPAGATION_STATUS). The docs
+  mode also emits `sequenciaRn.gaps` (out-of-sequence numbering) and
+  appends 1 drift line to `quality/scan-history.jsonl` (consumed by the
+  gm-drift-detector; `--sem-historico` for script loops).
 
-## Referências
+## References
 
-- Grafo de documentos: `docs/CONSTITUTION.md §15`
-- Fonte primária de dados: `docs/CONSTITUTION.md §6`
-- Estratégia de erro: `docs/CONSTITUTION.md §10`
+- Document graph: `docs/CONSTITUTION.md §15`
+- Primary data source: `docs/CONSTITUTION.md §6`
+- Error strategy: `docs/CONSTITUTION.md §10`
 
-## Resolução de caminhos (IMP-011)
+## Path resolution (IMP-011)
 
-Os artefatos do módulo seguem a estrutura com subpastas (IMP-011):
+Module artifacts follow the structure with subfolders (IMP-011):
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
 - **`delivery/`:** TASKS.md, TASKS_*.md, TASKS_AZURE_CONSOLIDADO.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
-- **`reverse/`:** REVERSE_REPORT_*.md, REVERSE_STATE.md, CANDIDATES.md, COVERAGE.md (IMP-142); sistema grande pode estar particionado — `reverse/<BC>/` com os mesmos arquivos por Bounded Context + `reverse/reverse-index.md` como TOC (IMP-143). Resolva CANDIDATES/COVERAGE/reports por glob `reverse/**/...` (cobre flat E staged)
-- **`migration/` (opcional):** MIGRATION_PLAN.md, PARITY_CHECKLIST.md, DATA_MAP.md (IMP-142)
+- **`reverse/`:** REVERSE_REPORT_*.md, REVERSE_STATE.md, CANDIDATES.md, COVERAGE.md (IMP-142); a large system may be partitioned — `reverse/<BC>/` with the same files per Bounded Context + `reverse/reverse-index.md` as TOC (IMP-143). Resolve CANDIDATES/COVERAGE/reports by glob `reverse/**/...` (covers flat AND staged)
+- **`migration/` (optional):** MIGRATION_PLAN.md, PARITY_CHECKLIST.md, DATA_MAP.md (IMP-142)
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do módulo (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Módulos ainda não migrados via `gm-restructure`
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check first
+the new path (e.g., `specs/DATA_MODEL.md`); if it does not exist, use the legacy path
+at the module root (e.g., `DATA_MODEL.md`). When **WRITING/GENERATING**, use
+always the new path. Modules not yet migrated via `gm-restructure`
+remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- Todos os documentos existentes em `<modulo>/<projeto>/` — na raiz (REQUIREMENTS.md, DECISIONS.md) e nas subpastas IMP-011 (specs/DATA_MODEL.md, specs/API_CONTRACTS.md, specs/ERROR_CATALOG.md, specs/UI_SPEC.md, quality/TRACEABILITY.md, support/CHANGE_REQUESTS.md), com fallback para a raiz em módulos pré-IMP-011
+- All the documents existing in `<module>/<project>/` — at the root (REQUIREMENTS.md, DECISIONS.md) and in the IMP-011 subfolders (specs/DATA_MODEL.md, specs/API_CONTRACTS.md, specs/ERROR_CATALOG.md, specs/UI_SPEC.md, quality/TRACEABILITY.md, support/CHANGE_REQUESTS.md), with fallback to the root in pre-IMP-011 modules
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<modulo>/<projeto>/quality/VALIDATION_REPORT.md` (relatório, não altera outros docs)
-- `<modulo>/<projeto>/quality/CONFIDENCE_REPORT.md` (relatório de confiança — ver seção própria)
+- `<module>/<project>/quality/VALIDATION_REPORT.md` (report, does not alter other docs)
+- `<module>/<project>/quality/CONFIDENCE_REPORT.md` (confidence report — see its own section)
 
-## Nunca edita
+## Never edits
 
-- Nenhum documento de origem (é read-only, exceto com flag `--fix`)
+- No source document (it is read-only, except with the `--fix` flag)
 
 ## Tools
 
-- `read` (ler todos os documentos do projeto)
-- `grep` (buscar referências a IDs)
-- `write` (escrever VALIDATION_REPORT.md)
-- `question` (confirmar correções, se aplicável)
+- `read` (read all the project documents)
+- `grep` (search for ID references)
+- `write` (write VALIDATION_REPORT.md)
+- `question` (confirm corrections, if applicable)
 
-## Modo de erro
+## Error mode
 
-`strict` — se a validação falhar, o commit não deve prosseguir.
+`strict` — if validation fails, the commit must not proceed.
 
-## Formato de commit
+## Commit format
 
 ```
-docs: run validation for <projeto>
+docs: run validation for <project>
 ```
 
 ## Workflow
 
-1. Leia todos os documentos do projeto
-2. Valide cada categoria abaixo
-3. Gere `quality/VALIDATION_REPORT.md` com os resultados
-4. **Escaneie os artefatos do módulo** (REQUIREMENTS.md e `specs/`) por marcadores de confiança (🟢/🟡/🔴 e `**Confiança:**`) — **leia os arquivos em UTF-8** (o scan em encoding ANSI/`Get-Content` padrão mascara os emojis e reporta falso "0 marcadores" em módulo calibrado) e gere `quality/CONFIDENCE_REPORT.md` com: contagem por documento, percentual geral por artefato — fórmula `(🟢 + 0,5×🟡)/total` — e a lista dos 🔴/Baixa com link para os PEND-XXX correspondentes. Módulo sem marcadores → relatório com o aviso "sem calibração de confiança (análise reversa não aplicada)" — **nunca falhe o gate por isso**.
+1. Read all the project documents
+2. Validate each category below
+3. Generate `quality/VALIDATION_REPORT.md` with the results
+4. **Scan the module artifacts** (REQUIREMENTS.md and `specs/`) for confidence markers (🟢/🟡/🔴 and `**Confiança:**`) — **read the files in UTF-8** (scanning in ANSI encoding/default `Get-Content` masks the emojis and falsely reports "0 markers" in a calibrated module) and generate `quality/CONFIDENCE_REPORT.md` with: count per document, overall percentage per artifact — formula `(🟢 + 0.5×🟡)/total` — and the list of 🔴/Low with links to the corresponding PEND-XXX. Module without markers → report with the warning "no confidence calibration (reverse analysis not applied)" — **never fail the gate because of this**.
 
-Observação: a categoria "ADR sem campo Decisor" trata o campo `Decisor:`
-como **opcional para ADRs antigos** (pre-IMP-010). A validação apenas
-sinaliza como warning, sem bloquear o pipeline nem exigir correção
-retroativa.
+Note: the "ADR without Decisor field" category treats the `Decisor:` field
+as **optional for old ADRs** (pre-IMP-010). Validation only
+flags it as a warning, without blocking the pipeline or requiring retroactive
+correction.
 
-## Categorias de Validação
+## Validation Categories
 
-### 1. RN sem downstream esperado
+### 1. RN without expected downstream
 
-Para cada RN em REQUIREMENTS.md, verifique:
-- Se a RN envolve dado persistido → deve ter entrada em DATA_MODEL.md
-- Se a RN envolve API → deve ter entrada em API_CONTRACTS.md
-- Se a RN envolve interface → deve ter entrada em UI_SPEC.md
+For each RN in REQUIREMENTS.md, check:
+- If the RN involves persisted data → it must have an entry in DATA_MODEL.md
+- If the RN involves an API → it must have an entry in API_CONTRACTS.md
+- If the RN involves an interface → it must have an entry in UI_SPEC.md
 
-**Severidade:** warning (não bloqueante, pode ser intencional)
+**Severity:** warning (non-blocking, may be intentional)
 
-### 2. Referência a ID inexistente
+### 2. Reference to a nonexistent ID
 
-Busque em todos os documentos referências a `RN-XXX`, `CR-XXX`, `ADR-NNN` (legado: `DEC-XXX`),
-`PEND-XXX` e verifique se o ID existe no documento de origem.
+Search all the documents for references to `RN-XXX`, `CR-XXX`, `ADR-NNN` (legacy: `DEC-XXX`),
+`PEND-XXX` and check whether the ID exists in the source document.
 
-**Severidade:** error (bloqueante — referência quebrada)
+**Severity:** error (blocking — broken reference)
 
-### 3. CR aprovado sem reflexo
+### 3. Approved CR without reflection
 
-Para cada CR com status `approved` em CHANGE_REQUESTS.md, verifique se
-a RN afetada já foi atualizada em REQUIREMENTS.md e se os downstreams
-marcados foram repropagados.
+For each CR with status `approved` in CHANGE_REQUESTS.md, check whether
+the affected RN has already been updated in REQUIREMENTS.md and whether the marked downstreams
+were re-propagated.
 
-**Severidade:** error (bloqueante — mudança aprovada não implementada)
+**Severity:** error (blocking — approved change not implemented)
 
-### 4. DEC obsoleto não marcado
+### 4. Obsolete DEC not marked
 
-Para cada DEC em DECISIONS.md, verifique se há referência cruzada a
-outra DEC que a substitui. Se uma DEC mais recente aborda o mesmo tema,
-a antiga deve estar `superseded`.
+For each DEC in DECISIONS.md, check whether there is a cross-reference to
+another DEC that supersedes it. If a more recent DEC addresses the same topic,
+the old one must be `superseded`.
 
-**Severidade:** warning
+**Severity:** warning
 
-### 5. ADR sem campo Decisor
+### 5. ADR without Decisor field
 
-Para cada ADR em DECISIONS.md, verifique se existe o campo `Decisor:`.
-ADRs criados antes da correção IMP-010 podem não ter o campo — nesse
-caso, registre como **observação** (warning) e siga em frente. Não
-considere erro bloqueante e não exija preenchimento retroativo.
-Se o campo existir mas estiver vazio ou `Não informado`, também registre
-como warning.
+For each ADR in DECISIONS.md, check whether the `Decisor:` field exists.
+ADRs created before the IMP-010 fix may not have the field — in that
+case, record it as an **observation** (warning) and move on. Do not
+treat it as a blocking error and do not require retroactive filling.
+If the field exists but is empty or `Not informed`, also record it
+as a warning.
 
-**Severidade:** warning
+**Severity:** warning
 
-### 6. Tabelas novas sem colunas de auditoria (se exigidas pela CONSTITUTION.md)
+### 6. New tables without audit columns (if required by CONSTITUTION.md)
 
-Para cada tabela em DATA_MODEL.md marcada como **nova** (não reaproveitada do legado), verifique se as colunas de auditoria definidas na CONSTITUTION.md do projeto estão presentes. Se a CONSTITUTION.md não definir colunas de auditoria, esta validação é ignorada.
+For each table in DATA_MODEL.md marked as **new** (not reused from the legacy), check whether the audit columns defined in the project's CONSTITUTION.md are present. If CONSTITUTION.md does not define audit columns, this validation is skipped.
 
-**Severidade:** error (bloqueante — colunas de auditoria são obrigatórias quando definidas na CONSTITUTION.md)
+**Severity:** error (blocking — audit columns are mandatory when defined in CONSTITUTION.md)
 
-### 7. Compliance obrigatório ausente (IMP-102)
+### 7. Missing mandatory compliance (IMP-102)
 
-Se PROJECT_CHARTER.md do módulo contém `compliance: true` (produto trata dado pessoal), verifique se existe `specs/COMPLIANCE.md` (fallback: raiz, módulos pré-IMP-011).
+If the module's PROJECT_CHARTER.md contains `compliance: true` (product handles personal data), check whether `specs/COMPLIANCE.md` exists (fallback: root, pre-IMP-011 modules).
 
-- `compliance: true` e artefato ausente → **finding "compliance obrigatório ausente"**
-- Artefato presente → verificar se o eixo 1 declara claramente se o produto trata dado pessoal (artefato vazio/placeholder também é finding)
-- Sem a flag no charter (módulos pré-IMP-102 ou produto sem dado pessoal) → N/A, sem finding
-- Skill corretiva: `gm-compliance` (via `@gm-compliance-orchestrator`)
+- `compliance: true` and artifact absent → **finding "mandatory compliance missing"**
+- Artifact present → check whether axis 1 clearly declares whether the product handles personal data (empty/placeholder artifact is also a finding)
+- No flag in the charter (pre-IMP-102 modules or product without personal data) → N/A, no finding
+- Corrective skill: `gm-compliance` (via `@gm-compliance-orchestrator`)
 
-**Severidade:** error (bloqueante — dado pessoal em produção sem verificação LGPD)
+**Severity:** error (blocking — personal data in production without an LGPD check)
 
-### 8. Candidata approved sem RN (IMP-142)
+### 8. Approved candidate without RN (IMP-142)
 
-Para cada candidata com status `approved→RN-NNN` nos arquivos `reverse/**/CANDIDATES.md` (flat ou por BC — IMP-143),
-verifique se a RN-NNN existe em REQUIREMENTS.md e carrega a proveniência da
-candidata (evidência/reverse). Produto sem `reverse/` → N/A.
+For each candidate with status `approved→RN-NNN` in the `reverse/**/CANDIDATES.md` files (flat or per-BC — IMP-143),
+check whether the RN-NNN exists in REQUIREMENTS.md and carries the provenance of the
+candidate (evidence/reverse). Product without `reverse/` → N/A.
 
-**Severidade:** error (bloqueante — candidata aprovada sem graduação em RN)
+**Severity:** error (blocking — approved candidate without graduation to RN)
 
-### 9. RN de origem reverse sem candidata (IMP-142)
+### 9. Reverse-origin RN without candidate (IMP-142)
 
-Para cada RN em REQUIREMENTS.md com proveniência de engenharia reversa
-(referência a `reverse/REVERSE_REPORT` ou evidência do report), verifique se
-existe candidata correspondente em `reverse/**/CANDIDATES.md` (flat ou por BC — IMP-143). Produto sem
+For each RN in REQUIREMENTS.md with reverse engineering provenance
+(reference to `reverse/REVERSE_REPORT` or evidence from the report), check whether
+a corresponding candidate exists in `reverse/**/CANDIDATES.md` (flat or per-BC — IMP-143). Product without
 `reverse/` → N/A.
 
-**Severidade:** error (bloqueante — RN sem origem rastreada na fila viva)
+**Severity:** error (blocking — RN without a tracked origin in the live queue)
 
-### 10. reverse/ sem COVERAGE.md (IMP-142)
+### 10. reverse/ without COVERAGE.md (IMP-142)
 
-Se o produto tem `reverse/` com reports mas sem nenhum `COVERAGE.md`
-(glob `reverse/**/COVERAGE.md` — flat ou por BC, IMP-143), a cobertura não
-é comparável entre rodadas (KNOWLEDGE.md v1.2.0 P-11). Skill corretiva:
-`gm-restructure` (modo reverse-layer gera o retroativo).
+If the product has `reverse/` with reports but no `COVERAGE.md`
+(glob `reverse/**/COVERAGE.md` — flat or per-BC, IMP-143), coverage is not
+comparable across rounds (KNOWLEDGE.md v1.2.0 P-11). Corrective skill:
+`gm-restructure` (reverse-layer mode generates the retroactive one).
 
-**Severidade:** warning
+**Severity:** warning
 
-### 11. Pendentes antigos na fila de candidatas (IMP-142)
+### 11. Old pending items in the candidate queue (IMP-142)
 
-Candidatas `pending` nos arquivos `reverse/**/CANDIDATES.md` (flat ou por BC — IMP-143) sem mudança de status há 2+
-rodadas (ou mais de 30 dias desde a última movimentação) são re-sinalizadas
-para a devolutiva do `gm-doc` (KNOWLEDGE.md AP-10 — fila sem dono/movimento é
-anti-pattern). Produto sem `reverse/` → N/A.
+`pending` candidates in the `reverse/**/CANDIDATES.md` files (flat or per-BC — IMP-143) with no status change for 2+
+rounds (or more than 30 days since the last movement) are re-flagged
+for the `gm-doc` follow-up (KNOWLEDGE.md AP-10 — a queue without owner/movement is an
+anti-pattern). Product without `reverse/` → N/A.
 
-**Severidade:** warning
+**Severity:** warning
 
-### 12. Anti-gigantismo da camada reverse/ (IMP-143)
+### 12. Anti-gigantism of the reverse/ layer (IMP-143)
 
-Dois checks, ambos **warning** (nunca bloqueiam — o sharding nasce no próximo reverse):
+Two checks, both **warning** (they never block — sharding is born in the next reverse):
 
-- **Gatilho documentado mas layout flat:** o report (`REVERSE_REPORT_*`) ou o
-  `REVERSE_STATE.md` registra o gatilho de sharding atingido (`>3 BCs` / `>80 tabelas` /
-  `>60 endpoints` / projeção `>1.500 linhas`) e o layout de `reverse/` continua flat
-  (sem pastas `reverse/<BC>/`) → warning `shard por BC recomendado (IMP-143)`.
-- **Staged sem `reverse-index.md`:** `reverse/` com pastas por BC (staged) e
-  `reverse/reverse-index.md` ausente → warning
-  `reverse-index.md ausente — leitura downstream não-seletiva (IMP-143)`.
+- **Documented trigger but flat layout:** the report (`REVERSE_REPORT_*`) or the
+  `REVERSE_STATE.md` records the sharding trigger hit (`>3 BCs` / `>80 tables` /
+  `>60 endpoints` / projection `>1,500 lines`) and the `reverse/` layout remains flat
+  (no `reverse/<BC>/` folders) → warning `shard per BC recommended (IMP-143)`.
+- **Staged without `reverse-index.md`:** `reverse/` with per-BC folders (staged) and
+  `reverse/reverse-index.md` absent → warning
+  `reverse-index.md missing — non-selective downstream reading (IMP-143)`.
 
-### 13. Integridade da captura visual (IMP-144)
+### 13. Visual capture integrity (IMP-144)
 
-Três checks sobre a camada de captura visual runtime (`reverse/UI_CAPTURE.md` +
+Three checks on the runtime visual capture layer (`reverse/UI_CAPTURE.md` +
 `reverse/ui/**`):
 
-- **PNG inexistente:** referência a arquivo PNG em `reverse/UI_CAPTURE.md` cujo
-  arquivo não existe em `reverse/ui/**` (resolva os paths relativos ao
-  manifesto) — evidência visual quebrada.
-- **Imagem PII sem marcação:** screenshot listado no manifesto e citado como
-  evidência (em candidatas/report) contendo possível dado pessoal sem a marcação
-  `⚠️ PII` na linha correspondente do manifesto.
-- **Sem captura:** produto sem `reverse/UI_CAPTURE.md` E sem `reverse/ui/` →
-  N/A (a captura visual é opcional — nunca é finding).
+- **Nonexistent PNG:** reference to a PNG file in `reverse/UI_CAPTURE.md` whose
+  file does not exist in `reverse/ui/**` (resolve the paths relative to the
+  manifest) — broken visual evidence.
+- **PII image without marking:** screenshot listed in the manifest and cited as
+  evidence (in candidates/report) containing possible personal data without the
+  `⚠️ PII` marking on the corresponding manifest line.
+- **No capture:** product without `reverse/UI_CAPTURE.md` AND without `reverse/ui/` →
+  N/A (visual capture is optional — it is never a finding).
 
-**Severidade:** error (PNG referenciado inexistente) | warning (imagem sem
-marcação PII) | N/A (sem captura). Triagem de dado pessoal:
-`gm-compliance` — nunca opine sobre tratamento.
+**Severity:** error (referenced PNG nonexistent) | warning (image without
+PII marking) | N/A (no capture). Personal data triage:
+`gm-compliance` — never opine on handling.
 
-### 14. Agregados reverse com PII sem marcação ⚠️ (IMP-146)
+### 14. Reverse aggregates with unmarked PII ⚠️ (IMP-146)
 
-Nos reports `reverse/**/REVERSE_REPORT_*.md` (flat ou por BC — IMP-143),
-cada agregado da seção §2 (Modelo de Dados), verifique se campos cujo nome casa
-padrões de PII (`Cpf`, `Cnpj`, `Email`, `Telefone`/`Celular`, `Endereco`/
-`Endereço`, `DataNascimento`, `NumeroCartao`/cartão e variantes) carregam a
-tag `⚠️ PII`. Campo sensível sem tag → finding (report pré-padronização
-anterior ao IMP-146 ou omissão da Fatia 2 do orchestrator). Produto sem
-`reverse/` → N/A. Triagem de dado pessoal: `gm-compliance` — nunca
-opine sobre tratamento.
+In the `reverse/**/REVERSE_REPORT_*.md` reports (flat or per-BC — IMP-143),
+for each aggregate of section §2 (Data Model), check whether fields whose name matches
+PII patterns (`Cpf`, `Cnpj`, `Email`, `Telefone`/`Celular`, `Endereco`/
+`Endereço`, `DataNascimento`, `NumeroCartao`/card and variants) carry the
+tag `⚠️ PII`. Sensitive field without the tag → finding (pre-standardization
+report earlier than IMP-146 or omission of the orchestrator's Slice 2). Product without
+`reverse/` → N/A. Personal data triage: `gm-compliance` — never
+opine on handling.
 
-**Severidade:** warning (nunca error — reports são append-only, IMP-146;
-a marcação vale para as rodadas novas).
+**Severity:** warning (never error — reports are append-only, IMP-146;
+the marking applies to new rounds).
 
-## Resiliência a documentos ausentes
+## Resilience to missing documents
 
-Se TRACEABILITY.md não existir (tier básico), pule validações que dependem
-dele (CR aprovado sem reflexo, RN sem downstream). Valide apenas o que
-existe.
+If TRACEABILITY.md does not exist (basic tier), skip the validations that depend
+on it (approved CR without reflection, RN without downstream). Validate only what
+exists.
 
 ## Template — VALIDATION_REPORT.md
 
 ```yaml
 ---
-project: <NOME>
-module: validacao
-audience: [tecnica]
+project: <NAME>
+module: validation
+audience: [technical]
 status: draft
 ---
 ```
 
 ```markdown
-# Validation Report — [Nome do Sistema]
+# Validation Report — [System Name]
 
-> **Data:** DD/MM/AAAA
-> **Resultado:** ✅ Aprovado | ⚠️ Aprovado com ressalvas | ❌ Reprovado
+> **Date:** DD/MM/YYYY
+> **Result:** ✅ Approved | ⚠️ Approved with reservations | ❌ Rejected
 
 ---
 
-## Resumo
+## Summary
 
-| Categoria | Erros | Warnings | Status |
+| Category | Errors | Warnings | Status |
 |---|---|---|---|
-| RN sem downstream esperado | 0 | 2 | ⚠️ |
-| Referência a ID inexistente | 1 | 0 | ❌ |
-| CR aprovado sem reflexo | 0 | 0 | ✅ |
-| DEC obsoleto não marcado | 0 | 1 | ⚠️ |
-| ADR sem campo Decisor | 0 | 1 | ⚠️ |
-| Tabelas novas sem colunas de auditoria | 0 | 0 | ✅ |
-| Compliance obrigatório ausente | 0 | 0 | ✅ |
-| Candidata approved sem RN (reverse/) | 0 | 0 | ✅ |
-| RN de origem reverse sem candidata | 0 | 0 | ✅ |
-| reverse/ sem COVERAGE.md | 0 | 0 | ✅ |
-| Pendentes antigos na fila de candidatas | 0 | 0 | ✅ |
-| Anti-gigantismo reverse/ (IMP-143) | 0 | 0 | ✅ |
-| Integridade da captura visual (IMP-144) | 0 | 0 | ✅ |
-| Agregados reverse com PII sem marcação (IMP-146) | 0 | 0 | ✅ |
+| RN without expected downstream | 0 | 2 | ⚠️ |
+| Reference to a nonexistent ID | 1 | 0 | ❌ |
+| Approved CR without reflection | 0 | 0 | ✅ |
+| Obsolete DEC not marked | 0 | 1 | ⚠️ |
+| ADR without Decisor field | 0 | 1 | ⚠️ |
+| New tables without audit columns | 0 | 0 | ✅ |
+| Missing mandatory compliance | 0 | 0 | ✅ |
+| Approved candidate without RN (reverse/) | 0 | 0 | ✅ |
+| Reverse-origin RN without candidate | 0 | 0 | ✅ |
+| reverse/ without COVERAGE.md | 0 | 0 | ✅ |
+| Old pending items in the candidate queue | 0 | 0 | ✅ |
+| reverse/ anti-gigantism (IMP-143) | 0 | 0 | ✅ |
+| Visual capture integrity (IMP-144) | 0 | 0 | ✅ |
+| Reverse aggregates with unmarked PII (IMP-146) | 0 | 0 | ✅ |
 
 ---
 
-## 1. RN sem Downstream Esperado
+## 1. RN Without Expected Downstream
 
-| RN | Downstream faltante | Sugestão |
+| RN | Missing downstream | Suggestion |
 |---|---|---|
-| RN-012 | UI_SPEC | RN envolve interface de usuário |
+| RN-012 | UI_SPEC | RN involves a user interface |
 
 ---
 
-## 2. Referência a ID Inexistente
+## 2. Reference to a Nonexistent ID
 
-| Arquivo | Linha | Referência | Problema |
+| File | Line | Reference | Problem |
 |---|---|---|---|
-| API_CONTRACTS.md | 45 | RN-999 | RN não encontrada em REQUIREMENTS.md |
+| API_CONTRACTS.md | 45 | RN-999 | RN not found in REQUIREMENTS.md |
 
 ---
 
-## 3. CR Aprovado sem Reflexo
+## 3. Approved CR Without Reflection
 
-| CR | RN | Downstreams afetados | Status |
+| CR | RN | Affected downstreams | Status |
 |---|---|---|---|
-| CR-001 | RN-001 | DATA_MODEL | ❌ Não refletido |
+| CR-001 | RN-001 | DATA_MODEL | ❌ Not reflected |
 
 ---
 
-## 4. ADR Obsoleto não Marcado (legado: DEC)
+## 4. Obsolete ADR Not Marked (legacy: DEC)
 
-| ADR | Tema | ADR mais recente | Ação |
+| ADR | Topic | Most recent ADR | Action |
 |---|---|---|---|
-| ADR-001 | Autenticação | ADR-005 | Marcar ADR-001 como Superseded |
+| ADR-001 | Authentication | ADR-005 | Mark ADR-001 as Superseded |
 
 ---
 
-## 5. ADR sem Campo Decisor
+## 5. ADR Without Decisor Field
 
-| ADR | Campo | Severidade | Ação |
+| ADR | Field | Severity | Action |
 |---|---|---|---|
-| ADR-001 | Decisor ausente | warning | Preencher se o autor for conhecido; caso contrário, manter e prosseguir |
+| ADR-001 | Decisor missing | warning | Fill in if the author is known; otherwise, keep it and proceed |
 
 ---
 
-## 6. Tabelas Novas sem Colunas de Auditoria Padrão
+## 6. New Tables Without Standard Audit Columns
 
-| `<tabela>` | Colunas ausentes | Severidade | Ação |
+| `<table>` | Missing columns | Severity | Action |
 |--------|-----------------|------------|------|
-| `TABELA_EXEMPLO` | CTR_DTH_INC, CTR_USU_INC | error | Reexecutar gm-datamodel |
+| `TABELA_EXEMPLO` | CTR_DTH_INC, CTR_USU_INC | error | Re-run gm-datamodel |
 
 ---
 
-## 7. Findings por Documento
+## 7. Findings per Document
 
-| Documento | Achados | Severidade | Skill corretiva |
+| Document | Findings | Severity | Corrective skill |
 |-----------|---------|------------|-----------------|
-| DATA_MODEL.md | 1 erro (RN-999), 1 warning | 🔴 erro | gm-datamodel |
-| API_CONTRACTS.md | 1 warning (RN-012 sem UI) | 🟡 warning | gm-apicontracts |
+| DATA_MODEL.md | 1 error (RN-999), 1 warning | 🔴 error | gm-datamodel |
+| API_CONTRACTS.md | 1 warning (RN-012 without UI) | 🟡 warning | gm-apicontracts |
 | UI_SPEC.md | — | ✅ ok | — |
 | ARCHITECTURE.md | — | ✅ ok | — |
-| REQUIREMENTS.md | 1 warning (RN-015 órfã) | 🟡 warning | gm-requirements |
-| DECISIONS.md | 1 warning (ADR-001 sem Decisor) | 🟡 warning | gm-requirements |
-| reverse/CANDIDATES.md | 1 erro (approved sem RN), 1 warning (pending antigo) | erro | gm-doc / gm-requirements |
+| REQUIREMENTS.md | 1 warning (RN-015 orphaned) | 🟡 warning | gm-requirements |
+| DECISIONS.md | 1 warning (ADR-001 without Decisor) | 🟡 warning | gm-requirements |
+| reverse/CANDIDATES.md | 1 error (approved without RN), 1 warning (old pending) | error | gm-doc / gm-requirements |
 
 
 ---
 
-## 8. Candidata approved sem RN (reverse/)
+## 8. Approved Candidate Without RN (reverse/)
 
-| Candidata | RN apontada | Problema |
+| Candidate | Pointed RN | Problem |
 |---|---|---|
-| #3 (CANDIDATES.md) | RN-021 | RN não existe em REQUIREMENTS.md |
+| #3 (CANDIDATES.md) | RN-021 | RN does not exist in REQUIREMENTS.md |
 
 ---
 
-## 9. RN de Origem Reverse sem Candidata
+## 9. Reverse-Origin RN Without Candidate
 
-| RN | Proveniência | Problema |
+| RN | Provenance | Problem |
 |---|---|---|
-| RN-014 | reverse/REVERSE_REPORT_2026-10-01 | Sem candidata correspondente em CANDIDATES.md |
+| RN-014 | reverse/REVERSE_REPORT_2026-10-01 | No corresponding candidate in CANDIDATES.md |
 
 ---
 
-## 10. reverse/ sem COVERAGE.md
+## 10. reverse/ without COVERAGE.md
 
-| Produto | Detalhe |
+| Product | Detail |
 |---|---|
-| <nome> | reverse/ com N reports, COVERAGE.md ausente — cobertura não comparável (P-11) |
+| <name> | reverse/ with N reports, COVERAGE.md missing — coverage not comparable (P-11) |
 
 ---
 
-## 11. Pendentes Antigos na Fila de Candidatas
+## 11. Old Pending Items in the Candidate Queue
 
-| Candidata | Status | Última movimentação | Ação |
+| Candidate | Status | Last movement | Action |
 |---|---|---|---|
-| #7 (CANDIDATES.md) | pending | 2026-09-01 (3 rodadas) | Re-sinalizar no gm-doc |
+| #7 (CANDIDATES.md) | pending | 2026-09-01 (3 rounds) | Re-flag in gm-doc |
 
 ---
 
-## 12. Anti-Gigantismo da Camada reverse/ (IMP-143)
+## 12. Anti-Gigantism of the reverse/ Layer (IMP-143)
 
-| Check | Produto | Detalhe | Severidade |
+| Check | Product | Detail | Severity |
 |---|---|---|---|
-| Gatilho documentado, layout flat | <nome> | N BCs / N tabelas / N endpoints no report — shard por BC recomendado | warning |
-| Staged sem reverse-index.md | <nome> | reverse/<BC>/ existente, reverse-index.md ausente | warning |
+| Documented trigger, flat layout | <name> | N BCs / N tables / N endpoints in the report — shard per BC recommended | warning |
+| Staged without reverse-index.md | <name> | reverse/<BC>/ present, reverse-index.md missing | warning |
 
 ---
 
-## 13. Integridade da Captura Visual (IMP-144)
+## 13. Visual Capture Integrity (IMP-144)
 
-| Check | Referência | Problema | Severidade |
+| Check | Reference | Problem | Severity |
 |---|---|---|---|
-| PNG inexistente | `reverse/ui/servicos-novo/erro-validacao-mobile.png` | Citado em UI_CAPTURE.md, arquivo ausente em reverse/ui/ | error |
-| Imagem PII sem marcação | listagem de clientes (UI_CAPTURE.md) | Citada em candidata sem `⚠️ PII` na linha do manifesto | warning |
+| Nonexistent PNG | `reverse/ui/servicos-novo/erro-validacao-mobile.png` | Cited in UI_CAPTURE.md, file missing in reverse/ui/ | error |
+| PII image without marking | client listing (UI_CAPTURE.md) | Cited in a candidate without `⚠️ PII` on the manifest line | warning |
 
 ---
 
-## 14. Agregados Reverse com PII sem Marcação (IMP-146)
+## 14. Reverse Aggregates with Unmarked PII (IMP-146)
 
-| Report §2 — Agregado | Campo | Problema | Severidade | |---|---|---|---|
-| reverse/REVERSE_REPORT_2026-09-19.md — ClienteAgendamento | `email` | Sem tag `⚠️ PII` (pré-padronização) | warning |
+| Report §2 — Aggregate | Field | Problem | Severity | |---|---|---|---|
+| reverse/REVERSE_REPORT_2026-09-19.md — ClienteAgendamento | `email` | Without the `⚠️ PII` tag (pre-standardization) | warning |
 ```
 
-## Seção Findings por Documento
+## Findings per Document section
 
-Sempre inclua a seção `## 7. Findings por Documento` no relatório.
-Para cada documento com achados, liste:
-- **Documento:** nome do arquivo
-- **Achados:** lista de problemas encontrados (com referência à linha/seção da categoria anterior)
-- **Severidade:** `error` (bloqueante) ou `warning` (não bloqueante)
-- **Skill corretiva sugerida:** nome da skill de Fase 1/2 que deve ser reexecutada para corrigir
+Always include the `## 7. Findings per Document` section in the report.
+For each document with findings, list:
+- **Document:** file name
+- **Findings:** list of problems found (with reference to the line/section of the previous category)
+- **Severity:** `error` (blocking) or `warning` (non-blocking)
+- **Suggested corrective skill:** name of the Phase 1/2 skill that must be re-run to fix it
 
-| Severidade | Ação |
+| Severity | Action |
 |------------|------|
-| `error` | Reexecução obrigatória da skill corretiva antes de prosseguir |
-| `warning` | Reexecução recomendada; pode prosseguir com ressalva |
+| `error` | Mandatory re-run of the corrective skill before proceeding |
+| `warning` | Re-run recommended; may proceed with a reservation |
 
-## Relatório de Confiança (CONFIDENCE_REPORT.md)
+## Confidence Report (CONFIDENCE_REPORT.md)
 
-Gerado a partir dos marcadores 🟢/🟡/🔴 e `**Confiança:**` presentes em REQUIREMENTS.md e nos artefatos de `specs/`:
+Generated from the 🟢/🟡/🔴 markers and `**Confiança:**` present in REQUIREMENTS.md and in the `specs/` artifacts:
 
-| Artefato | 🟢 | 🟡 | 🔴 | Percentual geral |
+| Artifact | 🟢 | 🟡 | 🔴 | Overall percentage |
 |---|---|---|---|---|
-| REQUIREMENTS.md | 12 | 3 | 1 | (12 + 0,5×3)/16 = 84% |
+| REQUIREMENTS.md | 12 | 3 | 1 | (12 + 0.5×3)/16 = 84% |
 
-- **Percentual geral por artefato:** fórmula `(🟢 + 0,5×🟡)/total`.
-- **Lista dos 🔴/Baixa** com link para os PEND-XXX correspondentes (RN induzida de confiança Baixa não validada por humano segue IMP-094 — PEND).
-- **Módulo sem marcadores:** emita o relatório com o aviso `⚠️ Sem calibração de confiança (análise reversa não aplicada)` — aviso, nunca falha de gate.
+- **Overall percentage per artifact:** formula `(🟢 + 0.5×🟡)/total`.
+- **List of 🔴/Low** with links to the corresponding PEND-XXX (an RN induced with Low confidence not validated by a human follows IMP-094 — PEND).
+- **Module without markers:** issue the report with the warning `⚠️ No confidence calibration (reverse analysis not applied)` — warning, never a gate failure.
 
-### Auditoria anti-🟢 disfarçado (Jev, opcional)
+### Disguised-🟢 anti-audit (Jev, optional)
 
-- No passo 4, além do grep de marcadores, as afirmações marcadas 🟢 (ou amostra, se >20) vão ao `@gm-jev-classifier` com pergunta do tipo "há linguagem de inferência (provavelmente/deve/aparentemente) ou evidência ausente nesta afirmação?" — criteria: `{evidencia_direta, linguagem_inferencia, sem_evidencia}`.
-- O resultado vira **coluna** no CONFIDENCE_REPORT (ex.: `🟢⤵ sugestão Jev: rebaixar (p=0.4)`) — **nunca edita o artefato de origem**; a reclassificação cabe a uma re-execução humana/reverse.
-- O Jev é **opcional** — nunca gate bloqueante; se indisponível/falhar, gere o relatório sem a coluna e registre o aviso no CONFIDENCE_REPORT.
+- In step 4, in addition to the marker grep, the statements marked 🟢 (or a sample, if >20) go to the `@gm-jev-classifier` with a question like "is there inference language (probably/must/appears) or missing evidence in this statement?" — criteria: `{evidencia_direta, linguagem_inferencia, sem_evidencia}`.
+- The result becomes a **column** in the CONFIDENCE_REPORT (e.g., `🟢⤵ Jev suggestion: downgrade (p=0.4)`) — **it never edits the source artifact**; reclassification belongs to a human/reverse re-run.
+- Jev is **optional** — never a blocking gate; if unavailable/it fails, generate the report without the column and record the warning in the CONFIDENCE_REPORT.
 
 ## Flag --fix
 
-Se o usuário passar `--fix`, as seguintes correções automáticas são aplicadas:
+If the user passes `--fix`, the following automatic corrections are applied:
 
-1. IDs órfãos (referência a ID inexistente) → remover a referência
-2. DECs obsoletos → marcar como `superseded` com referência à DEC mais recente
+1. Orphan IDs (reference to a nonexistent ID) → remove the reference
+2. Obsolete DECs → mark as `superseded` with a reference to the most recent DEC
 
-**Nunca** auto-corrigir:
-- RN sem downstream (pode ser intencional)
-- CR aprovado sem reflexo (requer ação humana)
+**Never** auto-correct:
+- RN without downstream (may be intentional)
+- Approved CR without reflection (requires human action)
 
-## Casos de Borda
+## Edge Cases
 
-- **Documento ausente** — pule as validações que dependem dele; valide apenas o que existe.
-- **Módulo pré-IMP-011** — resolva caminhos com fallback para a raiz antes de reportar "documento ausente".
-- **`--fix`** — só auto-corrige itens estruturais; nunca RN sem downstream nem CR aprovado sem reflexo.
-- **Nenhum achado** — emita relatório `✅ Aprovado`; não invente problemas para preencher o relatório.
-- **ADR antigo sem decisor registrado** — warning apenas; não bloqueie nem exija correção retroativa.
-- **Módulo sem marcadores de confiança** — gere CONFIDENCE_REPORT.md com o aviso "sem calibração de confiança (análise reversa não aplicada)"; isso NUNCA falha o gate (marcadores só existem quando a engenharia reversa foi aplicada).
-- **Produto sem `reverse/`** — as categorias 8-12 e 14 (IMP-142/IMP-143/IMP-146) ficam N/A e não geram finding; `--fix` nunca aplica as categorias 8-11 (graduação de candidata é decisão humana).
-- **Produto sem captura visual** (sem `reverse/UI_CAPTURE.md` e sem `reverse/ui/`) — a categoria 13 (IMP-144) fica N/A; captura é opcional e NUNCA falha o gate.
-- **Report reverse pré-IMP-146** (§2 sem marcação PII): a categoria 14 reporta warning com a nota "pré-padronização" — NUNCA exige reescrita do report (append-only — convenção de errata IMP-146); a marcação vale para as rodadas novas.
-- **`reverse/` flat de sistema pequeno/médio** — layout válido (IMP-143); a categoria 12 só dispara com o gatilho de gigantismo DOCUMENTADO no report/STATE — nunca por estimativa da própria skill.
+- **Missing document** — skip the validations that depend on it; validate only what exists.
+- **Pre-IMP-011 module** — resolve paths with fallback to the root before reporting "missing document".
+- **`--fix`** — only auto-corrects structural items; never an RN without downstream nor an approved CR without reflection.
+- **No findings** — issue an `✅ Approved` report; do not invent problems to fill the report.
+- **Old ADR without a registered decisor** — warning only; do not block nor require retroactive correction.
+- **Module without confidence markers** — generate CONFIDENCE_REPORT.md with the warning "no confidence calibration (reverse analysis not applied)"; this NEVER fails the gate (markers only exist when reverse engineering has been applied).
+- **Product without `reverse/`** — categories 8-12 and 14 (IMP-142/IMP-143/IMP-146) become N/A and generate no finding; `--fix` never applies categories 8-11 (candidate graduation is a human decision).
+- **Product without visual capture** (without `reverse/UI_CAPTURE.md` and without `reverse/ui/`) — category 13 (IMP-144) becomes N/A; capture is optional and NEVER fails the gate.
+- **Pre-IMP-146 reverse report** (§2 without PII marking): category 14 reports a warning with the note "pre-standardization" — it NEVER requires rewriting the report (append-only — IMP-146 errata convention); the marking applies to new rounds.
+- **Flat `reverse/` of a small/medium system** — valid layout (IMP-143); category 12 only triggers with the gigantism trigger DOCUMENTED in the report/STATE — never by the skill's own estimate.

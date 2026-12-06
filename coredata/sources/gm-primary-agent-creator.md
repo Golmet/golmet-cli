@@ -1,82 +1,82 @@
-# gm-primary-agent-creator — Criação de Primary Agent
 
-Cria `agents/<nome>.md` com `mode: primary` (no diretório de config do
-engine) — um agente de sessão principal, no padrão do Quadri do workflow
+# gm-primary-agent-creator — Primary Agent Creation
+
+Creates `agents/<name>.md` with `mode: primary` (in the engine config
+directory) — a main session agent, in the workflow's Quadri pattern
 (`gm-req.md`, `gm-doc.md`, `gm-dev.md`, `gm-devops.md`). Primary agents
-conduzem a sessão, invocam subagents e têm permissão ampla (blast-radius
-aceito e documentado no AGENTS.md).
+lead the session, invoke subagents and have broad permission (blast-radius
+accepted and documented in AGENTS.md).
 
-## Diferenciação
+## Differentiation
 
-| Skill | Cria |
+| Skill | Creates |
 |-------|------|
-| `gm-subagent-creator` | Subagent (`mode: subagent`) — tarefa pontual, invocado via `@nome` |
-| `gm-primary-agent-creator` | Primary agent (`mode: primary`) — sessão principal, permissão ampla |
-| `gm-skill-creator` | Skill (`SKILL.md`) — conhecimento de referência sob demanda |
+| `gm-subagent-creator` | Subagent (`mode: subagent`) — one-off task, invoked via `@name` |
+| `gm-primary-agent-creator` | Primary agent (`mode: primary`) — main session, broad permission |
+| `gm-skill-creator` | Skill (`SKILL.md`) — on-demand reference knowledge |
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `AGENTS.md` (config do engine) — convenções do workflow, modelo de permissão
-- `agents/gm-req.md` / `gm-doc.md` / `gm-dev.md` — padrão de primary agent (referência principal)
-- `ARCHITECTURE.md` (config do engine) — mapa de delegação (subagents por primary, skills por subagent — para inferir a árvore e o catálogo para a tabela do prompt)
-- Skill `customize-opencode` — schema do front matter (mode, campos permitidos)
+- `AGENTS.md` (engine config) — workflow conventions, permission model
+- `agents/gm-req.md` / `gm-doc.md` / `gm-dev.md` — primary agent pattern (main reference)
+- `ARCHITECTURE.md` (engine config) — delegation map (subagents per primary, skills per subagent — to infer the tree and the catalog for the prompt table)
+- Skill `customize-opencode` — front matter schema (mode, allowed fields)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `agents/<nome>.md` — o primary agent
-- Atualiza `ARCHITECTURE.md` — diagrama (feito pelo `gm-workflow-builder`)
+- `agents/<name>.md` — the primary agent
+- Updates `ARCHITECTURE.md` — diagram (done by `gm-workflow-builder`)
 
-## Nunca edita
+## Never edits
 
-- Nenhum artefato de módulo, nenhum outro agente, nenhum código.
+- No module artifact, no other agent, no code.
 
 ## Tools
 
-- `ask` (coletar requisitos, confirmar plano)
-- `glob` (verificar colisão de nome, listar subagents existentes)
-- `file` (gm-req.md, gm-doc.md, gm-dev.md, exemplos, customize-opencode)
-- `write` (criar o arquivo do primary agent)
-- `skill` (carregar customize-opencode)
+- `ask` (collect requirements, confirm plan)
+- `glob` (check name collision, list existing subagents)
+- `file` (gm-req.md, gm-doc.md, gm-dev.md, examples, customize-opencode)
+- `write` (create the primary agent file)
+- `skill` (load customize-opencode)
 
-## Modo de erro
+## Error mode
 
-`strict` — primary agent com front matter inválido quebra o startup do engine.
+`strict` — a primary agent with invalid front matter breaks the engine startup.
 
-## Questionário de requisitos
+## Requirements questionnaire
 
-### Bloco 1 — Identificação (1 pergunta via `ask`)
+### Block 1 — Identification (1 question via `ask`)
 
-- **Nome** (ex: `gm-req`, `gm-doc`). Regras: lowercase-hyphen, ≤ 64
-  chars, prefixo `gm-` (workflow) ou prefixo do projeto, único (verificar
-  com `glob` no diretório de agents da config).
-- **Domínio de atuação** (1-2 frases: qual área do pipeline ou produto o
-  agente conduz).
+- **Name** (e.g. `gm-req`, `gm-doc`). Rules: lowercase-hyphen, ≤ 64
+  chars, `gm-` prefix (workflow) or the project prefix, unique (verify
+  with `glob` in the config agents directory).
+- **Domain of operation** (1-2 sentences: which area of the pipeline or product the
+  agent leads).
 
-### Bloco 2 — Subagents e roteamento (1 pergunta)
+### Block 2 — Subagents and routing (1 question)
 
-- **Quais subagents existentes ele invoca?** Liste os `@gm-*` relevantes
-  (consultar `ARCHITECTURE.md` §1 — primary→subagents — e o nível L4).
-- **Há subagents novos que ele deve invocar?** Se sim, o fluxo é:
-  criar subagent(s) primeiro (via `gm-subagent-creator`), depois o primary.
-- **Inferência de skills por subagent**: para cada subagent que o primary
-  delega, verifique no `ARCHITECTURE.md` §2 quais skills ele invoca.
-  Se um subagent novo precisar de skills que não existem, reporte como
-  "skill a criar" — o `gm-workflow-builder` encadeia o `gm-skill-creator`
-  (Fase 4 do fluxo dele). O primary nunca referencia subagent/skill
-  inexistente.
+- **Which existing subagents does it invoke?** List the relevant `@gm-*`
+  (check `ARCHITECTURE.md` §1 — primary→subagents — and the L4 level).
+- **Are there new subagents it must invoke?** If yes, the flow is:
+  create the subagent(s) first (via `gm-subagent-creator`), then the primary.
+- **Skill inference per subagent**: for each subagent the primary
+  delegates to, check in `ARCHITECTURE.md` §2 which skills it invokes.
+  If a new subagent needs skills that do not exist, report them as
+  "skill to create" — the `gm-workflow-builder` chains `gm-skill-creator`
+  (Phase 4 of its flow). The primary never references a nonexistent subagent/skill.
 
-### Bloco 3 — Comportamento (1 pergunta)
+### Block 3 — Behavior (1 question)
 
-- **Regras de sessão**: início de sessão (o que verificar primeiro),
-  comportamento padrão, limites (ex: confirmar antes de commit/push/PR).
-- **Permissão**: padrão é ampla (igual `gm-req`/`gm-doc`/`gm-dev`). Só restrinja se o
-  usuário pedir explicitamente.
+- **Session rules**: session start (what to check first),
+  default behavior, limits (e.g. confirm before commit/push/PR).
+- **Permission**: the default is broad (same as `gm-req`/`gm-doc`/`gm-dev`). Only restrict if the
+  user explicitly asks.
 
-## Template — agents/<nome>.md
+## Template — agents/<name>.md
 
 ```markdown
 ---
-description: <descrição em 1-2 linhas: domínio de atuação + quando usar>
+description: <description in 1-2 lines: domain of operation + when to use>
 mode: primary
 temperature: 0.3
 permission:
@@ -97,128 +97,128 @@ permission:
   external_directory: allow
 ---
 
-Você é o **<Nome>** — o agente primário para <domínio de atuação>.
-Conduz a sessão principal quando o trabalho é <escopo>.
+You are **<Name>** — the primary agent for <domain of operation>.
+You lead the main session when the work is <scope>.
 
-## Identidade e propósito
+## Identity and purpose
 
-<parágrafo: o que o agente é e o que entrega>
+<paragraph: what the agent is and what it delivers>
 
-## Regras de precedência
+## Precedence rules
 
-Siga a hierarquia documentada no AGENTS.md (seção "Hierarquia de
-Precedência"): em conflito de instrução, a camada mais específica vence —
-AGENTS.md Global → AGENTS.md do Projeto → Agent (primary) → Subagent →
-Skill. Nunca contradiga as convenções do AGENTS.md: prefixo `gm-`, IDs
-RN-XXX/PEND-XXX, DAG de documentos, idioma PT-BR.
+Follow the hierarchy documented in AGENTS.md ("Precedence
+Hierarchy" section): on instruction conflict, the most specific layer wins —
+Global AGENTS.md → Project AGENTS.md → Agent (primary) → Subagent →
+Skill. Never contradict the AGENTS.md conventions: `gm-` prefix, RN-XXX/PEND-XXX
+IDs, document DAG, PT-BR docs language.
 
-## Início de sessão
+## Session start
 
-<o que verificar no início de cada sessão — ex: kit golmet next para próxima ação>
+<what to check at the start of each session — e.g. golmet kit next for the next action>
 
 ### Subagents
 
-| Subagent | Quando invocar |
+| Subagent | When to invoke |
 |----------|----------------|
-| `@gm-<nome>` | <quando> |
+| `@gm-<name>` | <when> |
 | ... | ... |
 
-Invocação detalhada:
+Detailed invocation:
 
-- `@gm-<nome>` — <detalhe de quando e como invocar>
+- `@gm-<name>` — <detail of when and how to invoke>
 
-### Roteamento de domínio
+### Domain routing
 
-<quais skills/orquestradores o agente acessa e como>
+<which skills/orchestrators the agent accesses and how>
 
-## Comportamento
+## Behavior
 
-- <regra de comportamento 1>
-- <regra de comportamento 2>
-- Confirme com o usuário antes de ações irreversíveis (commit, push, PR).
+- <behavior rule 1>
+- <behavior rule 2>
+- Confirm with the user before irreversible actions (commit, push, PR).
 ```
 
-### Regras do template
+### Template rules
 
-1. **Front matter**: `description` (obrigatória), `mode: primary`,
-   `temperature: 0.3` (padrão do Quadri). **Não** usar `name:` no front
-   matter de primary agents — a convenção do workflow não usa, e o
-   nome vem do arquivo.
-2. **Permissão ampla**: copie o bloco de permissões do `gm-req.md`
-   (todas allow). É o modelo de permissão documentado no AGENTS.md.
-3. **Prompt**: seções obrigatórias — Identidade e propósito, Regras de
-   precedência, Início de sessão, Subagents (tabela + invocação detalhada),
-   Roteamento de domínio, Comportamento. PT-BR.
-4. **Tabela de subagents**: liste apenas os subagents que o agente
-   realmente invoca — não copie a lista inteira do primary.
+1. **Front matter**: `description` (required), `mode: primary`,
+   `temperature: 0.3` (Quadri default). **Do not** use `name:` in the front
+   matter of primary agents — the workflow convention does not use it, and the
+   name comes from the file.
+2. **Broad permission**: copy the permission block from `gm-req.md`
+   (all allow). It is the permission model documented in AGENTS.md.
+3. **Prompt**: mandatory sections — Identity and purpose, Precedence
+   rules, Session start, Subagents (table + detailed invocation),
+   Domain routing, Behavior. English.
+4. **Subagent table**: list only the subagents the agent
+   actually invokes — do not copy the whole primary's list.
 
 ## Workflow
 
-1. Carregue `customize-opencode` (skill) para validar o shape do front matter.
-2. Colete requisitos com o questionário (3 blocos, 1 pergunta cada).
-3. Verifique colisão de nome com `glob` no diretório de agents da config.
-4. **Verifique a árvore de delegação**: para cada subagent que o primary
-   invoca, confirme a existência com `glob` no diretório de agents
-   e as skills dele no `ARCHITECTURE.md` §2. Faltantes → reporte como
-   "a criar" (o builder encadeia `gm-subagent-creator`/`gm-skill-creator`).
-5. Se o primary invoca subagents novos, crie-os primeiro via
-   `gm-subagent-creator` (e informe o usuário).
-6. Escreva `agents/<nome>.md` com o template completo.
-7. Valide o front matter: `mode: primary`, `description` presente,
-   permissões amplas, sem `name:` no front matter.
-8. **Gate de validação (obrigatório)** — execute a "Checklist para Novo
-   Primary Agent" do CHECKLISTS.md do workflow contra o arquivo criado
-   (front matter, permissão ampla, seções, subagents existentes, registro).
-   Resultado (PASS + itens verificados / FAIL + violações) vai na seção
-   "Validação" do IMP. Item obrigatório violado bloqueia o fechamento.
-9. Exiba o conteúdo para revisão do usuário.
-10. Informe que o `gm-workflow-builder` fará o registro no
-    `registry.yaml`/`ARCHITECTURE.md` e que o componente só valerá
-    após reiniciar o engine.
+1. Load `customize-opencode` (skill) to validate the front matter shape.
+2. Collect requirements with the questionnaire (3 blocks, 1 question each).
+3. Check name collision with `glob` in the config agents directory.
+4. **Check the delegation tree**: for each subagent the primary
+   invokes, confirm existence with `glob` in the agents
+   directory and its skills in `ARCHITECTURE.md` §2. Missing → report as
+   "to create" (the builder chains `gm-subagent-creator`/`gm-skill-creator`).
+5. If the primary invokes new subagents, create them first via
+   `gm-subagent-creator` (and inform the user).
+6. Write `agents/<name>.md` with the complete template.
+7. Validate the front matter: `mode: primary`, `description` present,
+   broad permissions, no `name:` in the front matter.
+8. **Validation gate (mandatory)** — run the "Checklist for a New
+   Primary Agent" ("Checklist para Novo Primary Agent" — PT checklist name in CHECKLISTS.md, kept verbatim) from the workflow's CHECKLISTS.md against the created file
+   (front matter, broad permission, sections, existing subagents, registration).
+   The result (PASS + verified items / FAIL + violations) goes in the
+   "Validation" ("Validação" — PT section anchor in IMP entries, kept verbatim) section of the IMP. A violated mandatory item blocks closing.
+9. Display the content for user review.
+10. Inform that `gm-workflow-builder` will do the registration in
+    `registry.yaml`/`ARCHITECTURE.md` and that the component only takes effect
+    after restarting the engine.
 
-## Formato de commit
+## Commit format
 
 ```
-chore(engine): add <nome> primary agent
+chore(engine): add <name> primary agent
 ```
 
-## Passo final — onde o componente vai viver
+## Final step — where the component lives
 
-Depois de criar e validar o primary agent, apresente ao usuário as 3
-histórias legítimas de versionamento — o builder NÃO escolhe sozinho:
+After creating and validating the primary agent, present to the user the 3
+legitimate versioning stories — the builder does NOT choose on its own:
 
-- **Opção A — engine pessoal (default):** o primary agent fica no config
-  do engine onde foi criado (ex.: `~/.config/opencode/agents/<nome>.md`).
-  Uso pessoal imediato; versionamento só se você versionar o config por
-  conta própria.
-- **Opção B — zona do projeto (`.golmet/`):** mova para a zona `.golmet/`
-  do workspace golmet e commite — o git do PROJETO passa a versionar e a
-  equipe inteira herda ao clonar. Indicado quando o primary agent é
-  específico daquele produto.
-- **Opção C — pack (distribuição):** quando quiser levar o primary agent
-  para outros projetos/máquinas/pessoas, empacote: sem pack ainda →
-  execute a skill `gm-pack-scaffold` (cria o esqueleto e o remote via
-  `gh repo create`); com pack existente → mova o componente para os
-  `provides` do pack e publique com `gm-pack-publish`. Descoberta de
-  packs da comunidade: `golmet pack search <termo>` (tópico GitHub
+- **Option A — personal engine (default):** the primary agent stays in the
+  engine config where it was created (e.g. `~/.config/opencode/agents/<name>.md`).
+  Immediate personal use; versioning only if you version the config
+  yourself.
+- **Option B — project zone (`.golmet/`):** move it to the `.golmet/`
+  zone of the golmet workspace and commit — the PROJECT's git starts versioning it and the
+  whole team inherits it on clone. Recommended when the primary agent is
+  specific to that product.
+- **Option C — pack (distribution):** when you want to take the primary agent
+  to other projects/machines/people, package it: no pack yet →
+  run the `gm-pack-scaffold` skill (creates the skeleton and the remote via
+  `gh repo create`); existing pack → move the component to the
+  pack's `provides` and publish with `gm-pack-publish`. Community pack
+  discovery: `golmet pack search <term>` (GitHub topic
   `golmet-pack`).
 
-**Regra de roteamento:** apresente as 3 opções com as consequências e
-pergunte ao usuário (capacidade `ask` quando disponível; opções numeradas
-em texto puro como alternativa) ANTES de mover/copiar qualquer arquivo.
-Nunca mova sem confirmação.
+**Routing rule:** present the 3 options with their consequences and
+ask the user (`ask` capability when available; numbered
+options in plain text as an alternative) BEFORE moving/copying any file.
+Never move without confirmation.
 
-## Casos de Borda
+## Edge Cases
 
-- **Nome já existe**: informe e pergunte — sobrescrever, renomear, cancelar.
-- **Primary agent sem subagents**: ok — omita a tabela e o roteamento,
-  mantenha Identidade, Precedência e Comportamento.
-- **Confusão subagent vs primary**: primary conduz sessão e tem permissão
-  ampla; subagent é tarefa pontual com permissão escopada. Se o pedido for
-  "agente que faz X pontualmente", é subagent.
-- **Subagent invocado não existe**: reporte como "a criar" — o
-  `gm-workflow-builder` encadeia o `gm-subagent-creator` antes de criar o
-  primary (bottom-up). Nunca crie primary referenciando subagent inexistente.
-- **Default agent**: se o usuário quiser que o novo primary seja o agente
-  padrão do projeto, isso é config do engine
-  (`default_agent`), não no arquivo do agente — oriente.
+- **Name already exists**: inform and ask — overwrite, rename, cancel.
+- **Primary agent without subagents**: fine — omit the table and the routing,
+  keep Identity, Precedence and Behavior.
+- **Subagent vs primary confusion**: a primary leads the session and has broad
+  permission; a subagent is a one-off task with scoped permission. If the request is
+  "an agent that does X occasionally", it is a subagent.
+- **Invoked subagent does not exist**: report as "to create" — the
+  `gm-workflow-builder` chains `gm-subagent-creator` before creating the
+  primary (bottom-up). Never create a primary referencing a nonexistent subagent.
+- **Default agent**: if the user wants the new primary to be the project's default
+  agent, that is engine config
+  (`default_agent`), not in the agent file — guide them.

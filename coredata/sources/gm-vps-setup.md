@@ -1,292 +1,293 @@
-# gm-vps-setup — Wizard de Setup de VPS
 
-Assiste o setup completo de uma VPS **nova** (OS do perfil — `infra_os`;
-ex.: Amazon Linux 2/2023) para hospedar uma API da organização, do zero até
-o pipeline de deploy funcionando e backup agendado. **Base de conhecimento
-validada: pack do perfil `§infra-vps-setup`** — comandos
-validados por tema e lições aprendidas. OS (`infra_os`), e-mail de deploy
-(`deploy_email`), domínio DNS (`dns_domain`), canal de alerta
-(`alert_channel`) e registry (`ghcr_registry`) vêm do perfil do cliente;
-para outra organização, derive os valores do perfil da org. Dois modos de
-execução (seção abaixo): **guiado** (default — a skill sugere cada comando
-com explicação e o operador executa na VPS) e **SSH** (opcional — a skill
-executa os comandos direto na VPS via capacidade `ssh`, sempre com
-confirmação por fase).
+# gm-vps-setup — VPS Setup Wizard
 
-## Diferenciação
+Assists the complete setup of a **new** VPS (profile OS — `infra_os`;
+e.g.: Amazon Linux 2/2023) to host an organization API, from scratch up to
+the deploy pipeline working and backup scheduled. **Validated knowledge
+base: profile pack `§infra-vps-setup`** — commands
+validated by theme and lessons learned. OS (`infra_os`), deploy
+email (`deploy_email`), DNS domain (`dns_domain`), alert channel
+(`alert_channel`) and registry (`ghcr_registry`) come from the client profile;
+for another organization, derive the values from the org profile. Two execution
+modes (section below): **guided** (default — the skill suggests each command
+with an explanation and the operator executes on the VPS) and **SSH** (optional —
+the skill executes the commands directly on the VPS via the `ssh` capability,
+always with per-phase confirmation).
 
-| Skill | Escopo |
+## Differentiation
+
+| Skill | Scope |
 |-------|--------|
-| `gm-vps-setup` (esta) | Setup **inicial** de VPS nova — infra de deploy (Docker, registry, SSH, tunnel, systemd, backup) |
-| `gm-vps-troubleshoot` | Diagnóstico **por sintoma** em VPS já configurada (unhealthy, SSH action falhando, tunnel, banco vazio) |
-| `gm-setup` | Config da máquina **local** do operador (AGENTS.md, config do engine) — não toca em VPS |
-| `gm-gh-setup` | gh CLI na máquina **local** — não cobre deploy keys/SSH da VPS |
+| `gm-vps-setup` (this one) | **Initial** setup of a new VPS — deploy infra (Docker, registry, SSH, tunnel, systemd, backup) |
+| `gm-vps-troubleshoot` | **Symptom-based** diagnosis on an already-configured VPS (unhealthy, failing SSH action, tunnel, empty database) |
+| `gm-setup` | Operator's **local** machine config (AGENTS.md, engine config) — does not touch the VPS |
+| `gm-gh-setup` | gh CLI on the **local** machine — does not cover VPS deploy keys/SSH |
 
-## Lê (upstream)
+## Reads (upstream)
 
-- Perfil do cliente — `infra_os`, `deploy_email`,
+- Client profile — `infra_os`, `deploy_email`,
   `dns_domain`, `alert_channel`, `ghcr_registry`
-- Pack da organização (`§infra-vps-setup`) —
-  base de conhecimento: comandos validados, causas e lições aprendidas por
-  tema
-- Repos do projeto quando existirem localmente (`scripts/deploy.sh`,
+- Organization pack (`§infra-vps-setup`) —
+  knowledge base: validated commands, causes and lessons learned by
+  theme
+- Project repos when they exist locally (`scripts/deploy.sh`,
   `scripts/setup-cloudflare-autostart.sh`, `docker-compose.prod.yml`) —
-  para adaptar nomes de serviços, portas e hostnames ao projeto alvo
-- Sintaxe corrente de GitHub Actions/Compose/cloudflared/systemd — MCP context7
+  to adapt service names, ports and hostnames to the target project
+- Current syntax of GitHub Actions/Compose/cloudflared/systemd — MCP context7
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Checklist de setup contextualizado ao servidor/projeto, apresentado no
-  chat (a skill não escreve arquivos)
-- Relatório final de conclusão com itens OK / pendentes / ⚠️
+- Setup checklist contextualized to the server/project, presented in
+  chat (the skill does not write files)
+- Final completion report with OK / pending / ⚠️ items
 
-## Modos de execução
+## Execution modes
 
-| Modo | Como ativa | Comportamento |
-|------|-----------|---------------|
-| **Guiado** (default) | — | Comandos sugeridos com explicação; operador executa na VPS e cola o output; skill valida contra o critério da fase |
-| **SSH** (opcional) | Operador pede "executar via SSH" no início (ou por fase) | Skill usa a capacidade `ssh` (sessão persistente, execução de comandos na sessão, `ssh_upload` para scripts locais, `ssh_health_check`/`ssh_service_status` para diagnósticos) |
+| Mode | How to activate | Behavior |
+|------|-----------------|----------|
+| **Guided** (default) | — | Commands suggested with explanation; operator executes on the VPS and pastes the output; skill validates against the phase criterion |
+| **SSH** (optional) | Operator asks to "run via SSH" at the start (or per phase) | Skill uses the `ssh` capability (persistent session, command execution in the session, `ssh_upload` for local scripts, `ssh_health_check`/`ssh_service_status` for diagnostics) |
 
-**Regras do modo SSH (obrigatórias):**
-- Confirmação **por fase** — apresente os comandos da fase e espere o OK do
-  operador antes de executar (nunca encadeie fases sem aprovação)
-- Correções destrutivas (`kill -9`, `docker compose down`, remoção de
-  service systemd) exigem confirmação explícita MESMO no modo SSH
-- **Segredos**: nunca passar PAT/chave privada/token por comando com eco no
-  output — preferir `--password-stdin` via stdin e orientar o operador
-- Antes de executar: listar servers configurados (`ssh_list_servers`) e
-  confirmar qual server/VPS é o alvo — nunca assumir por omissão
-- Saída de cada comando é validada contra o critério da fase antes de
-  avançar (mesma validação do modo guiado, sem colar output manual)
-- Se a capacidade `ssh` não tiver o server configurado, oriente o cadastro e
-  **caia para o modo guiado** — a skill não edita a config da capacidade
+**SSH mode rules (mandatory):**
+- Confirmation **per phase** — present the phase's commands and wait for the operator's
+  OK before executing (never chain phases without approval)
+- Destructive fixes (`kill -9`, `docker compose down`, removal of a
+  systemd service) require explicit confirmation EVEN in SSH mode
+- **Secrets**: never pass PAT/private key/token through a command that echoes it in the
+  output — prefer `--password-stdin` via stdin and guide the operator
+- Before executing: list the configured servers (`ssh_list_servers`) and
+  confirm which server/VPS is the target — never assume by omission
+- Each command's output is validated against the phase criterion before
+  moving on (same validation as guided mode, without manually pasting output)
+- If the `ssh` capability has no server configured, guide the registration and
+  **fall back to guided mode** — the skill does not edit the capability config
 
-## Nunca edita
+## Never edits
 
-- Qualquer arquivo na VPS no modo guiado (default) — comandos são apenas
-  sugeridos; no modo SSH, executar EXCLUSIVAMENTE comandos aprovados pelo
-  operador fase a fase (nunca scripts de mutação em massa)
-- Artefatos de módulo (REQUIREMENTS, DATA_MODEL, etc.)
-- Config do engine (`~/.config/<engine>/**`) — isso é papel do `gm-setup`
-- Segredos: nunca pedir/solicitar que o operador cole PAT, chave privada
-  ou token no chat — orientar uso de `--password-stdin`, secrets do GitHub
-  e arquivos locais
+- Any file on the VPS in guided mode (default) — commands are only
+  suggested; in SSH mode, execute EXCLUSIVELY commands approved by the
+  operator phase by phase (never bulk mutation scripts)
+- Module artifacts (REQUIREMENTS, DATA_MODEL, etc.)
+- Engine config (`~/.config/<engine>/**`) — that is `gm-setup`'s job
+- Secrets: never ask/request that the operator paste a PAT, private
+  key or token in chat — guide the use of `--password-stdin`, GitHub
+  secrets and local files
 
-## Capacidades
+## Capabilities
 
-- `file` (pack da org, scripts do repo do projeto)
-- `glob` / `grep` (localizar scripts e compose do projeto no repo local)
-- `ask` (coletar contexto do servidor e confirmar cada fase — sem ask
-  nativo, pergunte no chat e PARE)
-- `shell` (apenas leitura local — verificar existência de scripts)
-- `ssh` (APENAS no modo SSH opcional — sessão/comandos na VPS
-  com confirmação por fase; ver seção "Modos de execução")
+- `file` (org pack, project repo scripts)
+- `glob` / `grep` (locate the project's scripts and compose in the local repo)
+- `ask` (collect server context and confirm each phase — without native
+  ask, ask in chat and STOP)
+- `shell` (local read-only — check script existence)
+- `ssh` (ONLY in the optional SSH mode — session/commands on the VPS
+  with per-phase confirmation; see the "Execution modes" section)
 
-## Modo de erro
+## Error mode
 
-`warn` — fase que não pôde ser confirmada (comando falhou, output não
-disponível) não bloqueia as seguintes: fica marcada ⚠️ no checklist e no
-relatório final, com orientação de correção. Só é `strict` na regra de
-segurança: **tunnel Cloudflare exclusivo por servidor** — se o operador
-propuser reaproveitar tunnel existente de outro servidor, aborte a fase
-com explicação da lição aprendida (balanceamento entre conectores cai no
-servidor errado).
+`warn` — a phase that could not be confirmed (command failed, output
+unavailable) does not block the following ones: it stays marked ⚠️ in the
+checklist and in the final report, with fix guidance. Only the security rule is
+`strict`: **Cloudflare tunnel exclusive per server** — if the operator
+proposes reusing an existing tunnel from another server, abort the phase
+with an explanation of the lesson learned (load balancing across
+connectors lands on the wrong server).
 
-## Formato de commit
+## Commit format
 
 ```
-docs: atualiza pack de infra da organização
+docs: updates the organization infra pack
 ```
 
-## Algoritmo (fases sequenciais)
+## Algorithm (sequential phases)
 
-Contexto: pergunte **uma vez** (um `ask` agrupado) no início:
-nome do servidor, projeto/repo da API, hostname público desejado
-(``<algo>.<dns_domain do perfil>``), porta local da API e arquitetura
-(x86_64/amd64 ou ARM/aarch64-Graviton). Depois, execute as fases em ordem,
-confirmando a conclusão de cada uma antes de seguir (o operador cola o
-output; a skill valida contra o critério da fase).
+Context: ask **once** (one grouped `ask`) at the start:
+server name, API project/repo, desired public hostname
+(``<something>.<profile dns_domain>``), API local port and architecture
+(x86_64/amd64 or ARM/aarch64-Graviton). Then execute the phases in order,
+confirming each one's completion before moving on (the operator pastes the
+output; the skill validates against the phase criterion).
 
-### Fase 1 — Setup inicial do sistema
+### Phase 1 — Initial system setup
 
-1. `sudo yum update -y` (AL2023 sem yum → `sudo dnf update -y`; adapte ao
-   `infra_os` do perfil — Amazon Linux, Debian/Ubuntu, etc. seguem o
-   equivalente do pack §infra-vps-setup)
-2. `sudo yum install -y git wget nano unzip` + confirmar `git --version`
-3. **Caveat curl-minimal (AL2023):** NÃO instalar o pacote `curl` — o
-   `curl-minimal` pré-instalado basta e instalar o completo gera conflito
-   de dependências. Se realmente precisar do completo:
-   `sudo yum install -y curl --allowerasing`. Critério: `curl --version` OK.
-4. Git config: `git config --global user.name "<Nome do Servidor>"` e
-   `user.email "<deploy_email do perfil>"` (ex.: `deploy@<dns_domain do perfil>`).
-5. Chave SSH de deploy: `ssh-keygen -t ed25519 -C "<deploy_email do perfil>"`
-   **sem passphrase** (script automatizado não tem terminal interativo).
-   Se a VPS já tem chave para outro fim (ex: SSH-action), gerar chave
-   **separada** — GitHub não aceita a mesma pública em dois lugares.
+1. `sudo yum update -y` (AL2023 without yum → `sudo dnf update -y`; adapt to
+   the profile's `infra_os` — Amazon Linux, Debian/Ubuntu, etc. follow the
+   pack §infra-vps-setup equivalent)
+2. `sudo yum install -y git wget nano unzip` + confirm `git --version`
+3. **curl-minimal caveat (AL2023):** do NOT install the `curl` package — the
+   pre-installed `curl-minimal` is enough and installing the full one creates a
+   dependency conflict. If you really need the full one:
+   `sudo yum install -y curl --allowerasing`. Criterion: `curl --version` OK.
+4. Git config: `git config --global user.name "<Server Name>"` and
+   `user.email "<profile deploy_email>"` (e.g.: `deploy@<profile dns_domain>`).
+5. Deploy SSH key: `ssh-keygen -t ed25519 -C "<profile deploy_email>"`
+   **without passphrase** (an automated script has no interactive terminal).
+   If the VPS already has a key for another purpose (e.g.: SSH-action), generate a
+   **separate** key — GitHub does not accept the same public key in two places.
 
-### Fase 2 — Docker, Compose plugin e Buildx
+### Phase 2 — Docker, Compose plugin and Buildx
 
 1. `sudo yum install -y docker` → `sudo systemctl enable --now docker` →
-   confirmar `active (running)` e `docker --version`.
-2. Grupo docker: `sudo usermod -aG docker $USER` + `newgrp docker` →
-   `groups` deve listar `docker`.
-3. Compose plugin: `mkdir -p ~/.docker/cli-plugins`, resolver URL do
-   release mais recente via API do GitHub (nunca link fixo), baixar
-   `docker-compose` (binário `linux-x86_64` ou `linux-aarch64` conforme a
-   arquitetura), `chmod +x`. Critério: `docker compose version` OK
-   (sintaxe `docker compose`, sem hífen).
-4. Buildx: mesmo padrão (`docker-buildx` no cli-plugins). Critério:
+   confirm `active (running)` and `docker --version`.
+2. Docker group: `sudo usermod -aG docker $USER` + `newgrp docker` →
+   `groups` must list `docker`.
+3. Compose plugin: `mkdir -p ~/.docker/cli-plugins`, resolve the
+   latest release URL via the GitHub API (never a fixed link), download
+   `docker-compose` (`linux-x86_64` or `linux-aarch64` binary depending on the
+   architecture), `chmod +x`. Criterion: `docker compose version` OK
+   (`docker compose` syntax, no hyphen).
+4. Buildx: same pattern (`docker-buildx` in cli-plugins). Criterion:
    `docker buildx version` OK.
 
-### Fase 3 — Permissões de scripts
+### Phase 3 — Script permissions
 
-`chmod +x scripts/deploy.sh` (ou recursivo:
-`find scripts/ -type f -name "*.sh" -exec chmod +x {} \;`). Critério:
-`test -x scripts/deploy.sh && echo OK`. `ls -Z` com `user_home_t` é normal
-(SELinux não bloqueia execução nesse contexto).
+`chmod +x scripts/deploy.sh` (or recursive:
+`find scripts/ -type f -name "*.sh" -exec chmod +x {} \;`). Criterion:
+`test -x scripts/deploy.sh && echo OK`. `ls -Z` showing `user_home_t` is
+normal (SELinux does not block execution in that context).
 
-### Fase 4 — Autenticação no registry do perfil (ex.: ghcr.io)
+### Phase 4 — Registry authentication (e.g.: ghcr.io)
 
-1. `echo <PAT> | docker login <ghcr_registry> -u <usuario> --password-stdin`
-   (PAT com escopo `read:packages` no classic; permissão de leitura de
-   Packages no fine-grained). O token é colado direto no terminal da VPS —
-   **nunca** no chat.
-2. Validar com `docker compose -f docker-compose.prod.yml pull` antes do `up`.
-3. Pacote privado dando erro mesmo com repo público? Checar a
-   **visibilidade do pacote** separadamente da visibilidade do repo
+1. `echo <PAT> | docker login <ghcr_registry> -u <user> --password-stdin`
+   (classic PAT with `read:packages` scope; Packages read
+   permission on fine-grained). The token is pasted directly in the VPS
+   terminal — **never** in chat.
+2. Validate with `docker compose -f docker-compose.prod.yml pull` before `up`.
+3. Private package failing even with a public repo? Check the
+   **package visibility** separately from the repo visibility
    (`github.com/orgs/<org>/packages` → Package settings → Manage access) —
-   são configurações independentes.
+   they are independent settings.
 
-### Fase 5 — Git via SSH (deploy keys)
+### Phase 5 — Git via SSH (deploy keys)
 
-1. `git remote -v` — se `https://github.com/...`, trocar:
+1. `git remote -v` — if `https://github.com/...`, change it:
    `git remote set-url origin git@github.com:<ORG>/<REPO>.git`
-   (**dois-pontos** depois de `github.com`, não barra).
-2. Cadastrar a pública da Fase 1 como **Deploy Key** do repo
-   (Settings → Deploy keys → acesso somente leitura basta para `git pull`).
-3. Testar: `ssh -T git@github.com` e `git pull` manual ANTES de depender
-   do script automatizado.
+   (**colon** after `github.com`, not a slash).
+2. Register the Phase 1 public key as the repo's **Deploy Key**
+   (Settings → Deploy keys → read-only access is enough for `git pull`).
+3. Test: `ssh -T git@github.com` and a manual `git pull` BEFORE depending
+   on the automated script.
 
-### Fase 6 — Chave SSH do GitHub Actions (appleboy/ssh-action)
+### Phase 6 — GitHub Actions SSH key (appleboy/ssh-action)
 
-1. Gerar chave **dedicada** (diferente da deploy key da Fase 5):
+1. Generate a **dedicated** key (different from the Phase 5 deploy key):
    `ssh-keygen -t ed25519 -f ~/.ssh/deploy_action_key`.
-2. Pública (`deploy_action_key.pub`) em `~/.ssh/authorized_keys` da VPS;
-   privada no secret do workflow (`SSH_PRIVATE_KEY`/`INPUT_KEY`).
-3. Permissões: `chmod 700 ~/.ssh` e `chmod 600 ~/.ssh/authorized_keys`.
-4. Testar manualmente fora do Action:
-   `ssh -i <chave> <usuario>@<IP_DA_VPS>` — conecta na mão mas falha no
-   workflow → problema no secret (colado errado), não na VPS.
+2. Public key (`deploy_action_key.pub`) in the VPS's `~/.ssh/authorized_keys`;
+   private key in the workflow secret (`SSH_PRIVATE_KEY`/`INPUT_KEY`).
+3. Permissions: `chmod 700 ~/.ssh` and `chmod 600 ~/.ssh/authorized_keys`.
+4. Test manually outside the Action:
+   `ssh -i <key> <user>@<VPS_IP>` — manual connection works but the
+   workflow fails → problem in the secret (pasted wrong), not the VPS.
 
-### Fase 7 — Tunnel Cloudflare EXCLUSIVO por servidor
+### Phase 7 — Cloudflare tunnel EXCLUSIVE per server
 
-> **Lição aprendida (regra strict desta skill):** NUNCA compartilhar o
-> mesmo tunnel entre servidores — o Cloudflare balanceia entre todos os
-> conectores do tunnel e requisições caem no servidor errado (causou
-> indisponibilidade em produção). Um tunnel por servidor, sempre.
+> **Lesson learned (strict rule of this skill):** NEVER share the
+> same tunnel across servers — Cloudflare load-balances across all the
+> tunnel connectors and requests land on the wrong server (it caused
+> production unavailability). One tunnel per server, always.
 
-1. `cloudflared tunnel login` (uma vez por servidor; gera
+1. `cloudflared tunnel login` (once per server; generates
    `~/.cloudflared/cert.pem`).
-2. `cloudflared tunnel create <nome-do-servidor>`.
-3. Editar `~/.cloudflared/config.yml`: um `ingress` por hostname apontando
-   para o serviço local correto (ex: `http://localhost:8082`); SEMPRE
-   terminar com `- service: http_status:404` (catch-all).
-4. `cloudflared tunnel route dns <nome-do-servidor> <hostname>.<dns_domain
-   do perfil>` (uma vez por hostname).
-5. Teste manual: `cloudflared tunnel run <nome-do-servidor>` antes de
-   virar serviço. Critério: `curl -I https://<hostname>.<dns_domain do
-   perfil>/health` responde.
+2. `cloudflared tunnel create <server-name>`.
+3. Edit `~/.cloudflared/config.yml`: one `ingress` per hostname pointing
+   to the correct local service (e.g.: `http://localhost:8082`); ALWAYS
+   end with `- service: http_status:404` (catch-all).
+4. `cloudflared tunnel route dns <server-name> <hostname>.<profile
+   dns_domain>` (once per hostname).
+5. Manual test: `cloudflared tunnel run <server-name>` before
+   turning it into a service. Criterion: `curl -I https://<hostname>.<profile
+   dns_domain>/health` responds.
 
-### Fase 8 — Tunnels como serviço systemd (autostart)
+### Phase 8 — Tunnels as a systemd service (autostart)
 
-1. **Antes de rodar** `./scripts/setup-cloudflare-autostart.sh`: revisar
-   as variáveis no topo do script (hostname do túnel TCP do banco etc.) —
-   hostname errado só é percebido depois no `ExecStart` do
+1. **Before running** `./scripts/setup-cloudflare-autostart.sh`: review
+   the variables at the top of the script (database TCP tunnel hostname etc.) —
+   a wrong hostname is only noticed later in the `ExecStart` of
    `systemctl status`.
-2. Rodar o script. Ele cria os services (tunnel HTTP + túnel TCP do
-   banco), `enable` + `restart`. **O nome exibido no resumo final é o nome
-   real do service** — usar exatamente esse valor.
-3. Validar: `sudo systemctl status <service>` ativo.
+2. Run the script. It creates the services (HTTP tunnel + database
+   TCP tunnel), `enable` + `restart`. **The name shown in the final summary is
+   the real service name** — use exactly that value.
+3. Validate: `sudo systemctl status <service>` active.
 
-### Fase 9 — Logging do cloudflared com rotação
+### Phase 9 — cloudflared logging with rotation
 
-`sudo ./scripts/setup-cloudflared-logging.sh` — **precisa de `sudo`**
-(edita `ExecStart` em `/etc/systemd/system/`; `chmod +x` no script não
-resolve — o problema é permissão de escrita em pasta do sistema). Atenção:
-o script instala auxiliares em `~/scripts/` (home do usuário), que é
-diferente da pasta `scripts/` do repositório do projeto — criar
-`mkdir -p ~/scripts` se o script não fizer isso sozinho.
+`sudo ./scripts/setup-cloudflared-logging.sh` — **needs `sudo`**
+(edits `ExecStart` in `/etc/systemd/system/`; `chmod +x` on the script does
+not solve it — the problem is write permission on a system folder). Note:
+the script installs helpers in `~/scripts/` (user home), which is
+different from the project repository's `scripts/` folder — create
+`mkdir -p ~/scripts` if the script does not do it itself.
 
-### Fase 10 — Validação do pipeline de deploy
+### Phase 10 — Deploy pipeline validation
 
-Fluxo alvo (nenhum comando manual depois de configurado):
+Target flow (no manual command once configured):
 
 ```
-push main → deploy.yml dispara → build da imagem → push pro registry do perfil
-           → deploy via SSH (appleboy/ssh-action) → scripts/deploy.sh roda
-             na VPS (git pull + docker compose pull/up)
+push main → deploy.yml fires → image build → push to the profile registry
+           → deploy via SSH (appleboy/ssh-action) → scripts/deploy.sh runs
+             on the VPS (git pull + docker compose pull/up)
 ```
 
-Validar com um push de teste e acompanhar: run do Action verde +
-`docker ps` mostrando o container `(healthy)`.
+Validate with a test push and watch: green Action run +
+`docker ps` showing the container `(healthy)`.
 
-### Fase 11 — Backup automatizado (RClone + cronie + canal de alerta do perfil)
+### Phase 11 — Automated backup (RClone + cronie + profile alert channel)
 
 1. `sudo yum install -y cronie` → `systemctl enable crond` → `start crond`
-   (Amazon Linux não vem com cron por padrão).
-2. Se o RClone foi configurado como `root`: copiar
-   `/root/.config/rclone/rclone.conf` para `~/.config/rclone/` e
-   `chown <usuario>` — os scripts de backup rodam como o usuário de deploy
-   via cron do usuário, senão o remote não é enxergado.
-3. `./scripts/setup-backup.sh` — **sem `sudo`** (diferente do script de
-   logging da Fase 9): instala RClone, configura remote (OAuth),
-   valida o canal de alerta (`alert_channel` do perfil — receita Telegram
-   validada no pack §infra-vps-setup item 11), agenda cron diário (03:00).
-4. Testar: `rclone lsd <remote>:` (autenticação) e `./scripts/backup_db.sh`
-   (execução manual ponta a ponta) antes de confiar no cron.
+   (Amazon Linux does not ship with cron by default).
+2. If RClone was configured as `root`: copy
+   `/root/.config/rclone/rclone.conf` to `~/.config/rclone/` and
+   `chown <user>` — the backup scripts run as the deploy
+   user via the user's cron, otherwise the remote is not seen.
+3. `./scripts/setup-backup.sh` — **without `sudo`** (different from the
+   Phase 9 logging script): installs RClone, configures the remote (OAuth),
+   validates the alert channel (profile `alert_channel` — Telegram
+   recipe validated in pack §infra-vps-setup item 11), schedules a daily cron (03:00).
+4. Test: `rclone lsd <remote>:` (authentication) and `./scripts/backup_db.sh`
+   (manual end-to-end run) before trusting the cron.
 
-### Fase 12 — Relatório final
+### Phase 12 — Final report
 
-Checklist das 11 fases com estado ✅/⚠️, os nomes reais dos services
-systemd criados, o hostname/tunnel configurado e pendências. Se algo
-falhou em produção depois, rotear para `gm-vps-troubleshoot`.
+Checklist of the 11 phases with ✅/⚠️ state, the real names of the
+created systemd services, the configured hostname/tunnel and pending items.
+If something fails in production later, route to `gm-vps-troubleshoot`.
 
-## Template de saída
+## Output template
 
 ```text
-═══ gm-vps-setup — <RESULTADO> ═══
+═══ gm-vps-setup — <RESULT> ═══
 
-Servidor: <nome> | Projeto: <repo> | Hostname: <algo>.<dns_domain do perfil>
-Arquitetura: x86_64 | Tunnel: <nome-do-tunnel> (exclusivo)
+Server: <name> | Project: <repo> | Hostname: <something>.<profile dns_domain>
+Architecture: x86_64 | Tunnel: <tunnel-name> (exclusive)
 
-| Fase | Item | Estado |
-|------|------|--------|
+| Phase | Item | State |
+|-------|------|-------|
 | 1 | yum update + git + curl-minimal OK | ✅ |
 | 2 | Docker 24.x + compose + buildx | ✅ |
 ...
 
-⚠️ Pendências: <lista ou nenhuma>
-Próximo passo: push de teste para validar o pipeline (Fase 10).
+⚠️ Pending items: <list or none>
+Next step: test push to validate the pipeline (Phase 10).
 ```
 
-## Casos de Borda
+## Edge cases
 
-- **VPS já partially configurada**: pule fases confirmadas (idempotente
-  no diagnóstico — valide o critério antes de sugerir o comando).
-- **ARM/Graviton**: trocar `linux-x86_64`/`linux-amd64` por
-  `linux-aarch64`/`linux-arm64` nos downloads de compose/buildx.
-- **AL2023 sem yum**: usar `dnf` equivalente.
-- **Operador propõe reaproveitar tunnel de outro servidor**: abortar a
-  Fase 7 com a lição aprendida (regra strict) — criar tunnel novo.
-- **Re-execução do autostart script** (correção de nome/hostname): o
-  script cria o service novo mas NÃO remove o antigo — seguir com a
-  seção de services duplicados do `gm-vps-troubleshoot`.
-- **Secret do Action com chave colada errada**: gerar chave nova dedicada
-  em vez de debugar o secret antigo (mais rápido e mais seguro).
-- **Organização sem pack**: as fases são
-  neutras — derive OS/registry/domínio/canal do perfil; lições novas de
-  produção devem nascer no pack da org (proponha criá-lo via
-  gm-workflow-builder).
-- **Novo sintoma/lição em produção**: registrar no pack da organização
-  (com confirmação do operador) ou via
+- **VPS already partially configured**: skip confirmed phases (idempotent
+  in diagnosis — validate the criterion before suggesting the command).
+- **ARM/Graviton**: swap `linux-x86_64`/`linux-amd64` for
+  `linux-aarch64`/`linux-arm64` in the compose/buildx downloads.
+- **AL2023 without yum**: use the `dnf` equivalent.
+- **Operator proposes reusing another server's tunnel**: abort
+  Phase 7 with the lesson learned (strict rule) — create a new tunnel.
+- **Autostart script re-run** (name/hostname fix): the
+  script creates the new service but does NOT remove the old one — follow
+  with the duplicate services section of `gm-vps-troubleshoot`.
+- **Action secret with the wrong key pasted**: generate a new dedicated
+  key instead of debugging the old secret (faster and safer).
+- **Organization without a pack**: the phases are
+  neutral — derive OS/registry/domain/channel from the profile; new
+  production lessons must be born in the org pack (propose creating it
+  via gm-workflow-builder).
+- **New production symptom/lesson**: register it in the organization pack
+  (with operator confirmation) or via
   `gm-workflow-improver`.

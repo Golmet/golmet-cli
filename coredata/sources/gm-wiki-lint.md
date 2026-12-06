@@ -1,255 +1,256 @@
-# gm-wiki-lint — Lint de Integridade Documental
 
-Audita os artefatos workflow em busca de problemas de integridade que não são
-cobertos pelas outras skills de validação: contradições entre seções,
-artefatos órfãos, referências cruzadas quebradas, links internos inválidos
-e desvio de estrutura/templado.
+# gm-wiki-lint — Document Integrity Lint
 
-**Diferenciação:**
+Audits the workflow artifacts for integrity problems not covered by the other
+validation skills: contradictions between sections,
+orphan artifacts, broken cross-references, invalid internal links
+and structure/templating drift.
 
-| Skill | Escopo | O que valida |
+**Differentiation:**
+
+| Skill | Scope | What it validates |
 |-------|--------|-------------|
-| `gm-validate` | DAG de documentos | RNs sem downstream, IDs quebrados na DAG, CRs stale |
-| `gm-decision-audit` | DECISIONS.md | Conflitos semânticos, sequência de IDs, referências |
-| `gm-drift-detector` | Qualidade temporal | Tendência de degradação (baseline vs atual) |
-| `gm-wiki-lint` | Integridade documental | Contradições, órfãos, links, estrutura, placeholders |
+| `gm-validate` | Document DAG | RNs without downstream, broken IDs in the DAG, stale CRs |
+| `gm-decision-audit` | DECISIONS.md | Semantic conflicts, ID sequence, references |
+| `gm-drift-detector` | Temporal quality | Degradation trend (baseline vs current) |
+| `gm-wiki-lint` | Document integrity | Contradictions, orphans, links, structure, placeholders |
 
-## Referências
+## References
 
-- Estrutura de artefatos: IMP-011
-- Templates de artefatos: `CONSTITUTION.md §4` (DAG)
-- Formato de artefatos: convenções de front matter e seções
+- Artifact structure: IMP-011
+- Artifact templates: `CONSTITUTION.md §4` (DAG)
+- Artifact format: front matter and section conventions
 
-## Resolução de caminhos (IMP-011)
+## Path resolution (IMP-011)
 
-Os artefatos do módulo seguem a estrutura com subpastas (IMP-011):
+Module artifacts follow the structure with subfolders (IMP-011):
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
 - **`delivery/`:** TASKS.md, TASKS_*.md, TASKS_AZURE_CONSOLIDADO.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do módulo (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Módulos ainda não migrados via `gm-restructure`
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check first
+the new path (e.g., `specs/DATA_MODEL.md`); if it does not exist, use the legacy path
+at the module root (e.g., `DATA_MODEL.md`). When **WRITING/GENERATING**, use
+always the new path. Modules not yet migrated via `gm-restructure`
+remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- Todos os artefatos workflow do módulo (RAIZ + specs/ + quality/ + delivery/ + support/ + glossaries/ + docs/)
-- `~/.config/opencode/skills/*/SKILL.md` (para verificar templates esperados — opcional)
+- All the workflow artifacts of the module (ROOT + specs/ + quality/ + delivery/ + support/ + glossaries/ + docs/)
+- `~/.config/opencode/skills/*/SKILL.md` (to check the expected templates — optional)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<modulo>/<projeto>/quality/WIKI_LINT_<yyyy-MM-dd-hh:mm>.md` (relatório de lint)
+- `<module>/<project>/quality/WIKI_LINT_<yyyy-MM-dd-hh:mm>.md` (lint report)
 
-## Nunca edita
+## Never edits
 
-- Nenhum artefato workflow. **Read-only absoluto.** Apenas diagnostica.
+- No workflow artifact. **Absolute read-only.** It only diagnoses.
 
 ## Tools
 
-- `glob` (listar todos os artefatos do módulo)
-- `read` (ler artefatos para análise)
-- `grep` (buscar referências cruzadas, placeholders, links)
-- `write` (escrever WIKI_LINT_*.md)
+- `glob` (list all the module artifacts)
+- `read` (read the artifacts for analysis)
+- `grep` (search for cross-references, placeholders, links)
+- `write` (write WIKI_LINT_*.md)
 
-## Modo de erro
+## Error mode
 
-`warn` — se algum artefato não puder ser lido (encoding, permissão),
-inclua no relatório como "não avaliado" em vez de falhar. O relatório
-deve ser gerado mesmo com dados parciais.
+`warn` — if an artifact cannot be read (encoding, permission),
+include it in the report as "not evaluated" instead of failing. The report
+must be generated even with partial data.
 
-## Formato de commit
+## Commit format
 
 ```
 docs(quality): add wiki lint report <timestamp>
 ```
 
-## Algoritmo
+## Algorithm
 
-### Passo 1 — Descobrir módulo
+### Step 1 — Discover the module
 
-Use `glob` para encontrar diretórios com `PROJECT_CHARTER.md`.
+Use `glob` to find directories with `PROJECT_CHARTER.md`.
 
-- Se nenhum → "Nenhum módulo workflow encontrado. Informe o caminho do módulo."
-- Se 1 → use-o.
-- Se múltiplos → `question` para perguntar qual módulo analisar.
+- If none → "No workflow module found. Inform the module path."
+- If 1 → use it.
+- If multiple → `question` to ask which module to analyze.
 
-**Registry lint:** independentemente do módulo, se `registry.yaml` existir
-na raiz da config, inclua a verificação §9 (drit registry vs views) no
-relatório — escopo config, não módulo.
+**Registry lint:** regardless of the module, if `registry.yaml` exists
+at the config root, include the §9 check (registry vs views drift) in the
+report — config scope, not module.
 
-### Passo 2 — Mapear artefatos
+### Step 2 — Map the artifacts
 
-Use `glob` para listar todos os `.md` no diretório do módulo e subpastas.
-Classifique cada arquivo pela sua localização (raiz, specs/, quality/, etc.).
+Use `glob` to list all the `.md` files in the module directory and subfolders.
+Classify each file by its location (root, specs/, quality/, etc.).
 
-### Passo 3 — Executar verificações
+### Step 3 — Run the checks
 
-Execute as 8 categorias de lint abaixo, em paralelo quando possível.
+Run the 8 lint categories below, in parallel when possible.
 
-### Passo 4 — Gerar relatório
+### Step 4 — Generate the report
 
-Monte o relatório com o template e salve em `quality/WIKI_LINT_<timestamp>.md`.
+Assemble the report with the template and save it to `quality/WIKI_LINT_<timestamp>.md`.
 
-## Categorias de Lint
+## Lint Categories
 
-### 1. Artefatos Órfãos
+### 1. Orphan Artifacts
 
-Artefatos que existem mas não são referenciados por **nenhum** outro artefato
-no módulo.
+Artifacts that exist but are not referenced by **any** other artifact
+in the module.
 
-Método:
-1. Para cada `.md` no módulo, extraia o nome base (ex: `DATA_MODEL.md`)
-2. Busque por esse nome em todos os outros `.md` do módulo (exceto ele mesmo)
-3. Se não for encontrado em nenhum → é órfão
+Method:
+1. For each `.md` in the module, extract the base name (e.g., `DATA_MODEL.md`)
+2. Search for that name in all the other `.md` files of the module (except itself)
+3. If it is found in none → it is an orphan
 
-- **Warning:** `specs/SECURITY.md` não é referenciado por nenhum outro artefato
-- **Info:** Artefatos na raiz (REQUIREMENTS.md, DECISIONS.md) são naturalmente
-  "raiz" — não são órfãos mesmo sem referência explícita
+- **Warning:** `specs/SECURITY.md` is not referenced by any other artifact
+- **Info:** Root artifacts (REQUIREMENTS.md, DECISIONS.md) are naturally
+  "root" — they are not orphans even without an explicit reference
 
-### 2. Referências Cruzadas Quebradas
+### 2. Broken Cross-References
 
-Artefatos que referenciam outros artefatos que não existem.
+Artifacts that reference other artifacts that do not exist.
 
-Método:
-1. Busque por padrões de referência: `ver DATA_MODEL.md`, `conforme API_CONTRACTS.md`,
-   `descrito em UI_SPEC.md`, `definido em ARCHITECTURE.md`, etc.
-2. Para cada referência encontrada, verifique se o arquivo referenciado existe
-3. Considere tanto o caminho novo (`specs/X.md`) quanto o legado (`X.md`)
+Method:
+1. Search for reference patterns: `see DATA_MODEL.md`, `per API_CONTRACTS.md`,
+   `described in UI_SPEC.md`, `defined in ARCHITECTURE.md`, etc.
+2. For each reference found, check whether the referenced file exists
+3. Consider both the new path (`specs/X.md`) and the legacy one (`X.md`)
 
-- **Erro:** `REQUIREMENTS.md` referencia "ver specs/DATA_MODEL.md" mas o arquivo não existe
-- **Warning:** `API_CONTRACTS.md` referencia "conforme ERROR_CATALOG.md" usando caminho legado
+- **Error:** `REQUIREMENTS.md` references "see specs/DATA_MODEL.md" but the file does not exist
+- **Warning:** `API_CONTRACTS.md` references "per ERROR_CATALOG.md" using the legacy path
 
-### 3. Contradições entre Seções
+### 3. Contradictions between Sections
 
-Detecta afirmações conflitantes dentro do mesmo artefato ou entre artefatos.
+Detects conflicting statements within the same artifact or between artifacts.
 
-Estratégia:
-1. Para cada artefato, extraia afirmações factuais (frases com "é", "usa", "deve", "contém")
-2. Busque por termos opostos: "usar X" vs "não usar X", "obrigatório" vs "opcional",
-   "sim" vs "não" sobre o mesmo tema
-3. Compare afirmações entre artefatos complementares (ex: ARCHITECTURE.md vs DATA_MODEL.md
-   sobre tecnologia de banco)
+Strategy:
+1. For each artifact, extract factual statements (sentences with "is", "uses", "must", "contains")
+2. Search for opposite terms: "use X" vs "do not use X", "mandatory" vs "optional",
+   "yes" vs "no" on the same topic
+3. Compare statements between complementary artifacts (e.g., ARCHITECTURE.md vs DATA_MODEL.md
+   about the database technology)
 
-- **Erro:** `ARCHITECTURE.md` diz "banco: PostgreSQL" mas `DATA_MODEL.md` diz "banco: MySQL"
-- **Warning:** `REQUIREMENTS.md` diz campo X é "obrigatório" mas `API_CONTRACTS.md` diz "opcional"
-- **Warning:** `TEST_STRATEGY.md` lista funcionalidade Y mas `REQUIREMENTS.md` não menciona Y
+- **Error:** `ARCHITECTURE.md` says "database: PostgreSQL" but `DATA_MODEL.md` says "database: MySQL"
+- **Warning:** `REQUIREMENTS.md` says field X is "mandatory" but `API_CONTRACTS.md` says "optional"
+- **Warning:** `TEST_STRATEGY.md` lists feature Y but `REQUIREMENTS.md` does not mention Y
 
-### 4. Placeholders Não Preenchidos
+### 4. Unfilled Placeholders
 
-Busca por marcadores de placeholder que ficaram na versão final.
+Searches for placeholder markers left in the final version.
 
-Padrões buscados:
+Patterns searched:
 - `TODO`, `FIXME`, `XXX`, `HACK`
-- `<descrição>`, `<nome>`, `<data>`, `<valor>`
-- `[NÃO IMPLEMENTADO]`, `[PENDENTE]`, `[A DEFINIR]`
-- `{{variavel}}` (exceto em templates legais que usam Mustache)
+- `<description>`, `<name>`, `<date>`, `<value>`
+- `[NOT IMPLEMENTED]`, `[PENDING]`, `[TO BE DEFINED]`
+- `{{variable}}` (except in legal templates that use Mustache)
 - `PLACEHOLDER`, `CHANGEME`, `LOREM`
 
-- **Erro:** `API_CONTRACTS.md` contém `<descrição do endpoint>` na linha 45
-- **Warning:** `UI_SPEC.md` contém `TODO: definir validação` na linha 120
+- **Error:** `API_CONTRACTS.md` contains `<endpoint description>` on line 45
+- **Warning:** `UI_SPEC.md` contains `TODO: define validation` on line 120
 
-### 5. Estrutura/Template Desviado
+### 5. Structure/Template Deviation
 
-Verifica se os artefatos seguem a estrutura esperada (front matter + seções obrigatórias).
+Checks whether the artifacts follow the expected structure (front matter + mandatory sections).
 
-Para cada tipo de artefato, verifique:
+For each artifact type, check:
 
-| Artefato | Front Matter | Seções Obrigatórias |
+| Artifact | Front Matter | Mandatory Sections |
 |----------|-------------|---------------------|
-| REQUIREMENTS.md | ✅ | §1 Visão Geral, §6 Regras de Negócio, §8 Pendências |
-| DATA_MODEL.md | ✅ | Tabelas, Colunas, Relacionamentos |
-| API_CONTRACTS.md | ✅ | Endpoints, Métodos, Request/Response |
-| UI_SPEC.md | ✅ | Telas, Componentes, Validações |
-| ARCHITECTURE.md | ✅ | Stack, Decisões, Padrões |
+| REQUIREMENTS.md | ✅ | §1 Overview, §6 Business Rules, §8 PENDs |
+| DATA_MODEL.md | ✅ | Tables, Columns, Relationships |
+| API_CONTRACTS.md | ✅ | Endpoints, Methods, Request/Response |
+| UI_SPEC.md | ✅ | Screens, Components, Validations |
+| ARCHITECTURE.md | ✅ | Stack, Decisions, Patterns |
 | DECISIONS.md | ✅ | DEC-XXX entries |
-| TEST_STRATEGY.md | ✅ | Níveis, Ferramentas, Cenários |
-| TRACEABILITY.md | ✅ | Matriz RN → Artefatos |
+| TEST_STRATEGY.md | ✅ | Levels, Tools, Scenarios |
+| TRACEABILITY.md | ✅ | RN → Artifacts Matrix |
 
-- **Warning:** `DATA_MODEL.md` não tem front matter YAML
-- **Warning:** `UI_SPEC.md` não tem seção "Validações"
+- **Warning:** `DATA_MODEL.md` has no YAML front matter
+- **Warning:** `UI_SPEC.md` has no "Validations" section
 
-### 6. IDs Inconsistentes
+### 6. Inconsistent IDs
 
-Verifica se IDs usados em um artefato são consistentes com o formato esperado.
+Checks whether the IDs used in an artifact are consistent with the expected format.
 
-- RN-XXX deve ser numérico de 3 dígitos (RN-001, não RN-1 ou RN-0001)
-- PEND-XXX deve ser numérico de 3 dígitos
-- DEC-XXX deve ser numérico de 3 dígitos
-- KE-XXX deve ser numérico de 3 dígitos
-- CR-XXX deve ser numérico de 3 dígitos
+- RN-XXX must be 3-digit numeric (RN-001, not RN-1 or RN-0001)
+- PEND-XXX must be 3-digit numeric
+- DEC-XXX must be 3-digit numeric
+- KE-XXX must be 3-digit numeric
+- CR-XXX must be 3-digit numeric
 
-- **Erro:** `REQUIREMENTS.md` usa `RN-1` em vez de `RN-001`
-- **Warning:** `TRACEABILITY.md` referencia `PEND-7` em vez de `PEND-007`
+- **Error:** `REQUIREMENTS.md` uses `RN-1` instead of `RN-001`
+- **Warning:** `TRACEABILITY.md` references `PEND-7` instead of `PEND-007`
 
-### 7. Artefatos com Conteúdo Mínimo
+### 7. Artifacts with Minimal Content
 
-Detecta artefatos que existem mas têm conteúdo insuficiente (possivelmente gerados mas não preenchidos).
+Detects artifacts that exist but have insufficient content (possibly generated but not filled in).
 
-Critérios:
-- Arquivo com menos de 10 linhas (excluindo front matter)
-- Arquivo com apenas front matter e nenhum conteúdo
-- Arquivo com seções todas vazias
+Criteria:
+- File with fewer than 10 lines (excluding front matter)
+- File with only front matter and no content
+- File with all sections empty
 
-- **Warning:** `specs/SECURITY.md` tem apenas 5 linhas (front matter + título)
-- **Warning:** `quality/TEST_STRATEGY.md` tem front matter mas nenhuma seção implementada
+- **Warning:** `specs/SECURITY.md` has only 5 lines (front matter + title)
+- **Warning:** `quality/TEST_STRATEGY.md` has front matter but no implemented section
 
-### 8. Links Internos Inválidos
+### 8. Invalid Internal Links
 
-Se os artefatos contêm links markdown para outros arquivos (formato `[texto](caminho)`),
-verifique se os caminhos apontam para arquivos existentes.
+If the artifacts contain markdown links to other files (`[text](path)` format),
+check whether the paths point to existing files.
 
-- **Erro:** `howto/configuracao.md` contém `[ver modelo](../specs/DATA_MODEL.md)` mas
-  `specs/DATA_MODEL.md` não existe
-- **Warning:** `INDEX.md` contém `[DECISIONS](DECISIONS.md)` usando caminho relativo
-  que pode quebrar dependendo do renderer
+- **Error:** `howto/configuracao.md` contains `[see the model](../specs/DATA_MODEL.md)` but
+  `specs/DATA_MODEL.md` does not exist
+- **Warning:** `INDEX.md` contains `[DECISIONS](DECISIONS.md)` using a relative path
+  that may break depending on the renderer
 
 ### 9. Registry.yaml vs Views (drift detection)
 
-Se o arquivo `registry.yaml` existir na raiz da config do OpenCode, valide
-que as views geradas (ARCHITECTURE.md, tabelas de subagents dos primary agents)
-estão sincronizadas com o manifesto.
+If the `registry.yaml` file exists at the OpenCode config root, validate
+that the generated views (ARCHITECTURE.md, the primary agents' subagent tables)
+are in sync with the manifest.
 
-**Método:**
-1. Leia `registry.yaml` e extraia a lista de componentes (primary_agents,
-   subagents, skills) e suas relações
-2. Compare com o conteúdo de `ARCHITECTURE.md` dentro dos marcadores
+**Method:**
+1. Read `registry.yaml` and extract the component list (primary_agents,
+   subagents, skills) and their relations
+2. Compare with the content of `ARCHITECTURE.md` inside the markers
    `<!-- BEGIN_REGISTRY -->` / `<!-- END_REGISTRY -->`
 3. Drift detection:
-   - **Componente no registry mas não na view:** erro — re-renderizar
-   - **Componente na view mas não no registry:** erro — view manual obsoleta
-   - **Relação divergente** (ex: subagent delegado diferente): warning
-4. **Skill sem arquivo:** para cada skill no registry, verifique se
-   `skills/<id>/SKILL.md` existe. Se não → erro
-5. **Subagent sem arquivo:** para cada subagent no registry, verifique se
-   `agents/<id>.md` existe. Se não → erro
-6. **Ownership inválido:** para cada subagent, verifique se `owner` existe em
-   `primary_agents`, se `available_to` contém apenas primaries existentes e se
-   `registered_by` (quando presente) coincide com `owner`.
-7. **Delegação indisponível:** para cada primary, verifique se todo subagent
-   em `delegates` aparece no `available_to` correspondente.
+   - **Component in the registry but not in the view:** error — re-render
+   - **Component in the view but not in the registry:** error — obsolete manual view
+   - **Divergent relation** (e.g., different delegated subagent): warning
+4. **Skill without file:** for each skill in the registry, check whether
+   `skills/<id>/SKILL.md` exists. If not → error
+5. **Subagent without file:** for each subagent in the registry, check whether
+   `agents/<id>.md` exists. If not → error
+6. **Invalid ownership:** for each subagent, check whether `owner` exists in
+   `primary_agents`, whether `available_to` contains only existing primaries and whether
+   `registered_by` (when present) matches `owner`.
+7. **Unavailable delegation:** for each primary, check whether every subagent
+   in `delegates` appears in the corresponding `available_to`.
 
-**Severidade:** error (bloqueante para o builder — registry inconsistente
-gera nós órfãos na próxima inferência)
+**Severity:** error (blocking for the builder — an inconsistent registry
+generates orphan nodes in the next inference)
 
-**Ação corretiva sugerida:** executar `gm-registry-render` para
-regenerar as views, ou corrigir registry.yaml manualmente se o arquivo
-físico foi deletado.
+**Suggested corrective action:** run `gm-registry-render` to
+regenerate the views, or fix registry.yaml manually if the physical
+file was deleted.
 
 ## Template — WIKI_LINT_<timestamp>.md
 
 ```yaml
 ---
-project: <NOME_DO_MODULO>
+project: <MODULE_NAME>
 module: wiki-lint
-audience: [qualidade, governanca]
+audience: [quality, governance]
 status: draft
 generated_at: "YYYY-MM-DDTHH:mm:ssZ"
 artifacts_scanned: N
@@ -257,127 +258,127 @@ artifacts_scanned: N
 ```
 
 ```markdown
-# Wiki Lint — <nome-do-modulo>
+# Wiki Lint — <module-name>
 
-> **Gerado em:** DD/MM/AAAA HH:MM
-> **Artefatos analisados:** N
-> **Resultado Geral:** ✅ Limpo | ⚠️ Warnings | ❌ Erros encontrados
+> **Generated on:** DD/MM/YYYY HH:MM
+> **Artifacts analyzed:** N
+> **Overall Result:** ✅ Clean | ⚠️ Warnings | ❌ Errors found
 
 ---
 
-## Resumo
+## Summary
 
-| Categoria | Erros | Warnings | Info |
+| Category | Errors | Warnings | Info |
 |-----------|-------|----------|------|
-| 1. Artefatos Órfãos | — | N | N |
-| 2. Referências Quebradas | N | N | — |
-| 3. Contradições | N | N | — |
+| 1. Orphan Artifacts | — | N | N |
+| 2. Broken References | N | N | — |
+| 3. Contradictions | N | N | — |
 | 4. Placeholders | N | N | — |
-| 5. Estrutura/Template | — | N | — |
-| 6. IDs Inconsistentes | N | N | — |
-| 7. Conteúdo Mínimo | — | N | — |
-| 8. Links Inválidos | N | N | — |
+| 5. Structure/Template | — | N | — |
+| 6. Inconsistent IDs | N | N | — |
+| 7. Minimal Content | — | N | — |
+| 8. Invalid Links | N | N | — |
 | **Total** | **N** | **N** | **N** |
 
 ---
 
-## 1. Artefatos Órfãos
+## 1. Orphan Artifacts
 
-| Artefato | Localização | Observação |
+| Artifact | Location | Note |
 |----------|-------------|------------|
 
-<ou "✅ Nenhum artefato órfão">
+<or "✅ No orphan artifacts">
 
 ---
 
-## 2. Referências Cruzadas Quebradas
+## 2. Broken Cross-References
 
-| Artefato Origem | Referência | Artefato Esperado | Existe? |
+| Source Artifact | Reference | Expected Artifact | Exists? |
 |----------------|-----------|-------------------|---------|
 
-<ou "✅ Todas as referências são válidas">
+<or "✅ All references are valid">
 
 ---
 
-## 3. Contradições entre Seções
+## 3. Contradictions between Sections
 
-### <Artefato A> vs <Artefato B>
+### <Artifact A> vs <Artifact B>
 
-**<Artefato A>:** <afirmação encontrada>
-**<Artefato B>:** <afirmação conflitante>
-**Tema:** <descrição do tema conflitante>
+**<Artifact A>:** <statement found>
+**<Artifact B>:** <conflicting statement>
+**Topic:** <description of the conflicting topic>
 
-<ou "✅ Nenhuma contradição detectada">
+<or "✅ No contradictions detected">
 
 ---
 
-## 4. Placeholders Não Preenchidos
+## 4. Unfilled Placeholders
 
-| Artefato | Linha | Placeholder | Contexto |
+| Artifact | Line | Placeholder | Context |
 |----------|-------|-------------|----------|
 
-<ou "✅ Nenhum placeholder encontrado">
+<or "✅ No placeholders found">
 
 ---
 
-## 5. Estrutura/Template
+## 5. Structure/Template
 
-| Artefato | Front Matter | Seções Obrigatórias | Status |
+| Artifact | Front Matter | Mandatory Sections | Status |
 |----------|-------------|---------------------|--------|
 
-<ou "✅ Todos os artefatos seguem o template esperado">
+<or "✅ All artifacts follow the expected template">
 
 ---
 
-## 6. IDs Inconsistentes
+## 6. Inconsistent IDs
 
-| Artefato | ID Encontrado | ID Esperado | Linha |
+| Artifact | Found ID | Expected ID | Line |
 |----------|--------------|-------------|-------|
 
-<ou "✅ Todos os IDs seguem o padrão">
+<or "✅ All IDs follow the pattern">
 
 ---
 
-## 7. Conteúdo Mínimo
+## 7. Minimal Content
 
-| Artefato | Linhas | Observação |
+| Artifact | Lines | Note |
 |----------|--------|------------|
 
-<ou "✅ Todos os artefatos têm conteúdo suficiente">
+<or "✅ All artifacts have sufficient content">
 
 ---
 
-## 8. Links Internos Inválidos
+## 8. Invalid Internal Links
 
-| Artefato Origem | Link | Caminho | Existe? |
+| Source Artifact | Link | Path | Exists? |
 |----------------|------|---------|---------|
 
-<ou "✅ Todos os links são válidos">
+<or "✅ All links are valid">
 
 ---
 
-## Recomendações
+## Recommendations
 
-| Prioridade | Ação | Artefato |
+| Priority | Action | Artifact |
 |-----------|------|----------|
-| ❌ Alta | <ação> | <artefato> |
-| ⚠️ Média | <ação> | <artefato> |
-| ℹ️ Baixa | <ação> | <artefato> |
+| ❌ High | <action> | <artifact> |
+| ⚠️ Medium | <action> | <artifact> |
+| ℹ️ Low | <action> | <artifact> |
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Módulo com 1 único artefato:** execute apenas as verificações aplicáveis
-  (placeholders, estrutura, conteúdo mínimo). Órfãos e referências cruzadas
-  não se aplicam com apenas 1 artefato.
-- **Módulo pré-IMP-011 (sem subpastas):** verifique artefatos na raiz.
-  No relatório, note que o módulo ainda não foi migrado.
-- **Artefatos muito grandes (>5000 linhas):** execute as verificações em
-  lotes por seção para manter performance.
-- **Contradição ambígua:** quando a detecção automática não for conclusiva,
-  marque como "⚠️ Revisão humana recomendada" em vez de classificar como erro.
-- **Artefatos legais com Mustache:** os templates legais (TERMO_DE_USO,
-  POLITICA_DE_PRIVACIDADE) usam `{{placeholder}}` intencionalmente —
-  exclua-os da verificação de placeholders.
-- **Relatório anterior existe:** não sobrescreva — gere um novo com
-  timestamp diferente (permite diff entre execuções).
+- **Module with a single artifact:** run only the applicable checks
+  (placeholders, structure, minimal content). Orphans and cross-references
+  do not apply with only 1 artifact.
+- **Pre-IMP-011 module (no subfolders):** check the artifacts at the root.
+  In the report, note that the module has not been migrated yet.
+- **Very large artifacts (>5000 lines):** run the checks in
+  per-section batches to keep performance.
+- **Ambiguous contradiction:** when automatic detection is not conclusive,
+  mark it as "⚠️ Human review recommended" instead of classifying it as an error.
+- **Legal artifacts with Mustache:** the legal templates (TERMO_DE_USO,
+  POLITICA_DE_PRIVACIDADE) use `{{placeholder}}` intentionally —
+  exclude them from the placeholder check.
+- **Previous report exists:** do not overwrite — generate a new one with a
+  different timestamp (allows diffing between runs).

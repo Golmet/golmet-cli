@@ -1,158 +1,159 @@
-# gm-vps-troubleshoot — Diagnóstico de VPS por Sintoma
 
-Diagnóstico guiado para VPS da organização **já configurada** (setup inicial é
-papel da `gm-vps-setup`). Recebe o sintoma, tria na tabela de sintomas,
-conduz o diagnóstico em ordem de verificação e propõe a correção. Dois
-modos de execução (seção abaixo): **guiado** (default — comandos são
-sugeridos com explicação e o operador executa na VPS) e **SSH** (opcional —
-a skill executa o diagnóstico direto na VPS via capacidade `ssh`, sempre
-com confirmação).
+# gm-vps-troubleshoot — Symptom-Based VPS Diagnosis
 
-## Diferenciação
+Guided diagnosis for an organization VPS that is **already configured**
+(initial setup is `gm-vps-setup`'s job). It receives the symptom, triages
+it in the symptom table, runs the diagnosis in verification order and
+proposes the fix. Two execution modes (section below): **guided** (default —
+commands are suggested with explanation and the operator executes on the VPS)
+and **SSH** (optional — the skill runs the diagnosis directly on the VPS via
+the `ssh` capability, always with confirmation).
 
-| Skill | Escopo |
+## Differentiation
+
+| Skill | Scope |
 |-------|--------|
-| `gm-vps-troubleshoot` (esta) | Diagnóstico **por sintoma** em VPS existente |
-| `gm-vps-setup` | Setup **inicial** de VPS nova (Docker, GHCR, SSH, tunnel, backup) |
-| `gm-known-error` | Registrar incidente resolvido em KNOWN_ERRORS.md (pós-resolução) |
+| `gm-vps-troubleshoot` (this one) | **Symptom-based** diagnosis on an existing VPS |
+| `gm-vps-setup` | **Initial** setup of a new VPS (Docker, GHCR, SSH, tunnel, backup) |
+| `gm-known-error` | Record a resolved incident in KNOWN_ERRORS.md (post-resolution) |
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `runbook.md` (nesta pasta) — sintomas, comandos de diagnóstico, causas e
-  correções validados em produção
-- Repo local do projeto quando disponível (`docker-compose.prod.yml`,
-  `scripts/deploy.sh`) — para comparar porta do healthcheck, service names
-  e variáveis
+- `runbook.md` (in this folder) — symptoms, diagnostic commands, causes and
+  fixes validated in production
+- Local project repo when available (`docker-compose.prod.yml`,
+  `scripts/deploy.sh`) — to compare the healthcheck port, service names
+  and variables
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Diagnóstico guiado no chat: sintoma → causa provável → comandos → correção
-- Relatório final com causa raiz, correção aplicada e verificação
+- Guided diagnosis in chat: symptom → probable cause → commands → fix
+- Final report with root cause, applied fix and verification
 
-## Nunca edita
+## Never edits
 
-- Qualquer arquivo na VPS no modo guiado (default) — diagnóstico apenas
-  sugerido; no modo SSH, executar EXCLUSIVAMENTE comandos de diagnóstico
-  aprovados pelo operador (correções destrutivas SEMPRE exigem confirmação
-  explícita, em ambos os modos)
-- Artefatos de módulo e config do engine
-- Segredos: nunca pedir PAT/chave privada/token no chat
+- Any file on the VPS in guided mode (default) — diagnosis only
+  suggested; in SSH mode, execute EXCLUSIVELY diagnostic
+  commands approved by the operator (destructive fixes ALWAYS require
+  explicit confirmation, in both modes)
+- Module artifacts and engine config
+- Secrets: never ask for a PAT/private key/token in chat
 
-## Capacidades
+## Capabilities
 
-- `file` / `glob` / `grep` (runbook.md, scripts e compose do repo local)
-- `ask` (coletar sintoma e outputs; confirmar correção destrutiva — sem
-  ask nativo, pergunte no chat e PARE)
-- `shell` (apenas leitura local — nunca SSH direto)
-- `ssh` (APENAS no modo SSH opcional — sessão/comandos na VPS
-  com confirmação; ver seção "Modos de execução")
+- `file` / `glob` / `grep` (runbook.md, scripts and compose of the local repo)
+- `ask` (collect symptom and outputs; confirm destructive fix — without
+  native ask, ask in chat and STOP)
+- `shell` (local read-only — never direct SSH)
+- `ssh` (ONLY in the optional SSH mode — session/commands on the VPS
+  with confirmation; see the "Execution modes" section)
 
-## Modos de execução
+## Execution modes
 
-| Modo | Como ativa | Comportamento |
-|------|-----------|---------------|
-| **Guiado** (default) | — | Comandos de diagnóstico sugeridos com explicação; operador executa na VPS e cola o output |
-| **SSH** (opcional) | Operador pede "diagnosticar via SSH" | Skill usa a capacidade `ssh` (`ssh_session_start` para sessão persistente, comandos de diagnóstico na sessão, `ssh_health_check`/`ssh_service_status` quando aplicável) |
+| Mode | How to activate | Behavior |
+|------|-----------------|----------|
+| **Guided** (default) | — | Diagnostic commands suggested with explanation; operator executes on the VPS and pastes the output |
+| **SSH** (optional) | Operator asks to "diagnose via SSH" | Skill uses the `ssh` capability (`ssh_session_start` for a persistent session, diagnostic commands in the session, `ssh_health_check`/`ssh_service_status` when applicable) |
 
-**Regras do modo SSH (obrigatórias):**
-- Comandos de DIAGNÓSTICO (read-only: `docker ps`, `docker logs`,
-  `journalctl`, `curl`, `ss`, `nc`) podem rodar em sequência após o
-  operador autorizar o início do diagnóstico na VPS
-- **Correção**: cada correção é
-  proposta e confirmada individualmente — destrutivas (`kill -9`,
-  `systemctl stop/disable`, `rm` de unit, `docker compose down`) exigem
-  confirmação explícita SEMPRE
-- Confirmar o server alvo via `ssh_list_servers` antes de conectar — nunca
-  assumir por omissão
-- Saída de cada comando validada contra o critério do passo antes de
-  avançar na ordem de verificação
-- Server não configurado na capacidade `ssh` → orientar cadastro e cair para
-  o modo guiado
+**SSH mode rules (mandatory):**
+- DIAGNOSTIC commands (read-only: `docker ps`, `docker logs`,
+  `journalctl`, `curl`, `ss`, `nc`) may run in sequence after the
+  operator authorizes starting the diagnosis on the VPS
+- **Fix**: each fix is
+  proposed and confirmed individually — destructive ones (`kill -9`,
+  `systemctl stop/disable`, `rm` of a unit, `docker compose down`) require
+  explicit confirmation ALWAYS
+- Confirm the target server via `ssh_list_servers` before connecting — never
+  assume by omission
+- Each command's output validated against the step criterion before
+  advancing in the verification order
+- Server not configured in the `ssh` capability → guide the registration and fall
+  back to guided mode
 
-## Modo de erro
+## Error mode
 
-`warn` — sintoma não catalogado na tabela não aborta: caia para o
-diagnóstico genérico (seção 8 do runbook: logs + conectividade) e, se
-resolvido, **proponha registrar o novo padrão** no `runbook.md` desta skill
-(com confirmação do operador). Correções destrutivas (remover service
-systemd, kill -9, `docker compose down`) exigem confirmação explícita
-antes de sugerir execução.
+`warn` — a symptom not cataloged in the table does not abort: fall back to
+the generic diagnosis (section 8 of the runbook: logs + connectivity) and, if
+resolved, **propose registering the new pattern** in this skill's
+`runbook.md` (with operator confirmation). Destructive fixes (removing a
+systemd service, kill -9, `docker compose down`) require explicit confirmation
+before suggesting execution.
 
-## Formato de commit
+## Commit format
 
 ```
-docs: atualiza runbook da gm-vps-troubleshoot
+docs: updates the gm-vps-troubleshoot runbook
 ```
 
-## Algoritmo
+## Algorithm
 
-### Passo 1 — Coletar o sintoma
+### Step 1 — Collect the symptom
 
-Pergunte (um `ask` agrupado): sintoma literal, servidor, o que
-foi feito antes, output de erro completo. Compare com a tabela de triagem.
+Ask (one grouped `ask`): literal symptom, server, what
+was done before, full error output. Compare against the triage table.
 
-### Passo 2 — Triar na tabela de sintomas
+### Step 2 — Triage in the symptom table
 
-| # | Sintoma | Causa provável | Seção do runbook |
-|---|---------|----------------|------------------|
-| 1 | Container `(unhealthy)` / deploy.sh expira: `💔 Container is not healthy` | Porta do healthcheck divergente da porta real da app (ex.: compose aponta 8080 e a app sobe na **8082**), ou rota `/health` inexistente, ou app não terminou de subir | S1 |
-| 2 | `Head "https://ghcr.io/v2/...": denied` / `unauthorized` no pull | Sem login GHCR ou visibilidade do pacote | S2 |
-| 3 | `fatal: could not read Username for 'https://github.com'` | Remote em HTTPS no `deploy.sh` dentro de Action | S3 |
-| 4 | `ssh: handshake failed: ... no supported methods remain` | authorized_keys/permissões/secret da ssh-action | S4 |
-| 5 | `ssh.ParsePrivateKey: ssh: no key found` | Secret incompleto ou nome errado | S5 |
-| 6 | Service systemd em `activating (auto-restart)` / dois services cloudflare | Service duplicado pós re-execução do script de autostart | S6 |
-| 7 | Requisições caindo no servidor errado / indisponibilidade intermitente | Tunnel compartilhado entre servidores | S7 |
-| 8 | `docker compose up` falha / comportamento estranho na porta | Processo ocupando a porta (ex: cloudflared órfão vs Postgres) | S8 |
-| 9 | API no ar mas dados ausentes — `Did not find any relations` | Banco vazio, migrations não aplicadas | S9 |
-| 10 | Backup/cron não roda | crond ausente ou rclone.conf no root | S10 |
-| 11 | Sintoma não listado | — | S8 (genérico) |
+| # | Symptom | Probable cause | Runbook section |
+|---|---------|----------------|-----------------|
+| 1 | Container `(unhealthy)` / deploy.sh times out: `💔 Container is not healthy` | Healthcheck port differs from the app's real port (e.g.: compose points to 8080 and the app runs on **8082**), or missing `/health` route, or the app has not finished starting | S1 |
+| 2 | `Head "https://ghcr.io/v2/...": denied` / `unauthorized` on pull | No GHCR login or package visibility | S2 |
+| 3 | `fatal: could not read Username for 'https://github.com'` | HTTPS remote in `deploy.sh` inside an Action | S3 |
+| 4 | `ssh: handshake failed: ... no supported methods remain` | authorized_keys/permissions/ssh-action secret | S4 |
+| 5 | `ssh.ParsePrivateKey: ssh: no key found` | Incomplete secret or wrong name | S5 |
+| 6 | systemd service in `activating (auto-restart)` / two cloudflare services | Duplicate service after re-running the autostart script | S6 |
+| 7 | Requests landing on the wrong server / intermittent unavailability | Tunnel shared across servers | S7 |
+| 8 | `docker compose up` fails / strange behavior on the port | Process occupying the port (e.g.: orphan cloudflared vs Postgres) | S8 |
+| 9 | API up but data missing — `Did not find any relations` | Empty database, migrations not applied | S9 |
+| 10 | Backup/cron not running | Missing crond or rclone.conf under root | S10 |
+| 11 | Symptom not listed | — | S8 (generic) |
 
-### Passo 3 — Conduzir o diagnóstico da seção (ordem de verificação)
+### Step 3 — Run the section's diagnosis (verification order)
 
-Siga a ordem da seção correspondente no `runbook.md` — cada comando tem
-critério de interpretação (ex: `curl -i` SEMPRE com `-i` para ver o status
-HTTP: `404` é rota ausente, `connection refused` é porta errada — problemas
-diferentes). Colete o output de cada passo antes de avançar. Diagnóstico
-básico de container: `docker ps` (estado/health) e `docker logs --tail 50`
-(saída da app).
+Follow the order of the corresponding section in `runbook.md` — each command has
+an interpretation criterion (e.g.: `curl -i` ALWAYS with `-i` to see the HTTP
+status: `404` is a missing route, `connection refused` is the wrong port —
+different problems). Collect the output of each step before advancing.
+Basic container diagnosis: `docker ps` (state/health) and `docker logs --tail 50`
+(app output).
 
-### Passo 4 — Propor correção (com confirmação)
+### Step 4 — Propose the fix (with confirmation)
 
-Apresente a correção com explicação da causa raiz. Correções destrutivas
-(param em S6/S8) → confirme antes. Nunca sugira duas correções ao mesmo
-tempo — uma por vez, revalidando após cada.
+Present the fix with the root cause explanation. Destructive
+fixes (found in S6/S8) → confirm first. Never suggest two fixes at the same
+time — one at a time, revalidating after each.
 
-### Passo 5 — Verificação e relatório
+### Step 5 — Verification and report
 
-Confirme a correção (ex: container `(healthy)`, `curl -I
-https://<hostname>.<dns_domain do perfil>/health` OK de fora) e feche:
+Confirm the fix (e.g.: container `(healthy)`, `curl -I
+https://<hostname>.<profile dns_domain>/health` OK from outside) and close:
 
 ```text
-═══ gm-vps-troubleshoot — <RESULTADO> ═══
+═══ gm-vps-troubleshoot — <RESULT> ═══
 
-Sintoma: <sintoma>
-Causa raiz: <causa>
-Correção: <o que foi feito>
-Verificação: <como confirmou>
-Lição: <novo padrão? proponha registro no runbook.md>
+Symptom: <symptom>
+Root cause: <cause>
+Fix: <what was done>
+Verification: <how it was confirmed>
+Lesson: <new pattern? propose registering it in runbook.md>
 ```
 
-Se a lição for nova, ofereça: registrar no `runbook.md` desta skill ou
-formalizar incidente via `gm-known-error` / `gm-incident-postmortem`.
+If the lesson is new, offer: registering it in this skill's `runbook.md` or
+formalizing the incident via `gm-known-error` / `gm-incident-postmortem`.
 
-## Casos de Borda
+## Edge cases
 
-- **Sintoma múltiplo (2+ da tabela)**: trate na ordem — S8 (genérico:
-  logs/conectividade) primeiro para isolar camada (app vs tunnel vs DNS).
-- **Tunnel compartilhado confirmado (S7)**: não "conserte" o balanceamento
-  — crie tunnel exclusivo (Fase 7 da `gm-vps-setup`) e migre os hostnames.
-- **Service duplicado (S6)**: rodar um comando POR VEZ — colar explicação
-  junto com o comando quebra o shell. Sempre `daemon-reload` +
-  `reset-failed` no fim, e `ps aux | grep cloudflared` para órfãos.
-- **Deploy que falhou mas funcionava antes**: comece por S4/S3 (algo mudou
-  na chave/secret) antes de S1.
-- **Banco vazio (S9)**: Compose garante o Postgres no ar, não o schema —
-  verificar migrations no startup (validação do schema no startup da app
-  ou equivalente) ou rodar manualmente.
-- **Novo sintoma resolvido**: proponha registro no `runbook.md` (com
-  confirmação) — o runbook é base de conhecimento viva.
+- **Multiple symptoms (2+ from the table)**: handle in order — S8 (generic:
+  logs/connectivity) first to isolate the layer (app vs tunnel vs DNS).
+- **Shared tunnel confirmed (S7)**: do not "fix" the load balancing
+  — create an exclusive tunnel (`gm-vps-setup` Phase 7) and migrate the hostnames.
+- **Duplicate service (S6)**: run ONE command AT A TIME — pasting an explanation
+  together with the command breaks the shell. Always `daemon-reload` +
+  `reset-failed` at the end, and `ps aux | grep cloudflared` for orphans.
+- **Deploy that failed but worked before**: start with S4/S3 (something changed
+  in the key/secret) before S1.
+- **Empty database (S9)**: Compose guarantees Postgres is up, not the schema —
+  check migrations at startup (schema validation at app startup
+  or equivalent) or run them manually.
+- **New symptom resolved**: propose registering it in `runbook.md` (with
+  confirmation) — the runbook is a living knowledge base.

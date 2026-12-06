@@ -1,161 +1,161 @@
----
-name: gm-clientreq
-kind: full-f3   # edição FULL convergida com a twin BASE (fontes gm-*)
----
 
-﻿---
-name: gm-clientreq
-description: Gera ou sincroniza delivery/CLIENT_REQUIREMENTS.md a partir do REQUIREMENTS.md — vista de negócio para o cliente, sem identificadores técnicos nem pendências internas.
-requires: [file]
-kit:
-  checkpoints: post-write validate
----
-# gm-clientreq — Requisitos do Cliente
+# gm-clientreq — Client Requirements
 
-Leio `REQUIREMENTS.md` (a fonte da verdade técnica) e gero ou atualizo
-`delivery/CLIENT_REQUIREMENTS.md` — uma vista filtrada e reescrita para
-consumo do cliente/stakeholder de negócio, sem vocabulário de implementação.
+I read `REQUIREMENTS.md` (the source of technical truth) and generate or
+update `delivery/CLIENT_REQUIREMENTS.md` — a filtered, rewritten view for
+client/business stakeholder consumption, with no implementation vocabulary.
 
-`REQUIREMENTS.md` é sempre a fonte. `CLIENT_REQUIREMENTS.md` é sempre derivado
-dele. Nunca edito `REQUIREMENTS.md` a partir desta skill, e nunca aceito
-informação nova que não esteja lá.
+`REQUIREMENTS.md` is always the source. `CLIENT_REQUIREMENTS.md` is always derived
+from it. This skill never edits `REQUIREMENTS.md`, and never accepts
+new information that is not there.
 
-Ambos os documentos são versionados em Git. Para descobrir o que mudou desde
-a última sincronização, uso o histórico do Git sobre `REQUIREMENTS.md`
-(`git log` / `git diff` no arquivo) como fonte de verdade de mudança — não
-existe changelog interno em nenhum dos dois arquivos.
+Both documents are versioned in Git. To find out what changed since
+the last sync, use the Git history of `REQUIREMENTS.md`
+(`git log` / `git diff` on the file) as the source of truth for changes — there is
+no internal changelog in either file.
 
-## Resolução de caminhos
+## Path resolution
 
-Os artefatos do workspace seguem o layout do FORMAT §2 — a saída fica em
+Workspace artifacts follow the FORMAT §2 layout — the output goes to
 `delivery/CLIENT_REQUIREMENTS.md`.
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do workspace (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Workspaces ainda não adotados continuam legíveis
-durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check first
+the new path (e.g.: `specs/DATA_MODEL.md`); if it does not exist, use the
+legacy path at the workspace root (e.g.: `DATA_MODEL.md`). When **WRITING/GENERATING**, use
+always the new path. Workspaces not yet adopted remain readable
+during the transition.
 
-## Quando me usar
+## When to use me
 
-Use esta skill sempre que `REQUIREMENTS.md` tiver sido criado ou atualizado e o documento voltado ao cliente precisar refletir isso. Cobre os dois casos automaticamente:
+Use this skill whenever `REQUIREMENTS.md` has been created or updated and the client-facing document needs to reflect it. It covers both cases automatically:
 
-- **`CLIENT_REQUIREMENTS.md` não existe** → gero do zero a partir do `REQUIREMENTS.md` atual (salvo em `delivery/`).
-- **`CLIENT_REQUIREMENTS.md` já existe** (em `delivery/` ou na raiz) → sincronizo apenas o que mudou em `REQUIREMENTS.md` desde a última sincronização, preservando o restante.
+- **`CLIENT_REQUIREMENTS.md` does not exist** → I generate it from scratch from the current `REQUIREMENTS.md` (saved in `delivery/`).
+- **`CLIENT_REQUIREMENTS.md` already exists** (in `delivery/` or at the root) → I sync only what changed in `REQUIREMENTS.md` since the last sync, preserving the rest.
 
-Entrada esperada: localizar e ler `REQUIREMENTS.md`. Se não existir, avise que não há fonte e pare. Se houver acesso ao repositório Git, verifique o histórico de commits do arquivo desde a data da última sincronização registrada no `CLIENT_REQUIREMENTS.md` (ver Header) para identificar precisamente o que mudou, em vez de comparar o documento inteiro do zero.
+Expected input: locate and read `REQUIREMENTS.md`. If it does not exist, report that there is no source and stop. If there is access to the Git repository, check the commit history of the file since the last sync date recorded in `CLIENT_REQUIREMENTS.md` (see Header) to identify precisely what changed, instead of comparing the whole document from scratch.
 
-## Estrutura do CLIENT_REQUIREMENTS.md
+## Structure of CLIENT_REQUIREMENTS.md
 
-1. **Header** — título, data da última sincronização, objetivo de negócio em 1-3 frases (sem sistemas internos, siglas técnicas ou nomes de tabelas).
-2. **Scope** — o que está incluído, em linguagem de negócio.
-3. **Actors and Permissions** — mantido como no `REQUIREMENTS.md`.
-4. **Business Rules** — reescritas sem identificadores técnicos e sem os IDs internos (`RN-XXX`) visíveis no corpo do texto — ver regras de filtragem abaixo.
-5. **Use Cases** — fluxos do ponto de vista de quem usa, sem falar em módulos, camadas, ou arquitetura interna.
-6. **Outputs** — documentos, comunicações ou resultados visíveis ao cliente.
-7. **Data Guarantees** — "Persistence and Audit" reescrito em garantia de negócio, sem tabelas, chaves ou estrutura de banco.
-8. **Decisions and Out of Scope** — mantido como no `REQUIREMENTS.md`.
-9. **Open Questions for the Client** — apenas pendências (`PEND-XXX`) que dependem de decisão ou resposta do cliente. Pendências técnicas internas não entram — ver regra de triagem.
-10. **Summary of Changes** — resumo em linguagem de negócio do que mudou desde a última sincronização, derivado do histórico de Git sobre `REQUIREMENTS.md`, não de um changelog manual.
+1. **Header** — title, last sync date, business objective in 1-3 sentences (no internal systems, technical acronyms or table names).
+2. **Scope** — what is included, in business language.
+3. **Actors and Permissions** — kept as in `REQUIREMENTS.md`.
+4. **Business Rules** — rewritten without technical identifiers and without the internal IDs (`RN-XXX`) visible in the body text — see the filtering rules below.
+5. **Use Cases** — flows from the point of view of who uses it, without mentioning modules, layers, or internal architecture.
+6. **Outputs** — documents, communications or results visible to the client.
+7. **Data Guarantees** — "Persistence and Audit" rewritten as business guarantees, without tables, keys or database structure.
+8. **Decisions and Out of Scope** — kept as in `REQUIREMENTS.md`.
+9. **Open Questions for the Client** — only pendings (`PEND-XXX`) that depend on a client decision or answer. Internal technical pendings do not enter — see the triage rule.
+10. **Summary of Changes** — summary in business language of what changed since the last sync, derived from the Git history of `REQUIREMENTS.md`, not from a manual changelog.
 
-Omita uma seção se não houver conteúdo correspondente relevante ao cliente.
+Omit a section if there is no corresponding content relevant to the client.
 
-## Regras de filtragem e reescrita
+## Filtering and rewriting rules
 
-- **Nunca inclua identificadores técnicos.** Campo, tabela, enum, classe, endpoint, ou qualquer coisa em `code formatting` no `REQUIREMENTS.md` vira linguagem natural de negócio aqui.
-- **Nunca exponha os IDs internos (`RN-XXX`, `PEND-XXX`) no corpo do texto do cliente** — eles são instrumentação interna de rastreabilidade, não algo que o cliente precisa ver. Internamente (nos seus próprios registros de trabalho, se precisar rastrear a correspondência), pode manter a referência, mas não no arquivo entregue ao cliente.
-- **Nunca inclua arquitetura interna** — módulos, camadas, serviços, integrações técnicas.
-- **Preserve o significado da regra, não a forma.** Remover jargão técnico não pode enfraquecer nem simplificar demais a regra em si.
-- **Triagem de pendências:** para cada `PEND-XXX`, pergunte "isso depende de decisão do cliente, ou é escolha técnica que o time resolve sozinho?". Só o primeiro tipo entra em "Open Questions for the Client". Na dúvida, não inclua.
+- **Never include technical identifiers.** Field, table, enum, class, endpoint, or anything in `code formatting` in `REQUIREMENTS.md` becomes natural business language here.
+- **Never expose the internal IDs (`RN-XXX`, `PEND-XXX`) in the client text body** — they are internal traceability instrumentation, not something the client needs to see. Internally (in your own working records, if you need to track the correspondence), you may keep the reference, but not in the file delivered to the client.
+- **Never include internal architecture** — modules, layers, services, technical integrations.
+- **Preserve the meaning of the rule, not the form.** Removing technical jargon must not weaken or oversimplify the rule itself.
+- **Pending triage:** for each `PEND-XXX`, ask "does this depend on a client decision, or is it a technical choice the team resolves on its own?". Only the first type enters "Open Questions for the Client". When in doubt, do not include it.
 
-## Regras de sincronização
+## Voice and writing (IMP-024)
 
-- **Não regenere o documento inteiro a cada sincronização.** Use o histórico do Git sobre `REQUIREMENTS.md` desde a última sincronização para identificar exatamente quais regras/seções mudaram, e atualize só essas.
-- **Mudança técnica sem efeito percebido pelo cliente** não gera alteração no `CLIENT_REQUIREMENTS.md` nem entra em "Summary of Changes".
-- **Pendência resolvida em `REQUIREMENTS.md`:** se estava em "Open Questions for the Client" e agora tem decisão registrada como Business Rule, mova para a seção definitiva e remova de pendências.
-- **Nunca deixe o `CLIENT_REQUIREMENTS.md` divergir silenciosamente do `REQUIREMENTS.md`.** Se uma regra mudou na fonte, a versão do cliente reflete a nova regra, e isso aparece no Summary of Changes.
-- Se a mudança em `REQUIREMENTS.md` for ambígua quanto a impactar ou não a experiência do cliente, aplique a decisão conservadora (regra abaixo) e registre a dúvida no retorno.
+The document is read by business people — the FORM is as much part of the deliverable as the content:
 
-## Saída esperada
+- **Opening with a hook** — the Header opens with what changes in the client's operation ("with this project, your team will now be able to..."), not with a description of the system.
+- **Self-reference** — write for the reader: "you/your team/your operation" instead of "the user/the client" where the recipient is the reader themselves.
+- **Prose flow** — where the content is a natural sequence (usage, benefits, what changes), prefer a short paragraph over rigid bullets; bullets are for discrete and comparable items.
+- **Clarity > informality (declared anti-pattern)** — the narrative NEVER creates an ambiguous reference: every "he/it/that" is resolved by the proper name; short sentence (≤ ~25 words); new data only after the context that supports it.
+- **Source invariant** — humanization is of FORM: nothing is invented, added or softened to the point of weakening the rule ("Preserve the meaning of the rule, not the form" — rule above — still rules). Sources of the criteria (conditional — active pack): T1 `neurociencia-atencao-leitor` v1.0.0 + T1 `clareza-textual` v1.0.0.
 
-Produza **o arquivo `delivery/CLIENT_REQUIREMENTS.md` completo**, pronto para salvar ou substituir o anterior — não um diff. Não inclua meta-comentário sobre o processo de triagem no corpo do documento (o "Summary of Changes" é a única exceção, por ser parte do arquivo). Ao final da resposta, sugira uma mensagem de commit objetiva (ex. `docs: sync CLIENT_REQUIREMENTS.md with rule update`). Se `REQUIREMENTS.md` não puder ser localizado, informe isso e não prossiga.
+## Synchronization rules
 
-**Checkpoint de kit (`post-write: validate`):** após escrever, rode `golmet validate` no workspace e corrija o que apontar antes de seguir. Sem kit disponível, anote a pendência "rode golmet validate" para o próximo passo.
+- **Do not regenerate the whole document on every sync.** Use the Git history of `REQUIREMENTS.md` since the last sync to identify exactly which rules/sections changed, and update only those.
+- **A technical change with no effect perceived by the client** generates no change in `CLIENT_REQUIREMENTS.md` and does not enter "Summary of Changes".
+- **Pending resolved in `REQUIREMENTS.md`:** if it was in "Open Questions for the Client" and now has a decision recorded as a Business Rule, move it to the definitive section and remove it from the pendings.
+- **Never let `CLIENT_REQUIREMENTS.md` silently diverge from `REQUIREMENTS.md`.** If a rule changed in the source, the client version reflects the new rule, and that appears in the Summary of Changes.
+- If the change in `REQUIREMENTS.md` is ambiguous as to whether it impacts the client experience or not, apply the conservative decision (rule below) and record the doubt in your reply.
 
-## Resolução de caminhos (FULL)
+## Expected output
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+Produce **the complete `delivery/CLIENT_REQUIREMENTS.md` file**, ready to save or replace the previous one — not a diff. Do not include meta-commentary about the triage process in the document body ("Summary of Changes" is the only exception, since it is part of the file). At the end of the reply, suggest an objective commit message (e.g. `docs: sync CLIENT_REQUIREMENTS.md with rule update`). If `REQUIREMENTS.md` cannot be located, report it and do not proceed.
+
+**Kit checkpoint (`post-write: validate`):** after writing, run `golmet validate` in the workspace and fix whatever it points out before proceeding. Without the kit available, note the pending item "run golmet validate" for the next step.
+
+## Path resolution (FULL)
+
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
 - **`delivery/`:** TASKS.md, TASKS_*.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo; se não existir, use o caminho legado na raiz do módulo. Ao
-**ESCREVER/GERAR**, use sempre o caminho novo. Módulos ainda não migrados
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check first
+the new path; if it does not exist, use the legacy path at the module root. When
+**WRITING/GENERATING**, use always the new path. Modules not yet migrated
+remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `REQUIREMENTS.md` (raiz do workspace) — fonte única da verdade técnica
-- Histórico Git sobre `REQUIREMENTS.md` (`git log` / `git diff`) — delta desde a última sincronização
-- `delivery/CLIENT_REQUIREMENTS.md` (ou raiz, pré-adoção) — versão anterior para sync
+- `REQUIREMENTS.md` (workspace root) — single source of technical truth
+- Git history of `REQUIREMENTS.md` (`git log` / `git diff`) — delta since the last sync
+- `delivery/CLIENT_REQUIREMENTS.md` (or root, pre-adoption) — previous version for sync
+- T1 writing bases of the active pack (conditional — if they exist in `packs/<pack>/domains/`): `neurociencia-atencao-leitor` v1.0.0 (attention/engagement — opening hook, self-reference "you", narrative transportation, fluency) and `clareza-textual` v1.0.0 (comprehension/usage — plain language, given-new order, referential ambiguity forbidden; counterweight: **clarity > informality**) — source of the criteria for the "Voice and writing" subsection (IMP-024; ROUTE, DO NOT REPLICATE)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<Produto>/delivery/CLIENT_REQUIREMENTS.md` — cria do zero ou sincroniza apenas o que mudou
+- `<Product>/delivery/CLIENT_REQUIREMENTS.md` — creates from scratch or syncs only what changed
 
-## Nunca edita
+## Never edits
 
-- `REQUIREMENTS.md` — fonte, somente leitura
-- Artefatos técnicos de spec (DATA_MODEL.md, API_CONTRACTS.md, Features em delivery/, etc.)
-- `golmet.index.json` (único escritor é o kit)
+- `REQUIREMENTS.md` — source, read-only
+- Technical spec artifacts (DATA_MODEL.md, API_CONTRACTS.md, Features in delivery/, etc.)
+- `golmet.index.json` (the kit is the only writer)
 
-## Capacidades
+## Capabilities
 
-- `file` — localizar e ler REQUIREMENTS.md e artefatos do workspace; gravar `delivery/CLIENT_REQUIREMENTS.md`
-- **Esta skill NÃO declara `ask`:** sem pergunta interativa, aplique a decisão conservadora nas ambiguidades — na dúvida sobre impactar o cliente, omita do documento do cliente e registre a dúvida no seu retorno ao operador (nunca invente).
+- `file` — locate and read REQUIREMENTS.md and workspace artifacts; write `delivery/CLIENT_REQUIREMENTS.md`
+- **This skill does NOT declare `ask`:** without an interactive question, apply the conservative decision on ambiguities — in doubt about impacting the client, omit it from the client document and record the doubt in your reply to the operator (never invent).
 
-## Modo de erro
+## Error mode
 
-`strict` — sem `REQUIREMENTS.md` localizável, informe e não prossiga; mudança ambígua quanto a impacto no cliente → decisão conservadora com registro (regra de Capacidades).
+`strict` — without a locatable `REQUIREMENTS.md`, report it and do not proceed; a change ambiguous as to client impact → conservative decision with a record (Capabilities rule).
 
-## Algoritmo
+## Algorithm
 
-1. Localize e leia `REQUIREMENTS.md` do workspace — sem ele, informe e encerre (Modo de erro)
-2. Identifique o delta: com Git, use `git log`/`git diff` sobre `REQUIREMENTS.md` desde a data registrada no Header do `CLIENT_REQUIREMENTS.md`; sem Git, compare o documento inteiro
-3. Reescreva o conteúdo em linguagem de negócio aplicando as regras de filtragem (sem identificadores técnicos, IDs internos ou arquitetura interna)
-4. Faça a triagem das pendências (`PEND-XXX`) — só as que dependem de decisão do cliente entram em "Open Questions for the Client"; na dúvida, omita e registre no retorno
-5. Aplique as regras de sincronização: atualize apenas o que mudou; Summary of Changes coerente com o delta
-6. Escreva `delivery/CLIENT_REQUIREMENTS.md` completo
-7. Rode `golmet validate` (checkpoint post-write) — ou anote a pendência se o kit não estiver disponível
+1. Locate and read the workspace `REQUIREMENTS.md` — without it, report and end (Error mode)
+2. Identify the delta: with Git, use `git log`/`git diff` on `REQUIREMENTS.md` since the date recorded in the Header of `CLIENT_REQUIREMENTS.md`; without Git, compare the whole document
+3. Rewrite the content in business language applying the filtering rules (no technical identifiers, internal IDs or internal architecture)
+4. Triage the pendings (`PEND-XXX`) — only those that depend on a client decision enter "Open Questions for the Client"; when in doubt, omit and record in your reply
+5. Apply the synchronization rules: update only what changed; Summary of Changes consistent with the delta
+6. Write the complete `delivery/CLIENT_REQUIREMENTS.md`
+7. Run `golmet validate` (post-write checkpoint) — or note the pending item if the kit is not available
 
-## Formato de commit
+## Commit format
 
 ```
-docs: sync CLIENT_REQUIREMENTS.md (<produto>)
+docs: sync CLIENT_REQUIREMENTS.md (<product>)
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **CLIENT_REQUIREMENTS.md inexistente** — gere do zero a partir do REQUIREMENTS.md atual.
-- **CLIENT_REQUIREMENTS.md na raiz (pré-adoção do layout)** — sincronize e reloqueie para `delivery/`.
-- **Mudança técnica sem efeito percebido pelo cliente** — não altera o documento nem o Summary of Changes.
-- **PEND técnica interna** — não entra em "Open Questions for the Client" (regra de triagem).
-- **PEND resolvida** — mova para a seção definitiva e remova das pendências (diretiva `> estado: resolved → ...` na fonte).
+- **CLIENT_REQUIREMENTS.md nonexistent** — generate from scratch from the current REQUIREMENTS.md.
+- **CLIENT_REQUIREMENTS.md at the root (pre-adoption of the layout)** — sync and relocate it to `delivery/`.
+- **Technical change with no effect perceived by the client** — changes neither the document nor the Summary of Changes.
+- **Internal technical PEND** — does not enter "Open Questions for the Client" (triage rule).
+- **Resolved PEND** — move it to the definitive section and remove it from the pendings (directive `> estado: resolved → ...` in the source).
 
 ---
 
 compatibility: multi-engine
 
-> **Degradação de checkpoints:** o checkpoint `post-write: validate` depende do kit golmet disponível. Sem o kit, a skill continua funcionando — o checkpoint vira "rode `golmet validate` manualmente" após a escrita.
+> **Checkpoint degradation:** the `post-write: validate` checkpoint depends on the golmet kit being available. Without the kit, the skill keeps working — the checkpoint becomes "run `golmet validate` manually" after writing.
 
-## Convergência com a twin BASE (FULL)
+## Convergence with the BASE twin (FULL)
 
-A twin BASE `gm-clientreq` publicada no kit cobre o fluxo essencial (regra de
-fallback de caminhos legado preservada inline). Esta edição FULL adiciona a
-seção explícita de resolução de caminhos (mapa de pastas do módulo) e
-mantém TODO o conteúdo BASE sem remoções.
+The BASE twin `gm-clientreq` published in the kit covers the essential flow (legacy
+path fallback rule preserved inline). This FULL edition adds the
+explicit path resolution section (module folder map) and
+keeps ALL the BASE content with no removals.

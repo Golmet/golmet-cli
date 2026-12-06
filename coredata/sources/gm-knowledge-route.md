@@ -1,145 +1,146 @@
-# gm-knowledge-route — Roteador de Conhecimento (T1-T5)
 
-Decide o **DESTINO** de um artefato/estado que alguém quer salvar quando não
-há gatilho determinístico — o caso genérico ("salva isso aqui", "onde gravo
-X?", "isso é norma ou aprendizado?"). A tabela **knowledge-routing** do
-AGENTS.md global (bloco `<!-- knowledge-routing -->`) é o **contrato**: esta
-skill é o julgamento estruturado que a aplica, com saída auditável. A skill
-**roteia e delega — nunca grava conteúdo**.
+# gm-knowledge-route — Knowledge Router (T1-T5)
 
-## Fronteira — fora do escopo (destino já resolvido pelo processo)
+Decides the **DESTINATION** of an artifact/state someone wants to save when there
+is no deterministic trigger — the generic case ("save this here", "where do I record
+X?", "is this a rule or a lesson?"). The **knowledge-routing** table of the
+global AGENTS.md (block `<!-- knowledge-routing -->`) is the **contract**: this
+skill is the structured judgment that applies it, with auditable output. The skill
+**routes and delegates — never writes content**.
 
-- `gm-workflow-builder` fundando base de domínio (T1) — `gm-domain-research`
-  é gatilho obrigatório do processo dele.
-- `gm-project-retrospective` extraindo padrão/métrica (T2) — hand-off direto
-  a `gm-pattern-extractor`/`gm-metrics-collector`.
-- Componente novo de engine (skill/agent do workflow) — caminho próprio do
-  `gm-workflow-builder` (pergunta 1 abaixo só CONFIRMA e devolve).
+## Boundary — out of scope (destination already resolved by the process)
 
-Detectou um desses gatilhos no pedido → devolva ao processo, não roteie.
+- `gm-workflow-builder` founding a domain base (T1) — `gm-domain-research`
+  is a mandatory trigger of its process.
+- `gm-project-retrospective` extracting pattern/metric (T2) — direct hand-off
+  to `gm-pattern-extractor`/`gm-metrics-collector`.
+- New engine component (workflow skill/agent) — the `gm-workflow-builder`'s own
+  path (question 1 below only CONFIRMS and returns it).
 
-## Lê (upstream)
+Detected one of these triggers in the request → return it to the process, do not route.
 
-- Bloco `<!-- knowledge-routing -->` do AGENTS.md global — tabela T1-T5 (o
-  contrato) e o roteamento de conhecimento novo
-- Bloco `<!-- gm-pack-accumulation -->` do AGENTS.md global — pack ativo
-  (`packs/<pack-ativo>/`) para resolver os destinos relativos
-- `packs/<pack-ativo>/domains/INDEX.md` e
-  `packs/<pack-ativo>/accumulation/patterns/INDEX.md` — o destino já existe?
-  (roteamento vira ATUALIZAÇÃO — merge incremental)
-- O texto/estado a salvar + contexto do pedido (quem pediu, em que fase)
+## Reads (upstream)
 
-## Gera (downstream)
+- `<!-- knowledge-routing -->` block of the global AGENTS.md — T1-T5 table (the
+  contract) and the new-knowledge routing
+- `<!-- gm-pack-accumulation -->` block of the global AGENTS.md — active pack
+  (`packs/<active-pack>/`) to resolve the relative destinations
+- `packs/<active-pack>/domains/INDEX.md` and
+  `packs/<active-pack>/accumulation/patterns/INDEX.md` — does the destination
+  already exist? (routing becomes an UPDATE — merge incremental)
+- The text/state to save + context of the request (who asked, at which phase)
 
-- Nada em disco — o veredito de roteamento (destino + escritor canônico +
-  formato esperado + porquê) no formato de saída abaixo
-- A delegação acontece no executante (chamador ou `gm-knowledge-router`),
-  não nesta skill
+## Generates (downstream)
 
-## Nunca edita
+- Nothing on disk — the routing verdict (destination + canonical writer +
+  expected format + why) in the output format below
+- Delegation happens in the executor (caller or `gm-knowledge-router`),
+  not in this skill
 
-- **QUALQUER conteúdo** — a skill julga; quem grava são os escritores
-  canônicos (`gm-domain-research`, `gm-pattern-extractor`,
-  `gm-metrics-collector`) ou o próprio operador
-- `rules/` de pack — norma é decisão da ORG: orienta o edit no working copy
-  + `golmet pack publish`, nunca escreve a rule
-- Componentes do workflow (`registry.yaml`, `ARCHITECTURE.md`, `AGENTS.md`)
-- Config do engine como destino de conhecimento — a config do workflow é
-  genérica/portável, sem conteúdo de negócio (mesmo padrão das skills de
-  acúmulo — IMP-061/IMP-111)
+## Never edits
+
+- **ANY content** — the skill judges; the canonical writers do the writing
+  (`gm-domain-research`, `gm-pattern-extractor`,
+  `gm-metrics-collector`) or the operator themself
+- Pack `rules/` — a rule is an ORG decision: guide the edit in the working copy
+  + `golmet pack publish`, never write the rule
+- Workflow components (`registry.yaml`, `ARCHITECTURE.md`, `AGENTS.md`)
+- Engine config as a knowledge destination — the workflow config is
+  generic/portable, with no business content (same pattern as the
+  accumulation skills — IMP-061/IMP-111)
 
 ## Tools
 
-- `file`/`glob`/`grep` — ler os blocos do AGENTS.md e os índices de destino
-- `ask` — ambiguidade real de sobra (nem ordem nem desempate resolvem)
-- `gm_jev_classify` (tool MCP do kit — server `golmet`) — desempate
-  calibrado nos casos 2-4 sobrepostos
+- `file`/`glob`/`grep` — read the AGENTS.md blocks and the destination indexes
+- `ask` — real ambiguity left over (neither order nor tie-break resolves it)
+- `gm_jev_classify` (kit MCP tool — server `golmet`) — calibrated
+  tie-break in overlapping cases 2-4
 
-## Algoritmo — perguntas de encaixe NA ORDEM
+## Algorithm — fit questions IN ORDER
 
-A tabela knowledge-routing é o contrato; as perguntas abaixo a operam.
-Passe na ordem — a PRIMEIRA que encaixa vence (a ordem é o desempate
-default). As perguntas 1-4 roteiam para as stores do contrato; a pergunta 5
-é a **válvula de escape** — o roteador nunca deixa um "salva isso aqui" sem
-rota:
+The knowledge-routing table is the contract; the questions below operate it.
+Go in order — the FIRST that fits wins (the order is the default
+tie-break). Questions 1-4 route to the contract's stores; question 5
+is the **escape valve** — the router never leaves a "save this here" without
+a route:
 
-1. **É componente que o engine carrega (skill/agent)?** → `skills/`/
-   `agents/` do pack (via `gm-skill-creator`/`gm-subagent-creator` +
-   `golmet pack publish`). NÃO roteie aqui — é componente de workflow, não
-   conhecimento de negócio.
-2. **É NORMA que muda o comportamento (gatilho "AO fazer X, leia isto")?**
-   → `packs/<id>/rules/<assunto>.md` — **uma norma por arquivo com gatilho
-   próprio** (a linha do lazy index nasce com o arquivo). Oriente o edit no
-   working copy do pack + `golmet pack publish` — norma é decisão da org; a
-   skill NÃO escreve rules.
-3. **É fundamento perene de domínio (vale sem a org)?** →
-   `packs/<id>/domains/<dominio>/` — DELEGUE ao `gm-domain-research`
-   (formato: `KNOWLEDGE.md` com fontes primárias URL + data de acesso).
-4. **É aprendizado de projeto concluído?** →
-   `packs/<id>/accumulation/{patterns|metrics|nuances}/` — DELEGUE ao
-   `gm-pattern-extractor` (padrão) ou `gm-metrics-collector` (métrica);
-   nuances da org → `accumulation/nuances/<dominio>-nuances.md`.
-5. **VÁLVULA DE ESCAPE — não é nenhum destes?** (rascunho, relatório
-   ad-hoc, dump de análise, artefato sem função definida) → roteia para
-   `.golmet/` do container (zona de trabalho, temporária — FORMAT §2.3)
-   e pergunte ao operador se merece virar estrutura canônica (**promover**,
-   via o escritor canônico correspondente) ou permanecer temporário. O
-   temporário nasce NA ZONA, nunca solto na raiz — e morre ignorado pelo
-   Git (`.golmet/` é gitignored no container).
+1. **Is it a component the engine loads (skill/agent)?** → the pack's `skills/`/
+   `agents/` (via `gm-skill-creator`/`gm-subagent-creator` +
+   `golmet pack publish`). Do NOT route here — it is a workflow component, not
+   business knowledge.
+2. **Is it a RULE that changes behavior (trigger "WHEN doing X, read this")?**
+   → `packs/<id>/rules/<topic>.md` — **one rule per file with its own
+   trigger** (the lazy index line is born with the file). Guide the edit in the
+   pack's working copy + `golmet pack publish` — a rule is an org decision; the
+   skill does NOT write rules.
+3. **Is it a perennial domain foundation (valid without the org)?** →
+   `packs/<id>/domains/<domain>/` — DELEGATE to `gm-domain-research`
+   (format: `KNOWLEDGE.md` with primary sources URL + access date).
+4. **Is it a completed-project lesson?** →
+   `packs/<id>/accumulation/{patterns|metrics|nuances}/` — DELEGATE to
+   `gm-pattern-extractor` (pattern) or `gm-metrics-collector` (metric);
+   org nuances → `accumulation/nuances/<domain>-nuances.md`.
+5. **ESCAPE VALVE — none of these?** (draft, ad-hoc report,
+   analysis dump, artifact with no defined function) → route to
+   the container's `.golmet/` (working zone, temporary — FORMAT §2.3)
+   and ask the operator whether it deserves to become canonical structure (**promote**,
+   via the corresponding canonical writer) or stay temporary. The
+   temporary is born IN THE ZONE, never loose at the root — and dies ignored by
+   Git (`.golmet/` is gitignored in the container).
 
-## Casos ambíguos (2-4 sobrepostos)
+## Ambiguous cases (2-4 overlapping)
 
-Desempate calibrado com `gm_jev_classify` — questões no formato TypeSafe:
+Calibrated tie-break with `gm_jev_classify` — questions in the TypeSafe format:
 
 ```json
-{"destino": {"type": "choice", "criteria": {
-  "norma": "muda comportamento com gatilho AO fazer X, leia isto (T3 rules/)",
-  "dominio": "fundamento perene da área, vale sem a org (T1 domains/)",
-  "aprendizado": "resultado/lição de um projeto concluído (T2 accumulation/)"
+{"destination": {"type": "choice", "criteria": {
+  "rule": "changes behavior with a WHEN doing X, read this trigger (T3 rules/)",
+  "domain": "perennial foundation of the area, valid without the org (T1 domains/)",
+  "learning": "outcome/lesson of a completed project (T2 accumulation/)"
 }}}
 ```
 
-Input: o texto do artefato + as perguntas 2-4. Sem a tool disponível:
-julgamento manual pela ordem das perguntas e **declare a incerteza** no
-output (nunca disfarce o desempate de certeza).
+Input: the artifact text + questions 2-4. With the tool unavailable:
+manual judgment by the order of the questions and **declare the uncertainty** in
+the output (never disguise the tie-break as certainty).
 
-## Contrato de saída
+## Output contract
 
 ```text
 ═══ gm-knowledge-route ═══
-conteúdo:  <resumo em 1 linha>
-destino:   <path T1-T5 resolvido (ou relativo, sem pack ativo) | .golmet/<nome> temporário (válvula de escape, pergunta 5)>
-escritor:  <skill canônica | operador (rules/componente) | operador (promover depois, válvula)>
-formato:   <KNOWLEDGE.md | PATTERN.md | METRICS.md | RULES.md | skill/agent | livre (temporário)>
-porquê:    <1 linha de justificativa — auditável | "sem função definida — válvula de escape">
-incerteza: <baixa | média — critério do desempate | declarada (fallback manual)>
-ação:      <delegar a <skill> | orientar edit + golmet pack publish | devolver ao processo | gravar em .golmet/<nome> e perguntar ao operador: promover ou permanecer temporário>
+content:     <1-line summary>
+destination: <resolved T1-T5 path (or relative, without active pack) | .golmet/<name> temporary (escape valve, question 5)>
+writer:      <canonical skill | operator (rules/component) | operator (promote later, valve)>
+format:      <KNOWLEDGE.md | PATTERN.md | METRICS.md | RULES.md | skill/agent | free (temporary)>
+why:         <1-line justification — auditable | "no defined function — escape valve">
+uncertainty: <low | medium — tie-break criterion | declared (manual fallback)>
+action:      <delegate to <skill> | guide edit + golmet pack publish | return to the process | write to .golmet/<name> and ask the operator: promote or stay temporary>
 ```
 
-## Modo de erro
+## Error mode
 
-`continue` — roteamento falho NÃO bloqueia o fluxo: reporte o veredito
-parcial ou a falha e devolva o conteúdo ao operador (nunca descarte, nunca
-grave "para não perder").
+`continue` — failed routing does NOT block the flow: report the partial
+verdict or the failure and return the content to the operator (never discard, never
+write "so it isn't lost").
 
-- **Pack ativo não configurado** (bloco de acúmulo ausente): pergunte qual
-  é o pack instalado; sem resposta → veredito com destino RELATIVO
-  (`packs/<id>/...`) + pendência de configurar o bloco.
-- **Nem a ordem nem o Jev resolvem**: `ask` ao operador com as 2 hipóteses
-  e o porquê de cada — nunca adivinhe destino.
-- **Destino já existe no índice**: roteie como ATUALIZAÇÃO (os escritores
-  canônicos fazem merge incremental — nunca delete).
+- **Active pack not configured** (accumulation block missing): ask which
+  pack is installed; no answer → verdict with a RELATIVE destination
+  (`packs/<id>/...`) + a pending item to configure the block.
+- **Neither order nor Jev resolves it**: `ask` the operator with the 2 hypotheses
+  and the why of each — never guess a destination.
+- **Destination already exists in the index**: route as an UPDATE (the canonical
+  writers do merge incremental — never delete).
 
-## Casos de Borda
+## Edge Cases
 
-- **Parece norma mas é genérico demais para ter gatilho claro** ("sempre
-  faça assim" sem "AO fazer X, leia isto") → provável fundamento de domínio
-  (pergunta 3) — fundamento vira rule quando ganha gatilho acionável.
-- **Métrica sem projeto concluído** (outcome de tarefa corrente) → não
-  roteia para metrics: T2 metrics é de retrospectiva/projeto concluído;
-  devolva ao ciclo do projeto.
-- **Aprendizado com conteúdo teórico perene dentro** → o padrão fica no T2
-  com a fundação citada; a parte teórica pode justificar fundar/atualizar o
-  T1 via `gm-domain-research` (duas entradas, uma delegação cada).
-- **Operador pede "salva no AGENTS.md"** → recuse por aqui: AGENTS.md é
-  índice lazy/regras de interação, não store de conteúdo — rode o algoritmo.
+- **Looks like a rule but is too generic to have a clear trigger** ("always
+  do it this way" without "WHEN doing X, read this") → probably a domain
+  foundation (question 3) — a foundation becomes a rule when it gains an actionable trigger.
+- **Metric without a completed project** (outcome of a current task) → does not
+  route to metrics: T2 metrics is for retrospective/completed project;
+  return it to the project cycle.
+- **Lesson with perennial theoretical content inside** → the pattern stays in T2
+  with the foundation cited; the theoretical part can justify founding/updating the
+  T1 via `gm-domain-research` (two entries, one delegation each).
+- **Operator asks "save it in AGENTS.md"** → refuse at this level: AGENTS.md is
+  a lazy index/interaction rules, not a content store — run the algorithm.

@@ -1,157 +1,153 @@
----
-name: gm-teststrategy
-kind: full-f3   # edição FULL convergida com a twin BASE (fontes gm-*)
----
 
----
-name: gm-teststrategy
-description: Gera quality/TEST_STRATEGY.md e quality/DEFINITION_OF_DONE.md a partir dos critérios de aceitação e arquitetura — níveis de teste, ferramentas e definição de done do workspace.
-requires: [file, ask]
-degrades:
-  ask: chat-stop
----
-# gm-teststrategy — Estratégia de Testes
+# gm-teststrategy — Test Strategy
 
-Gera `<Produto>/quality/TEST_STRATEGY.md` e `<Produto>/quality/DEFINITION_OF_DONE.md`
-com a estratégia de testes e a definição de done para o workspace.
+Generates `<Product>/quality/TEST_STRATEGY.md` and `<Product>/quality/DEFINITION_OF_DONE.md`
+with the test strategy and the definition of done for the workspace.
 
-## Referências
+## References
 
-- Layout do workspace (pasta `quality/`): FORMAT §2
-- RNs (fonte de contexto): FORMAT §7.2
+- Workspace layout (`quality/` folder): FORMAT §2
+- RNs (context source): FORMAT §7.2
 
-## Resolução de caminhos (FULL)
+## Path resolution (FULL)
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
 - **`delivery/`:** TASKS.md, TASKS_*.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo; se não existir, use o caminho legado na raiz do módulo. Ao
-**ESCREVER/GERAR**, use sempre o caminho novo. Módulos ainda não migrados
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check first
+the new path; if it does not exist, use the legacy path at the module root. When
+**WRITING/GENERATING**, use always the new path. Modules not yet migrated
+remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<Produto>/specs/ACCEPTANCE_CRITERIA.md` (se existir; fallback: raiz)
-- `<Produto>/specs/ARCHITECTURE.md` (se existir, para stack de teste; fallback: raiz)
-- `<Produto>/specs/SECURITY.md` (se existir, para requisitos de segurança; fallback: raiz)
-- `<Produto>/specs/API_CONTRACTS.md` (se existir, para testes de API; fallback: raiz)
-- `<Produto>/specs/ERROR_CATALOG.md` (se existir, para casos de teste de erro; fallback: raiz)
-- `<Produto>/REQUIREMENTS.md` (para contexto)
+- `<Product>/specs/ACCEPTANCE_CRITERIA.md` (if present; fallback: root)
+- `<Product>/specs/ARCHITECTURE.md` (if present, for the test stack; fallback: root)
+- `<Product>/specs/SECURITY.md` (if present, for security requirements; fallback: root)
+- `<Product>/specs/API_CONTRACTS.md` (if present, for API tests; fallback: root)
+- `<Product>/specs/ERROR_CATALOG.md` (if present, for error test cases; fallback: root)
+- `<Product>/REQUIREMENTS.md` (for context)
+- Feature analyses with declared NFRs — glob `<Product>/analysis/RN-*/RN-* — Analise-Tecnica.md`, section `## NFRs` when present (IMP-016) — measurable targets per feature that the strategy catalog inherits
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<Produto>/quality/TEST_STRATEGY.md`
-- `<Produto>/quality/DEFINITION_OF_DONE.md`
+- `<Product>/quality/TEST_STRATEGY.md`
+- `<Product>/quality/DEFINITION_OF_DONE.md`
 
-## Nunca edita
+## Never edits
 
 - `ACCEPTANCE_CRITERIA.md`
 - `ARCHITECTURE.md`
-- `golmet.index.json` (único escritor é o kit)
+- `golmet.index.json` (the kit is the only writer)
 
-## Capacidades
+## Capabilities
 
-- `file` — ler documentos upstream e escrever TEST_STRATEGY.md, DEFINITION_OF_DONE.md
-- `ask` — para decisões de estratégia (sem ask nativo: pergunte no chat e PARE — nunca adivinhe)
+- `file` — read upstream documents and write TEST_STRATEGY.md, DEFINITION_OF_DONE.md
+- `ask` — for strategy decisions (no native ask: ask in chat and STOP — never guess)
 
-## Modo de erro
+## Error mode
 
-`skip` — tier completo, baixa frequência, não bloqueia.
+`skip` — full tier, low frequency, does not block.
 
-## Algoritmo
+## Algorithm
 
-1. Leia `specs/ACCEPTANCE_CRITERIA.md` (se existir) para derivar os níveis de teste necessários
-2. Leia `specs/ARCHITECTURE.md` e `specs/SECURITY.md` (se existirem) para stack, ferramentas e requisitos de segurança testáveis
-3. Leia `specs/API_CONTRACTS.md` e `specs/ERROR_CATALOG.md` (se existirem) para testes de contrato e de erro
-4. Preencha o template de TEST_STRATEGY.md (níveis, ferramentas, dados de teste, CI/CD)
-5. Derive o checklist de DEFINITION_OF_DONE.md a partir dos critérios de aceitação e da estratégia
-6. Escreva ambos em `quality/`
-7. Aponte o próximo passo natural: fechado o conjunto de specs do workspace, a camada seguinte é a de features — proponha gerá-la com `gm-taskspec` (análise `analysis/RN-NNN — <título>/` + feature `delivery/<grupo>/RN-NNN — <título> — Feature.md`) ou confirme a ordem com o roteamento do perfil (se disponível).
+1. Read `specs/ACCEPTANCE_CRITERIA.md` (if present) to derive the required test levels
+2. Read `specs/ARCHITECTURE.md` and `specs/SECURITY.md` (if present) for stack, tools and testable security requirements
+3. Read `specs/API_CONTRACTS.md` and `specs/ERROR_CATALOG.md` (if present) for contract and error tests
+4. Fill in the TEST_STRATEGY.md template (levels, tools, test data, CI/CD)
+5. Derive the DEFINITION_OF_DONE.md checklist from the acceptance criteria and the strategy
+6. Write both to `quality/`
+7. Point to the natural next step: with the workspace spec set closed, the next layer is features — propose generating it with `gm-taskspec` (analysis `analysis/RN-NNN — <title>/` + feature `delivery/<group>/RN-NNN — <title> — Feature.md`) or confirm the order with the profile routing (if available).
 
-## Formato de commit
+## Commit format
 
 ```
-docs: add test strategy and dod for <produto>
+docs: add test strategy and dod for <product>
 ```
 
 ## Template — TEST_STRATEGY.md
 
 ```markdown
-# Test Strategy — [Nome do Sistema]
+# Test Strategy — [System Name]
 
-> **Última atualização:** DD/MM/AAAA
+> **Last updated:** DD/MM/YYYY
 
 ---
 
-## 1. Níveis de Teste
+## 1. Test Levels
 
-| Nível | Responsável | Ferramenta | Cobertura esperada |
+| Level | Owner | Tool | Expected coverage |
 |---|---|---|---|
-| Unitário | Dev | | > 80% |
-| Integração | Dev | | Fluxos críticos |
-| API (contrato) | Dev | | Todos endpoints |
-| E2E | QA | | Fluxos principais |
+| Unit | Dev | | > 80% |
+| Integration | Dev | | Critical flows |
+| API (contract) | Dev | | All endpoints |
+| E2E | QA | | Main flows |
 
-## 2. Ferramentas
+## 2. Tools
 
-| Finalidade | Ferramenta |
+| Purpose | Tool |
 |---|---|
 
-## 3. Dados de Teste
+## 3. Test Data
 
-| Origem | Estratégia |
+| Source | Strategy |
 |---|---|
 
 ## 4. CI/CD
 
-| Pipeline | Gatilho | Ações |
+| Pipeline | Trigger | Actions |
 |---|---|---|
+
+## 5. NFRs per feature (inherited from analyses — IMP-016)
+
+| Feature | Category | Measurable requirement | Test level that covers it |
+|---|---|---|---|
 ```
 
 ## Template — DEFINITION_OF_DONE.md
 
 ```markdown
-# Definition of Done — [Nome do Sistema]
+# Definition of Done — [System Name]
 
-> **Última atualização:** DD/MM/AAAA
+> **Last updated:** DD/MM/YYYY
 
 ---
 
-## Checklist (todos devem ser true para considerar "done")
+## Checklist (all must be true to consider it "done")
 
-- [ ] Código revisado por pelo menos 1 par
-- [ ] Testes unitários passando
-- [ ] Testes de integração passando
-- [ ] Documentação atualizada (REQUIREMENTS, API_CONTRACTS, UI_SPEC)
-- [ ] Critérios de aceitação validados
-- [ ] Sem alertas de segurança críticos
-- [ ] CHANGELOG.md atualizado
-- [ ] `golmet validate` verde no workspace (estado consistente com o FORMAT)
+- [ ] Code reviewed by at least 1 peer
+- [ ] Unit tests passing
+- [ ] Integration tests passing
+- [ ] Documentation updated (REQUIREMENTS, API_CONTRACTS, UI_SPEC)
+- [ ] Acceptance criteria validated
+- [ ] No critical security alerts
+- [ ] CHANGELOG.md updated
+- [ ] `golmet validate` green in the workspace (state consistent with the FORMAT)
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Sem ACCEPTANCE_CRITERIA.md** — derive os níveis das RNs em REQUIREMENTS.md e sinalize que os critérios formais ainda não existem.
-- **Projeto API-only (sem UI)** — marque E2E de interface como não aplicável; mantenha unitário, integração e API.
-- **Stack não informada** — pergunte via `ask` antes de fixar ferramentas. Sem ask nativo: pergunte no chat e PARE — nunca adivinhe.
-- **Workspace sem CI/CD definido** — registre a seção correspondente como "a definir" em vez de inventar pipeline.
+- **No ACCEPTANCE_CRITERIA.md** — derive the levels from the RNs in REQUIREMENTS.md and flag that the formal criteria do not exist yet.
+- **API-only project (no UI)** — mark interface E2E as not applicable; keep unit, integration and API.
+- **Stack not informed** — ask via `ask` before fixing the tools. No native ask: ask in chat and STOP — never guess.
+- **Workspace with no CI/CD defined** — record the corresponding section as "to be defined" instead of inventing a pipeline.
+- **No analyses with an NFRs section (pre-IMP-016 workspace or features without NFRs)** — section 5 marked as empty (`No NFR declared`) — never invent targets.
 
 ---
 
 compatibility: multi-engine
 
-> **Degradação de checkpoints:** esta skill não declara checkpoints de kit — funciona integralmente sem o kit presente.
+> **Checkpoint degradation:** this skill declares no kit checkpoints — it works fully without the kit present.
 
-## Convergência com a twin BASE (FULL)
+## Convergence with the BASE twin (FULL)
 
-A twin BASE `gm-teststrategy` publicada no kit cobre o fluxo essencial (regra de
-fallback de caminhos legado preservada inline). Esta edição FULL adiciona a
-seção explícita de resolução de caminhos (mapa de pastas do módulo) e
-mantém TODO o conteúdo BASE sem remoções.
+The BASE twin `gm-teststrategy` published in the kit covers the essential flow (the legacy
+path fallback rule preserved inline). This FULL edition adds the
+explicit path resolution section (module folder map) and
+keeps ALL the BASE content with no removals.

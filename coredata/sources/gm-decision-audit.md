@@ -1,202 +1,203 @@
-# gm-decision-audit — Auditoria de Decisões
 
-Valida a integridade semântica e estrutural de `<modulo>/<projeto>/DECISIONS.md`.
-Diferente do `gm-validate` (que valida a DAG de RNs → downstreams), este skill
-foca exclusivamente em **conflitos, inconsistências e integridade das decisões**.
+# gm-decision-audit — Decision Audit
 
-**Diferenciação:**
+Validates the semantic and structural integrity of `<module>/<project>/DECISIONS.md`.
+Unlike `gm-validate` (which validates the RN → downstream DAG), this skill
+focuses exclusively on **decision conflicts, inconsistencies and integrity**.
 
-| Skill | Escopo |
+**Differentiation:**
+
+| Skill | Scope |
 |-------|--------|
-| `gm-validate` | Integridade da DAG inteira (RNs → downstreams, IDs quebrados, CRs stale) |
-| `gm-decision-log` | Criação de novas decisões (merge incremental) |
-| `gm-decision-audit` | Integridade semântica de DECISIONS.md (conflitos, sequência, referências) |
+| `gm-validate` | Integrity of the entire DAG (RNs → downstreams, broken IDs, stale CRs) |
+| `gm-decision-log` | Creation of new decisions (incremental merge) |
+| `gm-decision-audit` | Semantic integrity of DECISIONS.md (conflicts, sequence, references) |
 
-## Referências
+## References
 
-- IDs ADR-NNN: `CONSTITUTION.md §1` (entradas `DEC-XXX` pré-migração = legado imutável — reconhecidas, nunca renumerar)
-- DECISIONS.md: artefato da raiz do módulo (Fase 1 — Requirements)
-- Grafo de documentos: `CONSTITUTION.md §4`
+- ADR-NNN IDs: `CONSTITUTION.md §1` (pre-migration `DEC-XXX` entries = immutable legacy — recognized, never renumber)
+- DECISIONS.md: module-root artifact (Phase 1 — Requirements)
+- Document graph: `CONSTITUTION.md §4`
 
-## Resolução de caminhos (IMP-011)
+## Path resolution (IMP-011)
 
-Os artefatos do módulo seguem a estrutura com subpastas (IMP-011):
+Module artifacts follow the subfolder structure (IMP-011):
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
 - **`delivery/`:** TASKS.md, TASKS_*.md, TASKS_AZURE_CONSOLIDADO.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do módulo (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Módulos ainda não migrados via `gm-restructure`
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check the
+new path first (e.g. `specs/DATA_MODEL.md`); if it does not exist, use the
+legacy path at the module root (e.g. `DATA_MODEL.md`). When **WRITING/GENERATING**, always
+use the new path. Modules not yet migrated via `gm-restructure`
+remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<modulo>/<projeto>/DECISIONS.md` (artefato principal — todas as decisões)
-- `<modulo>/<projeto>/REQUIREMENTS.md` (verificar se RNs/PENDs referenciados existem)
-- `<modulo>/<projeto>/support/CHANGE_REQUESTS.md` (se existir — verificar CRs vinculados a decisões)
+- `<module>/<project>/DECISIONS.md` (main artifact — all decisions)
+- `<module>/<project>/REQUIREMENTS.md` (verify that referenced RNs/PENDs exist)
+- `<module>/<project>/support/CHANGE_REQUESTS.md` (if it exists — verify CRs linked to decisions)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<modulo>/<projeto>/quality/DECISION_AUDIT_<yyyy-MM-dd-hh:mm>.md` (relatório de auditoria)
+- `<module>/<project>/quality/DECISION_AUDIT_<yyyy-MM-dd-hh:mm>.md` (audit report)
 
-## Nunca edita
+## Never edits
 
-- `DECISIONS.md` (read-only — apenas diagnostica, nunca altera decisões)
+- `DECISIONS.md` (read-only — only diagnoses, never alters decisions)
 - `REQUIREMENTS.md`
-- Nenhum outro artefato. **Read-only absoluto.**
+- No other artifact. **Absolutely read-only.**
 
 ## Tools
 
-- `read` (ler DECISIONS.md, REQUIREMENTS.md, CHANGE_REQUESTS.md)
-- `grep` (buscar referências cruzadas, IDs RN-XXX/PEND-XXX)
-- `write` (escrever DECISION_AUDIT_*.md)
-- `glob` (verificar existência de arquivos)
-- `bash` (exclusivo da Segunda Camada Semântica Jev — ver seção própria)
+- `read` (read DECISIONS.md, REQUIREMENTS.md, CHANGE_REQUESTS.md)
+- `grep` (search cross-references, RN-XXX/PEND-XXX IDs)
+- `write` (write DECISION_AUDIT_*.md)
+- `glob` (check file existence)
+- `bash` (exclusive to the Jev Semantic Second Layer — see its own section)
 
-## Modo de erro
+## Error mode
 
-`warn` — se DECISIONS.md não existir ou estiver vazio, gere relatório
-indicando "nenhuma decisão registrada" e sugira criar via `gm-decision-log`.
-Não bloqueie o pipeline.
+`warn` — if DECISIONS.md does not exist or is empty, generate a report
+indicating "no decisions recorded" and suggest creating one via `gm-decision-log`.
+Do not block the pipeline.
 
-## Formato de commit
+## Commit format
 
 ```
 docs(requirements): add decision audit <timestamp>
 ```
 
-## Algoritmo
+## Algorithm
 
-### Passo 1 — Descobrir módulo
+### Step 1 — Discover module
 
-Use `glob` para encontrar diretórios com `PROJECT_CHARTER.md`.
+Use `glob` to find directories with `PROJECT_CHARTER.md`.
 
-- Se nenhum → "Nenhum módulo workflow encontrado. Informe o caminho do módulo."
-- Se 1 → use-o.
-- Se múltiplos → `question` para perguntar qual módulo analisar.
+- If none → "No workflow module found. Inform the module path."
+- If 1 → use it.
+- If multiple → `question` to ask which module to analyze.
 
-### Passo 2 — Ler DECISIONS.md
+### Step 2 — Read DECISIONS.md
 
-Leia `<modulo>/<projeto>/DECISIONS.md` (com fallback para raiz se pré-IMP-011).
+Read `<module>/<project>/DECISIONS.md` (with fallback to the root if pre-IMP-011).
 
-Se o arquivo não existir ou estiver vazio → gere relatório "nenhuma
-decisão registrada" e encerre.
+If the file does not exist or is empty → generate the "no
+decisions recorded" report and stop.
 
-### Passo 3 — Extrair decisões
+### Step 3 — Extract decisions
 
-Para cada entrada — ADR atual (`## ADR-NNN: [título]`) ou legada
-(`## [DEC-XXX]`) — extraia:
+For each entry — current ADR (`## ADR-NNN: [title]`) or legacy
+(`## [DEC-XXX]`) — extract:
 
-- **ID** (ADR-NNN; DEC-XXX = legado) e **esquema** (`adr` | `legado`)
-- **Título**
-- **Data**
-- **Status** (ADR: Aceito | Proposto | Rejeitado | Superseded by
-  ADR-YYY; legado DEC: active / superseded by DEC-YYY)
-- **RNs referenciadas** (campo "RNs afetadas")
-- **PENDs referenciados** (campo "PENDs resolvidos")
-- **Artefatos downstream referenciados**
-- **Conteúdo textual** (para análise semântica)
+- **ID** (ADR-NNN; DEC-XXX = legacy) and **schema** (`adr` | `legacy`)
+- **Title**
+- **Date**
+- **Status** (ADR: Accepted | Proposed | Rejected | Superseded by
+  ADR-YYY; legacy DEC: active / superseded by DEC-YYY)
+- **Referenced RNs** ("Affected RNs" field)
+- **Referenced PENDs** ("Resolved PENDs" field)
+- **Referenced downstream artifacts**
+- **Textual content** (for semantic analysis)
 
-### Passo 4 — Validações
+### Step 4 — Validations
 
-Execute as 7 categorias de validação abaixo.
+Run the 7 validation categories below.
 
-### Passo 5 — Gerar relatório
+### Step 5 — Generate report
 
-Monte o relatório com o template e salve em `quality/DECISION_AUDIT_<timestamp>.md`.
+Assemble the report from the template and save it to `quality/DECISION_AUDIT_<timestamp>.md`.
 
-## Categorias de Validação
+## Validation Categories
 
-### 1. Sequência de IDs
+### 1. ID sequence
 
-Verifique se os IDs ADR-NNN são sequenciais e ininterruptos (a sequência
-ADR é independente das entradas legadas DEC-XXX).
+Check that ADR-NNN IDs are sequential and unbroken (the ADR
+sequence is independent of the legacy DEC-XXX entries).
 
-- **Erro:** ADR-003 pulou para ADR-005 (ADR-004 ausente)
-- **Erro:** ADR-002 registrado depois de ADR-003 (ordem cronológica invertida)
-- **Warning:** IDs não começam em ADR-001 (pode ser intencional se módulo pré-workflow)
+- **Error:** ADR-003 jumped to ADR-005 (ADR-004 missing)
+- **Error:** ADR-002 recorded after ADR-003 (inverted chronological order)
+- **Warning:** IDs do not start at ADR-001 (may be intentional for a pre-workflow module)
 
-### 2. Status consistente
+### 2. Consistent status
 
-Verifique se o campo `Status` está presente e válido em cada entrada.
-Valores válidos — ADR: `Aceito`, `Proposto`, `Rejeitado`, `Superseded
-by ADR-YYY`; legado DEC: `active`, `superseded by DEC-YYY`.
+Check that the `Status` field is present and valid in every entry.
+Valid values — ADR: `Accepted`, `Proposed`, `Rejected`, `Superseded
+by ADR-YYY`; legacy DEC: `active`, `superseded by DEC-YYY`.
 
-- **Erro:** ADR sem campo Status
-- **Erro:** Status com valor inválido (fora dos valores válidos do seu esquema)
-- **Erro:** ADR marcada como `Superseded by ADR-YYY` mas ADR-YYY não
-  existe (idem par legado: `superseded by DEC-YYY` sem DEC-YYY)
-- **Erro:** entrada marcada como `Superseded`/`superseded` mas ainda é
-  referenciada como ativa em outro lugar
+- **Error:** ADR without a Status field
+- **Error:** Status with an invalid value (outside the valid values of its schema)
+- **Error:** ADR marked as `Superseded by ADR-YYY` but ADR-YYY does not
+  exist (same for the legacy pair: `superseded by DEC-YYY` without DEC-YYY)
+- **Error:** entry marked as `Superseded`/`superseded` but still
+  referenced as active elsewhere
 
-### 3. Conflitos semânticos
+### 3. Semantic conflicts
 
-Analise o **conteúdo textual** de cada decisão ativa (ADR ou DEC legada)
-em pares para detectar contradições.
+Analyze the **textual content** of each active decision (ADR or legacy DEC)
+in pairs to detect contradictions.
 
-Estratégia de detecção:
-1. Para cada par de decisões ativas, compare os campos "Decisão" e
-   "Consequências" (legado: "Justificativa")
-2. Busque por termos opostos: "usar X" vs "não usar X", "simplificar" vs "complexificar"
-3. Busque por referências ao mesmo RN/PEND com decisões opostas
-4. Busque por artefatos downstream conflitantes (ex: ADR-001 diz "usar PostgreSQL" e ADR-005 diz "usar MySQL")
+Detection strategy:
+1. For each pair of active decisions, compare the "Decision" and
+   "Consequences" fields (legacy: "Justification")
+2. Search for opposite terms: "use X" vs "do not use X", "simplify" vs "complicate"
+3. Search for references to the same RN/PEND with opposite decisions
+4. Search for conflicting downstream artifacts (e.g. ADR-001 says "use PostgreSQL" and ADR-005 says "use MySQL")
 
-- **Erro:** Duas decisões ativas contradizem explicitamente uma à outra
-- **Warning:** Duas decisões ativas tratam do mesmo tema com abordagens diferentes (pode ser intencional — sinalizar para revisão humana)
+- **Error:** Two active decisions explicitly contradict each other
+- **Warning:** Two active decisions address the same topic with different approaches (may be intentional — flag for human review)
 
-### 4. Referências quebradas
+### 4. Broken references
 
-Para cada decisão, verifique se os IDs referenciados existem nos documentos de origem.
+For each decision, check that the referenced IDs exist in the source documents.
 
-- `RN-XXX` → deve existir em `REQUIREMENTS.md` §6 (Regras de Negócio)
-- `PEND-XXX` → deve existir em `REQUIREMENTS.md` §8 (Pendências)
-- `ADR-YYY` (em "Superseded by") → deve existir em `DECISIONS.md`
-  (par legado: `DEC-YYY` em "superseded by")
-- `CR-XXX` → deve existir em `CHANGE_REQUESTS.md` (se aplicável)
+- `RN-XXX` → must exist in `REQUIREMENTS.md` §6 (Business Rules)
+- `PEND-XXX` → must exist in `REQUIREMENTS.md` §8 (Pending Items)
+- `ADR-YYY` (in "Superseded by") → must exist in `DECISIONS.md`
+  (legacy pair: `DEC-YYY` in "superseded by")
+- `CR-XXX` → must exist in `CHANGE_REQUESTS.md` (if applicable)
 
-- **Erro:** ADR-003 referencia RN-099 mas RN-099 não existe em REQUIREMENTS.md
-- **Warning:** ADR-002 referencia PEND-007 que está marcado como "resolvido" — verificar se a resolução está correta
+- **Error:** ADR-003 references RN-099 but RN-099 does not exist in REQUIREMENTS.md
+- **Warning:** ADR-002 references PEND-007 which is marked as "resolved" — verify the resolution is correct
 
-### 5. Decisões sem impacto
+### 5. Decisions without impact
 
-Verifique se há decisões ativas (ADR) sem nenhuma referência a RN, PEND ou artefato downstream.
+Check for active decisions (ADR) with no reference to any RN, PEND or downstream artifact.
 
-- **Warning:** ADR-004 não referencia nenhuma RN, PEND ou artefato — pode estar incompleta ou desatualizada
+- **Warning:** ADR-004 references no RN, PEND or artifact — it may be incomplete or outdated
 
-### 6. Decisões órfãs (sem traceability)
+### 6. Orphan decisions (without traceability)
 
-Verifique se há RNs/PENDs que deveriam ter uma DEC vinculada mas não têm.
+Check for RNs/PENDs that should have a linked DEC but do not.
 
-1. Leia REQUIREMENTS.md e extraia todas as RNs ativas
-2. Para cada RN, verifique se há pelo menos uma decisão (ADR ou DEC
-   legada) que a referencia
-3. Identifique RNs sem decisão vinculada
+1. Read REQUIREMENTS.md and extract all active RNs
+2. For each RN, check whether at least one decision (ADR or legacy
+   DEC) references it
+3. Identify RNs without a linked decision
 
-- **Warning:** RN-012 não é referenciada por nenhuma decisão — pode precisar de uma decisão formal
-- **Info:** RNs com apenas 1 decisão referenciando são "bem documentadas"; RNs com múltiplas decisões podem ter conflito
+- **Warning:** RN-012 is not referenced by any decision — it may need a formal decision
+- **Info:** RNs with only 1 decision referencing them are "well documented"; RNs with multiple decisions may have a conflict
 
-### 7. Decisões obsoletas (stale)
+### 7. Stale decisions
 
-Verifique se há decisões ativas que referenciam artefatos que não existem mais ou foram renomeados.
+Check for active decisions referencing artifacts that no longer exist or were renamed.
 
-- **Erro:** ADR-001 referencia `schema_antigo.md` que não existe mais
-- **Warning:** ADR-003 foi criada há mais de 90 dias e não foi atualizada — pode estar desatualizada
+- **Error:** ADR-001 references `old_schema.md` which no longer exists
+- **Warning:** ADR-003 was created more than 90 days ago and has not been updated — it may be outdated
 
 ## Template — DECISION_AUDIT_<timestamp>.md
 
 ```yaml
 ---
-project: <NOME_DO_MODULO>
+project: <MODULE_NAME>
 module: decision-audit
-audience: [requirements, governanca]
+audience: [requirements, governance]
 status: draft
 generated_at: "YYYY-MM-DDTHH:mm:ssZ"
 decisions_analyzed: N
@@ -204,185 +205,185 @@ decisions_analyzed: N
 ```
 
 ```markdown
-# Decision Audit — <nome-do-modulo>
+# Decision Audit — <module-name>
 
-> **Gerado em:** DD/MM/AAAA HH:MM
-> **Decisões analisadas:** N (X ativas, Y superseded, Z legadas DEC-XXX)
-> **Resultado Geral:** ✅ Sem problemas | ⚠️ Warnings | ❌ Erros encontrados
+> **Generated at:** DD/MM/YYYY HH:MM
+> **Decisions analyzed:** N (X active, Y superseded, Z legacy DEC-XXX)
+> **Overall result:** ✅ No problems | ⚠️ Warnings | ❌ Errors found
 
 ---
 
-## Resumo
+## Summary
 
-| Categoria | Erros | Warnings | Info |
+| Category | Errors | Warnings | Info |
 |-----------|-------|----------|------|
-| 1. Sequência de IDs | N | N | N |
-| 2. Status consistente | N | N | — |
-| 3. Conflitos semânticos | N | N | — |
-| 4. Referências quebradas | N | N | — |
-| 5. Decisões sem impacto | — | N | — |
-| 6. Decisões órfãs | — | N | N |
-| 7. Decisões obsoletas | N | N | — |
-| 8. Legado (DEC-XXX) | — | — | N |
+| 1. ID sequence | N | N | N |
+| 2. Consistent status | N | N | — |
+| 3. Semantic conflicts | N | N | — |
+| 4. Broken references | N | N | — |
+| 5. Decisions without impact | — | N | — |
+| 6. Orphan decisions | — | N | N |
+| 7. Stale decisions | N | N | — |
+| 8. Legacy (DEC-XXX) | — | — | N |
 | **Total** | **N** | **N** | **N** |
 
 ---
 
-## 1. Sequência de IDs
+## 1. ID Sequence
 
-<lista de problemas de sequência ou "✅ Sequência OK">
-
----
-
-## 2. Status Consistente
-
-<lista de entradas com status inconsistente ou ausente>
+<list of sequence problems or "✅ Sequence OK">
 
 ---
 
-## 3. Conflitos Semânticos
+## 2. Consistent Status
+
+<list of entries with inconsistent or missing status>
+
+---
+
+## 3. Semantic Conflicts
 
 ### ADR-XXX vs ADR-YYY
 
-**ADR-XXX:** <resumo da decisão>
-**ADR-YYY:** <resumo da decisão>
-**Conflito:** <descrição do conflito>
-**Prob. Jev:** <0.00-1.00 — só quando a Segunda Camada rodou>
-**Recomendação:** <ação sugerida — revisar ambas, manter apenas uma, etc.>
+**ADR-XXX:** <decision summary>
+**ADR-YYY:** <decision summary>
+**Conflict:** <description of the conflict>
+**Jev Prob.:** <0.00-1.00 — only when the Second Layer ran>
+**Recommendation:** <suggested action — review both, keep only one, etc.>
 
-<ou "✅ Nenhum conflito semântico detectado">
+<or "✅ No semantic conflict detected">
 
 ---
 
-## 4. Referências Quebradas
+## 4. Broken References
 
-| ADR | Referência | Tipo | Status |
+| ADR | Reference | Type | Status |
 |-----|-----------|------|--------|
-| ADR-003 | RN-099 | RN | ❌ Não existe |
-| ADR-002 | PEND-007 | PEND | ⚠️ Já resolvido |
+| ADR-003 | RN-099 | RN | ❌ Does not exist |
+| ADR-002 | PEND-007 | PEND | ⚠️ Already resolved |
 
-<ou "✅ Todas as referências são válidas">
+<or "✅ All references are valid">
 
 ---
 
-## 5. Decisões sem Impacto
+## 5. Decisions without Impact
 
-| ADR | Título | Observação |
+| ADR | Title | Note |
 |-----|--------|------------|
 
-<ou "✅ Todas as decisões têm impacto mapeado">
+<or "✅ All decisions have mapped impact">
 
 ---
 
-## 6. Decisões Órfãs (RNs sem DEC)
+## 6. Orphan Decisions (RNs without a DEC)
 
-| RN | Título | Observação |
+| RN | Title | Note |
 |----|--------|------------|
 
-<ou "✅ Todas as RNs têm pelo menos uma DEC vinculada">
+<or "✅ All RNs have at least one linked DEC">
 
 ---
 
-## 7. Decisões Obsoletas
+## 7. Stale Decisions
 
-| ADR | Última atualização | Dias | Observação |
+| ADR | Last updated | Days | Note |
 |-----|-------------------|------|------------|
 
-<ou "✅ Nenhuma decisão obsoleta detectada">
+<or "✅ No stale decision detected">
 
 ---
 
-## 8. Legado (DEC-XXX)
+## 8. Legacy (DEC-XXX)
 
-Entradas pré-migração no esquema DEC-XXX — **imutáveis**, listadas apenas
-para inventário. Não geram erro nem warning.
+Pre-migration entries in the DEC-XXX schema — **immutable**, listed only
+for inventory. They raise neither errors nor warnings.
 
-| ID legado | Título | Observação |
+| Legacy ID | Title | Note |
 |-----------|--------|------------|
-| DEC-001 | <título> | <ex: referenciada por ADR-002> |
+| DEC-001 | <title> | <e.g. referenced by ADR-002> |
 
-<ou "✅ Nenhuma entrada legada DEC-XXX">
+<or "✅ No legacy DEC-XXX entry">
 
 ---
 
-## Recomendações
+## Recommendations
 
-| Prioridade | Ação | Decisão afetada |
+| Priority | Action | Affected decision |
 |-----------|------|-----------------|
-| ❌ Alta | <ação> | ADR-XXX |
-| ⚠️ Média | <ação> | ADR-YYY |
-| ℹ️ Baixa | <ação> | ADR-ZZZ |
+| ❌ High | <action> | ADR-XXX |
+| ⚠️ Medium | <action> | ADR-YYY |
+| ℹ️ Low | <action> | ADR-ZZZ |
 ```
 
-## Segunda Camada Semântica (Jev — opcional, não bloqueante)
+## Semantic Second Layer (Jev — optional, non-blocking)
 
-A leitura das contradições (Categoria 3) é feita pelo agente. Para pares de
-decisões **ativas** com tema comum, opcionalmente obtenha uma **segunda
-opinião calibrada** do modelo Jev (TypeSafe System One) antes de redigir o
-bloco de conflito. A camada é **aditiva**: sem chave de API, sem rede ou em
-caso de erro, siga apenas com a análise do agente (registre "Camada Jev:
-não executada" no fim do relatório).
+The reading of contradictions (Category 3) is done by the agent. For pairs of
+**active** decisions with a common topic, optionally obtain a calibrated
+**second opinion** from the Jev model (TypeSafe System One) before drafting the
+conflict block. The layer is **additive**: without an API key, without network or
+in case of error, proceed with the agent analysis only (record "Jev Layer:
+not executed" at the end of the report).
 
-**Quando acionar:** apenas para pares candidatos a conflito identificados
-na Categoria 3 — não para todos os pares (custo). Executor: delegue ao
-subagent `@gm-jev-classifier` (via task) OU execute o curl diretamente
-abaixo — os dois caminhos são equivalentes.
+**When to trigger:** only for conflict-candidate pairs identified
+in Category 3 — not for all pairs (cost). Executor: delegate to the
+subagent `@gm-jev-classifier` (via task) OR run the curl directly
+below — the two paths are equivalent.
 
-**Chamada (PowerShell):**
+**Call (PowerShell):**
 
 ```powershell
 $key = [System.Environment]::GetEnvironmentVariable("TYPESAFE_API_KEY", "User")
-$state = "ADR-XXX (status, decisor): <resumo da decisao 1>`nADR-YYY (status, decisor): <resumo da decisao 2>"
+$state = "ADR-XXX (status, decider): <summary of decision 1>`nADR-YYY (status, decider): <summary of decision 2>"
 $body = @{
   state = $state; model = "jev-latest"
   questions = @{
-    contradicao = @{ type = "noul"; instructions = "As duas decisoes acima prescrevem comportamentos ou armazenamentos incompativeis? Responda a probabilidade de contradicao." }
-    impacto = @{ type = "choice"; criteria = @{ bloqueante = "Exige revogacao de uma das decisoes antes de avancar"; moderado = "Precisa alinhamento, mas nao bloqueia o fluxo"; cosmetico = "Divergencia sem impacto tecnico real" } }
+    contradicao = @{ type = "noul"; instructions = "Do the two decisions above prescribe incompatible behaviors or storages? Answer with the probability of contradiction." }
+    impacto = @{ type = "choice"; criteria = @{ bloqueante = "Requires revoking one of the decisions before proceeding"; moderado = "Needs alignment, but does not block the flow"; cosmetico = "Divergence with no real technical impact" } }
   }
 } | ConvertTo-Json -Depth 10
 $r = Invoke-RestMethod -Uri "https://api.typesafe.ai/v1/systemone" -Method Post -ContentType "application/json" -Headers @{ Authorization = "Bearer $key" } -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
 # $r.answers.contradicao.noul (0-1) ; $r.answers.impacto.choice + .confidence
 ```
 
-**Interpretação do noul (probabilidade de contradição):**
+**noul interpretation (probability of contradiction):**
 
-| Faixa | Leitura |
+| Range | Reading |
 |---|---|
-| ≥ 0.70 | Conflito provável — registrar bloco completo com **Prob. Jev** |
-| 0.40 – 0.69 | Zona cinzenta — registrar como "investigar" com **Prob. Jev** |
-| < 0.40 | Sem conflito material — não registrar bloco (decisões coexistem) |
+| ≥ 0.70 | Likely conflict — record the full block with **Jev Prob.** |
+| 0.40 – 0.69 | Gray zone — record as "investigate" with **Jev Prob.** |
+| < 0.40 | No material conflict — do not record a block (the decisions coexist) |
 
-**Regras:**
+**Rules:**
 
-- **NUNCA** use a probabilidade como único critério: o agente sempre lê as
-  decisões e forma o próprio juízo; o Jev é calibração, não veredito
-- **NUNCA** invente valor de Prob. Jev sem chamada real — se a camada não
-  rodou, omita a linha "**Prob. Jev**" do bloco
-- **Se a chamada falhar com 400/422:** NÃO improvise variante do payload —
-  use o snippet verbatim acima. Formas válidas de `noul` (todas verificadas
-  contra jev-1.13.0 em 27/09/2026): `instructions` sozinho · `criteria` DICT
-  sozinho · ambos juntos. Antes de retentar, capture o payload exato enviado
-  — uma questão malformada envenena a chamada inteira e o erro da API aponta
-  para o primeiro campo problemático, nem sempre o real; 3 retentativas
-  cegas com o mesmo payload não diagnosticam nada.
-- O eval determinístico (`gm-skill-eval`) não valida valores de
-  probabilidade (variam por execução) — apenas a presença/ausência do bloco
+- **NEVER** use the probability as the sole criterion: the agent always reads the
+  decisions and forms its own judgment; Jev is calibration, not verdict
+- **NEVER** invent a Jev Prob. value without a real call — if the layer did not
+  run, omit the "**Jev Prob.**" line from the block
+- **If the call fails with 400/422:** do NOT improvise a payload variant —
+  use the snippet above verbatim. Valid forms of `noul` (all verified
+  against jev-1.13.0 on 27/09/2026): `instructions` alone · `criteria` DICT
+  alone · both together. Before retrying, capture the exact payload sent
+  — one malformed question poisons the entire call and the API error points
+  to the first problematic field, not always the real one; 3 blind retries
+  with the same payload diagnose nothing.
 
-## Casos de Borda
+- The deterministic eval (`gm-skill-eval`) does not validate probability
+  values (they vary per run) — only the presence/absence of the block
+## Edge Cases
 
-- **DECISIONS.md não existe:** gere relatório "nenhuma decisão registrada"
-  e sugira criar via `gm-decision-log`. Não é erro — pode ser módulo novo.
-- **Entradas legadas DEC sem campo Status:** trate como `active` (decisões
-  antigas pré-padrão podem não ter o campo).
-- **Conflito semântico ambíguo:** quando a detecção automática não for
-  conclusiva, marque como "⚠️ Revisão humana recomendada" em vez de
-  classificar como erro.
-- **Módulo com muitas decisões (>50):** execute a auditoria em lotes por
-  período para manter o relatório legível.
-- **Entradas legadas DEC-XXX:** nunca renumere nem migre — reporte-as na
-  seção "8. Legado (DEC-XXX)" do relatório; não falham a auditoria.
-  Apenas valide referências internas entre DECs legadas (ex: `superseded
-  by DEC-YYY` → DEC-YYY deve existir).
-- **Decisões de outros módulos referenciadas:** se ADR-003 de módulo A
-  referencia ADR-001 de módulo B, verifique se ADR-001 existe. Se não
-  existir, marque como warning (pode ser referência cross-módulo legítima).
+- **DECISIONS.md does not exist:** generate the "no decisions recorded" report
+  and suggest creating one via `gm-decision-log`. Not an error — it may be a new module.
+- **Legacy DEC entries without a Status field:** treat them as `active` (old
+  pre-standard decisions may lack the field).
+- **Ambiguous semantic conflict:** when automatic detection is not
+  conclusive, mark it as "⚠️ Human review recommended" instead of
+  classifying it as an error.
+- **Module with many decisions (>50):** run the audit in batches per
+  period to keep the report readable.
+- **Legacy DEC-XXX entries:** never renumber or migrate them — report them in the
+  "8. Legacy (DEC-XXX)" section of the report; they do not fail the audit.
+  Only validate internal references between legacy DECs (e.g. `superseded
+  by DEC-YYY` → DEC-YYY must exist).
+- **Decisions from other modules referenced:** if ADR-003 from module A
+  references ADR-001 from module B, check that ADR-001 exists. If it does
+  not exist, mark it as a warning (it may be a legitimate cross-module reference).

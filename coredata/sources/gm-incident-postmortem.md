@@ -1,243 +1,244 @@
-# gm-incident-postmortem — Documentação Pós-Incidente
 
-Gera um post-mortem estruturado para incidentes de suporte reais.
-Cria `<modulo>/<projeto>/support/INCIDENT_<modulo>_<yyyy-MM-dd-hh:mm>.md`
-com timeline, causa raiz, impacto, ações corretivas e lições aprendidas.
+# gm-incident-postmortem — Post-Incident Documentation
 
-**Relação com gm-known-error:** o post-mortem é upstream — documenta o
-incidente em profundidade. Ao final, sugere uma entrada para
-`gm-known-error` como follow-up (o known error é o registro persistente
-do erro enquanto o post-mortem é a análise do evento pontual).
+Generates a structured post-mortem for real support incidents.
+Creates `<module>/<project>/support/INCIDENT_<module>_<yyyy-MM-dd-hh:mm>.md`
+with timeline, root cause, impact, corrective actions and lessons learned.
 
-## Referências
+**Relationship with gm-known-error:** the post-mortem is upstream — it documents the
+incident in depth. At the end, it suggests an entry for
+`gm-known-error` as follow-up (the known error is the persistent record
+of the error while the post-mortem is the analysis of the one-off event).
 
-- Fronteira ERROR_CATALOG vs KNOWN_ERRORS: `docs/CONSTITUTION.md §7`
-- Estrutura de suporte: pasta `support/`
+## References
 
-## Resolução de caminhos
+- ERROR_CATALOG vs KNOWN_ERRORS boundary: `docs/CONSTITUTION.md §7`
+- Support structure: `support/` folder
 
-Os artefatos do módulo seguem a estrutura com subpastas:
+## Path resolution
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+Module artifacts follow the subfolder structure:
+
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
 - **`delivery/`:** TASKS.md, TASKS_*.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo; se não existir, use o caminho legado na raiz do módulo. Ao
-**ESCREVER/GERAR**, use sempre o caminho novo. Módulos ainda não migrados
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check the
+new path first; if it does not exist, use the legacy path at the module
+root. When **WRITING/GENERATING**, always use the new path. Modules not
+yet migrated remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<modulo>/<projeto>/PROJECT_CHARTER.md` (contexto do módulo, sistemas afetados)
-- `<modulo>/<projeto>/REQUIREMENTS.md` (regras de negócio, para entender impacto)
-- `<modulo>/<projeto>/support/KNOWN_ERRORS.md` (se existir — verificar se o erro já é conhecido)
-- Descrição do incidente fornecida pelo usuário (via `ask`)
+- `<module>/<project>/PROJECT_CHARTER.md` (module context, affected systems)
+- `<module>/<project>/REQUIREMENTS.md` (business rules, to understand impact)
+- `<module>/<project>/support/KNOWN_ERRORS.md` (if it exists — check whether the error is already known)
+- Incident description provided by the user (via `ask`)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<modulo>/<projeto>/support/INCIDENT_<modulo>_<yyyy-MM-dd-hh:mm>.md`
+- `<module>/<project>/support/INCIDENT_<module>_<yyyy-MM-dd-hh:mm>.md`
 
-## Nunca edita
+## Never edits
 
-- `KNOWN_ERRORS.md` (apenas sugere entrada — a criação é feita por `gm-known-error`)
-- Artefatos técnicos (DATA_MODEL, API_CONTRACTS, UI_SPEC, etc.)
+- `KNOWN_ERRORS.md` (only suggests an entry — creation is done by `gm-known-error`)
+- Technical artifacts (DATA_MODEL, API_CONTRACTS, UI_SPEC, etc.)
 - `REQUIREMENTS.md`
 
-## Capacidades
+## Capabilities
 
-- `file` (ler PROJECT_CHARTER.md, REQUIREMENTS.md, KNOWN_ERRORS.md existente)
-- `ask` (coletar detalhes do incidente: timeline, impacto, causa percebida —
-  sem ask nativo: pergunte no chat e PARE)
-- `write` (criar o arquivo INCIDENT_*.md)
-- `glob` (verificar se KNOWN_ERRORS.md existe, descobrir módulo)
+- `file` (read PROJECT_CHARTER.md, REQUIREMENTS.md, existing KNOWN_ERRORS.md)
+- `ask` (collect incident details: timeline, impact, perceived cause —
+  without native ask: ask in chat and STOP)
+- `write` (create the INCIDENT_*.md file)
+- `glob` (check whether KNOWN_ERRORS.md exists, discover the module)
 
-## Modo de erro
+## Error mode
 
-`warn` — se PROJECT_CHARTER.md ou REQUIREMENTS.md não existirem, gere
-o post-mortem com contexto limitado (não bloqueie a documentação de
-um incidente urgente por falta de artefatos upstream).
+`warn` — if PROJECT_CHARTER.md or REQUIREMENTS.md do not exist, generate
+the post-mortem with limited context (do not block documenting
+an urgent incident over missing upstream artifacts).
 
-## Formato de commit
+## Commit format
 
 ```
-docs(support): add post-mortem for <sintoma-resumido>
+docs(support): add post-mortem for <short-symptom>
 ```
 
-## Algoritmo
+## Algorithm
 
-### Passo 1 — Descobrir módulo
+### Step 1 — Discover the module
 
-Use `glob` para encontrar diretórios com `PROJECT_CHARTER.md`.
+Use `glob` to find directories with `PROJECT_CHARTER.md`.
 
-- Se nenhum → "Nenhum módulo encontrado. Informe o caminho do módulo."
-- Se 1 → use-o.
-- Se múltiplos → `ask` para perguntar qual módulo foi afetado.
+- If none → "No module found. Provide the module path."
+- If 1 → use it.
+- If multiple → `ask` which module was affected.
 
-### Passo 2 — Coletar detalhes do incidente
+### Step 2 — Collect incident details
 
-Use `ask` para coletar as seguintes informações (em bloco único ou
-iterativo, conforme a urgência):
+Use `ask` to collect the following information (in a single block or
+iteratively, depending on urgency):
 
-1. **Data/hora do incidente** (quando começou, quando foi detectado)
-2. **Severidade** (crítica / alta / média / baixa)
-3. **Duração total** (tempo entre detecção e resolução)
-4. **Descrição do que aconteceu** (sintoma reportado pelo usuário ou monitoramento)
-5. **Timeline resumida** (detecção → contenção → resolução — marcos)
-6. **Usuários/funcionalidades afetados** (impacto)
-7. **Causa percebida** (hipótese inicial do responsável)
-8. **Ações imediatas tomadas** (o que foi feito para conter)
-9. **Ações corretivas planejadas** (curto e longo prazo, com responsável)
-10. **Lições aprendidas** (o que funcionou, o que poderia ser melhor)
+1. **Incident date/time** (when it started, when it was detected)
+2. **Severity** (critical / high / medium / low)
+3. **Total duration** (time between detection and resolution)
+4. **Description of what happened** (symptom reported by the user or by monitoring)
+5. **Summary timeline** (detection → containment → resolution — milestones)
+6. **Affected users/features** (impact)
+7. **Perceived cause** (initial hypothesis from the person in charge)
+8. **Immediate actions taken** (what was done to contain it)
+9. **Planned corrective actions** (short and long term, with owner)
+10. **Lessons learned** (what worked, what could be better)
 
-### Passo 3 — Verificar known errors existentes
+### Step 3 — Check existing known errors
 
-Leia `KNOWN_ERRORS.md` (se existir). Se o erro já tiver uma entrada
-`KE-XXX` correspondente, referencie-a no post-mortem em vez de duplicar.
+Read `KNOWN_ERRORS.md` (if it exists). If the error already has a matching
+`KE-XXX` entry, reference it in the post-mortem instead of duplicating.
 
-### Passo 4 — Montar o post-mortem
+### Step 4 — Assemble the post-mortem
 
-Use o template abaixo. Preencha todas as seções — nunca deixe placeholders
-sem resposta (use "Não informado" ou "N/A" se o dado não estiver disponível).
+Use the template below. Fill in every section — never leave placeholders
+unanswered (use "Not provided" or "N/A" if the data is unavailable).
 
-### Passo 5 — Sugerir follow-up KNOWN_ERROR
+### Step 5 — Suggest the KNOWN_ERROR follow-up
 
-Ao final do post-mortem, inclua a seção "Follow-up" com uma entrada
-sugerida para `gm-known-error` no formato KNOWN_ERRORS.md. Orientação
-para o usuário: "Execute `gm-known-error` para registrar este erro
-como conhecido."
+At the end of the post-mortem, include the "Follow-up" section with an entry
+suggested for `gm-known-error` in the KNOWN_ERRORS.md format. Guidance
+to the user: "Run `gm-known-error` to record this error
+as known."
 
-## Template — INCIDENT_<modulo>_<timestamp>.md
+## Template — INCIDENT_<module>_<timestamp>.md
 
 ```yaml
 ---
-project: <NOME_DO_MODULO>
+project: <MODULE_NAME>
 module: incident-postmortem
-audience: [suporte, tecnica]
+audience: [support, technical]
 status: draft
 incident_date: "YYYY-MM-DD"
-severity: <critica|alta|media|baixa>
+severity: <critical|high|medium|low>
 duration: <Xh Ymin>
 ---
 ```
 
 ```markdown
-# Post-Mortem — <Título curto do incidente>
+# Post-Mortem — <Incident short title>
 
-> **Data do incidente:** DD/MM/AAAA HH:MM
-> **Severidade:** Crítica | Alta | Média | Baixa
-> **Módulo afetado:** <nome-do-modulo>
-> **Duração total:** Xh Ymin (detecção → resolução)
-> **Status:** Resolvido | Em investigação
-
----
-
-## 1. Resumo Executivo
-
-<2-3 frases: o que aconteceu, impacto principal, como foi resolvido>
+> **Incident date:** DD/MM/YYYY HH:MM
+> **Severity:** Critical | High | Medium | Low
+> **Affected module:** <module-name>
+> **Total duration:** Xh Ymin (detection → resolution)
+> **Status:** Resolved | Under investigation
 
 ---
 
-## 2. Timeline do Incidente
+## 1. Executive Summary
 
-| Hora | Evento | Responsável |
-|------|--------|-------------|
-| HH:MM | Detecção — <como foi detectado> | <nome/equipe> |
-| HH:MM | Contenção — <ação de contenção> | <nome/equipe> |
-| HH:MM | Diagnóstico — <causa identificada> | <nome/equipe> |
-| HH:MM | Resolução — <correção aplicada> | <nome/equipe> |
-| HH:MM | Verificação — <confirmação de estabilidade> | <nome/equipe> |
+<2-3 sentences: what happened, main impact, how it was resolved>
 
 ---
 
-## 3. Impacto
+## 2. Incident Timeline
 
-**Usuários afetados:**
-- <descrição: ex: "todos os usuários do módulo de rastreabilidade">
-
-**Funcionalidades impactadas:**
-- <lista de funcionalidades que ficaram indisponíveis ou degradadas>
-
-**Período de impacto:**
-- De HH:MM até HH:MM (total: Xh Ymin)
-
-**Dados afetados:**
-- <se houve perda, corrupção ou indisponibilidade de dados>
+| Time | Event | Owner |
+|------|-------|-------|
+| HH:MM | Detection — <how it was detected> | <name/team> |
+| HH:MM | Containment — <containment action> | <name/team> |
+| HH:MM | Diagnosis — <identified cause> | <name/team> |
+| HH:MM | Resolution — <applied fix> | <name/team> |
+| HH:MM | Verification — <stability confirmation> | <name/team> |
 
 ---
 
-## 4. Causa Raiz
+## 3. Impact
 
-**Técnica:**
-<descrição detalhada da causa técnica — o que no código/infra/configuração
-causou o incidente>
+**Affected users:**
+- <description: e.g.: "all users of the traceability module">
 
-**Organizacional (se aplicável):**
-<descrição de causas processuais — falta de monitoramento, deploy sem
+**Impacted features:**
+- <list of features that became unavailable or degraded>
+
+**Impact period:**
+- From HH:MM to HH:MM (total: Xh Ymin)
+
+**Affected data:**
+- <if there was data loss, corruption or unavailability>
+
+---
+
+## 4. Root Cause
+
+**Technical:**
+<detailed description of the technical cause — what in the code/infra/configuration
+caused the incident>
+
+**Organizational (if applicable):**
+<description of process causes — lack of monitoring, deploy without
 rollback, etc.>
 
 ---
 
-## 5. Ações Corretivas
+## 5. Corrective Actions
 
-### Curto prazo (até 1 semana)
+### Short term (up to 1 week)
 
-| # | Ação | Responsável | Prazo | Status |
-|---|------|-------------|-------|--------|
-| 1 | <ação> | <nome> | DD/MM | Pendente |
-| 2 | <ação> | <nome> | DD/MM | Pendente |
+| # | Action | Owner | Due date | Status |
+|---|--------|-------|----------|--------|
+| 1 | <action> | <name> | DD/MM | Pending |
+| 2 | <action> | <name> | DD/MM | Pending |
 
-### Longo prazo (até 1 mês)
+### Long term (up to 1 month)
 
-| # | Ação | Responsável | Prazo | Status |
-|---|------|-------------|-------|--------|
-| 1 | <ação> | <nome> | DD/MM | Pendente |
-| 2 | <ação> | <nome> | DD/MM | Pendente |
+| # | Action | Owner | Due date | Status |
+|---|--------|-------|----------|--------|
+| 1 | <action> | <name> | DD/MM | Pending |
+| 2 | <action> | <name> | DD/MM | Pending |
 
 ---
 
-## 6. Lições Aprendidas
+## 6. Lessons Learned
 
-**O que funcionou bem:**
-- <lista>
+**What went well:**
+- <list>
 
-**O que poderia ter sido melhor:**
-- <lista>
+**What could have been better:**
+- <list>
 
-**Ações preventivas para o futuro:**
-- <lista>
+**Preventive actions going forward:**
+- <list>
 
 ---
 
 ## 7. Follow-up: Known Error
 
-> **Ação recomendada:** Execute `gm-known-error` para registrar este
-> erro como conhecido em KNOWN_ERRORS.md.
+> **Recommended action:** Run `gm-known-error` to record this
+> error as known in KNOWN_ERRORS.md.
 
-**Entrada sugerida:**
+**Suggested entry:**
 
-- **Data do incidente:** DD/MM/AAAA
-- **Status:** aberto
-- **Sintoma:** <descrição curta do que o usuário vê>
-- **Causa:** <causa raiz resumida>
-- **Workaround:** <se houver; senão: "Nenhum workaround disponível no momento">
-- **Resolução definitiva:** <em andamento — ver ações corretivas>
+- **Incident date:** DD/MM/YYYY
+- **Status:** open
+- **Symptom:** <short description of what the user sees>
+- **Cause:** <summarized root cause>
+- **Workaround:** <if any; otherwise: "No workaround available at this time">
+- **Definitive resolution:** <in progress — see corrective actions>
 ```
 
-## Casos de Borda
+## Edge cases
 
-- **Incidente sem causa raiz identificada:** documente "Em investigação"
-  na seção 4 e deixe a seção 5 com ações de diagnóstico (ex: "Adicionar
-  logs", "Configurar alerta").
-- **Múltiplos módulos afetados:** crie um post-mortem unificado listando
-  todos os módulos na seção "Módulo afetado" e impacto consolidado.
-- **KNOWN_ERRORS.md não existe:** gere o post-mortem normalmente. Na
-  seção 7, oriente que o `gm-known-error` também criará o arquivo.
-- **Incidente recorrente (mesmo erro):** referencie o post-mortem anterior
-  na seção "Resumo Executivo" e indique que ações corretivas anteriores
-  podem ter sido insuficientes.
+- **Incident without an identified root cause:** document "Under investigation"
+  in section 4 and leave section 5 with diagnostic actions (e.g.: "Add
+  logs", "Configure alert").
+- **Multiple affected modules:** create a unified post-mortem listing
+  all modules in the "Affected module" section and a consolidated impact.
+- **KNOWN_ERRORS.md does not exist:** generate the post-mortem normally. In
+  section 7, note that `gm-known-error` will also create the file.
+- **Recurring incident (same error):** reference the previous post-mortem
+  in the "Executive Summary" section and note that previous corrective actions
+  may have been insufficient.

@@ -1,187 +1,188 @@
-# gm-agents-md-sync — Sincronização de Instruções do Produto
 
-Audita arquivos `AGENTS.md` de múltiplos repositórios que pertencem ao mesmo
-produto, propõe uma base comum e preserva instruções específicas de cada repo.
-É uma skill de governança multi-repo roteada pelo primary `gm-doc`.
+# gm-agents-md-sync — Product Instructions Sync
 
-## Princípios
+Audits the `AGENTS.md` files of multiple repositories belonging to the same
+product, proposes a common base, and preserves repo-specific instructions.
+It is a multi-repo governance skill routed by the primary `gm-doc`.
 
-1. **Produto como unidade:** receba o nome do produto e todos os repos que o
-   compõem. Não trate APM, FE e CORE como produtos independentes.
-2. **Auditoria antes de edição:** a primeira execução é read-only e produz um
-   relatório de divergências. Nunca edite durante a auditoria.
-3. **Preservação por padrão:** instruções específicas de APM, frontend, CORE,
-   stack, testes ou deploy não podem ser promovidas ao bloco comum sem
-   confirmação explícita.
-4. **Diff mínimo:** altere apenas blocos aprovados. Nunca substitua um
-   `AGENTS.md` inteiro automaticamente.
-5. **Evidência de origem:** cada regra proposta como comum deve indicar em
-   quais repos ela foi encontrada.
-6. **Hierarquia:** instruções específicas do repo continuam subordinadas apenas
-   ao `AGENTS.md` global (incluindo os `profile/*.md` apontados pelo seu índice
-   lazy) e às regras do próprio repo; a sincronização não pode
-   apagar precedência local válida.
+## Principles
 
-## Lê (upstream)
+1. **Product as the unit:** receive the product name and every repo that
+   composes it. Do not treat APM, FE and CORE as independent products.
+2. **Audit before editing:** the first run is read-only and produces a
+   divergence report. Never edit during the audit.
+3. **Preservation by default:** instructions specific to APM, frontend, CORE,
+   stack, tests or deploy must not be promoted to the common block without
+   explicit confirmation.
+4. **Minimal diff:** change only approved blocks. Never replace an entire
+   `AGENTS.md` automatically.
+5. **Source evidence:** every rule proposed as common must state in which
+   repos it was found.
+6. **Hierarchy:** repo-specific instructions remain subordinate only to the
+   global `AGENTS.md` (including the `profile/*.md` files pointed to by its
+   lazy index) and to the repo's own rules; the sync must not
+   erase valid local precedence.
 
-- Caminhos locais dos repositórios informados pelo usuário ou pelo `gm-doc`.
-- `AGENTS.md` de cada repositório do produto.
-- `PROJECT_CHARTER.md`, `CONSTITUTION.md` e `INDEX.md` do produto quando
-  disponíveis, para entender nome, repos e convenções documentais.
-- `AGENTS.md` global e `profile/*.md` (índice lazy) quando necessário
-  para verificar precedência.
+## Reads (upstream)
 
-## Gera (downstream)
+- Local paths of the repositories provided by the user or by `gm-doc`.
+- `AGENTS.md` of each repository of the product.
+- The product's `PROJECT_CHARTER.md`, `CONSTITUTION.md` and `INDEX.md` when
+  available, to understand name, repos and documentation conventions.
+- Global `AGENTS.md` and `profile/*.md` (lazy index) when necessary
+  to verify precedence.
 
-- Relatório de auditoria em texto durante a primeira fase.
-- Proposta de bloco comum e diffs por repositório após a auditoria.
-- Alterações nos `AGENTS.md` somente depois de confirmação explícita.
+## Generates (downstream)
 
-## Nunca edita
+- Audit report as text during the first phase.
+- Common block proposal and per-repo diffs after the audit.
+- Changes to the `AGENTS.md` files only after explicit confirmation.
 
-- `AGENTS.md` de qualquer repositório sem relatório prévio (Passo 3) e confirmação explícita do operador.
-- Segredos, tokens, credenciais ou paths de máquina específica — nunca são introduzidos nem versionados nos blocos sincronizados.
-- Blocos ou arquivos locais gitignored (regras locais por máquina) — nunca entram na sincronização.
+## Never edits
 
-## Nunca faz
+- Any repository's `AGENTS.md` without a prior report (Step 3) and explicit operator confirmation.
+- Secrets, tokens, credentials or machine-specific paths — never introduced or versioned in the synced blocks.
+- Gitignored local blocks or files (per-machine local rules) — never included in the sync.
 
-- Nunca edita código-fonte.
-- Nunca sincroniza sem mostrar o diff.
-- Nunca remove regras específicas sem confirmação.
-- Nunca cria `AGENTS.md` ausente sem confirmação e conteúdo mínimo definido.
-- Nunca presume que textos parecidos possuem o mesmo significado sem revisão.
+## Never does
 
-## Estrutura recomendada
+- Never edits source code.
+- Never syncs without showing the diff.
+- Never removes specific rules without confirmation.
+- Never creates a missing `AGENTS.md` without confirmation and a defined minimal content.
+- Never assumes similar texts share the same meaning without review.
 
-Quando houver concordância do usuário, prefira blocos delimitados:
+## Recommended structure
+
+When the user agrees, prefer delimited blocks:
 
 ```markdown
 <!-- BEGIN PRODUCT_COMMON -->
-Regras comuns do produto...
+Common product rules...
 <!-- END PRODUCT_COMMON -->
 
 <!-- BEGIN REPO_SPECIFIC -->
-Regras específicas deste repositório...
+Rules specific to this repository...
 <!-- END REPO_SPECIFIC -->
 ```
 
-Se o arquivo não tiver marcadores, não reescreva automaticamente. Gere uma
-proposta de migração para blocos e peça confirmação antes de aplicá-la.
+If the file has no markers, do not rewrite it automatically. Generate a
+migration proposal to blocks and ask for confirmation before applying it.
 
 ## Workflow
 
-### Passo 1 — Identificar produto e repos
+### Step 1 — Identify product and repos
 
-1. Confirme o nome do produto.
-2. Colete ou valide a lista de repos (`-APM`, `-FE`, `-CORE`, `-APP`, etc.).
-3. Verifique se cada caminho existe.
-4. Localize `AGENTS.md` em cada repo.
-5. Classifique repos sem `AGENTS.md` como pendência, sem criar arquivo ainda.
+1. Confirm the product name.
+2. Collect or validate the list of repos (`-APM`, `-FE`, `-CORE`, `-APP`, etc.).
+3. Check that each path exists.
+4. Locate `AGENTS.md` in each repo.
+5. Classify repos without `AGENTS.md` as pending, without creating the file yet.
 
-### Passo 2 — Auditoria read-only
+### Step 2 — Read-only audit
 
-Para cada arquivo:
+For each file:
 
-1. Separe front matter, instruções globais, regras de produto e regras de repo.
-2. Identifique regras duplicadas ou semanticamente equivalentes.
-3. Identifique conflitos, versões diferentes e instruções ambíguas.
-4. Preserve comandos e paths específicos como regras locais até revisão humana.
+1. Separate front matter, global instructions, product rules and repo rules.
+2. Identify duplicated or semantically equivalent rules.
+3. Identify conflicts, different versions and ambiguous instructions.
+4. Keep specific commands and paths as local rules until human review.
 
-Classifique cada achado como:
+Classify each finding as:
 
-- `COMMON_CANDIDATE` — aparece de forma equivalente em dois ou mais repos;
-- `REPO_SPECIFIC` — depende da camada, stack ou processo daquele repo;
-- `CONFLICT` — regras incompatíveis entre repos;
-- `MISSING` — repo sem `AGENTS.md` ou sem bloco esperado;
-- `AMBIGUOUS` — texto semelhante, mas sem evidência suficiente para unificar.
+- `COMMON_CANDIDATE` — appears equivalently in two or more repos;
+- `REPO_SPECIFIC` — depends on that repo's layer, stack or process;
+- `CONFLICT` — incompatible rules across repos;
+- `MISSING` — repo without `AGENTS.md` or without the expected block;
+- `AMBIGUOUS` — similar text, but without enough evidence to unify.
 
-### Passo 3 — Relatório
+### Step 3 — Report
 
-Retorne:
+Return:
 
 ```markdown
-# AGENTS.md Audit — [Produto]
+# AGENTS.md Audit — [Product]
 
-## Repositórios analisados
+## Repositories analyzed
 | Repo | AGENTS.md | Status |
 |---|---|---|
 
-## Candidatos a regra comum
-| Regra | Evidência | Repos | Confiança |
+## Common rule candidates
+| Rule | Evidence | Repos | Confidence |
 |---|---|---|---|
 
-## Regras específicas preservadas
-| Repo | Regra | Motivo |
+## Preserved specific rules
+| Repo | Rule | Reason |
 |---|---|---|
 
-## Conflitos e ambiguidades
-| ID | Repos | Problema | Decisão necessária |
+## Conflicts and ambiguities
+| ID | Repos | Problem | Decision needed |
 |---|---|---|---|
 
-## Pendências
+## Pending items
 - PEND-001: ...
 ```
 
-Não proponha edição antes de apresentar esse relatório.
+Do not propose an edit before presenting this report.
 
-### Passo 4 — Proposta de sincronização
+### Step 4 — Sync proposal
 
-Após o usuário revisar o relatório:
+After the user reviews the report:
 
-1. Pergunte quais `COMMON_CANDIDATE` devem ser promovidos.
-2. Gere a proposta de bloco `PRODUCT_COMMON`.
-3. Gere o bloco `REPO_SPECIFIC` individual de cada repo.
-4. Mostre um diff separado por arquivo.
-5. Destaque inclusões, remoções e alterações semânticas.
+1. Ask which `COMMON_CANDIDATE` items should be promoted.
+2. Generate the `PRODUCT_COMMON` block proposal.
+3. Generate each repo's individual `REPO_SPECIFIC` block.
+4. Show a separate diff per file.
+5. Highlight additions, removals and semantic changes.
 
-### Passo 5 — Confirmação e aplicação
+### Step 5 — Confirmation and application
 
-1. Peça confirmação explícita para aplicar os diffs.
-2. Se algum arquivo não tiver marcadores, confirme a conversão para blocos.
-3. Edite somente os arquivos confirmados.
-4. Não altere arquivos sem diff aprovado.
-5. Informe os paths modificados e as regras preservadas.
+1. Ask for explicit confirmation to apply the diffs.
+2. If any file lacks markers, confirm the conversion to blocks.
+3. Edit only the confirmed files.
+4. Do not change files without an approved diff.
+5. Report the modified paths and the preserved rules.
 
-### Passo 6 — Validação pós-edição
+### Step 6 — Post-edit validation
 
-Verifique:
+Check:
 
-- Todos os repos continuam com suas regras específicas;
-- O bloco comum é idêntico entre os arquivos sincronizados;
-- Não há marcadores duplicados ou não fechados;
-- Nenhum path ou comando específico foi movido para o bloco comum por engano;
-- Repos sem `AGENTS.md` permanecem explicitamente pendentes;
-- O resultado segue a precedência do `AGENTS.md` global e do repo.
+- All repos still have their specific rules;
+- The common block is identical across the synced files;
+- There are no duplicated or unclosed markers;
+- No specific path or command was accidentally moved into the common block;
+- Repos without `AGENTS.md` remain explicitly pending;
+- The result follows the precedence of the global and repo `AGENTS.md`.
 
 ## Tools
 
-- `file` — ler `AGENTS.md` e contexto do produto;
-- `glob` — localizar repos e arquivos `AGENTS.md`;
-- `grep` — comparar regras, markers e referências;
-- `ask` — confirmar classificação e aplicação;
-- `edit` — aplicar apenas diffs aprovados;
-- `write` — permitido somente para criar arquivo após confirmação explícita.
+- `file` — read `AGENTS.md` and product context;
+- `glob` — locate repos and `AGENTS.md` files;
+- `grep` — compare rules, markers and references;
+- `ask` — confirm classification and application;
+- `edit` — apply only approved diffs;
+- `write` — allowed only to create a file after explicit confirmation.
 
-## Modo de erro
+## Error mode
 
-`interativo` — interrompa antes de qualquer edição se houver conflito,
-arquivo ausente, ausência de markers ou classificação ambígua. Retorne o
-relatório parcial e peça uma decisão específica.
+`interactive` — stop before any edit if there is a conflict, a missing file,
+missing markers or an ambiguous classification. Return the
+partial report and ask for a specific decision.
 
-## Formato de commit
+## Commit format
 
 ```text
 docs(governance): sync product AGENTS instructions
 ```
 
-O commit nunca é criado automaticamente pela skill.
+The commit is never created automatically by the skill.
 
-## Casos de borda
+## Edge cases
 
-- **Repo sem `AGENTS.md`:** reporte `MISSING`; não crie automaticamente.
-- **Markers ausentes:** proponha a conversão, mas não faça sem confirmação.
-- **Conflito entre regras:** mantenha ambas como específicas e gere pendência.
-- **Regra comum com paths específicos:** divida a regra ou mantenha local.
-- **Produto com muitos repos:** faça a auditoria por lote, mas aplique em
-  diffs pequenos e confirmáveis.
-- **Repo fora do produto informado:** pare e peça confirmação antes de incluir.
+- **Repo without `AGENTS.md`:** report `MISSING`; do not create automatically.
+- **Missing markers:** propose the conversion, but do not do it without confirmation.
+- **Conflict between rules:** keep both as specific and generate a pending item.
+- **Common rule with specific paths:** split the rule or keep it local.
+- **Product with many repos:** audit in batches, but apply in
+  small, confirmable diffs.
+- **Repo outside the reported product:** stop and ask for confirmation before including it.

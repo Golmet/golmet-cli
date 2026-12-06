@@ -1,84 +1,85 @@
-# gm-registry-render — Renderizador de Views do Registry
 
-Lê `registry.yaml` e regenera as seções estruturais do `ARCHITECTURE.md`
-e as tabelas de subagents de `agents/gm-req.md`, `agents/gm-doc.md`,
-`agents/gm-dev.md` e `agents/gm-devops.md` dentro dos marcadores
-`<!-- BEGIN_REGISTRY -->` / `<!-- END_REGISTRY -->`.
+# gm-registry-render — Registry View Renderer
 
-## Lê (upstream)
+Reads `registry.yaml` and regenerates the structural sections of `ARCHITECTURE.md`
+and the subagent tables of `agents/gm-req.md`, `agents/gm-doc.md`,
+`agents/gm-dev.md` and `agents/gm-devops.md` inside the
+`<!-- BEGIN_REGISTRY -->` / `<!-- END_REGISTRY -->` markers.
 
-- `<config-root>/registry.yaml` — manifesto canônico (essencial)
-- `<config-root>/ARCHITECTURE.md` — arquivo alvo (para localizar marcadores)
-- `<config-root>/agents/gm-req.md` — arquivo alvo (para localizar marcadores)
-- `<config-root>/agents/gm-doc.md` — arquivo alvo (para localizar marcadores)
-- `<config-root>/agents/gm-dev.md` — arquivo alvo (para localizar marcadores)
-- `<config-root>/agents/gm-devops.md` — arquivo alvo (para localizar marcadores)
+## Reads (upstream)
 
-## Gera (downstream)
+- `<config-root>/registry.yaml` — canonical manifest (essential)
+- `<config-root>/ARCHITECTURE.md` — target file (to locate the markers)
+- `<config-root>/agents/gm-req.md` — target file (to locate the markers)
+- `<config-root>/agents/gm-doc.md` — target file (to locate the markers)
+- `<config-root>/agents/gm-dev.md` — target file (to locate the markers)
+- `<config-root>/agents/gm-devops.md` — target file (to locate the markers)
 
-- Substitui blocos em `<config-root>/ARCHITECTURE.md`:
-  - Diagrama de camadas (Mermaid flowchart BT) §1
-  - Diagrama de interações (Mermaid flowchart LR) §2
-  - Tabela de primary agents §3
-  - Tabela de subagents §4
-  - Tabela de skills por domínio §5
-  - Taxonomia de domínios §6
-- Substitui blocos em `<config-root>/agents/gm-req.md`, `gm-doc.md`, `gm-dev.md` e `gm-devops.md`:
-  - Tabela de subagents
+## Generates (downstream)
 
-## Nunca edita
+- Replaces blocks in `<config-root>/ARCHITECTURE.md`:
+  - Layer diagram (Mermaid flowchart BT) §1
+  - Interaction diagram (Mermaid flowchart LR) §2
+  - Primary agents table §3
+  - Subagents table §4
+  - Skills-per-domain table §5
+  - Domain taxonomy §6
+- Replaces blocks in `<config-root>/agents/gm-req.md`, `gm-doc.md`, `gm-dev.md` and `gm-devops.md`:
+  - Subagents table
 
-- Seções narrativas fora dos marcadores `<!-- BEGIN_REGISTRY --> / <!-- END_REGISTRY -->`
-- Skills, agents, ou qualquer outro arquivo de configuração
-- Artefatos de módulo
+## Never edits
+
+- Narrative sections outside the `<!-- BEGIN_REGISTRY --> / <!-- END_REGISTRY -->` markers
+- Skills, agents, or any other configuration file
+- Module artifacts
 
 ## Tools
 
-- `file` (ler registry.yaml, ARCHITECTURE.md, gm-req.md, gm-doc.md, gm-dev.md)
-- `edit` (substituir blocos delimitados)
-- `ask` (confirmar dry-run ou aplicar)
+- `file` (read registry.yaml, ARCHITECTURE.md, gm-req.md, gm-doc.md, gm-dev.md)
+- `edit` (replace delimited blocks)
+- `ask` (confirm dry-run or apply)
 
-## Modo de erro
+## Error mode
 
-`interativo` — mostra diff entre o bloco atual e o gerado antes de aplicar.
-Se registry.yaml não existir, aborta com instrução de criá-lo primeiro.
-Se os marcadores não forem encontrados nos arquivos alvo, aborta e orienta.
+`interactive` — shows the diff between the current block and the generated one before applying.
+If registry.yaml does not exist, aborts with the instruction to create it first.
+If the markers are not found in the target files, aborts and guides.
 
-## Casos de Borda
+## Edge Cases
 
-- **registry.yaml unparseável (YAML inválido):** **ABORTA** sem tocar nenhuma view — reporte a linha/erro de parse e oriente corrigir o manifesto primeiro; views desatualizadas são preferíveis a views corrompidas.
-- **Marcadores `BEGIN_REGISTRY`/`END_REGISTRY` ausentes em arquivo alvo:** aborta e orienta — nunca crie blocos por conta própria; se apenas um alvo estiver sem marcadores, aborte o lote inteiro e reporte quais arquivos estão irregulares.
-- **Id duplicado dentro da mesma coleção** (`subagents` ou `skills`): aborta e reporta — o render não decide qual entrada prevalece. Duplo registro ENTRE coleções (mesmo id em `subagents` e `skills` — ex.: next) é padrão legítimo e não é erro.
-- **Colisão de ID de nó no Mermaid (dois nós com o mesmo `S<N>`):** o segundo `S<N>` sobrescreve o label do primeiro e o diagrama renderiza errado. O render NUNCA emite ID repetido: os IDs são regenerados da lista completa em uma passada determinística (regra da View A); ao detectar colisão com a view anterior, renumere nós, arestas e class na mesma passada e reporte a correção.
-- **Conteúdo manual fora dos blocos:** seções narrativas fora dos marcadores (incl. edições manuais dentro do ARCHITECTURE.md) são **preservadas** — o render substitui SOMENTE o conteúdo entre `BEGIN_REGISTRY`/`END_REGISTRY`.
-- **Registry desatualizado vs. disco (skill/agent em disco sem registro):** renderiza o que existe e reporta os órfãos (`registry:agentes_em_disco_registrados` / `registry:skills_em_disco_registradas`) — registrar componente novo é trabalho do `gm-workflow-builder`, não deste render.
-- **Referência pendente (delegates/invokes aponta para id inexistente):** reporte como dangling e aborta o gate (`registry:referencias_resolvem`) — não silencie a referência quebrada.
-- **Duplo registro na camada de skills (§1):** skills também registradas como subagents (next, progress, cr-propagation-guard, tasks-pending) NÃO recebem nó próprio na camada L5 do diagrama — contam no label `<N> skills` e são representadas pelo subagent correspondente (L4). Toda outra skill registrada ganha nó.
-- **Self-invokes (legado de duplo registro):** `invokes` auto-referente renderiza `—` na coluna "Invoca skills" da §4 e NÃO gera aresta — jamais emita aresta vazia (`X --> ` sem destino).
-- **Numeração da §5:** numere as sub-tabelas `### 5.<N>` sequencialmente conforme a ordem de exibição no documento (5.1, 5.2, …) — nunca reaproveite a ordem interna do registry.
-- **Encoding:** escreva sempre UTF-8 sem BOM; NUNCA produza mojibake (`ÔÇ—`, `'`, ``€`, `§`). Mojibake pré-existente dentro do bloco é saneado na mesma passada.
+- **Unparseable registry.yaml (invalid YAML):** **ABORTS** without touching any view — report the parse line/error and guide fixing the manifest first; outdated views are preferable to corrupted views.
+- **Missing `BEGIN_REGISTRY`/`END_REGISTRY` markers in a target file:** aborts and guides — never create blocks on your own; if only one target lacks the markers, abort the whole batch and report which files are irregular.
+- **Duplicate id within the same collection** (`subagents` or `skills`): aborts and reports — the render does not decide which entry prevails. Double registration ACROSS collections (same id in `subagents` and `skills` — e.g., next) is a legitimate pattern and is not an error.
+- **Mermaid node ID collision (two nodes with the same `S<N>`):** the second `S<N>` overwrites the first node's label and the diagram renders wrong. The render NEVER emits a repeated ID: IDs are regenerated from the full list in one deterministic pass (View A rule); when detecting a collision with the previous view, renumber nodes, edges and class in the same pass and report the correction.
+- **Manual content outside the blocks:** narrative sections outside the markers (incl. manual edits inside the ARCHITECTURE.md) are **preserved** — the render replaces ONLY the content between `BEGIN_REGISTRY`/`END_REGISTRY`.
+- **Registry outdated vs. disk (skill/agent on disk without a record):** render what exists and report the orphans (`registry:agentes_em_disco_registrados` / `registry:skills_em_disco_registradas`) — registering a new component is `gm-workflow-builder`'s job, not this render's.
+- **Pending reference (delegates/invokes points to a nonexistent id):** report as dangling and abort the gate (`registry:referencias_resolvem`) — never silence the broken reference.
+- **Double registration in the skills layer (§1):** skills also registered as subagents (next, progress, cr-propagation-guard, tasks-pending) do NOT get their own node in the diagram's L5 layer — they count in the `<N> skills` label and are represented by the corresponding subagent (L4). Every other registered skill gets a node.
+- **Self-invokes (double-registration legacy):** self-referencing `invokes` renders `—` in the §4 "Invokes skills" column and does NOT generate an edge — never emit an empty edge (`X --> ` with no target).
+- **§5 numbering:** number the sub-tables `### 5.<N>` sequentially following the display order in the document (5.1, 5.2, …) — never reuse the registry's internal order.
+- **Encoding:** always write UTF-8 without BOM; NEVER produce mojibake (`ÔÇ—`, `'`, `€`, `§`). Pre-existing mojibake inside the block is sanitized in the same pass.
 
 ## Workflow
 
-### Passo 1 — Ler registry.yaml
+### Step 1 — Read registry.yaml
 
-Leia o arquivo `registry.yaml`. Identifique:
+Read the `registry.yaml` file. Identify:
 
-- `primary_agents` — cada um com `id`, `delegates`, `invokes_direct`
-- `subagents` — cada um com `id`, `owner`, `available_to`, `registered_by` (legado), `invokes`
-- `skills` — cada um com `id`, `domain`, `description`
-- `domains` — cada um com `orchestrator`, `skills`
+- `primary_agents` — each with `id`, `delegates`, `invokes_direct`
+- `subagents` — each with `id`, `owner`, `available_to`, `registered_by` (legacy), `invokes`
+- `skills` — each with `id`, `domain`, `description`
+- `domains` — each with `orchestrator`, `skills`
 
-Construa internamente os grafos:
+Build the graphs internally:
 - `primary → subagents` (via `delegates`)
 - `subagent → skills` (via `invokes`)
-- `domain → skills` (via agrupamento)
+- `domain → skills` (via grouping)
 
-### Passo 2 — Gerar views
+### Step 2 — Generate views
 
-Gere cada view no formato especificado abaixo, usando os dados do registry.
+Generate each view in the format specified below, using the registry data.
 
-#### View A — Diagrama de camadas (Mermaid flowchart BT)
+#### View A — Layer diagram (Mermaid flowchart BT)
 
 ```
 flowchart BT
@@ -89,7 +90,7 @@ flowchart BT
     end
     subgraph L4["4. Subagents (<N>)"]
         direction TB
-        SA1["@gm-xxx<br/>desc curta"]
+        SA1["@gm-xxx<br/>short desc"]
     end
     subgraph L3["3. Primary Agents"]
         REQ["gm-req.md"]
@@ -102,18 +103,18 @@ flowchart BT
     SA1 --> S1 & S2
 ```
 
-**Atribuição de IDs de nós de skills (`S<N>`) — regra determinística anti-colisão:**
+**Skill node ID assignment (`S<N>`) — deterministic anti-collision rule:**
 
-1. Monte a lista completa de nós ANTES de atribuir qualquer ID: todas as skills registradas exceto as de duplo registro (caso de borda acima), ordenadas pela ordem das chaves `domains:` no registry.yaml e, dentro de cada domínio, pela ordem da lista `skills:` do domínio.
-2. Atribua `S1..SN` sequencialmente sobre essa lista em UMA única passada — IDs estritamente únicos.
-3. NUNCA derive ID da view anterior ("próximo ID livre" contra snapshot stale) — a numeração é SEMPRE regenerada da lista completa: mesma árvore, mesma saída (idempotência).
-4. Antes de aplicar, valide: (a) contagem de nós = N; (b) nenhum `S<N>` repetido; (c) as arestas e a linha `class ... skill` referenciam exatamente os IDs da lista final — sem duplicar nem omitir.
+1. Build the full node list BEFORE assigning any ID: all registered skills except the double-registered ones (edge case above), ordered by the order of the `domains:` keys in registry.yaml and, within each domain, by the order of the domain's `skills:` list.
+2. Assign `S1..SN` sequentially over that list in a SINGLE pass — strictly unique IDs.
+3. NEVER derive an ID from the previous view ("next free ID" against a stale snapshot) — the numbering is ALWAYS regenerated from the full list: same tree, same output (idempotency).
+4. Before applying, validate: (a) node count = N; (b) no repeated `S<N>`; (c) the edges and the `class ... skill` line reference exactly the IDs of the final list — no duplicates, no omissions.
 
-#### View B — Diagrama de interações (Mermaid flowchart LR)
+#### View B — Interaction diagram (Mermaid flowchart LR)
 
 ```
 flowchart LR
-    User((Usuário))
+    User((User))
     subgraph Primary["1. Primary Agents"]
         REQ["gm-req.md"]
         DOC["gm-doc.md"]
@@ -126,84 +127,84 @@ flowchart LR
     subgraph Skills["3. Skills"]
         S1["gm-xxx"]
     end
-    subgraph External["4. Sistemas"]
-        FS["Filesystem do projeto"]
+    subgraph External["4. Systems"]
+        FS["Project Filesystem"]
         GITHUB["GitHub Issues/PRs"]
     end
     User --> REQ & DOC
     REQ --> SA1
     DOC --> SA2
     SA1 --> S1
-    S1 -.->|"escreve"| FS
+    S1 -.->|"writes"| FS
 ```
 
-#### View C — Tabela de Primary Agents
+#### View C — Primary Agents Table
 
 ```
-| Primary | Descrição | Delega para | Invoca diretamente |
-|---------|-----------|-------------|--------------------|
+| Primary | Description | Delegates to | Invokes directly |
+|---------|-------------|--------------|------------------|
 | `gm-req` | ... | subagents list | skills list |
 | `gm-doc` | ... | subagents list | skills list |
 | `gm-dev` | ... | subagents list | skills list |
 | `gm-devops` | ... | subagents list | skills list |
 ```
 
-#### View D — Tabela de Subagents
+#### View D — Subagents Table
 
 ```
-| Subagent | Descrição | Invoca skills | Owner | Disponível para |
-|----------|-----------|---------------|-------|----------------|
+| Subagent | Description | Invokes skills | Owner | Available to |
+|----------|-------------|----------------|-------|----------------|
 | `@gm-xxx` | ... | skills | `gm-yyy` | `gm-yyy`, `gm-zzz` |
 ```
 
-#### View E — Tabela de Skills por Domínio
+#### View E — Skills-per-Domain Table
 
-Gerar uma sub-tabela para cada domínio, com header `### <N>.<M> <Domain>`.
+Generate one sub-table per domain, with header `### <N>.<M> <Domain>`.
 
 ```
-| Skill | Descrição | Acessada via |
+| Skill | Description | Accessed via |
 |-------|-----------|--------------|
 | `gm-xxx` | ... | `@gm-orchestrator` |
 ```
 
-#### View F — Taxonomia de Domínios
+#### View F — Domain Taxonomy
 
 ```
-| Domínio | Orquestrador padrão | Skills |
+| Domain | Default orchestrator | Skills |
 |---------|---------------------|--------|
 | intake | `@gm-intake-orchestrator` | charter, init, reverse |
 ```
 
-#### View G — Tabela de subagents dos primary agents (gm-req.md, gm-doc.md, gm-dev.md, gm-devops.md)
+#### View G — Subagents table of the primary agents (gm-req.md, gm-doc.md, gm-dev.md, gm-devops.md)
 
 ```
-| Subagent | Quando invocar |
+| Subagent | When to invoke |
 |----------|----------------|
-| `@gm-xxx` | descrição curta |
+| `@gm-xxx` | short description |
 ```
 
-### Passo 3 — Dry-run
+### Step 3 — Dry-run
 
-Leia os arquivos alvo e localize os blocos `<!-- BEGIN_REGISTRY -->` / `<!-- END_REGISTRY -->`.
-Compare o bloco atual com o bloco gerado. Exiba o diff via `ask`.
+Read the target files and locate the `<!-- BEGIN_REGISTRY -->` / `<!-- END_REGISTRY -->` blocks.
+Compare the current block with the generated one. Show the diff via `ask`.
 
-Pergunte: "Aplicar alterações? (sim/não/detalhar)"
+Ask: "Apply changes? (yes/no/detail)"
 
-### Passo 4 — Aplicar
+### Step 4 — Apply
 
-Para cada arquivo alvo (incluindo `agents/gm-devops.md`):
-1. Localize `<!-- BEGIN_REGISTRY -->` ... `<!-- END_REGISTRY -->`
-2. Substitua o conteúdo interno pelos blocos gerados
-3. Informe quais seções foram alteradas
+For each target file (including `agents/gm-devops.md`):
+1. Locate `<!-- BEGIN_REGISTRY -->` ... `<!-- END_REGISTRY -->`
+2. Replace the inner content with the generated blocks
+3. Report which sections were changed
 
-### Passo 5 — Confirmar
+### Step 5 — Confirm
 
-Exiba resumo:
-- ARCHITECTURE.md: <N> seções atualizadas
-- gm-req.md / gm-doc.md / gm-dev.md / gm-devops.md: tabelas de subagents atualizadas
-- Diff total: <N> linhas alteradas
+Show the summary:
+- ARCHITECTURE.md: <N> sections updated
+- gm-req.md / gm-doc.md / gm-dev.md / gm-devops.md: subagent tables updated
+- Total diff: <N> lines changed
 
-## Formato de commit
+## Commit format
 
 ```
 ops(registry): render views from registry.yaml

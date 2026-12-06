@@ -1,198 +1,204 @@
-# gm-cr-propagation-guard — Guard de Propagação de CRs
 
-Monitora se os artefatos técnicos derivados de `REQUIREMENTS.md` estão
-atualizados após mudanças registradas em `CHANGE_REQUESTS.md`.
+# gm-cr-propagation-guard — CR Propagation Guard
 
-## Referências
+Monitors whether the technical artifacts derived from `REQUIREMENTS.md` are
+up to date after changes recorded in `CHANGE_REQUESTS.md`.
 
-- `CONSTITUTION.md §4` (DAG de documentos)
-- `CONSTITUTION.md §5` (Ciclo de Vida)
-- `CONSTITUTION.md §8` (Fluxo de Decisão — CR aprovado → re-execução de skills)
-- IDs RN-XXX: `CONSTITUTION.md §1`
+## References
 
-## Resolução de caminhos (IMP-011)
+- `CONSTITUTION.md §4` (document DAG)
+- `CONSTITUTION.md §5` (Life Cycle)
+- `CONSTITUTION.md §8` (Decision Flow — approved CR → skill re-run)
+- RN-XXX IDs: `CONSTITUTION.md §1`
 
-Os artefatos do módulo seguem a estrutura com subpastas (IMP-011):
+## Path resolution (IMP-011)
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+Module artifacts follow the subfolder structure (IMP-011):
+
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
 - **`delivery/`:** TASKS.md, TASKS_*.md, TASKS_AZURE_CONSOLIDADO.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do módulo (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Módulos ainda não migrados via `gm-restructure`
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check the
+new path first (e.g. `specs/DATA_MODEL.md`); if it does not exist, use the
+legacy path at the module root (e.g. `DATA_MODEL.md`). When
+**WRITING/GENERATING**, always use the new path. Modules not yet migrated
+via `gm-restructure` remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<module-root>/support/CHANGE_REQUESTS.md` (CRs com status, RNs, datas; fallback: raiz)
-- `<module-root>/quality/PROPAGATION_STATUS.md` (se existir, para merge incremental; fallback: raiz)
-- `<module-root>/specs/DATA_MODEL.md` (fallback: raiz)
-- `<module-root>/specs/API_CONTRACTS.md` (fallback: raiz)
-- `<module-root>/specs/UI_SPEC.md` (fallback: raiz)
-- `<module-root>/specs/ARCHITECTURE.md` (fallback: raiz)
-- `<module-root>/glossaries/DEV_GLOSSARY.md`, `<module-root>/glossaries/BUSINESS_GLOSSARY.md`, `<module-root>/glossaries/USER_GLOSSARY.md` (ou `<module-root>/glossaries/GLOSSARY.md` se existir como arquivo único; fallback: raiz)
-- `<module-root>/specs/ACCEPTANCE_CRITERIA.md` (fallback: raiz)
+- `<module-root>/support/CHANGE_REQUESTS.md` (CRs with status, RNs, dates; fallback: root)
+- `<module-root>/quality/PROPAGATION_STATUS.md` (if it exists, for merge incremental; fallback: root)
+- `<module-root>/specs/DATA_MODEL.md` (fallback: root)
+- `<module-root>/specs/API_CONTRACTS.md` (fallback: root)
+- `<module-root>/specs/UI_SPEC.md` (fallback: root)
+- `<module-root>/specs/ARCHITECTURE.md` (fallback: root)
+- `<module-root>/glossaries/DEV_GLOSSARY.md`, `<module-root>/glossaries/BUSINESS_GLOSSARY.md`, `<module-root>/glossaries/USER_GLOSSARY.md` (or `<module-root>/glossaries/GLOSSARY.md` if it exists as a single file; fallback: root)
+- `<module-root>/specs/ACCEPTANCE_CRITERIA.md` (fallback: root)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<module-root>/quality/PROPAGATION_STATUS.md` (cria ou atualiza)
+- `<module-root>/quality/PROPAGATION_STATUS.md` (creates or updates)
 
-## Nunca edita
+## Never edits
 
-- `CHANGE_REQUESTS.md` (só lê)
-- Nenhum artefato técnico (só sinaliza staleness, nunca modifica)
+- `CHANGE_REQUESTS.md` (read-only)
+- No technical artifact (only flags staleness, never modifies)
 
 ## Tools
 
-- `read` (ler CHANGE_REQUESTS.md, PROPAGATION_STATUS.md, artefatos técnicos)
-- `write` (escrever/atualizar PROPAGATION_STATUS.md)
-- `grep` (buscar RN-XXX dentro dos artefatos)
-- `glob` (descobrir módulos, arquivos de glossário)
-- `bash` (git log para timestamps de arquivos)
-- `question` (perguntar qual módulo escanear, se ambíguo)
+- `read` (read CHANGE_REQUESTS.md, PROPAGATION_STATUS.md, technical artifacts)
+- `write` (write/update PROPAGATION_STATUS.md)
+- `grep` (search RN-XXX inside the artifacts)
+- `glob` (discover modules, glossary files)
+- `bash` (git log for file timestamps)
+- `question` (ask which module to scan, if ambiguous)
 
-## Modo de erro
+## Error mode
 
-`warn` — se o guard encontrar problemas, ele reporta mas não bloqueia.
-Nenhuma skill do pipeline falha por causa de staleness detectada.
+`warn` — if the guard finds problems, it reports but does not block.
+No pipeline skill fails because of detected staleness.
 
-## Formato de commit
+## Commit format
 
 ```
 docs: guard - update PROPAGATION_STATUS.md for <module>
 ```
 
-## Algoritmo de Detecção
+## Detection Algorithm
 
-### Passo 0 — Evidência determinística (R4, IMP-140)
+### Step 0 — Deterministic evidence (R4, IMP-140)
 
-Gere o diff de conjuntos CR × PROPAGATION_STATUS × cobertura e consuma o
-`quality/propagation-evidence.json` como insumo (gera `scan.json` se ausente):
+Generate the CR × PROPAGATION_STATUS × coverage set diff and consume
+`quality/propagation-evidence.json` as input (generates `scan.json` if absent):
 
 ```
-node ~/.config/opencode/skills/gm-validate/scripts/gm-scan.mjs prop <raiz-do-módulo>
+node ~/.config/opencode/skills/gm-validate/scripts/gm-scan.mjs prop <module-root>
 ```
 
-- `evidencia[]` (CRs approved/implemented, `resolvidoEntries`,
-  `noPendentes`, `rnsSemDownstream`) e `semRegistroNoPropagationStatus` são
-  os candidatos prontos dos Passos 3–4 e do merge do Passo 8.
-- O julgamento de staleness por artefato (Passo 5 — "a mudança foi
-  refletida no texto?") permanece agêntico: presença de ID ≠ reflexo.
-- `candidatosStale` intersecta `coberturaCandidatos` do `scan.json` —
-  use como fila prioritária do Passo 5.
+- `evidencia[]` (approved/implemented CRs, `resolvidoEntries`,
+  `noPendentes`, `rnsSemDownstream`) and `semRegistroNoPropagationStatus` are
+  the ready candidates for Steps 3–4 and the Step 8 merge
+  (JSON keys kept verbatim — deterministic script output contract).
+- Per-artifact staleness judgment (Step 5 — "was the change
+  reflected in the text?") remains agentic: ID presence ≠ reflection.
+- `candidatosStale` intersects `coberturaCandidatos` from `scan.json` —
+  use it as the Step 5 priority queue.
 
-### Passo 1 — Descobrir módulo
+### Step 1 — Discover module
 
-Se o caminho do módulo não for fornecido, use `glob` para encontrar
-diretórios que contêm `CHANGE_REQUESTS.md` (ou `support/CHANGE_REQUESTS.md`
-no layout IMP-011). Se houver múltiplos, use `question` para perguntar ao
-usuário qual escanear. Se houver um único, use-o automaticamente.
+If the module path was not provided, use `glob` to find
+directories containing `CHANGE_REQUESTS.md` (or `support/CHANGE_REQUESTS.md`
+in the IMP-011 layout). If there are multiple, use `question` to ask the
+user which one to scan. If there is exactly one, use it automatically.
 
-Um **módulo** é um diretório que contém `CHANGE_REQUESTS.md` (raiz ou
-`support/`) e `REQUIREMENTS.md`.
+A **module** is a directory containing `CHANGE_REQUESTS.md` (root or
+`support/`) and `REQUIREMENTS.md`.
 
-### Passo 2 — Ler estado atual
+### Step 2 — Read current state
 
-Leia `<module-root>/quality/PROPAGATION_STATUS.md` se existir (fallback:
-raiz do módulo). Isso fornece o estado anterior (entradas pendentes e
-resolvidas) para merge incremental.
+Read `<module-root>/quality/PROPAGATION_STATUS.md` if it exists (fallback:
+module root). This provides the previous state (pending and
+resolved entries) for merge incremental.
 
-Se não existir, comece do zero.
+If it does not exist, start from scratch.
 
-### Passo 3 — Ler CHANGE_REQUESTS.md
+### Step 3 — Read CHANGE_REQUESTS.md
 
-Parseie cada entrada CR-XXX no arquivo. Para cada CR, extraia:
+Parse each CR-XXX entry in the file. For each CR, extract:
 
-| Campo | Fonte | Exemplo |
+| Field | Source | Example |
 |-------|-------|---------|
-| ID do CR | `## CR-NNN:` | `CR-002` |
+| CR ID | `## CR-NNN:` | `CR-002` |
 | Status | `**Status:**` | `approved` |
-| RNs afetadas | `**RN afetada:**` | `RN-020, RN-021, RN-025` |
-| Data de aprovação | `**Aprovação:**` | `Operador workflow, <data>` |
-| Data de criação | `**Data:**` | `28/07/2026` |
-| Downstreams declarados | `**Downstreams afetados:**` | `DATA_MODEL, API_CONTRACTS` |
+| Affected RNs | `**RN afetada:**` | `RN-020, RN-021, RN-025` |
+| Approval date | `**Aprovação:**` | `Operator workflow, <date>` |
+| Creation date | `**Data:**` | `28/07/2026` |
+| Declared downstreams | `**Downstreams afetados:**` | `DATA_MODEL, API_CONTRACTS` |
 
-**Formato do campo `**RN afetada:**`:** pode conter:
-- Uma ou mais RNs separadas por vírgula: `RN-020, RN-021, RN-025`
-- `N/A` ou texto descritivo sem RNs: `N/A (mudança técnica, não de negócio)`
-- RNs em formato livre dentro do texto
+(Source patterns `**Status:**`, `**RN afetada:**`, `**Aprovação:**`, `**Data:**`,
+`**Downstreams afetados:**` are kept verbatim — legacy-reader patterns against existing PT-BR CHANGE_REQUESTS.md entries.)
 
-Extraia apenas os IDs que casam o padrão `RN-\d{3}`. Ignore entradas
-sem nenhum ID de RN.
+**Format of the `**RN afetada:**` field:** it may contain:
+- One or more RNs separated by comma: `RN-020, RN-021, RN-025`
+- `N/A` or descriptive text without RNs: `N/A (mudança técnica, não de negócio)`
+  (kept verbatim — legacy-reader pattern against existing CRs)
+- RNs in free form inside the text
 
-### Passo 4 — Filtrar CRs relevantes
+Extract only the IDs matching the pattern `RN-\d{3}`. Ignore entries
+without any RN ID.
 
-Considere apenas CRs com status **`approved`** ou **`implemented`**.
+### Step 4 — Filter relevant CRs
 
-- CRs com status `draft`, `pending`, `rejected`, `cancelled`:
-  - Se existem entradas pendentes para este CR no PROPAGATION_STATUS.md
-    atual, **remova-as** (o CR não está mais ativo).
-  - Se existem entradas resolvidas deste CR, mantenha-as no histórico.
+Consider only CRs with status **`approved`** or **`implemented`**.
 
-### Passo 5 — Para cada RN afetada, escanear artefatos
+- CRs with status `draft`, `pending`, `rejected`, `cancelled`:
+  - If there are pending entries for this CR in the current PROPAGATION_STATUS.md,
+    **remove them** (the CR is no longer active).
+  - If there are resolved entries for this CR, keep them in the history.
 
-Para cada CR relevante e cada RN listada no CR:
+### Step 5 — For each affected RN, scan artifacts
 
-1. Para cada artefato técnico na lista abaixo:
-   - Se o arquivo **não existe** → ignore silenciosamente
-   - Se o arquivo **existe**:
-     a. Use `grep` com regex `RN-\d{3}` (ou especificamente `RN-XXX`
-        para a RN atual) para verificar se a RN aparece no arquivo.
-     b. Se a RN **não aparece** no artefato → classifique como
-        `"nao_traduzido"` (não é staleness — a RN nunca foi propagada
-        para este artefato). Não inclua em nenhuma seção.
-     c. Se a RN **aparece** no artefato → verifique staleness:
-        - Use `bash` com `git log -1 --format=%ci -- <caminho-do-artefato>`
-          para obter a data do último commit que modificou o artefato.
-        - Compare com a data de aprovação do CR.
-        - Se artefato foi modificado **depois** da aprovação do CR →
-          classifique como `"resolved"`.
-        - Se artefato foi modificado **antes** ou **na mesma data** da
-          aprovação do CR → classifique como `"stale"`.
-        - Se o arquivo não tem commits (nunca foi versionado) → use
-          `(Get-Item <caminho>).LastWriteTime.ToString('yyyy-MM-dd')`
-          do filesystem como fallback.
+For each relevant CR and each RN listed in the CR:
 
-**Artefatos a escanear (6 tipos):**
+1. For each technical artifact in the list below:
+   - If the file **does not exist** → silently ignore
+   - If the file **exists**:
+     a. Use `grep` with regex `RN-\d{3}` (or specifically `RN-XXX`
+        for the current RN) to check whether the RN appears in the file.
+     b. If the RN **does not appear** in the artifact → classify as
+        `"nao_traduzido"` (internal enum kept verbatim — not staleness: the RN was never
+        propagated to this artifact). Do not include it in any section.
+     c. If the RN **appears** in the artifact → check staleness:
+        - Use `bash` with `git log -1 --format=%ci -- <artifact-path>`
+          to get the date of the last commit that modified the artifact.
+        - Compare with the CR approval date.
+        - If the artifact was modified **after** CR approval →
+          classify as `"resolved"`.
+        - If the artifact was modified **before** or **on the same date** as
+          CR approval → classify as `"stale"`.
+        - If the file has no commits (never versioned) → use
+          `(Get-Item <path>).LastWriteTime.ToString('yyyy-MM-dd')`
+          from the filesystem as fallback.
 
-| # | Nome do artefato | Arquivo(s) — IMP-011 (fallback: raiz) |
+**Artifacts to scan (6 types):**
+
+| # | Artifact name | File(s) — IMP-011 (fallback: root) |
 |---|-----------------|------------|
 | 1 | DATA_MODEL | `specs/DATA_MODEL.md` |
 | 2 | API_CONTRACTS | `specs/API_CONTRACTS.md` |
 | 3 | UI_SPEC | `specs/UI_SPEC.md` |
 | 4 | ARCHITECTURE | `specs/ARCHITECTURE.md` |
-| 5 | GLOSSARY | `glossaries/DEV_GLOSSARY.md`, `glossaries/BUSINESS_GLOSSARY.md`, `glossaries/USER_GLOSSARY.md`, ou `glossaries/GLOSSARY.md` (único) |
+| 5 | GLOSSARY | `glossaries/DEV_GLOSSARY.md`, `glossaries/BUSINESS_GLOSSARY.md`, `glossaries/USER_GLOSSARY.md`, or `glossaries/GLOSSARY.md` (single) |
 | 6 | ACCEPTANCE_CRITERIA | `specs/ACCEPTANCE_CRITERIA.md` |
 
-Para GLOSSARY: use `glob` para encontrar quais arquivos existem. Escaneie
-todos que existirem, mas na tabela de staleness o nome do artefato é
-simplesmente "GLOSSARY" (não importa qual variante).
+For GLOSSARY: use `glob` to find which files exist. Scan
+all that exist, but in the staleness table the artifact name is
+simply "GLOSSARY" (regardless of which variant).
 
-### Passo 6 — Determinar staleness por CR
+### Step 6 — Determine staleness per CR
 
-A data de referência para staleness é:
+The reference date for staleness is:
 
-- Para CR `approved`: use a data mais recente entre `**Aprovação:**`
-  e `**Data:**` (priorize aprovação).
-- Para CR `implemented`: use a data de aprovação (já que o CR precisou
-  ser aprovado antes de implementado). A guard reavalia o estado atual
-  neste momento para detectar se a implementação de fato atualizou os
-  artefatos.
+- For CR `approved`: use the most recent date between `**Aprovação:**`
+  and `**Data:**` (prioritize approval).
+- For CR `implemented`: use the approval date (since the CR had to be
+  approved before implementation). The guard re-evaluates the current
+  state at this moment to detect whether the implementation actually updated the
+  artifacts.
 
-**Comparação de datas:** ambas as datas (CR e artifact) são convertidas
-para `YYYY-MM-DD` para comparação. Se o artefato foi modificado em data
-posterior (`artifact_date > cr_date`) → resolved. Caso contrário → stale.
+**Date comparison:** both dates (CR and artifact) are converted
+to `YYYY-MM-DD` for comparison. If the artifact was modified on a later
+date (`artifact_date > cr_date`) → resolved. Otherwise → stale.
 
-### Passo 7 — Montar a estrutura de dados
+### Step 7 — Assemble the data structure
 
-Para cada (CR, RN) relevante, monte:
+For each relevant (CR, RN) pair, assemble:
 
 ```json
 {
@@ -207,114 +213,123 @@ Para cada (CR, RN) relevante, monte:
 }
 ```
 
-Onde:
-- `staleArtifacts` = artefatos classificados como `"stale"` no passo 5c
-- `resolvedArtifacts` = artefatos classificados como `"resolved"` no
-  passo 5c, que estavam stale na execução anterior
+Where:
+- `staleArtifacts` = artifacts classified as `"stale"` in step 5c
+- `resolvedArtifacts` = artifacts classified as `"resolved"` in
+  step 5c, which were stale in the previous run
 
-### Passo 8 — Merge com estado anterior
+### Step 8 — Merge with previous state
 
-Leia `PROPAGATION_STATUS.md` atual (se existir):
+Read the current `PROPAGATION_STATUS.md` (if it exists):
 
-1. **Entradas pendentes existentes** que ainda são relevantes (CR ainda
-   está approved/implemented) e cujos artefatos ainda estão stale →
-   mantenha com a data de detecção original (não sobrescreva).
+1. **Existing pending entries** that are still relevant (CR still
+   approved/implemented) and whose artifacts are still stale →
+   keep with the original detection date (do not overwrite).
 
-2. **Entradas pendentes existentes** cujo CR mudou de status para
-   rejected/cancelled → remova da seção Pendentes.
+2. **Existing pending entries** whose CR changed status to
+   rejected/cancelled → remove from the Pendentes (Pending) section.
 
-3. **Artefatos que estavam stale e agora estão resolved** → mova para
-   a seção Resolvidos com a data de resolução (data de hoje).
+3. **Artifacts that were stale and are now resolved** → move to
+   the Resolvidos (Resolved) section with the resolution date (today's date).
 
-4. **Artefatos que estavam resolved e continuam resolved** → mantenha
-   na seção Resolvidos (não mova de volta).
+4. **Artifacts that were resolved and remain resolved** → keep
+   in the Resolvidos (Resolved) section (do not move back).
 
-5. **Novas entradas** (CR+RN que não existiam antes) → adicione na
-   seção Pendentes com a data de hoje como detecção.
+5. **New entries** (CR+RN pairs that did not exist before) → add to
+   the Pendentes (Pending) section with today's date as detection.
 
-### Passo 9 — Escrever PROPAGATION_STATUS.md
+(Section headers: legacy artifacts use the PT headers `## Pendentes`/`## Resolvidos`;
+new artifacts may use the EN headers `## Pending`/`## Resolved` — recognize both.)
 
-Use o template abaixo. A seção Pendentes tem **uma linha por (CR, RN)**
-com a lista de artefatos stale. A seção Resolvidos tem **uma linha por
-(CR, RN, artefato)** com as datas de detecção e resolução.
+### Step 9 — Write PROPAGATION_STATUS.md
 
-## Casos de Borda
+Use the template below. The Pending section has **one row per (CR, RN)**
+with the list of stale artifacts. The Resolved section has **one row per
+(CR, RN, artifact)** with the detection and resolution dates.
 
-### RN nova, nunca traduzida
+## Edge Cases
 
-Se um CR approved referencia uma RN que não aparece em **nenhum**
-artefato técnico, isso NÃO é staleness — é "traduzir pela primeira vez",
-fora do escopo do guard. A RN não gera entrada em PROPAGATION_STATUS.md.
+### New RN, never translated
 
-### CR revertido/cancelado após approved
+If an approved CR references an RN that does not appear in **any**
+technical artifact, this is NOT staleness — it is "translate for the
+first time", outside the guard's scope. The RN does not generate an entry in PROPAGATION_STATUS.md.
 
-Se um CR muda de `approved` para `rejected` ou `cancelled`, remova
-todas as entradas pendentes associadas a este CR da seção Pendentes.
-Entradas resolvidas deste CR permanecem como histórico.
+### CR reverted/cancelled after approved
 
-### Artefato não existe
+If a CR changes from `approved` to `rejected` or `cancelled`, remove
+all pending entries associated with this CR from the Pending section.
+Resolved entries for this CR remain as history.
 
-Se o arquivo do artefato não existe no filesystem, ignore-o
-silenciosamente. Não gere erro nem entrada na tabela.
+### Artifact does not exist
 
-### RN removida de artefato durante regeneração
+If the artifact file does not exist on the filesystem, silently ignore it.
+Do not raise an error or add a table entry.
 
-Se uma RN existia em um artefato e foi removida (porque o requisito
-foi descontinuado), e o artefato foi modificado após a aprovação do CR,
-considere como resolved (não como stale residual). O critério é: se o
-artefato foi modificado após a data do CR, ele está atualizado — não
-importa se a RN foi adicionada, removida ou alterada.
+### RN removed from artifact during regeneration
 
-### Múltiplos CRs afetando mesmo artefato
+If an RN existed in an artifact and was removed (because the requirement
+was discontinued), and the artifact was modified after CR approval,
+consider it resolved (not residual stale). The criterion is: if the
+artifact was modified after the CR date, it is up to date — it
+does not matter whether the RN was added, removed or changed.
 
-Se CR-002 (RN-020) e CR-004 (RN-049) ambos tornam UI_SPEC.md stale,
-cada um gera sua própria linha na tabela Pendentes:
+### Multiple CRs affecting the same artifact
+
+If CR-002 (RN-020) and CR-004 (RN-049) both make UI_SPEC.md stale,
+each generates its own row in the Pending table:
 - `RN-020 | CR-002 | UI_SPEC | 28/07/2026`
 - `RN-049 | CR-004 | UI_SPEC | 29/07/2026`
 
-Eles NÃO são colapsados em uma única linha.
+They are NOT collapsed into a single row.
 
-### CR sem RN (mudança técnica)
+### CR without RN (technical change)
 
-Se `**RN afetada:**` contém `N/A` ou nenhum `RN-\d{3}`, ignore este CR
-completamente. Mudanças puramente técnicas não acionam o guard.
+If `**RN afetada:**` contains `N/A` or no `RN-\d{3}`, ignore this CR
+completely. Purely technical changes do not trigger the guard.
 
-### Sem acesso a git
+### No git access
 
-Se `git log` falhar (ex: repositório não inicializado), use
-`(Get-Item).LastWriteTime` do PowerShell como fallback para timestamp.
+If `git log` fails (e.g. repository not initialized), use
+`(Get-Item).LastWriteTime` from PowerShell as the timestamp fallback.
 
 ## Workflow
 
-1. Descubra ou receba o caminho do módulo a escanear.
-2. Leia `PROPAGATION_STATUS.md` atual (se existir).
-3. Leia `CHANGE_REQUESTS.md`.
-4. Para cada CR extraído, aplique os Passos 4-6 do algoritmo.
-5. Monte a estrutura de dados por (CR, RN).
-6. Faça merge com o estado anterior (Passo 8).
-7. Escreva `quality/PROPAGATION_STATUS.md` atualizado.
-8. Exiba um resumo do que foi detectado:
-   - Quantos CRs ativos (approved/implemented) foram encontrados
-   - Quantas RNs afetadas
-   - Quantos artefatos stale detectados
-   - Quantos artefatos resolvidos desde a última execução
+1. Discover or receive the module path to scan.
+2. Read the current `PROPAGATION_STATUS.md` (if it exists).
+3. Read `CHANGE_REQUESTS.md`.
+4. For each extracted CR, apply Steps 4-6 of the algorithm.
+5. Assemble the data structure per (CR, RN).
+6. Merge with the previous state (Step 8).
+7. Write the updated `quality/PROPAGATION_STATUS.md`.
+8. Display a summary of what was detected:
+   - How many active CRs (approved/implemented) were found
+   - How many affected RNs
+   - How many stale artifacts detected
+   - How many artifacts resolved since the last run
 
 ## Template — PROPAGATION_STATUS.md
 
+Dual-pattern: the PT form matches existing artifacts (merge incremental reads them);
+the EN form is used for fresh writes. The merge logic recognizes both header sets
+(`## Pendentes`/`## Pending`, `## Resolvidos`/`## Resolved`).
+
 ```yaml
 ---
-project: <NOME>
+project: <NAME>
 module: propagation-guard
 audience: [tecnica]
 status: draft
 ---
 ```
 
+PT form (existing artifacts — kept verbatim):
+
 ```markdown
 # Propagation Status
 
 > **Última verificação:** DD/MM/AAAA HH:MM
-> **Módulo:** <nome-do-modulo>
+> **Módulo:** <module-name>
 
 ## Pendentes
 
@@ -340,26 +355,58 @@ status: draft
 | Resolvidos — Artefato | Artefato que estava stale e foi regenerado |
 ```
 
-## Exemplo de uso via question
+EN form (fresh writes):
 
-Se o módulo não for identificado automaticamente:
+```markdown
+# Propagation Status
+
+> **Last check:** DD/MM/YYYY HH:MM
+> **Module:** <module-name>
+
+## Pending
+
+| RN | CR | Stale Artifacts | Detected on |
+|---|---|---|---|
+| RN-020 | CR-002 | DATA_MODEL, API_CONTRACTS | 28/07/2026 |
+| RN-021 | CR-002 | ARCHITECTURE | 28/07/2026 |
+
+## Resolved
+
+| RN | CR | Artifact | Detected on | Resolved on |
+|---|---|---|---|---|
+| RN-020 | CR-002 | UI_SPEC | 28/07/2026 | 29/07/2026 |
+| RN-002 | CR-003 | UI_SPEC | 28/07/2026 | 28/07/2026 |
+
+### Legend
+
+| Column | Description |
+|--------|-----------|
+| Pending — RN | RN affected by the CR, present in the artifact but not updated |
+| Pending — CR | Change Request that approved/implemented the change |
+| Pending — Stale Artifacts | Artifacts that contain the RN but were not updated since approval |
+| Resolved — Artifact | Artifact that was stale and was regenerated |
+```
+
+## Example of use via question
+
+If the module is not identified automatically:
 
 ```
-Encontrei múltiplos módulos com CHANGE_REQUESTS.md:
-1. vacinacao/ (CR-001 a CR-004 ativos)
-2. bloqueios/ (sem CRs ativos)
+Found multiple modules with CHANGE_REQUESTS.md:
+1. vaccination/ (CR-001 to CR-004 active)
+2. blocks/ (no active CRs)
 
-Qual módulo devo escanear?
+Which module should I scan?
 ```
 
-Se a resposta for `vacinacao/`, prossiga com ele. Se não houver resposta,
-escanee todos.
+If the answer is `vaccination/`, proceed with it. If there is no answer,
+scan all of them.
 
-## Complemento — MCP `gm_validate`
+## Addendum — MCP `gm_validate`
 
-A tool MCP `gm_validate` (servida pelo `golmet mcp`) cobre o reflexo
-estrutural de CR no workspace (CR aprovado sem reflexo na DAG, ID
-quebrado); este guard complementa com a varredura de artefatos técnicos
-desatualizados e a persistência do PROPAGATION_STATUS.md — o
-determinístico estrutural é da tool, a varredura orientada e o plano de
-re-execução das skills de fase são deste guard.
+The MCP tool `gm_validate` (served by the `golmet mcp`) covers the structural
+reflection of CRs in the workspace (approved CR without reflection in the DAG, broken
+ID); this guard complements it with the scan of stale technical
+artifacts and the persistence of PROPAGATION_STATUS.md — the
+deterministic structural part belongs to the tool; the guided scan and the
+re-run plan for phase skills belong to this guard.

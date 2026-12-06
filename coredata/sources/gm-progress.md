@@ -1,396 +1,397 @@
-# gm-progress — Dashboard de Progresso workflow
 
-Visão consolidada da saúde do projeto. Responde "onde estamos" —
-diferente do `gm-next`, que responde "o que fazer agora".
+# gm-progress — workflow Progress Dashboard
 
-## Referências
+Consolidated view of project health. Answers "where are we" —
+unlike `gm-next`, which answers "what to do now".
 
-- DAG de documentos: `CONSTITUTION.md §4`
-- Fases do pipeline: `CONSTITUTION.md §2`
-- IDs RN-XXX, PEND-XXX: `CONSTITUTION.md §1`
-- `gm-traceability` (TRACEABILITY.md): cobertura RN → artefatos
-- `gm-cr-propagation-guard` (PROPAGATION_STATUS.md): drift stale
-- `gm-clarify` (checkpoints meetings/): PENDs com tentativas
-- `gm-next`: recomendação de próxima ação (complementar)
+## References
 
-## Resolução de caminhos (IMP-011)
+- Document DAG: `CONSTITUTION.md §4`
+- Pipeline phases: `CONSTITUTION.md §2`
+- RN-XXX, PEND-XXX IDs: `CONSTITUTION.md §1`
+- `gm-traceability` (TRACEABILITY.md): RN → artifacts coverage
+- `gm-cr-propagation-guard` (PROPAGATION_STATUS.md): stale drift
+- `gm-clarify` (meetings/ checkpoints): PENDs with attempts
+- `gm-next`: next-action recommendation (complementary)
 
-Os artefatos do módulo seguem a estrutura com subpastas (IMP-011):
+## Path resolution (IMP-011)
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+Module artifacts follow the subfolder structure (IMP-011):
+
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
-- **`analysis/`:** `RN-NNN — <título>/` — pasta por feature com 2 análises (`RN-NNN — Analise-Funcional.md` + `RN-NNN — Analise-Tecnica.md` — IMP-092)
-- **`delivery/<grupo-do-estilo>/`:** arquivo de feature `RN-NNN — <título> — Feature.md` por feature (IMP-093; fallbacks legados de leitura: `— Tasks.md` IMP-092, pasta IMP-040 com 2 arquivos, flat pré-IMP-040, `RN-*.md` IMP-034, `TASKS*.md`)
-- **`delivery/` (raiz):** TASKS.md, TASKS_*.md, TASKS_AZURE_CONSOLIDADO.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
+- **`analysis/`:** `RN-NNN — <title>/` — folder per feature with 2 analyses (`RN-NNN — Analise-Funcional.md` + `RN-NNN — Analise-Tecnica.md` — IMP-092)
+- **`delivery/<style-group>/`:** feature file `RN-NNN — <title> — Feature.md` per feature (IMP-093; legacy read fallbacks: `— Tasks.md` IMP-092, IMP-040 folder with 2 files, pre-IMP-040 flat, `RN-*.md` IMP-034, `TASKS*.md`)
+- **`delivery/` (root):** TASKS.md, TASKS_*.md, TASKS_AZURE_CONSOLIDADO.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do módulo (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Módulos ainda não migrados via `gm-restructure`
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check first
+the new path (e.g., `specs/DATA_MODEL.md`); if it does not exist, use the
+legacy path at the module root (e.g., `DATA_MODEL.md`). When **WRITING/GENERATING**, use
+the new path always. Modules not yet migrated via `gm-restructure`
+remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<module-root>/PROJECT_CHARTER.md` (fase do projeto, legado)
-- `<module-root>/quality/TRACEABILITY.md` (matriz RN → artefatos, gaps; fallback: raiz)
-- `<module-root>/quality/PROPAGATION_STATUS.md` (entradas stale pendentes; fallback: raiz)
-- `<module-root>/REQUIREMENTS.md` (PEND-XXX abertos/resolvidos)
-- <module-root>/meetings/ (checkpoints de clarify com scores)
-- <module-root>/support/CHANGE_REQUESTS.md (campo Origem de cada CR — IMP-099)
-- <module-root>/delivery/**/RN-NNN — <título> — Feature.md (front matter entregue_em — glob recursivo, IMP-099)
+- `<module-root>/PROJECT_CHARTER.md` (project phase, legacy)
+- `<module-root>/quality/TRACEABILITY.md` (RN → artifacts matrix, gaps; fallback: root)
+- `<module-root>/quality/PROPAGATION_STATUS.md` (pending stale entries; fallback: root)
+- `<module-root>/REQUIREMENTS.md` (open/resolved PEND-XXX)
+- <module-root>/meetings/ (clarify checkpoints with scores)
+- <module-root>/support/CHANGE_REQUESTS.md (Origem field of each CR — IMP-099)
+- <module-root>/delivery/**/RN-NNN — <title> — Feature.md (entregue_em front matter — recursive glob, IMP-099)
 - `<module-root>/CONSTITUTION.md`
-- Todos os artefatos da DAG (para fase atual) — com fallback IMP-011 (subpasta primeiro, raiz depois)
+- All DAG artifacts (for the current phase) — with IMP-011 fallback (subfolder first, root second)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Apenas saída textual na sessão, a menos que `--save` seja usado.
-- Se `--save`: escreve `<module-root>/quality/PROGRESS_REPORT.md` com
-  timestamp, permitindo diff entre execuções.
+- Text output in the session only, unless `--save` is used.
+- If `--save`: writes `<module-root>/quality/PROGRESS_REPORT.md` with
+  timestamp, allowing diffs between runs.
 
-## Nunca edita
+## Never edits
 
-- Nenhum artefato técnico. Read-only.
+- No technical artifact. Read-only.
 
 ## Tools
 
-- `glob` (descobrir módulos, listar artefatos existentes)
-- `read` (ler TRACEABILITY.md, PROPAGATION_STATUS.md, REQUIREMENTS.md,
-  checkpoints meetings/)
-- `grep` (contar RNs, detectar PEND-XXX, parsear status na matriz)
-- `question` (se múltiplos módulos, perguntar qual; confirmar --save)
-- `write` (apenas se `--save` for usado, para PROGRESS_REPORT.md)
+- `glob` (discover modules, list existing artifacts)
+- `read` (read TRACEABILITY.md, PROPAGATION_STATUS.md, REQUIREMENTS.md,
+  meetings/ checkpoints)
+- `grep` (count RNs, detect PEND-XXX, parse status in the matrix)
+- `question` (if multiple modules, ask which one; confirm --save)
+- `write` (only if `--save` is used, for PROGRESS_REPORT.md)
 
-## Modo de erro
+## Error mode
 
-`warn` — se uma fonte de dado não existir (ex: TRACEABILITY.md nunca
-gerado), o bloco correspondente mostra "dado não disponível" em vez
-de falhar ou mostrar zero sem contexto.
+`warn` — if a data source does not exist (e.g., TRACEABILITY.md never
+generated), the corresponding block shows "data not available" instead
+of failing or showing zero without context.
 
-## Algoritmo
+## Algorithm
 
-### Passo 1 — Descobrir módulo
+### Step 1 — Discover the module
 
-Use `glob` para encontrar diretórios com `PROJECT_CHARTER.md`.
+Use `glob` to find directories with `PROJECT_CHARTER.md`.
 
-- Se nenhum → "Nenhum projeto workflow encontrado. Execute gm-charter."
-- Se 1 → use-o.
-- Se múltiplos → `question` para perguntar qual. Sem resposta, analise
-  todos e mostre relatórios separados.
+- If none → "No workflow project found. Run gm-charter."
+- If 1 → use it.
+- If multiple → `question` to ask which one. Without an answer, analyze
+  all and show separate reports.
 
-### Passo 2 — Coletar dados por bloco
+### Step 2 — Collect data per block
 
-#### Bloco A — Cobertura de Requisitos
+#### Block A — Requirements Coverage
 
-Fonte: `TRACEABILITY.md` (se existir).
+Source: `TRACEABILITY.md` (if it exists).
 
-1. Leia a seção "## 1. Matriz RN vs Downstreams".
-2. Parseie a tabela markdown. Cada linha tem:
-   `| RN-NNN | descrição | status_DM | status_API | status_UI | status_ERR | status_geral |`
-   onde status pode ser ✅, ❌, — ou N/A.
-3. Conte para cada RN:
-   - Se a coluna `Status` = `completo` → complete
-   - Se a coluna `Status` = `parcial` → partial
-   - Se a coluna `Status` = `gap` → gap
-4. Leia a seção "## 4. Resumo" (se existir) para obter os totais
-   consolidados já calculados: total RNs, completas, parciais, gaps,
-   gaps críticos, ERROR_CATALOG status.
+1. Read the section "## 1. RN vs Downstreams Matrix".
+2. Parse the markdown table. Each row has:
+   `| RN-NNN | description | status_DM | status_API | status_UI | status_ERR | overall_status |`
+   where status can be ✅, ❌, — or N/A.
+3. Count for each RN:
+   - If the `Status` column = `completo` → complete
+   - If the `Status` column = `parcial` → partial
+   - If the `Status` column = `gap` → gap
+4. Read the section "## 4. Summary" (if it exists) to get the
+   already-computed consolidated totals: total RNs, complete, partial, gaps,
+   critical gaps, ERROR_CATALOG status.
 
-**Se TRACEABILITY.md não existe:** Bloco A mostra "dado não disponível.
-Execute gm-traceability primeiro."
+**If TRACEABILITY.md does not exist:** Block A shows "data not available.
+Run gm-traceability first."
 
-**Se TRACEABILITY.md existe mas não tem matriz (vazia):** "Nenhuma RN
-mapeada ainda. Execute gm-requirements para popular RNs."
+**If TRACEABILITY.md exists but has no matrix (empty):** "No RN
+mapped yet. Run gm-requirements to populate RNs."
 
-**Saída do bloco:**
+**Block output:**
 ```
-📋 Cobertura de Requisitos
-   Total de RNs: 51
-   ✅ Completas: 2 (RN-025, RN-035)
-   🟡 Parciais: 21
+📋 Requirements Coverage
+   Total RNs: 51
+   ✅ Complete: 2 (RN-025, RN-035)
+   🟡 Partial: 21
    ❌ Gaps:      26
-   🔥 Gaps críticos: RN-013/014/016, RN-020/021, RN-044, RN-046
+   🔥 Critical gaps: RN-013/014/016, RN-020/021, RN-044, RN-046
 
-   RNs incompletas (mostrar até 10):
-   - RN-005: gap em DATA_MODEL (partida vencida)
-   - RN-008: gap em DATA_MODEL (restrição etária)
+   Incomplete RNs (show up to 10):
+   - RN-005: gap in DATA_MODEL (overdue start)
+   - RN-008: gap in DATA_MODEL (age restriction)
    ...
 ```
 
-Para listar RNs incompletas, extraia da matriz quais colunas (DATA_MODEL,
-API_CONTRACTS, UI_SPEC) estão ❌ para cada RN com status `parcial` ou
-`gap`. Limite a 10 na exibição, com nota "+ N mais" se exceder.
+To list incomplete RNs, extract from the matrix which columns (DATA_MODEL,
+API_CONTRACTS, UI_SPEC) are ❌ for each RN with status `parcial` or
+`gap`. Limit the display to 10, with a "+ N more" note if it exceeds that.
 
-#### Bloco B — Drift (Staleness de CRs)
+#### Block B — Drift (CR Staleness)
 
-Fonte: `PROPAGATION_STATUS.md` (se existir).
+Source: `PROPAGATION_STATUS.md` (if it exists).
 
-1. Leia a seção "## Pendentes".
-2. Para cada linha da tabela `| RN | CR | Artefatos Stale | Detectado em |`:
-   - Extraia a lista de artefatos stale (ex: `DATA_MODEL, API_CONTRACTS`)
-3. Agrupe por artefato afetado:
+1. Read the section "## Pending".
+2. For each row of the table `| RN | CR | Stale Artifacts | Detected on |`:
+   - Extract the list of stale artifacts (e.g., `DATA_MODEL, API_CONTRACTS`)
+3. Group by affected artifact:
    ```
-   DATA_MODEL: 2 entradas (RN-020 via CR-002, RN-021 via CR-002)
-   API_CONTRACTS: 1 entrada (RN-020 via CR-002)
-   UI_SPEC: 1 entrada
+   DATA_MODEL: 2 entries (RN-020 via CR-002, RN-021 via CR-002)
+   API_CONTRACTS: 1 entry (RN-020 via CR-002)
+   UI_SPEC: 1 entry
    ```
-4. Conte total de entradas pendentes e artefatos únicos afetados.
+4. Count the total of pending entries and unique affected artifacts.
 
-**Se PROPAGATION_STATUS.md não existe:** "dado não disponível. Execute
-gm-cr-propagation-guard para detectar possíveis drifts."
+**If PROPAGATION_STATUS.md does not exist:** "data not available. Run
+gm-cr-propagation-guard to detect possible drifts."
 
-**Se existe mas vazio (sem pendentes):** "Nenhum drift detectado. Todos
-os artefatos estão atualizados em relação aos CRs aprovados."
+**If it exists but is empty (nothing pending):** "No drift detected. All
+artifacts are up to date with respect to approved CRs."
 
-**Saída do bloco:**
+**Block output:**
 ```
 🔄 Drift (Staleness)
-   Total de entradas stale pendentes: 3
-   Artefatos afetados: 3
+   Total pending stale entries: 3
+   Affected artifacts: 3
 
-   DATA_MODEL:      2 stale (RN-020, RN-021 via CR-002, desde 28/07/2026)
-   API_CONTRACTS:   1 stale (RN-020 via CR-002, desde 28/07/2026)
-   UI_SPEC:         1 stale (RN-049 via CR-004, desde 29/07/2026)
+   DATA_MODEL:      2 stale (RN-020, RN-021 via CR-002, since 28/07/2026)
+   API_CONTRACTS:   1 stale (RN-020 via CR-002, since 28/07/2026)
+   UI_SPEC:         1 stale (RN-049 via CR-004, since 29/07/2026)
 ```
 
-#### Bloco C — Pendências de Cliente
+#### Block C — Client Pending Items
 
-Fontes: `REQUIREMENTS.md` §11, checkpoints `meetings/*.md`.
+Sources: `REQUIREMENTS.md` §11, `meetings/*.md` checkpoints.
 
-1. Leia `REQUIREMENTS.md` §11 (seção "## 11. Open Pendencies").
-2. Extraia todos os `**PEND-XXX**` que NÃO tenham `[resolvido]` nem
+1. Read `REQUIREMENTS.md` §11 (section "## 11. Open Pendencies").
+2. Extract every `**PEND-XXX**` that has neither `[resolvido]` nor
    `[bloqueado]`.
-3. Para cada PEND-XXX aberto, extraia:
+3. For each open PEND-XXX, extract:
    - ID (PEND-XXX)
-   - Data de criação: `(DD/MM/AAAA)` após o ID
-   - Descrição: texto após o `—`
-4. Para estimar tentativas de clarify, leia os checkpoints em
-   `meetings/*.md`. Para cada checkpoint, use `grep` para `PEND-XXX`.
-   Conte em quantos checkpoints distintos o PEND aparece.
-   - Se 0 checkpoints → tentativas: 0 (nunca perguntado)
-   - Se 1 checkpoint → tentativas: 1
-   - Se 2+ checkpoints → tentativas: N
-   - Se checkpoints tiverem `[Nª tentativa]` explícito, use esse valor.
-5. Calcule idade aproximada: data atual − data de criação.
+   - Creation date: `(DD/MM/YYYY)` after the ID
+   - Description: text after the `—`
+4. To estimate clarify attempts, read the checkpoints in
+   `meetings/*.md`. For each checkpoint, use `grep` for `PEND-XXX`.
+   Count how many distinct checkpoints the PEND appears in.
+   - If 0 checkpoints → attempts: 0 (never asked)
+   - If 1 checkpoint → attempts: 1
+   - If 2+ checkpoints → attempts: N
+   - If checkpoints have an explicit `[Nª tentativa]`, use that value.
+5. Compute the approximate age: current date − creation date.
 
-**Se REQUIREMENTS.md não existe:** "Nenhuma pendência — REQUIREMENTS.md
-ainda não foi gerado."
+**If REQUIREMENTS.md does not exist:** "No pending items — REQUIREMENTS.md
+has not been generated yet."
 
-**Se §11 não existe ou está vazia:** "Nenhuma PEND em aberto."
+**If §11 does not exist or is empty:** "No open PEND."
 
-**Saída do bloco:**
+**Block output:**
 ```
-⏳ Pendências de Cliente
-   Total de PENDs abertos: 11
+⏳ Client Pending Items
+   Total open PENDs: 11
 
-   PEND-001 (22/04/2026 — 99 dias) — contradição de nomenclatura... — tentativas: 0
-   PEND-002 (22/04/2026 — 99 dias) — marco não definido... — tentativas: 0
-   PEND-004 (22/04/2026 — 99 dias) — autocadastro... — tentativas: 0
-   PEND-005 (22/04/2026 — 99 dias) — numeroCadastro... — tentativas: 0
-   PEND-006 (28/07/2026 — 2 dias)  — erro 404... — tentativas: 1
+   PEND-001 (22/04/2026 — 99 days) — naming contradiction... — attempts: 0
+   PEND-002 (22/04/2026 — 99 days) — milestone not defined... — attempts: 0
+   PEND-004 (22/04/2026 — 99 days) — self-registration... — attempts: 0
+   PEND-005 (22/04/2026 — 99 days) — numeroCadastro... — attempts: 0
+   PEND-006 (28/07/2026 — 2 days)  — 404 error... — attempts: 1
    ...
 
-   → Resolver pendências antes de avançar para novas traduções.
-   Execute gm-clarify para abordar as pendências mais antigas.
+   → Resolve pending items before advancing to new translations.
+   Run gm-clarify to address the oldest pending items.
 ```
 
-#### Bloco D — Fase Atual
+#### Block D — Current Phase
 
-Fonte: inspeção de filesystem (existência de artefatos).
+Source: filesystem inspection (artifact existence).
 
-Para cada fase, verifique quais artefatos existem:
+For each phase, check which artifacts exist:
 
-**Fase 0 — Intake (4 artefatos):**
-| Artefato | Existência |
+**Phase 0 — Intake (4 artifacts):**
+| Artifact | Presence |
 |----------|-----------|
-| PROJECT_CHARTER.md | obrigatório |
+| PROJECT_CHARTER.md | required |
 | CONSTITUTION.md | |
-| support/LEGACY_CONTEXT.md | só se `legado: true` |
-| meetings/ (qualquer checkpoint) | |
+| support/LEGACY_CONTEXT.md | only if `legado: true` |
+| meetings/ (any checkpoint) | |
 
-**Fase 1 — Requirements (3 artefatos):**
-| Artefato | Existência |
+**Phase 1 — Requirements (3 artifacts):**
+| Artifact | Presence |
 |----------|-----------|
 | REQUIREMENTS.md | |
 | support/CHANGE_REQUESTS.md | |
 | delivery/SCOPE_AGREEMENT.md | |
 
-**Fase 2 — Translation (7 artefatos):**
-| Artefato | Arquivo |
+**Phase 2 — Translation (7 artifacts):**
+| Artifact | File |
 |----------|---------|
 | DATA_MODEL | `specs/DATA_MODEL.md` |
 | API_CONTRACTS | `specs/API_CONTRACTS.md` |
 | UI_SPEC | `specs/UI_SPEC.md` |
 | ARCHITECTURE | `specs/ARCHITECTURE.md` |
-| GLOSSARY | `glossaries/*_GLOSSARY.md` ou `glossaries/GLOSSARY.md` |
+| GLOSSARY | `glossaries/*_GLOSSARY.md` or `glossaries/GLOSSARY.md` |
 | ACCEPTANCE_CRITERIA | `specs/ACCEPTANCE_CRITERIA.md` |
 
-**Fase 3 — Quality (5 artefatos):**
-| Artefato | Arquivo |
+**Phase 3 — Quality (5 artifacts):**
+| Artifact | File |
 |----------|---------|
 | TEST_STRATEGY | `quality/TEST_STRATEGY.md` |
 | TRACEABILITY | `quality/TRACEABILITY.md` |
 | VALIDATION_REPORT | `quality/VALIDATION_REPORT.md` |
 | HOWTO guides | `docs/howto/*.md` |
-| Features (análise + delivery) | `analysis/RN-NNN — <título>/` + `delivery/<grupo>/RN-NNN — <título> — Feature.md` |
+| Features (analysis + delivery) | `analysis/RN-NNN — <title>/` + `delivery/<group>/RN-NNN — <title> — Feature.md` |
 
-> **Fallback (transição IMP-011):** para cada artefato, verifique primeiro
-> o caminho com subpasta; se não existir, o caminho legado na raiz.
+> **Fallback (IMP-011 transition):** for each artifact, check first
+> the subfolder path; if it does not exist, the legacy path at the root.
 
-**Determinação da fase predominante:**
+**Predominant phase determination:**
 
-Use a fase mais avançada que tem pelo menos 1 artefato presente:
-- Nenhum artefato (só PROJECT_CHARTER.md) → "Intake (0/4)"
-- Apenas Fase 0 → "Intake (N/4)"
-- Fase 0 + 1 → "Requirements (N/3)"
-- Fase 0 + 1 + algum T1-T7 → "Translation (N/7)"
-- Fase 0 + 1 + 2 + algum Quality → "Quality (N/5)"
+Use the most advanced phase with at least 1 artifact present:
+- No artifacts (only PROJECT_CHARTER.md) → "Intake (0/4)"
+- Only Phase 0 → "Intake (N/4)"
+- Phase 0 + 1 → "Requirements (N/3)"
+- Phase 0 + 1 + some T1-T7 → "Translation (N/7)"
+- Phase 0 + 1 + 2 + some Quality → "Quality (N/5)"
 
-Para cada fase, mostre ✓ para artefatos existentes, ❌ para ausentes,
-— para não aplicáveis (ex: LEGACY_CONTEXT se `legado: false`).
+For each phase, show ✓ for existing artifacts, ❌ for missing ones,
+— for not applicable (e.g., LEGACY_CONTEXT if `legado: false`).
 
-**Saída do bloco:**
+**Block output:**
 ```
-📊 Fase Atual: Quality (4/4)
-   Fase 0 — Intake:      4/4 completos
+📊 Current Phase: Quality (4/4)
+   Phase 0 — Intake:      4/4 complete
      ✓ PROJECT_CHARTER.md
      ✓ CONSTITUTION.md
      ✓ LEGACY_CONTEXT.md
      ✓ meetings/ (checkpoints)
 
-   Fase 1 — Requirements: 3/3 completos
+   Phase 1 — Requirements: 3/3 complete
      ✓ REQUIREMENTS.md
      ✓ CHANGE_REQUESTS.md
      ✓ SCOPE_AGREEMENT.md
 
-   Fase 2 — Translation:  7/7 completos
+   Phase 2 — Translation:  7/7 complete
      ✓ DATA_MODEL.md  ✓ UI_SPEC.md  ✓ GLOSSARY
      ✓ API_CONTRACTS  ✓ ACCEPTANCE_CRITERIA
-     — ARCHITECTURE.md (não aplicável)
+     — ARCHITECTURE.md (not applicable)
 
-   Fase 3 — Quality:     4/5
+   Phase 3 — Quality:     4/5
      ✓ TEST_STRATEGY.md
      ✓ TRACEABILITY.md
-     ❌ VALIDATION_REPORT.md (rode gm-validate)
+     ❌ VALIDATION_REPORT.md (run gm-validate)
      ✓ docs/howto/
      ✓ Features (analysis/ + delivery/)
 
-   → Use gm-next para ver a próxima ação recomendada.
+   → Use gm-next to see the recommended next action.
 ```
 
-#### Bloco E — Resultado (outcome — IMP-099)
+#### Block E — Outcome (IMP-099)
 
-Fontes: `REQUIREMENTS.md` §11, `support/CHANGE_REQUESTS.md` (campo `Origem`),
-front matter `entregue_em` dos arquivos de feature `delivery/**/RN-NNN — <título> — Feature.md` (glob recursivo).
+Sources: `REQUIREMENTS.md` §11, `support/CHANGE_REQUESTS.md` (the `Origem` field),
+the `entregue_em` front matter of the feature files `delivery/**/RN-NNN — <title> — Feature.md` (recursive glob).
 
-1. **PENDs abertos vs. resolvidos** — agrupados por feature/RN-âncora:
-   total abertos, total resolvidos (`[resolvido]`, promovidos a RN ou
-   virados CR/decisão) e taxa de resolução = resolvidos / (abertos + resolvidos).
-2. **CRs por origem** (IMP-099) — campo `**Origem:**` de cada CR:
-   `requisito-mal-capturado | evolucao | bug | decisao-cliente`. A fração
-   `requisito-mal-capturado` é a proxy de retrabalho de requisitos.
-3. **Drift-check pós-entrega** — features com `entregue_em` há mais de
-   14 dias e sem drift-check registrado (PROPAGATION_STATUS.md sem
-   entrada recente para a RN-âncora).
+1. **Open vs. resolved PENDs** — grouped by feature/anchor RN:
+   total open, total resolved (`[resolvido]`, promoted to RN or
+   turned into CR/decision) and resolution rate = resolved / (open + resolved).
+2. **CRs by origin** (IMP-099) — the `**Origem:**` field of each CR:
+   `requisito-mal-capturado | evolucao | bug | decisao-cliente`. The fraction
+   `requisito-mal-capturado` is the proxy for requirements rework.
+3. **Post-delivery drift-check** — features with `entregue_em` older than
+   14 days and no registered drift-check (PROPAGATION_STATUS.md without
+   a recent entry for the anchor RN).
 
-**Invariante (IMP-099):** dado ausente → linha `N/A (sem dados)`
-declarada — nunca número estimado nem zero fingido. CR sem campo `Origem`
-é contabilizado como `N/A (sem dados)` — nunca inventar origem.
+**Invariant (IMP-099):** missing data → declared `N/A (no data)` line
+— never an estimated number, never a faked zero. A CR without the `Origem` field
+is counted as `N/A (no data)` — never invent an origin.
 
-**Saída do bloco:**
+**Block output:**
 ```
-🎯 Resultado (outcome)
-   PENDs: 11 abertos / 4 resolvidos (taxa de resolução: 27%)
-     por feature: RN-010 (2 abertos), RN-021 (1 resolvido), ...
-   CRs por origem: 2 requisito-mal-capturado / 3 evolucao / 0 bug / 1 decisao-cliente
-     → retrabalho de requisitos: 2/6 (33%)
-   Features entregues há >14 dias sem drift-check: 1
-     - RN-012 — Tela de bloqueios (entregue 01/09/2026)
+🎯 Outcome
+   PENDs: 11 open / 4 resolved (resolution rate: 27%)
+     by feature: RN-010 (2 open), RN-021 (1 resolved), ...
+   CRs by origin: 2 requisito-mal-capturado / 3 evolucao / 0 bug / 1 decisao-cliente
+     → requirements rework: 2/6 (33%)
+   Features delivered >14 days ago without drift-check: 1
+     - RN-012 — Blocks screen (delivered 01/09/2026)
 ```
 
-### Passo 3 — Montar dashboard
+### Step 3 — Assemble the dashboard
 
-Combine os 5 blocos na ordem A → B → C → D → E (E = Resultado, IMP-099).
+Combine the 5 blocks in the order A → B → C → D → E (E = Outcome, IMP-099).
 
-**Header:** `═══ gm-progress — <nome-do-modulo> ═══  <timestamp>`
+**Header:** `═══ gm-progress — <module-name> ═══  <timestamp>`
 
-**Footer (se --save):** `Relatório salvo em <module-root>/PROGRESS_REPORT.md`
+**Footer (if --save):** `Report saved at <module-root>/PROGRESS_REPORT.md`
 
-### Passo 4 — Persistência opcional (--save)
+### Step 4 — Optional persistence (--save)
 
-Se o usuário solicitar `--save`:
+If the user requests `--save`:
 
-1. Escreva o relatório completo em `<module-root>/quality/PROGRESS_REPORT.md`.
-2. Use o template abaixo, com timestamp ISO 8601 no front matter.
-3. O arquivo pode ser versionado em Git para permitir diff entre
-   execuções (ex: comparar cobertura entre semanas).
+1. Write the full report to `<module-root>/quality/PROGRESS_REPORT.md`.
+2. Use the template below, with an ISO 8601 timestamp in the front matter.
+3. The file can be versioned in Git to allow diffs between
+   runs (e.g., comparing coverage across weeks).
 
-## Formato de commit
+## Commit format
 
-Por padrão não gera commit (read-only). Se `--save` for usado:
+By default it generates no commit (read-only). If `--save` is used:
 
 ```
 docs: save progress report for <modulo>
 ```
 
-## Casos de Borda
+## Edge Cases
 
-### Projeto sem nenhum artefato (pré-intake)
+### Project with no artifacts (pre-intake)
 
 ```
-═══ gm-progress — <nome> ═══
+═══ gm-progress — <name> ═══
 
-📋 Cobertura de Requisitos: N/A — projeto em fase de Intake.
-   Nenhuma RN levantada ainda. Próximo passo: gm-charter.
+📋 Requirements Coverage: N/A — project in the Intake phase.
+   No RN raised yet. Next step: gm-charter.
 
-🔄 Drift: N/A — sem artefatos técnicos para verificar drift.
+🔄 Drift: N/A — no technical artifacts to check for drift.
 
-⏳ Pendências de Cliente: Nenhuma — sem REQUIREMENTS.md gerado.
+⏳ Client Pending Items: None — REQUIREMENTS.md not generated.
 
-📊 Fase Atual: Intake (1/4)
+📊 Current Phase: Intake (1/4)
    ✓ PROJECT_CHARTER.md
    ❌ CONSTITUTION.md
    ❌ LEGACY_CONTEXT.md (legado: true)
    ❌ meetings/
 
-   → Use gm-next para ver o próximo passo.
+   → Use gm-next to see the next step.
 ```
 
-### TRACEABILITY.md não existe
+### TRACEABILITY.md does not exist
 
-Bloco A mostra: "dado não disponível. Execute gm-traceability primeiro."
-Sem inventar percentuais de cobertura.
+Block A shows: "data not available. Run gm-traceability first."
+Without inventing coverage percentages.
 
-### PROPAGATION_STATUS.md não existe
+### PROPAGATION_STATUS.md does not exist
 
-Bloco B mostra: "dado não disponível. Execute gm-cr-propagation-guard
-para verificar drifts."
+Block B shows: "data not available. Run gm-cr-propagation-guard
+to check drifts."
 
-### Projeto maduro sem pendências
+### Mature project without pending items
 
-Bloco B: "Nenhum drift detectado."
-Bloco C: "Nenhuma PEND em aberto."
-Bloco D: fase mais avançada com indicadores verdes.
+Block B: "No drift detected."
+Block C: "No open PEND."
+Block D: most advanced phase with green indicators.
 
-Nunca inventar recomendações artificiais de melhoria apenas para
-preencher espaço. Se está tudo pronto, o dashboard reflete isso.
+Never invent artificial improvement recommendations just to
+fill space. If everything is ready, the dashboard reflects that.
 
-### Múltiplos módulos
+### Multiple modules
 
-Se o usuário não escolher um módulo específico, analise todos e mostre
-relatórios sequenciais separados por `---`.
+If the user does not choose a specific module, analyze all and show
+sequential reports separated by `---`.
 
-### Artefato esperado mas ausente na DAG
+### Artifact expected but missing in the DAG
 
-Para ARCHITECTURE.md ou GLOSSARY: se ausente, marque como ❌ na fase
-de Translation, a menos que o módulo tenha justificativa documentada
-(ex: "sem UI" para pular UI_SPEC). Nesse caso, use — (não aplicável).
+For ARCHITECTURE.md or GLOSSARY: if missing, mark as ❌ in the
+Translation phase, unless the module has a documented justification
+(e.g., "no UI" to skip UI_SPEC). In that case, use — (not applicable).
 
-## Template — PROGRESS_REPORT.md (para --save)
+## Template — PROGRESS_REPORT.md (for --save)
 
 ```yaml
 ---
@@ -403,57 +404,57 @@ generated_at: "YYYY-MM-DDTHH:mm:ssZ"
 ```
 
 ```markdown
-# workflow Progress Report — <nome-do-modulo>
+# workflow Progress Report — <module-name>
 
-> **Gerado em:** DD/MM/AAAA HH:MM
+> **Generated at:** DD/MM/YYYY HH:MM
 
 ---
 
-## 📋 Cobertura de Requisitos
+## 📋 Requirements Coverage
 
-**Total de RNs:** 51
-| Status | Contagem | RNs |
+**Total RNs:** 51
+| Status | Count | RNs |
 |--------|----------|-----|
-| ✅ Completas | 2 | RN-025, RN-035 |
-| 🟡 Parciais | 21 | ... |
+| ✅ Complete | 2 | RN-025, RN-035 |
+| 🟡 Partial | 21 | ... |
 | ❌ Gaps | 26 | ... |
 
-**Gaps críticos:** RN-013/014/016, RN-020/021, RN-044, RN-046
+**Critical gaps:** RN-013/014/016, RN-020/021, RN-044, RN-046
 
 ---
 
 ## 🔄 Drift (Staleness)
 
-| Artefato | Entradas Stale | CRs |
+| Artifact | Stale Entries | CRs |
 |----------|---------------|-----|
 | DATA_MODEL | 2 | CR-002 |
 | API_CONTRACTS | 1 | CR-002 |
 
 ---
 
-## ⏳ Pendências de Cliente
+## ⏳ Client Pending Items
 
-| PEND | Criado em | Idade | Tentativas | Descrição |
+| PEND | Created | Age | Attempts | Description |
 |------|-----------|-------|------------|-----------|
-| PEND-001 | 22/04/2026 | 99d | 0 | contradição de nomenclatura... |
-| PEND-002 | 22/04/2026 | 99d | 0 | marco não definido... |
+| PEND-001 | 22/04/2026 | 99d | 0 | naming contradiction... |
+| PEND-002 | 22/04/2026 | 99d | 0 | milestone not defined... |
 
 ---
 
-## 📊 Fase Atual: Quality (4/4)
+## 📊 Current Phase: Quality (4/4)
 
-### Fase 0 — Intake (4/4)
+### Phase 0 — Intake (4/4)
 - [x] PROJECT_CHARTER.md
 - [x] CONSTITUTION.md
 - [x] LEGACY_CONTEXT.md
 - [x] meetings/
 
-### Fase 1 — Requirements (3/3)
+### Phase 1 — Requirements (3/3)
 - [x] REQUIREMENTS.md (51 RNs, 11 PENDs)
 - [x] CHANGE_REQUESTS.md
 - [x] SCOPE_AGREEMENT.md
 
-### Fase 2 — Translation (6/7)
+### Phase 2 — Translation (6/7)
 - [x] DATA_MODEL.md
 - [x] API_CONTRACTS.md
 - [x] UI_SPEC.md
@@ -462,7 +463,7 @@ generated_at: "YYYY-MM-DDTHH:mm:ssZ"
 
 - [x] ACCEPTANCE_CRITERIA.md
 
-### Fase 3 — Quality (3/5)
+### Phase 3 — Quality (3/5)
 - [x] TEST_STRATEGY.md
 - [x] TRACEABILITY.md
 - [ ] VALIDATION_REPORT.md
@@ -471,52 +472,52 @@ generated_at: "YYYY-MM-DDTHH:mm:ssZ"
 
 ---
 
-## 🎯 Resultado (Outcome — IMP-099)
+## 🎯 Outcome (IMP-099)
 
-| Métrica | Valor |
+| Metric | Value |
 |----------|-------|
-| PENDs abertos / resolvidos (taxa) | 11 / 4 (27%) |
-| CRs por origem (rmc/evo/bug/dec) | 2/3/0/1 |
-| Retrabalho de requisitos (fração rmc) | 33% |
-| Features >14d sem drift-check | 1 (RN-012) |
-| Métrica sem dado | N/A (sem dados) |
+| Open / resolved PENDs (rate) | 11 / 4 (27%) |
+| CRs by origin (rmc/evo/bug/dec) | 2/3/0/1 |
+| Requirements rework (rmc fraction) | 33% |
+| Features >14d without drift-check | 1 (RN-012) |
+| Metric without data | N/A (no data) |
 ```
 
 ## Workflow
 
-1. Descubra módulo(s) (Passo 1).
-2. Para o módulo selecionado, colete dados dos 5 blocos (Passo 2):
-   A. Cobertura de Requisitos → TRACEABILITY.md
+1. Discover module(s) (Step 1).
+2. For the selected module, collect data from the 5 blocks (Step 2):
+   A. Requirements Coverage → TRACEABILITY.md
    B. Drift → PROPAGATION_STATUS.md
-   C. Pendências de Cliente → REQUIREMENTS.md + meetings/
-   D. Fase Atual → inspeção de filesystem`n   E. Resultado (IMP-099) → CHANGE_REQUESTS.md + delivery Feature.md (`entregue_em`) + REQUIREMENTS.md
-3. Monte o dashboard (Passo 3).
-4. Se `--save`, persista como quality/PROGRESS_REPORT.md (Passo 4).
-5. Exiba o relatório ao usuário.
+   C. Client Pending Items → REQUIREMENTS.md + meetings/
+   D. Current Phase → filesystem inspection`n   E. Outcome (IMP-099) → CHANGE_REQUESTS.md + delivery Feature.md (`entregue_em`) + REQUIREMENTS.md
+3. Assemble the dashboard (Step 3).
+4. If `--save`, persist as quality/PROGRESS_REPORT.md (Step 4).
+5. Show the report to the user.
 
-## Diferenciação de gm-next
+## Differentiation from gm-next
 
-| Aspecto | gm-progress | gm-next |
+| Aspect | gm-progress | gm-next |
 |---------|-------------|----------|
-| Pergunta | "Onde estamos?" | "O que fazer agora?" |
-| Saída | 4 blocos de KPIs | 3-5 ações priorizadas |
-| Fontes | TRACEABILITY, PROPAGATION, PENDs, DAG | mesma inspeção + PROPAGATION |
-| Recomendação | ❌ Nunca recomenda ação | ✅ Recomenda a próxima skill |
-| Persistência | Opcional via --save | Nunca persiste |
-| Uso típico | Reunião de status, diff semanal | Início de sessão de trabalho |
+| Question | "Where are we?" | "What to do now?" |
+| Output | 4 blocks of KPIs | 3-5 prioritized actions |
+| Sources | TRACEABILITY, PROPAGATION, PENDs, DAG | same inspection + PROPAGATION |
+| Recommendation | ❌ Never recommends an action | ✅ Recommends the next skill |
+| Persistence | Optional via --save | Never persists |
+| Typical use | Status meeting, weekly diff | Start of a work session |
 
-### Bloco E sem dados (IMP-099)
+### Block E without data (IMP-099)
 
-Se `CHANGE_REQUESTS.md` não existir, nenhum CR tiver campo `Origem` ou
-nenhuma Feature.md tiver `entregue_em` no front matter, o Bloco E mostra
-`N/A (sem dados)` na linha correspondente — nunca número estimado, nunca
-zero fingido. CR sem campo origem = N/A (não inventar origem).
+If `CHANGE_REQUESTS.md` does not exist, no CR has the `Origem` field or
+no Feature.md has `entregue_em` in the front matter, Block E shows
+`N/A (no data)` on the corresponding line — never an estimated number, never
+a faked zero. CR without the origin field = N/A (never invent an origin).
 
-## Complemento determinístico — MCP `gm_status`
+## Deterministic complement — MCP `gm_status`
 
-Esta skill é o **contrato de uso** da tool MCP determinística `gm_status`
-(servida pelo `golmet mcp`): a tool cobre o dashboard estrutural
-(RNs, PENDs, CRs, features, specs e estado, read-only); esta skill
-orienta o agente na leitura contextual do progresso e complementa nos
-casos que exigem cruzamento com relatórios de reunião e drift. Prefira a
-tool para o dashboard rápido; use esta skill para a narrativa de status.
+This skill is the **usage contract** of the deterministic MCP tool `gm_status`
+(served by `golmet mcp`): the tool covers the structural dashboard
+(RNs, PENDs, CRs, features, specs and state, read-only); this skill
+guides the agent in the contextual reading of progress and complements the
+cases that require cross-referencing meeting reports and drift. Prefer the
+tool for the quick dashboard; use this skill for the status narrative.

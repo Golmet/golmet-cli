@@ -1,71 +1,76 @@
-# gm-detect-onboarding — Diagnóstico de Onboarding
+# gm-detect-onboarding — Onboarding Diagnostics
 
-Skill read-only que diagnostica se o operador precisa de onboarding no primeiro
-turno da sessão. Substitui o bloco inline duplicado nos 4 primary agents
+Read-only skill that diagnoses whether the operator needs onboarding on the first
+turn of the session. Replaces the duplicated inline block in the 4 primary agents
 (gm-req, gm-doc, gm-dev, gm-devops).
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `AGENTS.md` global do engine — bloco `<!-- projeto-padrao -->`
-- `<diretorio-projetos>/**/PROJECT_CHARTER.md` — módulos existentes
-- Flag `.no_onboarding` no diretório de config do engine — flag de supressão (se existir)
+- Engine-global `AGENTS.md` — `<!-- projeto-padrao -->` block
+- `<workspace_docs>/**/PROJECT_CHARTER.md` — existing modules — the glob base is the `workspace_docs` declared in the `<!-- projeto-padrao -->` block of the AGENTS.md (that is where the PROJECT_CHARTER.md files live, one per module of the documentation repository); do NOT glob from `diretorio_projetos` — it sweeps the entire parent folder and returns matches from other products
+- `.no_onboarding` flag in the engine config directory — suppression flag (if it exists)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Diagnóstico no chat: "SUPRIMIDO" | "MÁQUINA NOVA" | "SEM PROJETOS" | "OPERANDO"
-  + evidência (qual critério falhou/passou).
+- Chat diagnosis: "SUPPRESSED" | "NEW MACHINE" | "NO PROJECTS" | "OPERATIONAL"
+  + evidence (which criterion failed/passed).
 
-## Nunca edita
+## Never edits
 
-- Qualquer arquivo — skill exclusivamente read-only.
-- Flag `.no_onboarding` — quem toca é o orquestrador ao receber recusa.
+- Any file — the skill is exclusively read-only.
+- `.no_onboarding` flag — the orchestrator touches it upon receiving a decline.
 
 ## Tools
 
-- `file` — ler AGENTS.md e `.no_onboarding`
-- `glob` — descobrir PROJECT_CHARTER.md
-- Shell permitido apenas: `Test-Path` para `.no_onboarding`
+- `file` — read AGENTS.md and `.no_onboarding`
+- `glob` — discover PROJECT_CHARTER.md
+- Shell allowed only: `Test-Path` for `.no_onboarding`
 
-## Algoritmo
+## Algorithm
 
-5 critérios avaliados em ordem:
+5 criteria evaluated in order:
 
-1. **Flag de supressão ativa?** `.no_onboarding` no config do engine existe e foi
-   modificado há < 30 dias? → retorne **SUPRIMIDO** — não ofereça onboarding.
-   Operador pode pedir manualmente.
-2. **AGENTS.md legível?** bloco `<!-- projeto-padrao -->` presente?
-3. **Bloco tem valor?** diretório de projetos preenchido?
-4. **Projetos existem?** `glob <diretorio>/**/PROJECT_CHARTER.md` retorna 1+?
-5. **Contagem de charters?** quantos módulos existem?
+1. **Suppression flag active?** `.no_onboarding` in the engine config exists and was
+   modified < 30 days ago? → return **SUPPRESSED** — do not offer onboarding.
+   The operator may request it manually.
+2. **AGENTS.md readable?** `<!-- projeto-padrao -->` block present?
+3. **Block has a value?** projects directory populated?
+4. **Projects exist?** `glob <workspace_docs>/**/PROJECT_CHARTER.md` returns 1+?
+   (glob base = the `workspace_docs` from the `<!-- projeto-padrao -->` block, not `diretorio_projetos`)
+5. **Charter count?** how many modules exist?
 
-### Veredito
+> Batch (performance): the `Test-Path` of the `.no_onboarding` flag (criterion 1) and the
+> glob of charters (criteria 4-5) are independent — they may run in parallel
+> in the same turn; verdict evaluation stays in order 1 → 5.
 
-| Resultado | Condição | Ação |
+### Verdict
+
+| Result | Condition | Action |
 |-----------|----------|------|
-| SUPRIMIDO | Flag `.no_onboarding` < 30 dias | Não oferecer. Operador invoca manualmente. |
-| MÁQUINA NOVA | AGENTS.md ausente ou sem bloco projeto-padrao | Oferecer onboarding (área 1 → 2) |
-| SEM PROJETOS | Bloco ok, 0 PROJECT_CHARTER.md | Oferecer onboarding (área 2 → 3) |
-| OPERANDO | 1+ charters | Não oferecer onboarding automático. Fluxo normal. |
+| SUPPRESSED | `.no_onboarding` flag < 30 days | Do not offer. Operator invokes manually. |
+| NEW MACHINE | AGENTS.md missing or without projeto-padrao block | Offer onboarding (area 1 → 2) |
+| NO PROJECTS | Block ok, 0 PROJECT_CHARTER.md | Offer onboarding (area 2 → 3) |
+| OPERATIONAL | 1+ charters | Do not offer automatic onboarding. Normal flow. |
 
-## Modo de erro
+## Error mode
 
-`warn` — se AGENTS.md não for legível, trate como MÁQUINA NOVA (default seguro).
-Se o glob falhar, trate como SEM PROJETOS (não bloqueia onboarding).
+`warn` — if AGENTS.md is not readable, treat as NEW MACHINE (safe default).
+If the glob fails, treat as NO PROJECTS (does not block onboarding).
 
-## Casos de Borda
+## Edge Cases
 
-- **Flag `.no_onboarding` expirada** (> 30 dias) → ignorar a flag e reavaliar os
-  outros critérios do zero.
-- **Operador pediu onboarding manualmente** → chamar o orquestrador diretamente;
-  esta skill não entra no caminho manual.
-- **Flag corrompida** (arquivo vazio ou datas inválidas) → tratar como expirada
-  e reavaliar.
+- **Expired `.no_onboarding` flag** (> 30 days) → ignore the flag and re-evaluate the
+  other criteria from scratch.
+- **Operator requested onboarding manually** → call the orchestrator directly;
+  this skill stays out of the manual path.
+- **Corrupted flag** (empty file or invalid dates) → treat as expired
+  and re-evaluate.
 
-## Formato de saída
+## Output format
 
 ```text
-gm-detect-onboarding: <SUPRIMIDO | MÁQUINA NOVA | SEM PROJETOS | OPERANDO>
-Flag supressão: <ativo/expirado/ausente>
-AGENTS.md: <ok/ausente/sem-bloco>
+gm-detect-onboarding: <SUPPRESSED | NEW MACHINE | NO PROJECTS | OPERATIONAL>
+Suppression flag: <active/expired/absent>
+AGENTS.md: <ok/missing/no-block>
 PROJECT_CHARTERs: <N>
 ```

@@ -1,119 +1,148 @@
-# gm-cicd-workflow — Pipeline de Deploy (tracker GitHub)
 
-Cria o `deploy.yml` padrão da organização em repos de produto
-(``<PROJETO>-API``, `-FE`, etc., branch `main`) e audita workflows existentes
-contra os padrões validados em produção. **Base de conhecimento validada:
-pack do perfil `§infra-cicd`** — template do deploy.yml,
-tabela de secrets e matriz de diagnóstico por sintoma. Org/registry/hostnames
-vêm do perfil do cliente (`org_github`, `ghcr_registry`); para outra
-organização, derive os valores do perfil da org.
+# gm-cicd-workflow — Deploy Pipeline (GitHub tracker)
 
-## Diferenciação
+Creates the organization-standard `deploy.yml` in product repos
+(``<PROJECT>-API``, `-FE`, etc., branch `main`) and audits existing workflows
+against the patterns validated in production. **Validated knowledge base:
+profile pack `§infra-cicd`** — deploy.yml template,
+secrets table and diagnosis matrix by symptom. Org/registry/hostnames
+come from the client profile (`org_github`, `ghcr_registry`); for another
+organization, derive the values from the org profile.
 
-| Skill | Escopo |
+## Differentiation
+
+| Skill | Scope |
 |-------|--------|
-| `gm-cicd-workflow` (esta) | O arquivo de workflow no **repo** (deploy.yml, secrets do GitHub, gatilhos, audit) |
-| `gm-vps-setup` | A infra **na VPS** que o workflow consome (deploy key, chave SSH da action, registry login, tunnel) |
-| `gm-vps-troubleshoot` | Sintomas **na VPS** depois que o deploy rodou (unhealthy, porta, banco vazio) |
-| `gm-gh-setup` | gh CLI na máquina local — autenticação, não workflows |
+| `gm-cicd-workflow` (this one) | The workflow file in the **repo** (deploy.yml, GitHub secrets, triggers, audit) |
+| `gm-vps-setup` | The infra **on the VPS** that the workflow consumes (deploy key, action SSH key, registry login, tunnel) |
+| `gm-vps-troubleshoot` | Symptoms **on the VPS** after the deploy ran (unhealthy, port, empty database) |
+| `gm-gh-setup` | gh CLI on the local machine — authentication, not workflows |
 
-Regra de fronteira: se o workflow nem disparou ou falhou no build/push/SSH,
-é esta skill; se o deploy.sh rodou e o container ficou doente na VPS, é a
-`gm-vps-troubleshoot`.
+Boundary rule: if the workflow never triggered or failed in build/push/SSH,
+it is this skill; if deploy.sh ran and the container turned unhealthy on the
+VPS, it is `gm-vps-troubleshoot`.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- Perfil do cliente — `org_github`,
-  `ghcr_registry`, `dns_domain` (hostnames de validação)
-- Pack da organização (`§infra-cicd`) —
-  template validado do workflow, tabela de secrets e matriz de
-  diagnóstico por sintoma
-- O repo alvo (local): existência de `Dockerfile`, `docker-compose.prod.yml`,
-  `scripts/deploy.sh`, estrutura do projeto — para adaptar o template
-- `gh` CLI para secrets existentes: `gh secret list -R <org>/<repo>`
-  (lista NOMES apenas — nunca valor)
-- Sintaxe corrente de GitHub Actions/Compose/cloudflared/systemd — MCP context7
+- Client profile — `org_github`,
+  `ghcr_registry`, `dns_domain` (validation hostnames)
+- Organization pack (`§infra-cicd`) —
+  validated workflow template, secrets table and diagnosis
+  matrix by symptom
+- The target repo (local): existence of `Dockerfile`, `docker-compose.prod.yml`,
+  `scripts/deploy.sh`, project structure — to adapt the template
+- `gh` CLI for existing secrets: `gh secret list -R <org>/<repo>`
+  (lists NAMES only — never the value)
+- Current syntax of GitHub Actions/Compose/cloudflared/systemd — MCP context7
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `.github/workflows/deploy.yml` no repo alvo (escrito com confirmação prévia
-  do operador — dry-run mostrando o YAML antes de gravar)
-- Checklist de secrets a cadastrar no GitHub (nomes + onde obter o valor —
-  nunca o valor em si no chat)
-- Relatório de auditoria (modo diagnóstico): causa raiz + correção por sintoma
+- `.github/workflows/deploy.yml` in the target repo (written with prior
+  operator confirmation — dry-run showing the YAML before saving)
+- `.github/workflows/governance.yml` in the target repo (Mode 3 — governance gate
+  validate+lint in CI, IMP-021; canonical model in the TM.RDD.DOCS docs repo)
+- Checklist of secrets to register in GitHub (names + where to obtain the value —
+  never the value itself in chat)
+- Audit report (diagnostic mode): root cause + fix per symptom
 
-## Fluxo de Trabalho
+## Workflow
 
-### Modo 1 — Gerar workflow novo
+### Mode 1 — Generate a new workflow
 
-1. **Inventário do repo:** confirmar Dockerfile, compose de produção e
-   `scripts/deploy.sh` (executável na VPS). Se deploy.sh não existir,
-   orientar criação seguindo o padrão do pack §infra-cicd item 3
-   (git pull + compose pull/up) ANTES do workflow — o workflow assume
-   deploy.sh presente.
-2. **Coletar contexto (um `ask` agrupado):** org/repo (`org_github`
-   do perfil como default), servidor VPS de destino (host, user, porta),
-   nome do serviço no compose, branch de deploy (padrão `main`),
-   registry de imagens (`ghcr_registry` do perfil; ex.: `ghcr.io/<org>`).
-3. **Gerar deploy.yml** a partir do template do pack (§infra-cicd item 1)
-   — tags da imagem `<ghcr_registry>/<projeto>:latest` — dry-run: mostrar
-   o YAML completo e o checklist de secrets (`SSH_HOST`, `SSH_USERNAME`,
-   `SSH_PRIVATE_KEY`, token do registry com `write:packages`).
-4. **Confirmar** → gravar `.github/workflows/deploy.yml`.
-5. **Validar ponta a ponta:** push de teste → rodada da Action → `docker ps`
-   na VPS mostrando o container `(healthy)` (o operador cola o output).
+1. **Repo inventory:** confirm the Dockerfile, production compose and
+   `scripts/deploy.sh` (executable on the VPS). If deploy.sh does not exist,
+   guide its creation following the pack §infra-cicd item 3 pattern
+   (git pull + compose pull/up) BEFORE the workflow — the workflow assumes
+   deploy.sh is present.
+2. **Collect context (one grouped `ask`):** org/repo (`org_github`
+   from the profile as default), target VPS server (host, user, port),
+   service name in the compose, deploy branch (default `main`),
+   image registry (profile `ghcr_registry`; e.g.: `ghcr.io/<org>`).
+3. **Generate deploy.yml** from the pack template (§infra-cicd item 1)
+   — image tags `<ghcr_registry>/<project>:latest` — dry-run: show
+   the full YAML and the secrets checklist (`SSH_HOST`, `SSH_USERNAME`,
+   `SSH_PRIVATE_KEY`, registry token with `write:packages`).
+4. **Confirm** → write `.github/workflows/deploy.yml`.
+5. **Validate end to end:** test push → Action run → `docker ps`
+   on the VPS showing the container `(healthy)` (the operator pastes the output).
 
-### Modo 2 — Auditar workflow existente
+### Mode 2 — Audit an existing workflow
 
-1. Ler o `deploy.yml` do repo e `gh secret list` (nomes apenas).
-2. Triar pela matriz de sintomas do pack (§infra-cicd item 5):
-   - Action nem dispara → trigger/path/filial errada ou workflow desabilitado
-   - Falha no SSH (handshake, ParsePrivateKey) → secret `SSH_PRIVATE_KEY`
-     truncado ou sem BEGIN/END; chave trocada com a Deploy Key da VPS
-   - Conecta na mão mas falha no workflow → secret colado errado, não a VPS
-   - `denied` no push do registry → token sem `write:packages` / permissão
-     do pacote
-   - Deploy roda mas nada muda → deploy.sh não executável ou compose errado
-3. Corretivas que alteram o workflow ou secrets: mostrar diff/explicação e
-   confirmar antes de aplicar.
+1. Read the repo's `deploy.yml` and `gh secret list` (names only).
+2. Triage against the pack symptom matrix (§infra-cicd item 5):
+   - Action never triggers → wrong trigger/path/branch or workflow disabled
+   - SSH failure (handshake, ParsePrivateKey) → `SSH_PRIVATE_KEY` secret
+     truncated or missing BEGIN/END; key swapped with the VPS Deploy Key
+   - Manual connection works but the workflow fails → secret pasted wrong, not the VPS
+   - `denied` on registry push → token without `write:packages` / package
+     permission
+   - Deploy runs but nothing changes → deploy.sh not executable or wrong compose
+3. For fixes that change the workflow or secrets: show the diff/explanation and
+   confirm before applying.
 
-## Nunca edita
+### Mode 3 — Governance gate (IMP-021)
 
-- `scripts/deploy.sh` na VPS (remoto) — orientar o operador; edição local de
-  deploy.sh no repo só com confirmação explícita
-- Valor de secrets — nunca imprimir, logar ou commitar token/chave privada
-- Workflows de outros repos fora do alvo confirmado
+Generates the target repo's `.github/workflows/governance.yml` and wires the status
+check into branch protection: `golmet validate --strict --json` + `golmet
+lint --json` with judging by SEVERITY via jq — NEVER the raw exit code
+(`golmet lint` exits 1 even with warnings only). Pre-existing findings
+go into an inline baseline block in the workflow itself (measured at
+generation — updating the baseline requires fixing the finding and citing the IMP of
+the fix; never update the baseline to silence a new finding). Canonical
+working model: docs repo `TM.RDD.DOCS` (Phase 1 dogfooding).
 
-## Capacidades disponíveis
+1. **Inventory:** does the target repo have a golmet workspace (`golmet.yaml`)? Run
+   `golmet validate . --strict --json` and `golmet lint --workspace . --json`
+   LOCALLY to measure the baseline before generating the workflow (the baseline
+   inline comes from those runs).
+2. **Generate governance.yml** from the canonical model (dry-run with
+   operator confirmation): push+PR trigger on `main`, job
+   ubuntu-latest, CLI install from the `Golmet/golmet-cli` release +
+   SHA-256 of checksums.txt, validate/lint/judgment/summary steps.
+3. **Wire as required status check:** route to `gm-gh-setup`
+   (Step 5b — protection via `gh api` with the gate `contexts`); the skill
+   documents the recipe — the operator activates it.
+4. **Phase 2 note (IMP-021):** package as a reusable workflow in the org
+   (`workflow_call`) so products consume it without duplicating the template.
 
-- `file`, `glob`, `grep` — inventário do repo, leitura de workflows e do pack
-- `write`/`edit` — criar/atualizar `.github/workflows/deploy.yml` (com confirmação)
-- `shell` — apenas `gh` local de leitura (`gh secret list`, `gh run list`)
-- `ask` — coleta de contexto e confirmações (sem ask nativo, pergunte no
-  chat e PARE)
-- `websearch`/`webfetch` — versões de actions (appleboy/ssh-action) quando necessário
+## Never edits
 
-## Modo de erro
+- `scripts/deploy.sh` on the VPS (remote) — guide the operator; local editing of
+  deploy.sh in the repo only with explicit confirmation
+- Secret values — never print, log or commit token/private key
+- Workflows of other repos outside the confirmed target
 
-- Repo sem Dockerfile → ABORTAR modo 1 com orientação (workflow sem imagem
-  para build não faz sentido; sugerir gm-dev para criar o Dockerfile)
-- `gh` não autenticado → encaminhar `gm-gh-setup` e parar
-- Servidor de destino indefinido → não gerar workflow com placeholder de host
-- Perfil sem `ghcr_registry`/`org_github` → pergunte ao operador (um
-  `ask` agrupado) antes de gerar o workflow — nunca assuma org
+## Available capabilities
 
-## Casos de borda
+- `file`, `glob`, `grep` — repo inventory, reading workflows and the pack
+- `write`/`edit` — create/update `.github/workflows/deploy.yml` and
+  `.github/workflows/governance.yml` (with confirmation)
+- `shell` — local read-only `gh` only (`gh secret list`, `gh run list`)
+- `ask` — context collection and confirmations (without native ask, ask in
+  chat and STOP)
+- `websearch`/`webfetch` — action versions (appleboy/ssh-action) when necessary
 
-- Repo FE sem Docker (build estático) → workflow de build+deploy de artefatos
-  só se houver padrão validado no pack §infra-cicd; senão sinalizar como gap
-- Monorepo multi-serviço → um job de deploy por serviço, secrets compartilhados
-- Operador pede deploy em push de tag → aceitável, documentar no workflow
-- Workflow com actions de terceiros desconhecidas → auditar pinning por SHA
-  e sinalizar, não reescrever por gosto
-- Organização sem pack → derive o template
-  do §infra-cicd adaptando registry/org para o perfil; lições de produção
-  novas devem nascer no pack da org (proponha criá-lo via gm-workflow-builder)
+## Error mode
 
-## Formato de commit
+- Repo without Dockerfile → ABORT mode 1 with guidance (a workflow without an image
+  to build makes no sense; suggest gm-dev to create the Dockerfile)
+- `gh` not authenticated → route to `gm-gh-setup` and stop
+- Undefined target server → do not generate the workflow with a host placeholder
+- Profile without `ghcr_registry`/`org_github` → ask the operator (one
+  grouped `ask`) before generating the workflow — never assume the org
 
-`ci(<repo>): adiciona/ajusta pipeline de deploy (build → registry → ssh-action)`
+## Edge cases
+
+- FE repo without Docker (static build) → artifact build+deploy workflow
+  only if there is a validated pattern in pack §infra-cicd; otherwise flag as a gap
+- Multi-service monorepo → one deploy job per service, shared secrets
+- Operator asks for deploy on tag push → acceptable, document it in the workflow
+- Workflow with unknown third-party actions → audit SHA pinning
+  and flag; do not rewrite out of taste
+- Organization without a pack → derive the template
+  from §infra-cicd adapting registry/org to the profile; new production
+  lessons must be born in the org pack (propose creating it via gm-workflow-builder)
+
+## Commit format
+
+`ci(<repo>): adds/adjusts deploy pipeline (build → registry → ssh-action)`

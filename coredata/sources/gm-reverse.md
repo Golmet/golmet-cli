@@ -1,60 +1,49 @@
----
-name: gm-reverse
-kind: full-f3   # edição FULL convergida com a twin BASE (fontes gm-*)
----
 
----
-name: gm-reverse
-description: Gera LEGACY_CONTEXT.md a partir da análise de sistema/banco/API existente — só executa se o charter contiver legado: true ou sistema_existente: true.
-requires: [file, shell]
-kit:
-  graph: grep-fallback
----
-# gm-reverse — Análise de Legado
+# gm-reverse — Legacy Analysis
 
-Gera `reverse/LEGACY_CONTEXT.md` no workspace com a análise do sistema,
-banco de dados ou API existente que será evoluído, migrado **ou apenas
-documentado como está** (sistema vivo/em produção).
+Generates `reverse/LEGACY_CONTEXT.md` in the workspace with the analysis of the
+existing system, database or API that will be evolved, migrated **or simply
+documented as is** (live system/in production).
 
-## Referências
+## References
 
-- Campos opcionais do charter `legado` / `sistema_existente`: FORMAT §7.1
-- Pasta `reverse/` do workspace: FORMAT §2
+- Optional charter fields `legado` / `sistema_existente`: FORMAT §7.1
+- Workspace `reverse/` folder: FORMAT §2
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<Produto>/PROJECT_CHARTER.md` (para confirmar `legado: true` ou `sistema_existente: true`)
+- `<Produto>/PROJECT_CHARTER.md` (to confirm `legado: true` or `sistema_existente: true`)
 
-## Gera (downstream)
+## Generates (downstream)
 
 - `<Produto>/reverse/LEGACY_CONTEXT.md`
 
-## Nunca edita
+## Never edits
 
 - `PROJECT_CHARTER.md`
-- `golmet.index.json` (único escritor é o kit)
-- Código-fonte do sistema legado (read-only — análise nunca altera o legado)
+- `golmet.index.json` (the kit is the only writer)
+- Legacy system source code (read-only — the analysis never changes the legacy)
 
-## Capacidades
+## Capabilities
 
-- `file` — ler o charter e escrever LEGACY_CONTEXT.md
-- `shell` — inspecionar código-fonte, schemas de banco e APIs existentes (grep/glob/buscas)
-- `kit.graph` (política graph-first — FORMAT §10/DR-020): com o grafo disponível e índice fresco, a navegação estruturada (arquitetura, símbolos, caminhos de chamada) é a PRIMEIRA instância — grep/glob ficam para literais; índice stale → re-indexar antes de usar; **sem kit.graph, use grep/glob no código legado** — degradação `grep-fallback` declarada no relatório e nunca bloqueante
-- Pergunte ao usuário no chat (ou via `ask`, se disponível) sobre pontos não encontrados na análise — nunca adivinhe
+- `file` — read the charter and write LEGACY_CONTEXT.md
+- `shell` — inspect source code, database schemas and existing APIs (grep/glob/searches)
+- `kit.graph` (graph-first policy — FORMAT §10/DR-020): with the graph available and a fresh index, structured navigation (architecture, symbols, call paths) is the FIRST resort — grep/glob stay for literals; stale index → re-index before use; **without kit.graph, use grep/glob on the legacy code** — `grep-fallback` degradation declared in the report and never blocking
+- Ask the user in chat (or via `ask`, if available) about points not found in the analysis — never guess
 
-## Modo de erro
+## Error mode
 
-`skip` — se o legado não for encontrado, pula com log warning.
+`skip` — if the legacy system is not found, skip with a warning log.
 
-## Algoritmo
+## Algorithm
 
-1. Confirme no PROJECT_CHARTER.md que `legado: true` ou `sistema_existente: true` — se não, encerre (skill condicional)
-2. Inspecione o sistema existente: stack, arquitetura, banco de dados (tabelas, volumes), APIs e regras vigentes
-3. Use buscas no código e schemas legados — com kit.graph presente e índice fresco, navegação estruturada primeiro (graph-first, DR-020); sem, grep/glob; declare `navegação: graph|grep-fallback` no LEGACY_CONTEXT.md; pergunte no chat para pontos não encontrados na análise
-4. Preencha as seções do template (stack, arquitetura, banco, APIs, regras, armadilhas, glossário de equivalência)
-5. Escreva `reverse/LEGACY_CONTEXT.md`
+1. Confirm in PROJECT_CHARTER.md that `legado: true` or `sistema_existente: true` — if not, stop (conditional skill)
+2. Inspect the existing system: stack, architecture, database (tables, volumes), APIs and active rules
+3. Use code and schema searches on the legacy — with kit.graph present and a fresh index, structured navigation first (graph-first, DR-020); otherwise grep/glob; declare `navigation: graph|grep-fallback` in LEGACY_CONTEXT.md; ask in chat about points not found in the analysis
+4. Fill in the template sections (narrative opening "What the system is", stack, architecture, database, APIs, rules, pitfalls, equivalence glossary)
+5. Write `reverse/LEGACY_CONTEXT.md`
 
-## Formato de commit
+## Commit format
 
 ```
 docs: add legacy context for <produto>
@@ -62,78 +51,82 @@ docs: add legacy context for <produto>
 
 ## Template — LEGACY_CONTEXT.md
 
-> **Regra de idioma:** Documento no idioma do cliente (padrão PT-BR). Títulos, descrições de tabelas, fluxos e regras no idioma combinado. Apenas nomes de classes, colunas de banco e identificadores técnicos permanecem no original.
+> **Language rule:** Document in the client's language (default PT-BR). Titles, table descriptions, flows and rules in the agreed language. Only class names, database columns and technical identifiers remain in the original.
 
 ```markdown
-# Contexto Legado — [Sistema Existente]
+# Legacy Context — [Existing System]
 
-## 1. Stack Tecnológica
+## What the system is
 
-| Componente | Tecnologia | Versão |
+[REQUIRED — ONE paragraph in business language (3-6 lines): what the system does, for whom, and how it is used day to day. No implementation jargon — class names, columns and technical identifiers go in the following sections. This is the only passage a business reader needs to read to understand the context.]
+
+## 1. Technology Stack
+
+| Component | Technology | Version |
 |---|---|---|
 | Backend | | |
 | Frontend | | |
-| Banco de dados | | |
-| Servidor | | |
+| Database | | |
+| Server | | |
 
-## 2. Arquitetura Atual
+## 2. Current Architecture
 
-[Descrição da arquitetura, diagramas se necessário]
+[Architecture description, diagrams if needed]
 
-## 3. Banco de Dados
+## 3. Database
 
-### 3.1 Tabelas Principais
+### 3.1 Main Tables
 
-| Tabela | Finalidade | Estimativa de linhas |
+| Table | Purpose | Estimated rows |
 |---|---|---|
 | | | |
 
-### 3.2 Queries Relevantes
+### 3.2 Relevant Queries
 
 ```sql
--- queries que serão reutilizadas ou adaptadas
+-- queries that will be reused or adapted
 ```
 
-## 4. APIs e Endpoints
+## 4. APIs and Endpoints
 
-| Endpoint | Método | Finalidade | Reutilizar? |
+| Endpoint | Method | Purpose | Reuse? |
 |---|---|---|---|
-| | | | Sim/Não/Adaptar |
+| | | | Yes/No/Adapt |
 
-## 5. Regras de Negócio Existentes
+## 5. Existing Business Rules
 
-| Código legado | Descrição | Vai mudar? |
+| Legacy code | Description | Will it change? |
 |---|---|---|
 | | | |
 
-## 6. Armadilhas Conhecidas
+## 6. Known Pitfalls
 
-- [ponto de atenção, risco de migração]
+- [attention point, migration risk]
 
-## 7. Glossário de Equivalência
+## 7. Equivalence Glossary
 
-| Termo legado | Termo novo | Observação |
+| Legacy term | New term | Note |
 |---|---|---|
 | | | |
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **`legado: false` e `sistema_existente: false`** — skill não se aplica; encerre com `skip` (Modo de erro).
-- **Legado sem acesso a código/banco** — documente a partir de fontes secundárias (docs, relato do usuário) e marque as seções não verificadas.
-- **Sistema em produção (`sistema_existente`)** — destaque na seção de Armadilhas os riscos de mudar comportamento vigente; a análise documenta, não substitui.
-- **Tabela/API legada reaproveitada** — marque na coluna "Reutilizar?" (`Sim/Não/Adaptar`); o `gm-datamodel` usa essa marcação para FKs e constraints herdados.
-- **Navegação de código sem kit.graph** — use grep/glob (degradação `grep-fallback`); em codebases grandes, comece pelos pontos de entrada e schemas de banco, e pergunte ao usuário onde concentrar a análise.
+- **`legado: false` and `sistema_existente: false`** — the skill does not apply; stop with `skip` (Error mode).
+- **Legacy without code/database access** — document from secondary sources (docs, user report) and mark the unverified sections.
+- **System in production (`sistema_existente`)** — highlight in the Pitfalls section the risks of changing current behavior; the analysis documents, it does not replace.
+- **Reused legacy table/API** — mark it in the "Reuse?" column (`Yes/No/Adapt`); `gm-datamodel` uses this marking for inherited FKs and constraints.
+- **Code navigation without kit.graph** — use grep/glob (`grep-fallback` degradation); in large codebases, start from the entry points and database schemas, and ask the user where to focus the analysis.
 
 ---
 
 compatibility: multi-engine
 
-> **Degradação de checkpoints:** esta skill não declara checkpoints de kit — funciona integralmente sem o kit presente. A capacidade `kit.graph` é opcional: sem o grafo de código, a navegação degrada para grep/glob (`grep-fallback`) sem bloquear a análise.
+> **Checkpoint degradation:** this skill declares no kit checkpoints — it works fully without the kit present. The `kit.graph` capability is optional: without the code graph, navigation degrades to grep/glob (`grep-fallback`) without blocking the analysis.
 
-## Convergência com a twin BASE (FULL)
+## Convergence with the BASE twin (FULL)
 
-A twin BASE `gm-reverse` publicada no kit cobre o fluxo essencial (regra de
-fallback de caminhos legado preservada inline). Esta edição FULL adiciona a
-seção explícita de resolução de caminhos (mapa de pastas do módulo) e
-mantém TODO o conteúdo BASE sem remoções.
+The BASE twin `gm-reverse` published in the kit covers the essential flow (legacy
+path fallback rule preserved inline). This FULL edition adds the
+explicit path resolution section (module folder map) and
+keeps ALL the BASE content, with no removals.

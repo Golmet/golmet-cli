@@ -1,82 +1,82 @@
-# gm-pack-update — Atualização de packs instalados
 
-Mantém os packs instalados no engine em sincronia com os remotes. O **pin**
-manda: reaplicar reinstala a partir do estado sincronizado no cache
-`~/.golmet/packs/`; mover o pin (atualizar de fato a versão) é sempre
-decisão explícita do operador. Contrato do `pack.yaml` em FORMAT §3.1;
-compatibilidade em `BREAKING-CHANGES.md`.
+# gm-pack-update — Updating installed packs
 
-## Lê (upstream)
+Keeps the packs installed in the engine in sync with the remotes. The **pin**
+rules: reapplying reinstalls from the state synchronized in the
+`~/.golmet/packs/` cache; moving the pin (actually updating the version) is always
+an explicit operator decision. `pack.yaml` contract in FORMAT §3.1;
+compatibility in `BREAKING-CHANGES.md`.
 
-- `golmet.yaml` — registro (`packs: [{id, repo, pin}]`)
-- Cache local `~/.golmet/packs/` — packs já sincronizados (`pack.yaml`,
-  paths de `provides`)
-- Manifest de conteúdo do engine — camada `pack:<id>` com origem e SHA
-- Registry + `BREAKING-CHANGES.md` — versão do core e compatibilidade
+## Reads (upstream)
+
+- `golmet.yaml` — registry (`packs: [{id, repo, pin}]`)
+- Local cache `~/.golmet/packs/` — already synchronized packs (`pack.yaml`,
+  `provides` paths)
+- Engine content manifest — `pack:<id>` layer with origin and SHA
+- Registry + `BREAKING-CHANGES.md` — core version and compatibility
   (`requires-core`)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Overlay reaplicado no engine — cópia dos paths de `provides` (nunca
-  `accumulation/` — que sequer entra em `provides`)
-- Pin atualizado no `golmet.yaml` somente sob pedido explícito
-- Relatório do delta (versão antiga → nova, escritos/preservados/conflitos).
-  **Nunca persiste nada fora disso.**
+- Overlay reapplied in the engine — copy of the `provides` paths (never
+  `accumulation/` — which does not even enter `provides`)
+- Pin updated in `golmet.yaml` only under an explicit request
+- Delta report (old version → new, written/preserved/conflicts).
+  **Never persists anything beyond that.**
 
-## Nunca edita
+## Never edits
 
-- Componentes canônicos do core (L1) — só instala paths de `provides` sem
-  colisão; `no-override: true` impede sobrescrever até arquivo gerido por
-  outro pack
-- `golmet.yaml` fora do campo `pin`
-- Repos remotos — nunca commita nem pusha (o publish é de outra skill)
+- Canonical core components (L1) — only installs `provides` paths without
+  collision; `no-override: true` prevents overwriting even a file managed by
+  another pack
+- `golmet.yaml` outside the `pin` field
+- Remote repos — never commits or pushes (publish belongs to another skill)
 
 ## Tools
 
-- `file`/`glob`/`grep`: **allow** — `golmet.yaml`, manifest, `pack.yaml` do
-  cache
-- `shell`: **ask** — `golmet pack list`/`pack update`, git read-only no cache
-- `skill`: **allow** — `gm-pack-publish` quando o operador quiser AVANÇAR o
+- `file`/`glob`/`grep`: **allow** — `golmet.yaml`, manifest, cache
+  `pack.yaml`
+- `shell`: **ask** — `golmet pack list`/`pack update`, read-only git on the cache
+- `skill`: **allow** — `gm-pack-publish` when the operator wants to ADVANCE the
   pin
-- `edit`/`write`: **apenas** `golmet.yaml` (campo `pin`)
+- `edit`/`write`: **only** `golmet.yaml` (the `pin` field)
 
-## Modo de erro
+## Error mode
 
-- **Pack ausente/corrompido no cache** → ressincroniza a partir do repo
-  registrado (`golmet pack add <repo> --engine <id>` — idempotente) e
-  reaplica.
-- **`requires-core` incompatível** com a versão local do core → **FALHA
-  clara** apontando `BREAKING-CHANGES.md`; pula o pack e registra pendência.
-- **Colisão de path** (um `provides` colide com componente canônico) →
-  **aborta sem instalar nada** deste pack (transacional — o runtime não fica
-  pela metade).
+- **Pack missing/corrupted in the cache** → resynchronize from the registered
+  repo (`golmet pack add <repo> --engine <id>` — idempotent) and
+  reapply.
+- **`requires-core` incompatible** with the local core version → **clear
+  FAILURE** pointing to `BREAKING-CHANGES.md`; skip the pack and record a pending item.
+- **Path collision** (a `provides` collides with a canonical component) →
+  **aborts without installing anything** from this pack (transactional — the runtime is never left half-applied).
 
 ## Workflow
 
-1. **Inventário:** `golmet pack list` (ou MCP `gm_pack_list`) + leia o
-   `golmet.yaml` — monte a lista de packs alvo: todos os registrados, ou o
-   `<id>` pedido pelo operador.
-2. **Sincronize e reaplique:** para cada pack, `golmet pack update <repo>
-   --engine <id>` ressincroniza o cache e aplica o overlay (valida
-   `requires-core` e no-override ANTES de escrever — transacional por pack).
-   Alternativa agêntica: MCP `gm_pack_update` com `source`, `engine` e
-   `confirm=true` (`dry_run=true` para ensaiar sem escrever).
-3. **Resolva a versão:** o **pin** do `golmet.yaml` é a referência de
-   reprodutibilidade. Mover o pin (bump de versão no remote) **SÓ sob pedido
-   explícito do operador** ("atualize para a última" move; "atualize os
-   packs" reaplica o pin atual). Reaplicar por outro caminho é erro.
-4. **Reporte:** por pack — versão sincronizada, arquivos
-   escritos/preservados/conflitos, pin (movido ou mantido), pendências (⚠️).
+1. **Inventory:** `golmet pack list` (or MCP `gm_pack_list`) + read the
+   `golmet.yaml` — build the target pack list: all registered, or the
+   `<id>` requested by the operator.
+2. **Synchronize and reapply:** for each pack, `golmet pack update <repo>
+   --engine <id>` resynchronizes the cache and applies the overlay (validates
+   `requires-core` and no-override BEFORE writing — transactional per pack).
+   Agentic alternative: MCP `gm_pack_update` with `source`, `engine` and
+   `confirm=true` (`dry_run=true` to rehearse without writing).
+3. **Resolve the version:** the `golmet.yaml` **pin** is the reproducibility
+   reference. Moving the pin (version bump on the remote) happens **ONLY under an explicit operator
+   request** ("update to the latest" moves it; "update the
+   packs" reapplies the current pin). Reapplying by any other path is an error.
+4. **Report:** per pack — synchronized version, files
+   written/preserved/conflicts, pin (moved or kept), pending items (⚠️).
 
-## Casos de borda
+## Edge cases
 
-- **Pin vs versão nova:** a entrada em `golmet.yaml` autoriza o destino; o
-  pin garante reprodutibilidade. **Não move o pin sem pedido explícito.**
-- **Múltiplos packs:** processados de forma independente — falha de um não
-  bloqueia os demais; pendências vão para o relatório final.
-- **Arquivo local divergente:** preservado e reportado como conflito pelo
-  overlay 3-way — nunca sobrescrito silenciosamente (`--force` é exceção
-  explícita e ainda não toca arquivos geridos por packs).
-- **Cache apagado (limpeza de disco):** `golmet pack add <repo> --engine
-  <id>` reidrata a partir do repo e reaplica no pin do `golmet.yaml` (o
-  engine volta ao estado exato do pin).
+- **Pin vs new version:** the `golmet.yaml` entry authorizes the destination; the
+  pin guarantees reproducibility. **Never move the pin without an explicit request.**
+- **Multiple packs:** processed independently — one failing does not
+  block the others; pending items go to the final report.
+- **Divergent local file:** preserved and reported as a conflict by the
+  3-way overlay — never silently overwritten (`--force` is an explicit
+  exception and still does not touch files managed by packs).
+- **Cache wiped (disk cleanup):** `golmet pack add <repo> --engine
+  <id>` rehydrates from the repo and reapplies at the `golmet.yaml` pin (the
+  engine returns to the exact pin state).

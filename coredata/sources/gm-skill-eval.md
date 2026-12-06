@@ -1,147 +1,163 @@
-# gm-skill-eval — Testes de Regressão para skills
 
-Executa evals (testes de regressão) em skills. Cada skill tem
-fixtures em `evals/<skill>/fixture-N/` com:
-- `input/` — arquivos de exemplo que a skill lê (REQUIREMENTS.md, etc.)
-- `criteria.yaml` — checagens que o output gerado deve atender
+# gm-skill-eval — Regression Tests for skills
 
-## Runner determinístico
+Runs evals (regression tests) on skills. Each skill has
+fixtures in `evals/<skill>/fixture-N/` with:
+- `input/` — sample files the skill reads (REQUIREMENTS.md, etc.)
+- `criteria.yaml` — checks the generated output must satisfy
 
-A verificação de checks NÃO precisa de agente: os scripts `evals/run-evals.ps1`
-(Windows) e `evals/run-evals.sh` (Linux/Git-Bash) leem os criteria.yaml e
-executam todos os tipos de check diretamente, com relatório e trends.
-Prefira-os para rodar evals (`--all`, `--skill X`, `--changed`, `--golden`); a execução
-da SKILL alvo dentro do sandbox continua sendo fluxo de agente.
+## Deterministic runner
 
-O modo `--registry` (IMP-027) valida a consistência do `registry.yaml`
-contra o disco: ids de primary_agents/subagents/skills vs arquivos em
-`agents/` e `skills/`, referências resolvidas (`delegates`, `invokes`,
-`available_to`, `owner`, `registered_by`, `orchestrator`; `null` é legítimo)
-— 5 checks de config, independente de fixtures. Roda no CI junto com `--all`.
+Check verification does NOT need an agent. Preference order:
 
-## Lê (upstream)
+1. **Kit MCP (canonical in session):** `gm_eval` — runs the fixture and writes the
+   markdown report to `~/.golmet/eval-reports/`, returning checks +
+   `report_path`:
+   `gm_eval({ fixture_dir: "…/fixture-001", workspace: "…/output-expected" })`
+   (the `workspace` is where the check paths resolve). Check the
+   results of recent evals with `gm_eval_reports` — BEFORE looking for
+   EVAL_REPORT on the filesystem.
+2. **CLI (terminal/CI):** `golmet eval <fixture-dir> --workspace <dir>`
+   — the same deterministic checker (DR-017), with the report in
+   `~/.golmet/eval-reports/` (clean stdout, report on stderr).
 
-- `evals/<skill>/fixture-N/input/*.md` — inputs de exemplo para a skill
-- `evals/<skill>/fixture-N/criteria.yaml` — critérios de avaliação
-- A skill alvo (ex: `skills/gm-datamodel/SKILL.md`) — para entender o workflow
-- (Opcional) `evals/<skill>/fixture-N/output-expected/` — outputs de referência
+Running the target SKILL inside the sandbox remains an agent flow.
 
-## Gera (downstream)
+Consistency validation of `registry.yaml` against the disk (ids of
+primary_agents/subagents/skills vs files in `agents/`/`skills/`,
+resolved references — IMP-027) is the role of the deterministic structural
+sweep: `gm_lint` (MCP) / `golmet lint` (CLI) — dead refs (L1),
+orphans (L3), stale manifest (L4), ghost components (L6), independent
+of fixtures.
 
-- `<config-root>/evals/reports/EVAL_REPORT_<skill>_<timestamp>.md`
-- `<config-root>/evals/trends/trends.json` (append-only, histórico de scores)
-- Sandbox temporário em `%TEMP%/opencode-eval/<skill>/<fixture>/` (destruído após o eval)
+## Reads (upstream)
 
-## Nunca edita
+- `evals/<skill>/fixture-N/input/*.md` — sample inputs for the skill
+- `evals/<skill>/fixture-N/criteria.yaml` — evaluation criteria
+- The target skill (e.g. `skills/gm-datamodel/SKILL.md`) — to understand the workflow
+- (Optional) `evals/<skill>/fixture-N/output-expected/` — reference outputs
 
-- Skills ou agents (read-only)
-- Fixtures (são versionados, nunca alterados pelo eval)
-- Artefatos de módulo workflow
+## Generates (downstream)
+
+- `~/.golmet/eval-reports/EVAL_REPORT_<skill>_<timestamp>.md` — same
+  destination as the `golmet eval` CLI (kit machine state, outside the config;
+  retention of 50 reports by mtime)
+- `~/.golmet/eval-trends/trends.json` (append-only, score history —
+  outside the reports folder so it does not suffer the CLI retention)
+- Temporary sandbox in
+  `~/.local/state/opencode-eval/sandboxes/<skill>/<fixture>/` (destroyed
+  after the eval; %TEMP% is unstable — see Edge Cases)
+
+## Never edits
+
+- Skills or agents (read-only)
+- Fixtures (they are versioned, never altered by the eval)
+- Workflow module artifacts
 - registry.yaml
-- **`evals/golden-human/` (IMP-100) é intocado por agents** - golden set humano: leitura ok; escrita SOMENTE pelo operador humano; exceção única (seed inicial) já consumida. Fixtures de agents vivem em `evals/<skill>/fixture-N/`.
+- **`evals/golden-human/` (IMP-100) is untouched by agents** — human golden set: reading ok; writing ONLY by the human operator; single exception (initial seed) already consumed. Agent fixtures live in `evals/<skill>/fixture-N/`.
 
 ## Tools
 
-- `read` (ler fixtures, criteria.yaml, skills alvo)
-- `glob` (listar fixtures por skill)
-- `grep` (verificar presença/ausência de padrões no output)
-- `question` (confirmar modo dry-run ou execução)
-- `write` (escrever relatório de eval)
-- `skill` (opcional — invocar a skill alvo com os inputs da fixture)
+- `read` (read fixtures, criteria.yaml, target skills)
+- `glob` (list fixtures per skill)
+- `grep` (check presence/absence of patterns in the output)
+- `question` (confirm dry-run or execution mode)
+- `write` (write the eval report)
+- `skill` (optional — invoke the target skill with the fixture inputs)
 
-## Modo de erro
+## Error mode
 
-`interativo` — se uma fixture não tiver criteria.yaml ou inputs, pula com
-warning. Se a skill alvo não existir, erro. Se o gh CLI falhar (para
-gm-gh-* skills), orienta mas não bloqueia.
+`interactive` — if a fixture has no criteria.yaml or inputs, skip with
+warning. If the target skill does not exist, error. If the gh CLI fails (for
+gm-gh-* skills), guide but do not block.
 
-## Modos de execução
+## Execution modes
 
-| Modo | Flag | Comportamento |
-|------|------|---------------|
-| Todas as skills | `--all` | Roda fixtures de todas as skills com evals |
-| Skill específica | `--skill gm-datamodel` | Roda só fixtures da skill |
-| Fixture específica | `--fixture gm-datamodel/fixture-002` | Roda fixture exata |
-| Apenas alteradas | `--changed` | Detecta skills modificadas (git diff) e roda só elas |
-| Golden set humano | `--golden` | Roda só `evals/golden-human/case-*` (IMP-100); `--all` o inclui, junto do selftest do runner (`evals/runner-selftest/` — critérios com `expect: fail`: o check DEVE falhar; PASS = runner não discriminou = FAIL do eval) |
+| Mode | How to run | Behavior |
+|------|-----------|---------------|
+| Specific fixture | MCP `gm_eval` or CLI `golmet eval <fixture-dir> --workspace <dir>` | Runs the exact fixture |
+| Specific skill | glob on `evals/<skill>/fixture-*/criteria.yaml` → `gm_eval` per fixture | Runs only the skill's fixtures |
+| Full corpus | CLI `golmet eval --all --fixtures-root <root> --workspaces-root <root>` (mirrored workspaces) — or `gm_eval` in a loop | Runs fixtures of all skills with evals |
+| Only changed | Agentic: `git diff` detects modified skills → `gm_eval` on their fixtures (no dedicated flag) | Runs only what changed |
+| Human golden set (IMP-100) | Fixtures `evals/golden-human/case-*` when the corpus exists in this installation — writing ONLY by the human operator | Included in the full corpus when present |
 
 ## Workflow
 
-### Passo 1 — Determinar alvo
+### Step 1 — Determine the target
 
-Use `glob` para listar `evals/<skill>/fixture-*/criteria.yaml`.
-Filtre conforme o modo (`--skill`, `--fixture`, `--changed`).
+Use `glob` to list `evals/<skill>/fixture-*/criteria.yaml`.
+Filter according to the mode ("Execution modes" table above).
 
-### Passo 2 — Para cada fixture, executar:
+### Step 2 — For each fixture, execute:
 
-#### 2a. Ler criteria.yaml
+#### 2a. Read criteria.yaml
 
-Leia o arquivo de critérios. Identifique:
-- `inputs_required`: arquivos que devem existir em `input/`
-- `checks`: lista de verificações
+Read the criteria file. Identify:
+- `inputs_required`: files that must exist in `input/`
+- `checks`: list of checks
 
-#### 2b. Ler inputs
+#### 2b. Read inputs
 
-Confirme que todos os `inputs_required` existem em `input/`.
-Se faltar algum, a fixture é SKIPPED (não aborta o eval inteiro).
+Confirm all `inputs_required` exist in `input/`.
+If any is missing, the fixture is SKIPPED (it does not abort the whole eval).
 
-#### 2c. Executar a skill alvo em sandbox (OBRIGATÓRIO)
+#### 2c. Run the target skill in a sandbox (MANDATORY)
 
-Toda fixture executável roda em **sandbox isolado**. NUNCA invocar a skill
-apontando para artefatos reais de módulos. Para skills com dependência
-externa inacessível (gh CLI sem auth, etc.), use dry-run declarado no relatório.
+Every executable fixture runs in an **isolated sandbox**. NEVER invoke the skill
+pointing at real module artifacts. For skills with an inaccessible
+external dependency (gh CLI without auth, etc.), use dry-run declared in the report.
 
-**Algoritmo de sandbox:**
+**Sandbox algorithm:**
 
-1. **Criar sandbox:** `SANDBOX = %TEMP%/opencode-eval/<skill>/<fixture>/module`
-   - Remover o diretório se existir (run anterior)
-   - Copiar TODO o conteúdo de `input/` para dentro de `SANDBOX`
-     preservando a estrutura (REQUIREMENTS.md fica na raiz do módulo sandbox)
-2. **Invocar a skill:** carregue a skill alvo via `skill` tool e instrua:
-   - Module root = `SANDBOX` (workdir absoluto)
-   - Ler inputs de `SANDBOX`/`<arquivo>`
-   - Escrever outputs relativos ao module root (ex: `SANDBOX/specs/DATA_MODEL.md`)
-   - Modo não-interativo: NÃO usar `question`; em ambiguidade, gerar PEND-XXX
-     no output como a skill faria em produção
-3. **Coletar outputs:** tudo que existe em `SANDBOX` e não existia em `input/`
-4. **Verificar checks:** resolver os paths de `criteria.yaml` contra `SANDBOX`
-5. **Preservar em caso de FAIL:** se houver check `error` quebrado, mova o
-   sandbox para `evals/reports/sandbox-<skill>-<fixture>-<ts>/` para
-   depuração; caso contrário, destrua o sandbox
+1. **Create the sandbox:** `SANDBOX = ~/.local/state/opencode-eval/sandboxes/<skill>/<fixture>/module`
+   - Remove the directory if it exists (previous run)
+   - Copy ALL the content of `input/` into `SANDBOX`
+     preserving the structure (REQUIREMENTS.md sits at the sandbox module root)
+2. **Invoke the skill:** load the target skill via the `skill` tool and instruct:
+   - Module root = `SANDBOX` (absolute workdir)
+   - Read inputs from `SANDBOX`/`<file>`
+   - Write outputs relative to the module root (e.g. `SANDBOX/specs/DATA_MODEL.md`)
+   - Non-interactive mode: do NOT use `question`; on ambiguity, generate a PEND-XXX
+     in the output as the skill would in production
+3. **Collect outputs:** everything that exists in `SANDBOX` and did not exist in `input/`
+4. **Verify checks:** resolve the `criteria.yaml` paths against `SANDBOX`
+5. **Preserve on FAIL:** if there is a broken `error` check, move the
+   sandbox to `~/.golmet/eval-reports/sandbox-<skill>-<fixture>-<ts>/` for
+   debugging; otherwise, destroy the sandbox
 
-**Paths dos checks são sempre relativos ao module root** (`specs/DATA_MODEL.md`
-significa `SANDBOX/specs/DATA_MODEL.md`).
+**Check paths are always relative to the module root** (`specs/DATA_MODEL.md`
+means `SANDBOX/specs/DATA_MODEL.md`).
 
-#### 2d. Verificar checks
+#### 2d. Verify checks
 
-Para cada check em `criteria.yaml`, avalie:
+For each check in `criteria.yaml`, evaluate:
 
-| Tipo | Método de verificação |
+| Type | Verification method |
 |------|----------------------|
-| `file_exists` | O arquivo de output foi gerado no caminho especificado |
-| `section_exists` | O output contém a seção markdown exata |
-| `contains` | O output contém o texto/pattern (grep) |
-| `not_contains` | O output NÃO contém o texto/pattern (grep) |
-| `table_has_columns` | A tabela markdown tem as colunas listadas |
-| `no_todos` | Output não contém nenhum dos patterns (TODO, FIXME, etc.) |
-| `frontmatter_valid` | Output começa com `---\n` e termina com `\n---` |
-| `reference_match` | Output difere do baseline em `output-expected/` além de tolerâncias |
-| `id_sequence` | IDs (RN-XXX etc.) aparecem em ordem crescente de primeira aparição |
-| `cross_ref` | Todo ID citado no output existe nos arquivos de origem |
-| `mermaid_valid` | Blocos mermaid têm tipo declarado, cercas fechadas e chaves balanceadas |
-| `line_count_range` | Output tem entre min e max linhas (pega truncamento e alucinação) |
-| `section_order` | Seções obrigatórias existem E aparecem na ordem especificada |
-| `dir_has_files` | O diretório contém pelo menos 1 arquivo (para outputs com data no nome, ex: meetings/YYYY-MM-DD-NN.md) |
-| `not_file_exists` | O arquivo NÃO foi gerado (contrato de abort/não-invenção: skill deve recusar criar artefato) |
+| `file_exists` | The output file was generated at the specified path |
+| `section_exists` | The output contains the exact markdown section |
+| `contains` | The output contains the text/pattern (grep) |
+| `not_contains` | The output does NOT contain the text/pattern (grep) |
+| `table_has_columns` | The markdown table has the listed columns |
+| `no_todos` | Output contains none of the patterns (TODO, FIXME, etc.) |
+| `frontmatter_valid` | Output starts with `---\n` and ends with `\n---` |
+| `reference_match` | Output differs from the baseline in `output-expected/` beyond tolerances |
+| `id_sequence` | IDs (RN-XXX etc.) appear in ascending order of first appearance |
+| `cross_ref` | Every ID cited in the output exists in the source files |
+| `mermaid_valid` | Mermaid blocks have a declared type, closed fences and balanced braces |
+| `line_count_range` | Output has between min and max lines (catches truncation and hallucination) |
+| `section_order` | Mandatory sections exist AND appear in the specified order |
+| `dir_has_files` | The directory contains at least 1 file (for outputs with a date in the name, e.g. meetings/YYYY-MM-DD-NN.md) |
+| `not_file_exists` | The file was NOT generated (abort/non-invention contract: the skill must refuse to create the artifact) |
 
-**Regras do `reference_match`:** comparação linha a linha após normalização —
-remover timestamps e datas em qualquer formato comum (`\d{4}-\d{2}-\d{2}`,
-`\d{2}/\d{2}/\d{4}`, `\d{2}:\d{2}`), espaços à direita, múltiplos blank lines
-consecutivos (colapsar em 1) e ordem de chaves em YAML front matter.
-Diferenças além disso = FAIL. Se não houver baseline (`output-expected/`
-ausente), o check é SKIPPED com warning.
+**`reference_match` rules:** line-by-line comparison after normalization —
+remove timestamps and dates in any common format (`\d{4}-\d{2}-\d{2}`,
+`\d{2}/\d{2}/\d{4}`, `\d{2}:\d{2}`), trailing spaces, multiple consecutive blank lines
+(collapse to 1) and key order in YAML front matter.
+Differences beyond that = FAIL. If there is no baseline (`output-expected/`
+absent), the check is SKIPPED with warning.
 
-**Parâmetros dos checks semânticos (camada 2):**
+**Parameters of the semantic checks (layer 2):**
 
 ```yaml
 # Ordem crescente de primeira aparição dos IDs no output.
@@ -191,47 +207,49 @@ ausente), o check é SKIPPED com warning.
   severity: error
 ```
 
-Cada check pode ter severity `error` (bloqueante) ou `warning` (não bloqueante).
+(criteria.yaml example kept verbatim as a code block — the `sections:` values are fixture data checked against existing artifacts.)
 
-#### 2e. Coletar resultado
+Each check may have severity `error` (blocking) or `warning` (non-blocking).
 
-Para cada check: PASS, FAIL (error), WARN (warning), ou SKIPPED.
+#### 2e. Collect the result
 
-### Passo 3 — Gerar relatório
+For each check: PASS, FAIL (error), WARN (warning), or SKIPPED.
 
-Escreva `evals/reports/EVAL_REPORT_<skill>_<ts>.md`:
+### Step 3 — Generate the report
+
+Write `~/.golmet/eval-reports/EVAL_REPORT_<skill>_<ts>.md`:
 
 ```markdown
 # EVAL REPORT — <skill>
 
-> **Data:** DD/MM/AAAA HH:MM
-> **Modo:** <all | skill | fixture>
-> **Resultado geral:** ✅ PASS | ⚠️ WARNINGS | ❌ FAILURES
+> **Date:** DD/MM/YYYY HH:MM
+> **Mode:** <all | skill | fixture>
+> **Overall result:** ✅ PASS | ⚠️ WARNINGS | ❌ FAILURES
 
-## Resultados por skill
+## Results per skill
 
 ### <skill> (<N> fixtures)
 
-#### fixture-001: <nome>
+#### fixture-001: <name>
 
-| # | Check | Tipo | Resultado | Severidade |
+| # | Check | Type | Result | Severity |
 |---|-------|------|-----------|------------|
 | 1 | file_exists: specs/DATA_MODEL.md | file_exists | ✅ PASS | error |
 | 2 | contains: RN-001 | contains | ✅ PASS | error |
 | 3 | contains: RN-002 | contains | ❌ FAIL | error |
 
-**Detalhes do FAIL #3:**
-Pattern `RN-002` não encontrado em `specs/DATA_MODEL.md`
+**FAIL #3 details:**
+Pattern `RN-002` not found in `specs/DATA_MODEL.md`
 
 ---
 
-#### fixture-002: <nome>
+#### fixture-002: <name>
 ...
 ```
 
-### Passo 4 — Atualizar trends.json
+### Step 4 — Update trends.json
 
-Append em `evals/trends/trends.json` (nunca reescrever entradas antigas):
+Append to `~/.golmet/eval-trends/trends.json` (never rewrite old entries):
 
 ```json
 {
@@ -245,67 +263,67 @@ Append em `evals/trends/trends.json` (nunca reescrever entradas antigas):
 }
 ```
 
-`score = passed / (passed + failed)` — checks SKIPPED não entram no cálculo.
+`score = passed / (passed + failed)` — SKIPPED checks do not enter the calculation.
 
-### Passo 5 — Exibir resumo
+### Step 5 — Display the summary
 
-Exiba no formato compacto:
+Display in the compact format:
 
 ```
-══════ gm-skill-eval — relatório ══════
+══════ gm-skill-eval — report ══════
 
 gm-datamodel: 2 fixtures, 8/8 PASS ✅
 gm-taskspec: 1 fixture, 6/6 PASS ✅
 gm-gh-issue-creator: 1 fixture, 3/5 PASS, 2 SKIPPED ⚠️
 
-Geral: 4 fixtures, 17/19 PASS, 2 SKIPPED
+Overall: 4 fixtures, 17/19 PASS, 2 SKIPPED
 ```
 
-Se houver FAILs com severity `error`, sugira reverter a mudança na skill
-ou corrigir o prompt. FAILs com severity `warning` são informativos.
+If there are FAILs with severity `error`, suggest reverting the change in the skill
+or fixing the prompt. FAILs with severity `warning` are informational.
 
-## Casos de Borda
+## Edge Cases
 
-- **Skill sem fixtures:** avise que não há cobertura de eval para a skill
-- **Fixture sem criteria.yaml:** SKIP com warning
-- **Input faltando:** SKIP com warning (específico qual input)
-- **Múltiplas skills no mesmo eval:** processe em sequência, uma por vez
-- **Skill que não pode ser executada** (dependência externa sem auth, ex: gh CLI):
-  registre `execution: SKIPPED (dry-run)` no relatório e avalie apenas os
-  checks estruturais do input — nunca invoque sistemas externos reais
-- **Skill recusa execução em sandbox** (ex: exige CONSTITUTION.md da raiz):
-  copie arquivos de suporte mínimos para o sandbox; se ainda assim falhar,
-  registre `execution: FAILED (sandbox-unsupported)` — não contorna rodando
-  fora do sandbox
-- **--changed sem git diff disponível:** fallback para `--all` com aviso
-- **Sandbox anterior órfão:** a criação do sandbox sempre começa removendo
-  o diretório anterior — execução é sempre idempotente
-- **Encoding:** ler TODOS os arquivos .md como UTF-8 explícito (PowerShell 5.1
-  sem flag decodifica como ANSI e corrompe "ã/ç/é", quebrando checks de
-  seção e reference_match falsamente)
-- **Regex em array literal PowerShell:** `"a","b","c" + [char] + "d"` dentro
-  de `@()` produz elementos separados (vírgula precede `+`) — construir
-  strings compostas em variável antes do array
-- **Variáveis PowerShell são case-insensitive:** `$R` (resultados) e `$r`
-  (conteúdo de arquivo) são A MESMA variável — um `Get-Content` sobrescreve
-  o array de checks e `String += PSObject` falha com `op_Addition`. Usar
-  nomes distintos (ex: `$CKS` para checks, `$doc` para conteúdo)
-- **NUNCA nomear funções com nomes de alias nativos** (`rd`, `ri`, `gc`,
-  `gi`, `sc`, `gw`, `sal`, `saps`...): **aliases vencem funções** no
-  PowerShell — `function Rd {...}` é IGNORADA e `Rd arquivo` executa
-  `Remove-Item arquivo`, DELETANDO o arquivo (incidente real: 1 fixture de
-  input deletada; recuperada via git checkout). Nomes seguros: `ReadDoc`,
-  `AddCheck`, `GetIdList`. Após qualquer comportamento "impossível" de
-  script, suspeite de colisão de alias ANTES de culpar o ambiente
-- **Sandbox em %TEMP% pode ser instável** (sync/AV podem reverter arquivos
-  entre invocações, identidade-específico). Base de sandbox padrão:
-  `~/.local/state/opencode-eval/sandboxes/` (fora de %TEMP%). Workaround
-  para arquivo teimoso: gravar com nome `.staging` e `Rename-Item`
-- **Fallback documental:** se o sandbox estiver indisponível, os checks
-  podem rodar contra `output-expected/` como module root (mesmo conteúdo
-  congelado) — registrar `execution: baseline-mode` no relatório
+- **Skill without fixtures:** warn that there is no eval coverage for the skill
+- **Fixture without criteria.yaml:** SKIP with warning
+- **Missing input:** SKIP with warning (specify which input)
+- **Multiple skills in the same eval:** process in sequence, one at a time
+- **Skill that cannot be executed** (external dependency without auth, e.g. gh CLI):
+  record `execution: SKIPPED (dry-run)` in the report and evaluate only the
+  structural checks of the input — never invoke real external systems
+- **Skill refuses to run in the sandbox** (e.g. requires the root CONSTITUTION.md):
+  copy minimal support files into the sandbox; if it still fails,
+  record `execution: FAILED (sandbox-unsupported)` — do not bypass by running
+  outside the sandbox
+- **"Only changed" mode without git diff available:** warn and run the full corpus (or the target skills indicated by the operator)
+- **Orphan previous sandbox:** sandbox creation always starts by removing
+  the previous directory — execution is always idempotent
+- **Encoding:** read ALL .md files as explicit UTF-8 (PowerShell 5.1
+  without a flag decodes as ANSI and corrupts "ã/ç/é", falsely breaking
+  section and reference_match checks)
+- **Regex in a PowerShell array literal:** `"a","b","c" + [char] + "d"` inside
+  `@()` produces separate elements (comma precedes `+`) — build
+  composite strings into a variable before the array
+- **PowerShell variables are case-insensitive:** `$R` (results) and `$r`
+  (file content) are THE SAME variable — a `Get-Content` overwrites
+  the checks array and `String += PSObject` fails with `op_Addition`. Use
+  distinct names (e.g. `$CKS` for checks, `$doc` for content)
+- **NEVER name functions after native alias names** (`rd`, `ri`, `gc`,
+  `gi`, `sc`, `gw`, `sal`, `saps`...): **aliases beat functions** in
+  PowerShell — `function Rd {...}` is IGNORED and `Rd file` executes
+  `Remove-Item file`, DELETING the file (real incident: 1 fixture input
+  deleted; recovered via git checkout). Safe names: `ReadDoc`,
+  `AddCheck`, `GetIdList`. After any "impossible" script
+  behavior, suspect an alias collision BEFORE blaming the environment
+- **Sandbox in %TEMP% can be unstable** (sync/AV may revert files
+  between invocations, identity-specific). Default sandbox base:
+  `~/.local/state/opencode-eval/sandboxes/` (outside %TEMP%). Workaround
+  for a stubborn file: write with a `.staging` name and `Rename-Item`
+- **Documentation fallback:** if the sandbox is unavailable, the checks
+  can run against `output-expected/` as module root (same frozen
+  content) — record `execution: baseline-mode` in the report
 
-## Formato de commit
+## Commit format
 
 ```
 test(eval): add skill eval report for <skill>

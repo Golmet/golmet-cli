@@ -1,457 +1,460 @@
-# gm-restructure — Reestruturação de Projeto
 
-Reorganiza a estrutura de diretórios dos módulos. Cinco modos:
+# gm-restructure — Project Restructuring
 
-1. **Modo legado** — `docs/projects/<projeto>/` → `<modulo>/<projeto>/`
-2. **Modo IMP-011** — raiz flat → estrutura com subpastas
-3. **Modo merge** — `<modulo>/<camada>/` + `<modulo>/<camada2>/` → `<modulo>/<produto>/`
-4. **Modo split-delivery** — delivery legado IMP-040 (pasta com Analise-Funcional + Analise-Tecnica) no formato IMP-092
-   (analysis/RN-NNN — <título>/ + delivery/<grupo>/RN-NNN — <título> — Feature.md — IMP-093)
-5. **Modo reverse-layer** — migra a camada de engenharia reversa para
-   `<produto>/reverse/` (reports append-only + fila viva de candidatas + cobertura — IMP-142)
+Reorganizes the directory structure of modules. Five modes:
 
-Move arquivos, atualiza referências cruzadas entre documentos,
-suporta migração em lote de múltiplos módulos e gera relatório de migração.
-IMP-094: features com âncora PEND (pré-IMP-094) são migradas mantendo a
-âncora legada e sinalizadas no relatório — nunca promovidas sozinhas.
+1. **Legacy mode** — `docs/projects/<project>/` → `<module>/<project>/`
+2. **IMP-011 mode** — flat root → subfolder structure
+3. **Merge mode** — `<module>/<layer>/` + `<module>/<layer2>/` → `<module>/<product>/`
+4. **Split-delivery mode** — legacy IMP-040 delivery (folder with Analise-Funcional + Analise-Tecnica — literal legacy file names, kept) into the IMP-092 format
+   (analysis/RN-NNN — <title>/ + delivery/<group>/RN-NNN — <title> — Feature.md — IMP-093)
+5. **Reverse-layer mode** — migrates the reverse engineering layer to
+   `<product>/reverse/` (append-only reports + live candidate queue + coverage — IMP-142)
 
-## Referências
+Moves files, updates cross-references between documents,
+supports batch migration of multiple modules and generates a migration report.
+IMP-094: features with a PEND anchor (pre-IMP-094) are migrated keeping the
+legacy anchor and flagged in the report — never promoted on their own.
 
-- Estrutura de pastas: `CONSTITUTION.md §15` e IMP-011 (WORKFLOW_IMPROVEMENTS.md)
-- Duas camadas análise + feature de delivery: `CONSTITUTION.md §9` e IMP-092 (WORKFLOW_IMPROVEMENTS.md)
-- IDs RN-XXX, CR-XXX, DEC-XXX: `CONSTITUTION.md §1`
+## References
 
-## Lê (upstream)
+- Folder structure: `CONSTITUTION.md §15` and IMP-011 (WORKFLOW_IMPROVEMENTS.md)
+- The two analysis + feature delivery layers: `CONSTITUTION.md §9` and IMP-092 (WORKFLOW_IMPROVEMENTS.md)
+- RN-XXX, CR-XXX, DEC-XXX IDs: `CONSTITUTION.md §1`
 
-- `docs/projects/<projeto>/` (modo legado — se existir)
-- `<modulo>/<projeto>/` (modo IMP-011 — artefatos na raiz)
-- `CONSTITUTION.md` §9 (estilo de delivery + tracker — IMP-092, modo split-delivery)
-- `delivery/**/RN-NNN — <título>/` (modo split-delivery — pastas legado IMP-040)
+## Reads (upstream)
 
-## Gera (downstream)
+- `docs/projects/<project>/` (legacy mode — if it exists)
+- `<module>/<project>/` (IMP-011 mode — artifacts at the root)
+- `CONSTITUTION.md` §9 (delivery style + tracker — IMP-092, split-delivery mode)
+- `delivery/**/RN-NNN — <title>/` (split-delivery mode — legacy IMP-040 folders)
 
-- `<modulo>/<projeto>/` com estrutura IMP-011 (subpastas specs/, quality/,
-  delivery/, support/, glossaries/, docs/, meetings/)
-- `<modulo>/<projeto>/analysis/RN-NNN — <título>/` + `delivery/<grupo-do-estilo>/RN-NNN — <título> — Feature.md` (modo split-delivery — IMP-092/IMP-093: análise com exatamente 2 arquivos + arquivo de feature canônico IMP-039 com a linha obrigatória `> Análise:`)
-- `<modulo>/<projeto>/docs/MIGRATION_REPORT.md` (relatório da migração)
+## Generates (downstream)
 
-## Nunca edita
+- `<module>/<project>/` with the IMP-011 structure (specs/, quality/,
+  delivery/, support/, glossaries/, docs/, meetings/ subfolders)
+- `<module>/<project>/analysis/RN-NNN — <title>/` + `delivery/<style-group>/RN-NNN — <title> — Feature.md` (split-delivery mode — IMP-092/IMP-093: analysis with exactly 2 files + the canonical IMP-039 feature file with the mandatory provenance line `> Análise:` — PT form matching the existing corpus — or `> Analysis:` — EN form; readers accept both)
+- `<module>/<project>/docs/MIGRATION_REPORT.md` (migration report)
 
-- Conteúdo semântico dos documentos (só paths e referências cruzadas mudam)
-- Nenhum documento fora do escopo da reestruturação
+## Never edits
+
+- Semantic content of documents (only paths and cross-references change)
+- No document outside the restructuring scope
 
 ## Tools
 
-- `file` (ler documentos existentes)
-- `write` (escrever documentos na nova estrutura + relatório)
-- `glob` (encontrar arquivos e módulos)
-- `grep` (buscar referências internas para update)
-- `ask` (confirmar módulos, preview e ações destrutivas)
+- `file` (read existing documents)
+- `write` (write documents in the new structure + report)
+- `glob` (find files and modules)
+- `grep` (search internal references to update)
+- `ask` (confirm modules, preview and destructive actions)
 
-## Modo de erro
+## Error mode
 
-`strict` — se a migração falhar no meio, o módulo fica inconsistente.
-Sempre valide antes de remover arquivos antigos; o commit anterior é o
+`strict` — if the migration fails midway, the module is left inconsistent.
+Always validate before removing old files; the previous commit is the
 rollback.
 
-## Formato de commit
+## Commit format
 
 ```
-docs: restructure <projeto> to IMP-011 layout
+docs: restructure <project> to IMP-011 layout
 ```
 
-## Mapeamento canônico de arquivos (IMP-011)
+## Canonical file mapping (IMP-011)
 
-**Mantêm na raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md,
+**Stay at the root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md,
 DECISIONS.md, CHANGELOG.md, INDEX.md
 
-| De (raiz do módulo) | Para |
+| From (module root) | To |
 |---|---|
 | DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, ESPECIFICACOES_US.md, FIGMA_PROMPTS.md, COMPLIANCE.md | `specs/` |
 | TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md | `quality/` |
-| TASKS.md, TASKS-*.md, TASKS_*.md (legado, pré-IMP-034) | `delivery/` (raiz) |
-| RN-*.md na raiz de delivery/ (tasks vivos, formato IMP-034, pré-IMP-035; inclui `RN-NNN — <título>.md` pós-IMP-037) | `delivery/<YYYY-MM>/` (sprint do mês corrente ou inferível, confirmado no preview) |
-| Arquivo flat `delivery/<YYYY-MM>/RN-NNN — <título>.md` (pré-IMP-040) | `delivery/<YYYY-MM>/RN-NNN — <título>/RN-NNN — Analise-Tecnica.md` — mover o conteúdo para dentro da pasta (nome da pasta = antigo .md sem extensão) e AUTORAR o `RN-NNN — Analise-Funcional.md` a partir das RNs do REQUIREMENTS.md (IMP-040; adicionar `> **Migrado em ...** — IMP-040` no bloco de proveniência; confirmar no preview) |
-| TASKS_AZURE_CONSOLIDADO.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md, CONTRATO*.md | `delivery/` (raiz) |
+| TASKS.md, TASKS-*.md, TASKS_*.md (legacy, pre-IMP-034) | `delivery/` (root) |
+| RN-*.md at the delivery/ root (live tasks, IMP-034 format, pre-IMP-035; includes `RN-NNN — <title>.md` post-IMP-037) | `delivery/<YYYY-MM>/` (current or inferable month sprint, confirmed in the preview) |
+| Flat file `delivery/<YYYY-MM>/RN-NNN — <title>.md` (pre-IMP-040) | `delivery/<YYYY-MM>/RN-NNN — <title>/RN-NNN — Analise-Tecnica.md` — move the content into the folder (folder name = old .md without extension) and AUTHOR the `RN-NNN — Analise-Funcional.md` from the REQUIREMENTS.md RNs (IMP-040; add `> **Migrado em ...** — IMP-040` — PT form kept for the existing corpus; EN form `> **Migrated on ...** — IMP-040` — to the provenance block; readers accept both; confirm in the preview) |
+| TASKS_AZURE_CONSOLIDADO.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md, CONTRATO*.md | `delivery/` (root) |
 | LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md | `support/` |
 | DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md | `glossaries/` |
 | HOWTO_*.md | `docs/howto/` |
-| <SIGLA>_Pro.md e documentos auxiliares | `docs/` |
+| <ACRONYM>_Pro.md and auxiliary documents | `docs/` |
 
-**Já organizados (não mover):** `meetings/`, `contracts/`, `docs/**`
+**Already organized (do not move):** `meetings/`, `contracts/`, `docs/**`
 
-**Arquivo não mapeado:** pergunte ao usuário em qual subpasta colocar
-(ou se mantém na raiz) antes de mover.
+**Unmapped file:** ask the user which subfolder to place it in
+(or whether to keep it at the root) before moving.
 
-> **Tasks por feature na sprint — pasta com 2 arquivos (IMP-040):** as tasks novas são
-> `delivery/<YYYY-MM>/RN-NNN — <título da feature>/` — PASTA da feature na sprint, **uma pasta por
-> FEATURE** nomeada pela RN-âncora + título (IMP-037), contendo SEMPRE `RN-NNN — Analise-Funcional.md`
-> (análise funcional em linguagem de negócio) + `RN-NNN — Analise-Tecnica.md` (issue principal + tasks
-> ID `RN-NNN-M`, geradas pelo `gm-taskspec`). Arquivos flat `RN-NNN — <título>.md` na sprint
-> (pré-IMP-040) são convertidos para o formato pasta (conteúdo → `Analise-Tecnica.md`; funcional
-> autorada das RNs do REQUIREMENTS.md). Arquivos `RN-*.md` na raiz de
-> `delivery/` (formato IMP-034, pré-IMP-035) são movidos para a pasta da
-> sprint `<YYYY-MM>/` na reestruturação. Arquivos `TASKS*.md` (pré-IMP-034)
-> permanecem como legado na raiz de `delivery/`. NÃO dividir uma feature
-> em uma pasta por RN — a regeneração é feita via `gm-taskspec` sob
-> demanda. Consolidações e artefatos vivos (TASKS_AZURE_CONSOLIDADO.md,
+> **Tasks per feature in the sprint — folder with 2 files (IMP-040):** new tasks live in
+> `delivery/<YYYY-MM>/RN-NNN — <feature title>/` — FEATURE folder in the sprint, **one folder per
+> FEATURE** named by the RN anchor + title (IMP-037), containing ALWAYS `RN-NNN — Analise-Funcional.md`
+> (functional analysis in business language) + `RN-NNN — Analise-Tecnica.md` (main issue + tasks
+> with ID `RN-NNN-M`, generated by `gm-taskspec`). Flat `RN-NNN — <title>.md` files in the sprint
+> (pre-IMP-040) are converted to the folder format (content → `Analise-Tecnica.md`; functional
+> authored from the REQUIREMENTS.md RNs). `RN-*.md` files at the
+> `delivery/` root (IMP-034 format, pre-IMP-035) are moved into the
+> `<YYYY-MM>/` sprint folder during restructuring. `TASKS*.md` files (pre-IMP-034)
+> remain as legacy at the `delivery/` root. DO NOT split a feature
+> into one folder per RN — regeneration is done via `gm-taskspec` on
+> demand. Consolidations and live artifacts (TASKS_AZURE_CONSOLIDADO.md,
 > SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md,
-> HANDOVER_LOG.md) permanecem na raiz de `delivery/`.
+> HANDOVER_LOG.md) remain at the `delivery/` root.
+
+(Analise-Funcional.md / Analise-Tecnica.md are literal legacy file names — kept verbatim.)
 
 ## Workflow
 
-### Passo 1 — Detectar modo
+### Step 1 — Detect mode
 
-1. `glob` por `docs/projects/*/` → se existir, **modo legado** (migre
-   para `<modulo>/<projeto>/` primeiro; depois ofereça o modo IMP-011)
-2. `glob` por artefatos mapeados na raiz dos módulos (ex:
-   `<modulo>/<projeto>/DATA_MODEL.md`) → se existirem, **modo IMP-011**
-3. `glob` por pares de pastas com sufixo de camada (ex: `MeuApp-API/` e
-   `MeuApp-FE/`, ou `AppIrmao.Motorista-FE/` e `AppIrmao.Passageiro-FE/`) → se
-   existirem, **modo merge** (unificar em pasta de produto)
-4. `glob` recursivo por `delivery/**/RN-NNN*/RN-NNN — Analise-Funcional.md`
-   (pastas legado IMP-040) sem par no formato vigente (`analysis/RN-NNN*/` + `delivery/**/RN-NNN — <título> — Feature.md`) → se existirem, ofereça o
-   **modo split-delivery** (migrar para IMP-092)
-5. Nenhuma condição → módulo já estruturado; informe e encerre (idempotente)
+1. `glob` for `docs/projects/*/` → if present, **legacy mode** (migrate
+   to `<module>/<project>/` first; then offer the IMP-011 mode)
+2. `glob` for artifacts mapped at the module roots (e.g.
+   `<module>/<project>/DATA_MODEL.md`) → if present, **IMP-011 mode**
+3. `glob` for folder pairs with a layer suffix (e.g. `MyApp-API/` and
+   `MyApp-FE/`, or `SiblingApp.Driver-FE/` and `SiblingApp.Passenger-FE/`) → if
+   present, **merge mode** (unify into a product folder)
+4. Recursive `glob` for `delivery/**/RN-NNN*/RN-NNN — Analise-Funcional.md`
+   (legacy IMP-040 folders) without a counterpart in the current format (`analysis/RN-NNN*/` + `delivery/**/RN-NNN — <title> — Feature.md`) → if present, offer
+   **split-delivery mode** (migrate to IMP-092)
+5. No condition → module already structured; report and finish (idempotent)
 
-### Passo 2 — Selecionar módulos (lote)
+### Step 2 — Select modules (batch)
 
-1. Liste todos os módulos detectáveis (diretórios com PROJECT_CHARTER.md)
-2. Pergunte: migrar todos em lote ou selecionar módulos específicos
-3. Para cada módulo, mostre preview dos arquivos que serão movidos
+1. List all detectable modules (directories with PROJECT_CHARTER.md)
+2. Ask: migrate all in batch or select specific modules
+3. For each module, show a preview of the files to be moved
 
-### Passo 3 — Confirmar migração
+### Step 3 — Confirm migration
 
-Antes de mover qualquer arquivo, confirme:
-- Lista completa arquivo → destino
-- Aviso: referências cruzadas serão atualizadas automaticamente
-- Estratégia de commit: um commit por módulo ou commit único de lote
+Before moving any file, confirm:
+- Complete file → destination list
+- Warning: cross-references will be updated automatically
+- Commit strategy: one commit per module or a single batch commit
 
-### Passo 4 — Mover arquivos
+### Step 4 — Move files
 
-Para cada arquivo mapeado:
-1. Crie a subpasta de destino se não existir
-2. Leia o conteúdo do arquivo
-3. Atualize referências internas de caminho (Passo 5)
-4. Escreva no novo caminho
-5. Remova o arquivo antigo APENAS após validar que o novo foi escrito
+For each mapped file:
+1. Create the destination subfolder if it does not exist
+2. Read the file content
+3. Update internal path references (Step 5)
+4. Write to the new path
+5. Remove the old file ONLY after validating that the new one was written
 
-### Passo 5 — Atualizar referências cruzadas
+### Step 5 — Update cross-references
 
-Em TODOS os arquivos .md do módulo (migrados e mantidos na raiz):
+In ALL .md files of the module (migrated and kept at the root):
 
-| Padrão antigo | Novo padrão |
+| Old pattern | New pattern |
 |---|---|
-| `](DATA_MODEL.md` (link relativo) | `](specs/DATA_MODEL.md` |
+| `](DATA_MODEL.md` (relative link) | `](specs/DATA_MODEL.md` |
 | `](API_CONTRACTS.md` | `](specs/API_CONTRACTS.md` |
 | `](UI_SPEC.md` | `](specs/UI_SPEC.md` |
 | `](TRACEABILITY.md` | `](quality/TRACEABILITY.md` |
 | `](TASKS.md` | `](delivery/TASKS.md` |
-| `](delivery/RN-NNN.md` (IMP-034, na raiz) | `](delivery/<YYYY-MM>/RN-NNN — <título>/RN-NNN — Analise-Tecnica.md` — usar o nome REAL da pasta na sprint (glob prefixo `RN-NNN*`; ex.: `](delivery/2026-09/RN-063 — Comandas e Controle de Consumo/RN-063 — Analise-Tecnica.md`) — IMP-037/IMP-040; flat pré-IMP-040 (`](delivery/<YYYY-MM>/RN-NNN — <título>.md`) também é reescrito para o caminho do `Analise-Tecnica.md` |
+| `](delivery/RN-NNN.md` (IMP-034, at the root) | `](delivery/<YYYY-MM>/RN-NNN — <title>/RN-NNN — Analise-Tecnica.md` — use the REAL folder name in the sprint (prefix glob `RN-NNN*`; e.g. `](delivery/2026-09/RN-063 — Comandas e Controle de Consumo/RN-063 — Analise-Tecnica.md` — example path kept verbatim) — IMP-037/IMP-040; pre-IMP-040 flat (`](delivery/<YYYY-MM>/RN-NNN — <title>.md`) is also rewritten to the `Analise-Tecnica.md` path |
 | `](LEGACY_CONTEXT.md` | `](support/LEGACY_CONTEXT.md` |
-| ... | (idem para cada artefato do mapeamento) |
+| ... | (same for each artifact in the mapping) |
 
-Regras:
-1. Atualize links markdown relativos, menções em "Derivado de:", headers
-   e URLs do tracker (`path=<modulo>/<projeto>/DATA_MODEL.md` →
-   `path=<modulo>/<projeto>/specs/DATA_MODEL.md`)
-2. Preserve menções conceituais onde o nome do arquivo é o conceito
-   (ex: "o DATA_MODEL.md define...") — atualize links e paths, não prosa
-3. Use `grep` para varrer cada nome de artefato e corrija cada link/caminho
+Rules:
+1. Update relative markdown links, mentions in "Derivado de:" lines (PT form read from existing docs, kept verbatim; EN "Derived from:" also recognized), headers
+   and tracker URLs (`path=<module>/<project>/DATA_MODEL.md` →
+   `path=<module>/<project>/specs/DATA_MODEL.md`)
+2. Preserve conceptual mentions where the file name is the concept
+   (e.g. "the DATA_MODEL.md defines...") — update links and paths, not prose
+3. Use `grep` to sweep each artifact name and fix every link/path
 
-### Passo 6 — Validação pós-migração
+### Step 6 — Post-migration validation
 
-Para cada módulo migrado:
-1. Nenhum artefato mapeado restou na raiz
-2. `grep` por links quebrados: para cada link `](specs/...`, `](quality/...`
-   etc., verifique que o arquivo de destino existe
-3. Raiz contém apenas: PROJECT_CHARTER.md, CONSTITUTION.md,
-   REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md (+ subpastas)
-4. Se encontrar referência não atualizada, corrija antes de prosseguir
+For each migrated module:
+1. No mapped artifact left at the root
+2. `grep` for broken links: for each link `](specs/...`, `](quality/...`
+   etc., verify that the target file exists
+3. Root contains only: PROJECT_CHARTER.md, CONSTITUTION.md,
+   REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md (+ subfolders)
+4. If an un-updated reference is found, fix it before proceeding
 
-### Passo 7 — Relatório de migração
+### Step 7 — Migration report
 
-Escreva `<modulo>/<projeto>/docs/MIGRATION_REPORT.md`:
+Write `<module>/<project>/docs/MIGRATION_REPORT.md`:
 
 ```markdown
-# Migration Report — <modulo>/<projeto>
+# Migration Report — <module>/<project>
 
-> **Data:** DD/MM/AAAA HH:MM
-> **Modo:** IMP-011 (flat → estruturado)
-> **Resultado:** ✅ Sucesso | ⚠️ Sucesso com ressalvas | ❌ Falha
+> **Date:** DD/MM/YYYY HH:MM
+> **Mode:** IMP-011 (flat → structured)
+> **Result:** ✅ Success | ⚠️ Success with caveats | ❌ Failure
 
-## Arquivos movidos
+## Files moved
 
-| Arquivo | Origem | Destino |
+| File | Origin | Destination |
 |---|---|---|
-| DATA_MODEL.md | raiz | specs/ |
+| DATA_MODEL.md | root | specs/ |
 
-## Referências atualizadas
+## Updated references
 
-| Arquivo | Ocorrências atualizadas |
+| File | Updated occurrences |
 |---|---|
 
-## Ressalvas
+## Caveats
 
-- (arquivos não mapeados, decisões do usuário, etc.)
+- (unmapped files, user decisions, etc.)
 ```
 
-### Passo 8 — Commit
+### Step 8 — Commit
 
 ```
-docs: restructure <projeto> to IMP-011 layout
+docs: restructure <project> to IMP-011 layout
 ```
 
-(um commit por módulo; ou `docs: restructure all modules to IMP-011 layout`
-se lote confirmado)
+(one commit per module; or `docs: restructure all modules to IMP-011 layout`
+if batch confirmed)
 
-### Passo 9 — Regenerar INDEX.md
+### Step 9 — Regenerate INDEX.md
 
-Após a migração de cada módulo, regenerar o `INDEX.md` do módulo:
+After migrating each module, regenerate the module's `INDEX.md`:
 
-1. Se `INDEX.md` não existir na raiz do módulo, crie com o template canônico (ref: IMP-012, template em `gm-init`)
-2. Se já existir, atualize o **Mapa de artefatos** com os novos caminhos resultantes da migração:
-   - Use o mapeamento de arquivos movidos (Passo 4) para atualizar a coluna "Caminho"
-   - Exemplo: `DATA_MODEL.md` → `specs/DATA_MODEL.md`
-3. Atualize a seção **Desambiguação** se aplicável (ex: se TASKS foi movido para `delivery/<YYYY-MM>/`)
-4. Atualize a seção **Fora da DAG** se `docs/MIGRATION_REPORT.md` foi criado
-5. **Não altere** a seção Identidade (sigla, repos, cliente) — ela é estável
+1. If `INDEX.md` does not exist at the module root, create it with the canonical template (ref: IMP-012, template in `gm-init`)
+2. If it already exists, update the **Artifact map** ("Mapa de artefatos" — PT section header read/updated in existing INDEX.md files, kept verbatim) with the new paths resulting from the migration:
+   - Use the moved-files mapping (Step 4) to update the "Caminho" (Path) column — PT column header kept verbatim
+   - Example: `DATA_MODEL.md` → `specs/DATA_MODEL.md`
+3. Update the **Disambiguation** ("Desambiguação" — PT header kept verbatim) section if applicable (e.g. if TASKS was moved to `delivery/<YYYY-MM>/`)
+4. Update the **Outside the DAG** ("Fora da DAG" — PT header kept verbatim) section if `docs/MIGRATION_REPORT.md` was created
+5. **Do not change** the Identity ("Identidade" — PT header kept verbatim) section (acronym, repos, client) — it is stable
 
-> **Regra:** O INDEX.md é invariants-only. Não insira status, fase, pendências
-> ou dados voláteis durante a reestruturação.
+> **Rule:** INDEX.md is invariants-only. Do not insert status, phase, pending items
+> or volatile data during restructuring.
 
 ---
 
-## Modo Merge — Unificar Pastas por Camada em Produto Único
+## Merge Mode — Unify Layer Folders into a Single Product
 
-> **⚠️ REGRA:** A unidade organizacional é o **produto**, não a camada técnica.
-> Pastas como `MeuApp-API/` e `MeuApp-FE/` devem ser unificadas em `MeuApp/`.
+> **⚠️ RULE:** the organizational unit is the **product**, not the technical layer.
+> Folders like `MyApp-API/` and `MyApp-FE/` must be unified into `MyApp/`.
 
-### Quando usar
+### When to use
 
-- Usuário pede "unificar API e FE", "merge de pastas", "juntar em produto único"
-- Detector automático: duas ou mais pastas com mesmo prefixo e sufixos de camada (`-API`, `-FE`, `.Motorista-FE`, etc.)
+- User asks to "unify API and FE", "merge folders", "combine into a single product"
+- Automatic detector: two or more folders with the same prefix and layer suffixes (`-API`, `-FE`, `.Driver-FE`, etc.)
 
-### Workflow do modo merge
+### Merge mode workflow
 
-#### Passo M1 — Detectar grupos de merge
+#### Step M1 — Detect merge groups
 
-1. Liste todas as pastas com PROJECT_CHARTER.md
-2. Agrupe por prefixo (antes do `-API`, `-FE`, `.Motorista-FE`, etc.)
-3. Para cada grupo com 2+ pastas, proponha merge
+1. List all folders with PROJECT_CHARTER.md
+2. Group by prefix (before `-API`, `-FE`, `.Driver-FE`, etc.)
+3. For each group with 2+ folders, propose the merge
 
-#### Passo M2 — Confirmar merge
+#### Step M2 — Confirm the merge
 
-Para cada grupo, confirme:
-- Lista de pastas que serão unificadas
-- Nome da pasta de destino (o nome do produto)
-- Aviso: charters serão mesclados, meetings serão combinados
+For each group, confirm:
+- List of folders to be unified
+- Destination folder name (the product name)
+- Warning: charters will be merged, meetings will be combined
 
-#### Passo M3 — Criar pasta de destino
+#### Step M3 — Create the destination folder
 
-1. Crie `<produto>/` (se não existir)
-2. Crie subpastas conforme necessário (`meetings/`, `quality/`, etc.)
+1. Create `<product>/` (if it does not exist)
+2. Create subfolders as needed (`meetings/`, `quality/`, etc.)
 
-#### Passo M4 — Mesclar PROJECT_CHARTER.md
+#### Step M4 — Merge PROJECT_CHARTER.md
 
-1. Leia o charter de cada pasta origem
-2. Crie um charter unificado que:
-   - Use o nome do **produto** (não da camada)
-   - Liste **todos os repos** no campo `Repositórios`
-   - Descreva o escopo do **produto inteiro** (todas as camadas)
-   - Marque como greenfield se todas as origens forem greenfield
-3. Escreva o charter unificado em `<produto>/PROJECT_CHARTER.md`
+1. Read the charter of each source folder
+2. Create a unified charter that:
+   - Uses the **product** name (not the layer)
+   - Lists **all repos** in the `Repositórios` field (charter FORMAT field name, kept verbatim; EN gloss: Repositories)
+   - Describes the scope of the **whole product** (all layers)
+   - Marks greenfield if all origins are greenfield
+3. Write the unified charter to `<product>/PROJECT_CHARTER.md`
 
-#### Passo M5 — Combinar meetings
+#### Step M5 — Combine meetings
 
-1. Para cada pasta origem, leia os arquivos em `meetings/`
-2. Crie um arquivo combinado em `<produto>/meetings/` com todas as sessões
-3. Use o mesmo padrão de nome `YYYY-MM-DD-NN.md`
-4. Cada sessão deve ter um heading indicando a origem (ex: "## Sessão 1: MeuApp API")
+1. For each source folder, read the files in `meetings/`
+2. Create a combined file in `<product>/meetings/` with all sessions
+3. Use the same `YYYY-MM-DD-NN.md` naming pattern
+4. Each session must have a heading indicating its origin (e.g. "## Session 1: MyApp API")
 
-#### Passo M6 — Mover quality/ e outros subdiretórios
+#### Step M6 — Move quality/ and other subdirectories
 
-1. Se alguma pasta origem tiver `quality/`, mova para `<produto>/quality/`
-2. Atualize o campo `project` no front matter de cada arquivo
+1. If any source folder has `quality/`, move it to `<product>/quality/`
+2. Update the `project` field in each file's front matter
 
-#### Passo M7 — Atualizar referências globais
+#### Step M7 — Update global references
 
-1. Atualize `INDEX.md` — substitua as entradas antigas por uma entrada do produto
-2. Atualize `CONSTITUTION.md` §6 — substitua as linhas antigas por uma linha do produto
-3. Atualize `AGENTS.md` se houver referências às pastas antigas
+1. Update `INDEX.md` — replace the old entries with one product entry
+2. Update `CONSTITUTION.md` §6 — replace the old lines with one product line
+3. Update `AGENTS.md` if it references the old folders
 
-#### Passo M8 — Remover pastas antigas
+#### Step M8 — Remove old folders
 
-1. **Confirme** antes de remover
-2. Remova cada pasta origem (só após validar que todos os arquivos foram migrados)
+1. **Confirm** before removing
+2. Remove each source folder (only after validating that all files were migrated)
 
-#### Passo M9 — Validação pós-merge
+#### Step M9 — Post-merge validation
 
-1. Verifique que a pasta de destino tem todos os arquivos
-2. Verifique que nenhuma referência quebrada aponta para pastas antigas
-3. Verifique que INDEX.md e CONSTITUTION.md estão atualizados
+1. Verify that the destination folder has all files
+2. Verify that no broken reference points to the old folders
+3. Verify that INDEX.md and CONSTITUTION.md are updated
 
-## Modo Split-Delivery — Dividir Delivery IMP-040 em Análise + Tasks (IMP-092)
+## Split-Delivery Mode — Split IMP-040 Delivery into Analysis + Tasks (IMP-092)
 
-> **⚠️ REGRA (IMP-092):** a feature vive em DUAS camadas — a análise
-> `analysis/RN-NNN — <título>/` (Funcional + Técnica PURA) e o arquivo direto
-> `delivery/<grupo-do-estilo>/RN-NNN — <título> — Feature.md` (canônico IMP-093/IMP-039 + linha
-> `> Análise:`). Dependência UNIDIRECIONAL tasks→análise: o Feature.md linka a análise;
-> a análise NUNCA cita tasks, sprints ou delivery.
+> **⚠️ RULE (IMP-092):** the feature lives in TWO layers — the analysis
+> `analysis/RN-NNN — <title>/` (PURE Functional + Technical) and the direct file
+> `delivery/<style-group>/RN-NNN — <title> — Feature.md` (canonical IMP-093/IMP-039 + the
+> `> Análise:` line — PT corpus form — or `> Analysis:` — EN form). ONE-WAY tasks→analysis dependency: the Feature.md links the analysis;
+> the analysis NEVER mentions tasks, sprints or delivery.
 
-### Quando usar
+### When to use
 
-- Usuário pede "split delivery", "dividir tasks e análise", "migrar para IMP-092"
-- Renomear módulos já migrados para IMP-092 (arquivos `— Tasks.md` pré-rename): o mesmo modo renomeia em lote `delivery/**/* — Tasks.md` → `* — Feature.md` (IMP-093) — SÓ o nome do arquivo muda (H1, seções `## Issue principal`, `## Resumo das tasks`, `## Ordem de Execução`, tasks `### RN-NNN-M` e linha `> Análise:` permanecem).
-- Detector: pastas legado `delivery/<YYYY-MM>/RN-NNN — <título>/` contendo exatamente
-  `RN-NNN — Analise-Funcional.md` + `RN-NNN — Analise-Tecnica.md` (IMP-040), sem par
-  no formato vigente (`— Feature.md`; fallback `— Tasks.md` pré-rename)
+- User asks for "split delivery", "separate tasks and analysis", "migrate to IMP-092"
+- Renaming modules already migrated to IMP-092 (`— Tasks.md` files pre-rename): the same mode renames in batch `delivery/**/* — Tasks.md` → `* — Feature.md` (IMP-093) — ONLY the file name changes (H1, the existing task sections — PT corpus forms `## Issue principal`, `## Resumo das tasks`, `## Ordem de Execução`; EN canonical forms `## Main Issue`, `## Task Summary`, `## Execution Order` — tasks `### RN-NNN-M` and the `> Análise:` / `> Analysis:` line remain).
+- Detector: legacy folders `delivery/<YYYY-MM>/RN-NNN — <title>/` containing exactly
+  `RN-NNN — Analise-Funcional.md` + `RN-NNN — Analise-Tecnica.md` (IMP-040), without a pair
+  in the current format (`— Feature.md`; fallback `— Tasks.md` pre-rename)
 
-### Workflow do modo split-delivery
+### Split-delivery mode workflow
 
-#### Passo S1 — Detectar pastas IMP-040
+#### Step S1 — Detect IMP-040 folders
 
-1. `glob` recursivo por `delivery/**/RN-NNN*/RN-NNN — Analise-Funcional.md` — liste todas
-   as pastas de feature com 2 arquivos (IMP-040)
-2. Ignore features que JÁ existem no formato vigente (`analysis/RN-NNN*/` com 2 arquivos E
-   `delivery/**/RN-NNN — <título> — Feature.md`)
-3. **Âncora PEND legada (pré-IMP-094):** pastas/arquivos detectados com âncora
-   `PEND-NNN` (ex: `delivery/**/PEND-NNN — <título>/`) são migrados normalmente
-   MANTENDO a âncora legada — nunca renomear para RN — e sinalizados no
-   relatório (Passo S5). Esta skill NUNCA promove PEND a RN sozinha (papel do
+1. Recursive `glob` for `delivery/**/RN-NNN*/RN-NNN — Analise-Funcional.md` — list all
+   feature folders with 2 files (IMP-040)
+2. Ignore features that ALREADY exist in the current format (`analysis/RN-NNN*/` with 2 files AND
+   `delivery/**/RN-NNN — <title> — Feature.md`)
+3. **Legacy PEND anchor (pre-IMP-094):** folders/files detected with a
+   `PEND-NNN` anchor (e.g. `delivery/**/PEND-NNN — <title>/`) are migrated normally
+   KEEPING the legacy anchor — never renamed to RN — and flagged in the
+   report (Step S5). This skill NEVER promotes a PEND to an RN on its own (that is the role of
    `gm-requirements` — IMP-094).
 
-#### Passo S2 — Resolver o grupo do delivery (CONSTITUTION §9)
+#### Step S2 — Resolve the delivery group (CONSTITUTION §9)
 
-1. Leia a §9 da CONSTITUTION.md e resolva `<grupo-do-estilo>`: monthly → `YYYY-MM`;
-   sprint → `YYYY-MM-DD` (data de INÍCIO da sprint, sem prefixo `sprints/`);
-   release/epic → nome livre; flow → `backlog`; horizon → `now|next|later`;
-   custom → placeholders do `custom_template`
-2. **§9 ausente → pergunte ao operador e OFEREÇA persistir na §9**; se recusar, use o
-   estilo apenas para esta migração. Default `monthly`: mantenha o `YYYY-MM` original
-   da pasta legado
+1. Read §9 of CONSTITUTION.md and resolve `<style-group>`: monthly → `YYYY-MM`;
+   sprint → `YYYY-MM-DD` (sprint START date, no `sprints/` prefix);
+   release/epic → free name; flow → `backlog`; horizon → `now|next|later`;
+   custom → the `custom_template` placeholders
+2. **§9 absent → ask the operator and OFFER to persist it in §9**; if refused, use the
+   style only for this migration. Default `monthly`: keep the original `YYYY-MM`
+   of the legacy folder
 
-#### Passo S3 — Dividir cada feature
+#### Step S3 — Split each feature
 
-Para cada pasta legado `delivery/<grupo>/RN-NNN — <título>/`:
+For each legacy folder `delivery/<group>/RN-NNN — <title>/`:
 
-1. **`RN-NNN — Analise-Funcional.md`** — COPIE o conteúdo sem alteração para
-   `analysis/RN-NNN — <título>/RN-NNN — Analise-Funcional.md`
-2. **`RN-NNN — Analise-Tecnica.md`** — DIVIDA o conteúdo:
-   - **Extraia** as seções canônicas de tasks (`## Issue principal`, `## Resumo das
-     tasks`, `## Ordem de Execução`, tasks `### RN-NNN-M`, `## Dependências entre Tasks`)
-     para o NOVO arquivo `delivery/<grupo-do-estilo>/RN-NNN — <título> — Feature.md`:
-     preservar front matter (com `status`), H1 original e bloco de proveniência `>`,
-     ADICIONANDO a linha obrigatória `> Análise: ../../analysis/RN-NNN — <título>/`
-     logo após a 1ª linha `>` e a anotação `> **Migrado em <data>** — IMP-092.`
-   - **O restante** do Técnica (contexto técnico, mapa RN→repos, decisões, contratos,
-     riscos — tudo que NÃO é seção de tasks) vira a spec PURA
-     `analysis/RN-NNN — <título>/RN-NNN — Analise-Tecnica.md`; se o Técnica legado era
-     100% tasks, gere a spec pura com o esqueleto mínimo (H1, proveniência, Contexto
-     técnico, Contratos e tabelas) derivado das RNs e dos specs — SEM citar tasks
-3. **PROIBIDO** na spec pura resultante (IMP-092): `## Issue principal`, `## Resumo das
-   tasks`, `## Ordem de Execução`, tasks `### RN-NNN-M` ou menção a sprint/estilo/delivery
-4. **NUNCA renumerar IDs** — os `RN-NNN-M` seguem exatamente como estavam
+1. **`RN-NNN — Analise-Funcional.md`** — COPY the content unchanged to
+   `analysis/RN-NNN — <title>/RN-NNN — Analise-Funcional.md`
+2. **`RN-NNN — Analise-Tecnica.md`** — SPLIT the content:
+   - **Extract** the canonical task sections (PT corpus forms `## Issue principal`, `## Resumo das
+     tasks`, `## Ordem de Execução`, tasks `### RN-NNN-M`, `## Dependências entre Tasks`; EN canonical forms `## Main Issue`, `## Task Summary`, `## Execution Order`, `## Task Dependencies`)
+     into the NEW file `delivery/<style-group>/RN-NNN — <title> — Feature.md`:
+     keep the front matter (with `status`), the original H1 and the `>` provenance block,
+     ADDING the mandatory provenance line `> Analysis: ../../analysis/RN-NNN — <title>/` (EN form; the PT form `> Análise: ../../analysis/RN-NNN — <title>/` in the existing corpus is equally valid — readers accept both)
+     right after the 1st `>` line, and the annotation `> **Migrated on <date>** — IMP-092.` (EN form; the PT form `> **Migrado em <data>** — IMP-092.` in the existing corpus is equally valid)
+   - **The rest** of the Tecnica (technical context, RN→repos map, decisions, contracts,
+     risks — everything that is NOT a task section) becomes the PURE spec
+     `analysis/RN-NNN — <title>/RN-NNN — Analise-Tecnica.md`; if the legacy Tecnica was
+     100% tasks, generate the pure spec with the minimal skeleton (H1, provenance, technical
+     Context, Contracts and tables) derived from the RNs and the specs — WITHOUT mentioning tasks
+3. **FORBIDDEN** in the resulting pure spec (IMP-092): the task sections — PT corpus forms `## Issue principal`, `## Resumo das
+   tasks`, `## Ordem de Execução` and EN canonical forms `## Main Issue`, `## Task Summary`, `## Execution Order` — tasks `### RN-NNN-M`, or any mention of sprint/style/delivery
+4. **NEVER renumber IDs** — the `RN-NNN-M` follow exactly as they were
 
-#### Passo S4 — Confirmar e materializar
+#### Step S4 — Confirm and materialize
 
-1. Preview: para cada feature, lista pasta legado → arquivos gerados (análise + Feature.md)
-2. Confirme (por módulo ou em lote, como nos demais modos)
-3. Escreva os novos arquivos; **NUNCA destrua a pasta legado sem confirmação explícita** —
-   por default MANTENHA a pasta legado; só remova após o operador confirmar a exclusão
-   no preview E após validar que os novos arquivos foram escritos (padrão do Passo 4)
+1. Preview: for each feature, list legacy folder → generated files (analysis + Feature.md)
+2. Confirm (per module or in batch, as in the other modes)
+3. Write the new files; **NEVER destroy the legacy folder without explicit confirmation** —
+   by default KEEP the legacy folder; only remove after the operator confirms deletion
+   in the preview AND after validating that the new files were written (pattern of Step 4)
 
-#### Passo S5 — Validação e relatório
+#### Step S5 — Validation and report
 
-1. Valide por feature: análise existe com exatamente 2 arquivos; Feature.md existe com a
-   linha `> Análise:`; spec pura SEM seções de tasks
-2. Gere o relatório no padrão (`docs/MIGRATION_REPORT.md` — **Modo:** split-delivery (IMP-092))
-3. **Sinalize no relatório** toda feature migrada com âncora `PEND-NNN`
-   (pré-IMP-094): âncora legada — leitura ok, mas re-geração exige promover a
-   PEND a RN (gm-requirements) e re-gerar com a RN como âncora (IMP-094). A
-   migração NUNCA promove sozinha.
-4. Commit: `docs: split-delivery <projeto> to IMP-092 layout`
+1. Validate per feature: analysis exists with exactly 2 files; Feature.md exists with the
+   `> Análise:` / `> Analysis:` line; pure spec WITHOUT task sections
+2. Generate the report in the standard pattern (`docs/MIGRATION_REPORT.md` — **Mode:** split-delivery (IMP-092))
+3. **Flag in the report** every migrated feature with a `PEND-NNN` anchor
+   (pre-IMP-094): legacy anchor — readable, but regeneration requires promoting the
+   PEND to an RN (gm-requirements) and regenerating with the RN as anchor (IMP-094). The
+   migration NEVER promotes it on its own.
+4. Commit: `docs: split-delivery <project> to IMP-092 layout`
 
-## Modo Reverse-Layer — Camada reverse/ do produto (IMP-142)
+## Reverse-Layer Mode — the product's reverse/ layer (IMP-142)
 
-> **⚠️ REGRA (IMP-142):** a camada `reverse/` é a representação intermediária de fatos da
-> engenharia reversa (KNOWLEDGE.md v1.2.0 P-10): reports append-only + fila viva de candidatas
-> (P-12) + cobertura comparável (P-11). Ela alimenta `REQUIREMENTS.md`/`specs/` — nunca compete.
-> `migration/` NÃO é criado por este modo (condicional a projeto de migração total).
+> **⚠️ RULE (IMP-142):** the `reverse/` layer is the intermediate representation of reverse
+> engineering facts (KNOWLEDGE.md v1.2.0 P-10): append-only reports + live candidate queue
+> (P-12) + comparable coverage (P-11). It feeds `REQUIREMENTS.md`/`specs/` — it never competes.
+> `migration/` is NOT created by this mode (conditional on a full migration project).
 >
-> **Nota de compatibilidade (IMP-143):** o layout **flat** de `reverse/` continua válido e
-> NÃO é migrado retroativamente para o layout particionado (`reverse/<BC>/` +
-> `reverse-index.md`). O sharding por Bounded Context nasce apenas no PRÓXIMO reverse do
-> produto que disparar o gatilho de gigantismo (>3 BCs OU >80 tabelas OU >60 endpoints OU
-> projeção de report >1.500 linhas — avaliado pelo gm-reverse-orchestrator na Fatia 1).
-> Este modo nunca sharda layouts flat existentes; se o gatilho estiver documentado,
-> apenas sinalize a recomendação no MIGRATION_REPORT.
+> **Compatibility note (IMP-143):** the **flat** layout of `reverse/` remains valid and
+> is NOT retroactively migrated to the partitioned layout (`reverse/<BC>/` +
+> `reverse-index.md`). Sharding by Bounded Context is born only in the NEXT reverse of the
+> product that triggers the gigantism threshold (>3 BCs OR >80 tables OR >60 endpoints OR
+> report projection >1,500 lines — evaluated by the gm-reverse-orchestrator in Slice 1).
+> This mode never shards existing flat layouts; if the threshold is documented,
+> just flag the recommendation in the MIGRATION_REPORT.
 
-### Quando usar
+### When to use
 
-- Usuário pede "migrar para a camada reverse", "criar reverse/", "migração retroativa reverse"
-- Detector: `glob <produto>/support/REVERSE_REPORT*.md` OU reports de RE no caminho legado do
-  pack (pré-IMP-142), sem `<produto>/reverse/` correspondente
+- User asks to "migrate to the reverse layer", "create reverse/", "retroactive reverse migration"
+- Detector: `glob <product>/support/REVERSE_REPORT*.md` OR RE reports in the legacy
+  pack path (pre-IMP-142), without a corresponding `<product>/reverse/`
 
-### Workflow do modo reverse-layer
+### Reverse-layer mode workflow
 
-#### Passo V1 — Detectar e preparar
+#### Step V1 — Detect and prepare
 
-1. Para cada produto do lote, liste os reports legados (`support/REVERSE_REPORT*.md`; fallback:
-   reports de RE gravados no caminho legado do pack pré-IMP-142) e o estado atual de `<produto>/reverse/`
-2. Produto sem reports e sem `reverse/` → N/A (idempotente)
-3. `migration/` não é criado — só existirá por decisão de projeto de migração total
+1. For each product in the batch, list the legacy reports (`support/REVERSE_REPORT*.md`; fallback:
+   RE reports recorded in the legacy pack path pre-IMP-142) and the current state of `<product>/reverse/`
+2. Product without reports and without `reverse/` → N/A (idempotent)
+3. `migration/` is not created — it will only exist by decision of a full migration project
 
-#### Passo V2 — Mover reports (append-only preservado)
+#### Step V2 — Move reports (append-only preserved)
 
-1. Crie `<produto>/reverse/` e mova cada report com o conteúdo SEM ALTERAÇÃO (append-only —
-   só o caminho muda; a nota de proveniência fica no MIGRATION_REPORT)
-2. Se `REVERSE_STATE.md` legado existir, mova-o e atualize `report_path` para o novo caminho
+1. Create `<product>/reverse/` and move each report with the content UNCHANGED (append-only —
+   only the path changes; the provenance note goes in the MIGRATION_REPORT)
+2. If legacy `REVERSE_STATE.md` exists, move it and update `report_path` to the new path
 
-#### Passo V3 — Gerar CANDIDATES.md retroativo (P-12)
+#### Step V3 — Generate retroactive CANDIDATES.md (P-12)
 
-1. Varra os reports (seções "Regras de Negócio Induzidas" e "Drift Cross-Repo") e liste cada
-   candidata com sua evidência `[arquivo:linha @hash]`
-2. Status inicial por cruzamento com REQUIREMENTS.md (grep de proveniência/evidência):
-   candidata que já originou RN-NNN → `approved→RN-NNN`; que virou PEND-XXX →
-   `promoted→PEND-XXX`; explicitamente descartada pelo operador → `rejected`; demais → `pending`
-3. **Dono e data (P-12):** dono = operador que validou (operator-profile) quando apurável,
-   senão `não-apurado`; data = da graduação quando apurável, senão da migração
-4. NUNCA promova/rejeite candidata por conta própria — só registra o estado apurado
+1. Sweep the reports (sections "Regras de Negócio Induzidas" [Induced Business Rules] and "Drift Cross-Repo" — PT section headers read from existing REVERSE_REPORT.md artifacts, kept verbatim) and list each
+   candidate with its evidence `[arquivo:linha @hash]` (PT evidence format read from existing artifacts, kept verbatim; EN form `[file:line @hash]`)
+2. Initial status by cross-check with REQUIREMENTS.md (grep of provenance/evidence):
+   candidate that already originated an RN-NNN → `approved→RN-NNN`; that became a PEND-XXX →
+   `promoted→PEND-XXX`; explicitly discarded by the operator → `rejected`; others → `pending`
+3. **Owner and date (P-12):** owner = operator who validated (operator-profile) when determinable,
+   otherwise `não-apurado` (PT value kept verbatim — legacy corpus; EN form `not-determined`); date = of the graduation when determinable, otherwise of the migration
+4. NEVER promote/reject a candidate on its own — only record the determined state
 
-#### Passo V4 — Gerar COVERAGE.md retroativo (P-11)
+#### Step V4 — Generate retroactive COVERAGE.md (P-11)
 
-1. Recompute as contagens de CADA report (baselines de completude das seções de modelo,
-   endpoints e telas) — cada report vira UMA observação datada com definição da contagem,
-   resultado, data do report e hash de referência citado (ou `@hash-não-fornecido`)
-2. Declare no relatório de migração as contagens apuradas (fonte: reports, não estimativa)
+1. Recompute the counts of EACH report (completeness baselines of the model,
+   endpoint and screen sections) — each report becomes ONE dated observation with the count definition,
+   result, report date and cited reference hash (or `@hash-não-fornecido` — PT value kept verbatim — legacy corpus; EN form `@hash-not-provided`)
+2. Declare the determined counts in the migration report (source: reports, not estimates)
 
-#### Passo V5 — Atualizar referências cruzadas
+#### Step V5 — Update cross-references
 
-Em todos os .md do produto, reescreva links/paths de `support/REVERSE_REPORT...` (e do caminho
-legado do pack) para `reverse/REVERSE_REPORT...` (mesma regra do Passo 5 geral).
+In all product .md files, rewrite links/paths from `support/REVERSE_REPORT...` (and the legacy
+pack path) to `reverse/REVERSE_REPORT...` (same rule as general Step 5).
 
-#### Passo V6 — Validação, relatório e commit
+#### Step V6 — Validation, report and commit
 
-1. Nenhum `REVERSE_REPORT*.md` remanescente em `support/`; `reverse/` contém reports +
-   CANDIDATES.md + COVERAGE.md (+ REVERSE_STATE.md quando aplicável); links verdes
-2. Relatório no padrão (`docs/MIGRATION_REPORT.md` — **Modo:** reverse-layer (IMP-142)), com a
-   contagem de candidatas por status final
-3. Commit: `docs: reverse-layer <projeto> to reverse/ layout (IMP-142)`
+1. No `REVERSE_REPORT*.md` left in `support/`; `reverse/` contains reports +
+   CANDIDATES.md + COVERAGE.md (+ REVERSE_STATE.md when applicable); links green
+2. Report in the standard pattern (`docs/MIGRATION_REPORT.md` — **Mode:** reverse-layer (IMP-142)), with the
+   candidate count per final status
+3. Commit: `docs: reverse-layer <project> to reverse/ layout (IMP-142)`
 
-## Regras importantes
+## Important Rules
 
-1. **Nunca mova arquivos que não são do workflow** — só artefatos do mapeamento
-2. **Sempre leia e reescreva o conteúdo** — não é um `git mv` simples
-   (referências precisam ser atualizadas)
-3. **Confirme antes de remover** arquivos antigos
-4. **Idempotente** — módulo já estruturado → informe e não faça nada
-5. **Modo legado primeiro** — projeto em `docs/projects/` migra para
-   `<modulo>/<projeto>/` antes de receber o layout IMP-011
-6. **Modo merge para camadas** — pastas separadas por camada (`-API`, `-FE`)
-   devem ser unificadas em produto único antes de receber o layout IMP-011
-7. **Rollback via Git** — o commit anterior é o ponto de restauração;
-   nunca force push
-8. **Modo split-delivery (IMP-092)** — dependência unidirecional
-   tasks→análise é preservada na migração; a análise migrada NUNCA ganha
-   menção a delivery
+1. **Never move files that do not belong to the workflow** — only artifacts in the mapping
+2. **Always read and rewrite the content** — it is not a simple `git mv`
+   (references must be updated)
+3. **Confirm before removing** old files
+4. **Idempotent** — module already structured → report and do nothing
+5. **Legacy mode first** — a project in `docs/projects/` migrates to
+   `<module>/<project>/` before receiving the IMP-011 layout
+6. **Merge mode for layers** — folders separated by layer (`-API`, `-FE`)
+   must be unified into a single product before receiving the IMP-011 layout
+7. **Rollback via Git** — the previous commit is the restore point;
+   never force push
+8. **Split-delivery mode (IMP-092)** — the one-way tasks→analysis
+   dependency is preserved in the migration; the migrated analysis NEVER gains
+   a mention of delivery

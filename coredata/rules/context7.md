@@ -1,54 +1,54 @@
-# context7 — documentação corrente de libs (rule gerida pelo kit)
+# context7 — current docs for libraries (kit-managed rule)
 
-> Gatilho: leia este arquivo ANTES de responder sobre library, framework, SDK,
-> API, CLI tool ou cloud service (React, Next.js, Prisma, Express, Tailwind,
-> Django, Spring Boot etc.) — MESMO em libs que você "conhece": a memória de
-> treino pode refletir versões antigas de API, config e migração.
+> Trigger: read this file BEFORE answering anything about a library, framework,
+> SDK, API, CLI tool, or cloud service (React, Next.js, Prisma, Express, Tailwind,
+> Django, Spring Boot, etc.) — EVEN for libraries you "know": training
+> memory may reflect outdated API, config, and migration info.
 
-Use o MCP context7 para buscar documentação corrente SEMPRE que o tópico
-envolver library, framework, SDK, API, CLI tool ou cloud service — inclui
-sintaxe de API, configuração, migração de versão, debugging específico de
-lib, instruções de setup e uso de CLI. Prefira-o a web search para docs de
-libs.
+Use the context7 MCP to fetch current documentation WHENEVER the topic
+involves a library, framework, SDK, API, CLI tool, or cloud service — this includes
+API syntax, configuration, version migration, library-specific
+debugging, setup instructions, and CLI usage. Prefer it over web search for
+library docs.
 
-## Passos (primário — MCP context7)
+## Steps (primary — MCP context7)
 
-1. `resolve-library-id` — resolva o id da lib pelo nome oficial com a
-   pontuação correta (ex.: "Next.js", não "nextjs"; "Customer.io", não
-   "customerio"; "Three.js", não "threejs")
-2. Escolha o melhor match (formato `/org/project`) por: nome exato,
-   relevância da descrição, contagem de snippets de código, reputação da
-   fonte (High/Medium preferidos) e benchmark score (maior é melhor).
-   Resultados estranhos → tente nomes alternativos ou reformule
-3. `query-docs` com o id da lib + A PERGUNTA COMPLETA do usuário — queries
-   específicas e detalhadas retornam resultados melhores que palavras
-   soltas. Máximo de 3 consultas por questão. NUNCA inclua credenciais
-   (API keys, senhas, tokens) nas queries
-4. Responda usando a documentação obtida — cite a versão quando relevante
-   (`/org/project/version` do output)
+1. `resolve-library-id` — resolve the library id from its official name with the
+   correct punctuation (e.g.: "Next.js", not "nextjs"; "Customer.io", not
+   "customerio"; "Three.js", not "threejs")
+2. Pick the best match (`/org/project` format) by: exact name,
+   description relevance, code snippet count, source
+   reputation (High/Medium preferred), and benchmark score (higher is better).
+   Odd results → try alternative names or rephrase
+3. `query-docs` with the library id + THE USER'S FULL QUESTION — specific,
+   detailed queries return better results than loose words. Maximum of 3
+   queries per question. NEVER include credentials
+   (API keys, passwords, tokens) in the queries
+4. Answer using the retrieved documentation — cite the version when relevant
+   (`/org/project/version` from the output)
 
-Chame `resolve-library-id` primeiro para obter um id válido, exceto quando o
-usuário já fornecer um no formato `/org/project`.
+Call `resolve-library-id` first to obtain a valid id, except when the
+user already provides one in `/org/project` format.
 
-## Fallback sem MCP
+## Fallback without MCP
 
-CLI oficial do Context7: `npx ctx7@latest library <nome> "<pergunta>"` →
-escolha o id → `npx ctx7@latest docs <libraryId> "<pergunta>"`. As mesmas
-regras de escolha, pergunta completa, limite de 3 comandos e proibição de
-credenciais valem aqui.
+Official Context7 CLI: `npx ctx7@latest library <name> "<question>"` →
+pick the id → `npx ctx7@latest docs <libraryId> "<question>"`. The same
+rules for choosing, the full question, the 3-command limit, and the
+credential ban apply here.
 
-## Limites e honestidade
+## Limits and honesty
 
-- **Sem key** (ou key gratuita): rate limits baixos — ao bater 429, INFORME
-  o operador e sugira criar a key grátis em context7.com/dashboard (prefixo
-  `ctx7sk`; setup completo na skill `gm-mcp-context7-setup`).
-- **NUNCA faça fallback silencioso para memória de treino** — se não
-  conseguiu consultar, declare a limitação e sinalize o que pode estar
-  desatualizado.
-- Para docs com versão específica, use o id com versão do output
-  (ex.: `/vercel/next.js/v14.3.0`).
+- **No key** (or free key): low rate limits — when hitting a 429, INFORM
+  the operator and suggest creating the free key at context7.com/dashboard (prefix
+  `ctx7sk`; full setup in the `gm-mcp-context7-setup` skill).
+- **NEVER fall back silently to training memory** — if you
+  could not query, declare the limitation and flag what may be
+  outdated.
+- For version-specific docs, use the versioned id from the output
+  (e.g.: `/vercel/next.js/v14.3.0`).
 
-## Não usar para
+## Do not use for
 
-Refactoring; scripts escritos do zero; debugging de lógica de negócio;
-code review; conceitos gerais de programação.
+Refactoring; scripts written from scratch; business-logic debugging;
+code review; general programming concepts.

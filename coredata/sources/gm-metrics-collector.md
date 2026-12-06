@@ -1,175 +1,183 @@
-# gm-metrics-collector — Coletor de Métricas (T2 — acúmulo do pack)
 
-Coleta métricas de cada projeto e acumula no `accumulation/metrics/METRICS.md`
-do pack ativo da organização (ex.: `packs/<pack-ativo>/accumulation/metrics/`) para
-rastrear tendências de qualidade ao longo do tempo.
+# gm-metrics-collector — Metrics Collector (T2 — pack accumulation)
 
-## Resolução de destino (IMP-061/IMP-111 — T2, genérico por organização)
+Collects metrics from each project and accumulates them in the `accumulation/metrics/METRICS.md`
+of the active pack of the organization (e.g.: `packs/<active-pack>/accumulation/metrics/`) to
+track quality trends over time.
 
-Todos os `accumulation/metrics/` referidos nesta skill são relativos ao
-**`accumulation/` do pack ativo da organização** (ex.: `packs/<pack-ativo>/accumulation/`
-— resolução via `packs:` do client-profile), sinalizado pelo bloco
-de acúmulo do AGENTS.md global:
+## Destination resolution (IMP-061/IMP-111 — T2, generic per organization)
 
-1. Bloco presente (pack ativo configurado) → destino =
-   `packs/<pack-ativo>/accumulation/metrics/METRICS.md`.
-2. Bloco ausente → pergunte ao usuário qual é o pack ativo
-   (instalado em `packs/<id>/`) e sugira configurar o bloco. **Nunca** use
-   o diretório de docs da config do engine como destino — a config do
-   workflow é genérica/portável, sem conteúdo de negócio.
-3. Exceção sandbox de eval: resolva os paths relativos à raiz do sandbox
-   (fixtures usam `docs/` relativo).
+All `accumulation/metrics/` referenced in this skill are relative to the
+**`accumulation/` of the active pack of the organization** (e.g.: `packs/<active-pack>/accumulation/`
+— resolved via the client-profile's `packs:`), signaled by the accumulation
+block of the global AGENTS.md:
 
-## Lê (upstream)
+1. Block present (active pack configured) → destination =
+   `packs/<active-pack>/accumulation/metrics/METRICS.md`.
+2. Block absent → ask the user which is the active pack
+   (installed at `packs/<id>/`) and suggest configuring the block. **Never** use
+   the engine config's docs directory as destination — the config of the
+   workflow is generic/portable, with no business content.
+3. Eval sandbox exception: resolve the paths relative to the sandbox root
+   (fixtures use relative `docs/`).
 
-- Retrospectivas de projetos — métricas do projeto
-- Relatórios de eval (EVAL_REPORT_*.md)
-- `quality/PERF_REPORT_*.md` no config do engine — roll-up por feature do gm-perf-auditor (IMP-099)
-- `packs/<pack-ativo>/accumulation/metrics/METRICS.md` — histórico anterior
+## Reads (upstream)
 
-## Gera (downstream)
+- Project retrospectives — project metrics
+- Eval reports (EVAL_REPORT_*.md)
+- `quality/PERF_REPORT_*.md` in the engine config — gm-perf-auditor's per-feature roll-up (IMP-099)
+- `packs/<active-pack>/accumulation/metrics/METRICS.md` — previous history
 
-- `packs/<pack-ativo>/accumulation/metrics/METRICS.md` — métricas acumuladas atualizadas
+## Generates (downstream)
 
-## Nunca edita
+- `packs/<active-pack>/accumulation/metrics/METRICS.md` — updated accumulated metrics
 
-- Retrospectivas (read-only)
-- Relatórios de eval (read-only)
+## Never edits
+
+- Retrospectives (read-only)
+- Eval reports (read-only)
 
 ## Tools
 
-- `file`/`glob`/`grep` — ler dados de entrada
-- `write` — atualizar METRICS.md
-- `ask` — perguntar qual projeto coletar (Passo 1)
+- `file`/`glob`/`grep` — read input data
+- `write` — update METRICS.md
+- `ask` — ask which project to collect (Step 1)
 
-## Modo de erro
+## Error mode
 
-`warn` — métrica indisponível entra como `N/A` na tabela; nunca bloqueia a
-coleta das demais. `accumulation/metrics/METRICS.md` inexistente → crie com o
-template do Passo 5. A atualização é sempre append incremental — nunca
-reescreva ou remova linhas/seções existentes.
+`warn` — an unavailable metric enters the table as `N/A`; it never blocks
+collecting the others. Missing `accumulation/metrics/METRICS.md` → create it with the
+Step 5 template. Updates are always append incremental — never
+rewrite or remove existing rows/sections.
 
-## Métricas coletadas
+## Metrics collected
 
-| Métrica | Fonte | Formato |
+| Metric | Source | Format |
 |---------|-------|---------|
-| Skills usadas | Retrospectiva | N |
-| Issues de qualidade | Retrospectiva / quality-gate | N |
-| Cobertura de testes | Retrospectiva / relatório | N% |
-| Duplicação de código | Retrospectiva / relatório | N% |
-| Quality gate final | Retrospectiva | PASS/WARN/FAIL |
-| IMPs registrados | WORKFLOW_IMPROVEMENTS.md | N |
-| ADRs tomados | DECISIONS.md | N |
-| Skills ativas | registry.yaml | N |
+| Skills used | Retrospective | N |
+| Quality issues | Retrospective / quality-gate | N |
+| Test coverage | Retrospective / report | N% |
+| Code duplication | Retrospective / report | N% |
+| Final quality gate | Retrospective | PASS/WARN/FAIL |
+| IMPs recorded | WORKFLOW_IMPROVEMENTS.md | N |
+| ADRs made | DECISIONS.md | N |
+| Active skills | registry.yaml | N |
 
-## Hand-off do gm-perf-auditor (contrato)
+## Hand-off from gm-perf-auditor (contract)
 
-O `gm-perf-auditor` produz `quality/PERF_REPORT_<timestamp>.md` com um bloco
-pronto da seção `## Performance do Runtime` e delega a escrita em
-`accumulation/metrics/METRICS.md` do pack ativo a esta skill (o append é
-responsabilidade do coletor). Ao ser invocada para esse hand-off:
+The `gm-perf-auditor` produces `quality/PERF_REPORT_<timestamp>.md` with a ready-made
+block of the `## Performance do Runtime` section and delegates writing to
+`accumulation/metrics/METRICS.md` of the active pack to this skill (the append is
+the collector's responsibility). When invoked for this hand-off:
 
-1. Se a seção `## Performance do Runtime` não existe em
-   `accumulation/metrics/METRICS.md` → crie-a ao final do arquivo.
-2. Se existe → adicione nova linha na tabela (histórico crescente; nunca
-   reescreva linhas antigas).
-3. Preserve intactas todas as outras seções do METRICS.md.
-4. Se o bloco não vier no prompt, extraia-o do PERF_REPORT mais recente no
-   `quality/` do config do engine — o perf-auditor mantém o bloco íntegro no
-   relatório quando o coletor não pôde ser invocado na hora.
+1. If the `## Performance do Runtime` section does not exist in
+   `accumulation/metrics/METRICS.md` → create it at the end of the file.
+2. If it exists → add a new row to the table (growing history; never
+   rewrite old rows).
+3. Keep all other sections of the METRICS.md intact.
+4. If the block does not come in the prompt, extract it from the most recent
+   PERF_REPORT in the engine config's `quality/` — the perf-auditor keeps the
+   block intact in the report when the collector could not be invoked at
+   the time.
 
 ## Outcome metrics (IMP-099)
 
-Métricas de resultado (outcome) acumuladas em
-`accumulation/metrics/METRICS.md` do pack ativo, seção
-própria `## Outcome Metrics`. Cada métrica declara **fonte** e **período**
-— métrica sem fonte declarada = não coletada (entrada `N/A (sem dados)`,
-nunca zero fingido):
+Outcome metrics accumulated in
+`accumulation/metrics/METRICS.md` of the active pack, in its own
+`## Outcome Metrics` section. Each metric declares **source** and **period**
+— a metric without a declared source = not collected (entry `N/A (sem dados)`,
+never faked zero):
 
-| Métrica | Fonte | Período |
+| Metric | Source | Period |
 |---------|-------|---------|
-| Taxa de resolução de PENDs | kit golmet `progress` Bloco E (REQUIREMENTS.md §11) | janela da coleta |
-| % de CRs por origem (retrabalho = fração `requisito-mal-capturado`) | kit golmet `progress` Bloco E (support/CHANGE_REQUESTS.md) | janela da coleta |
-| Tempo/tokens médios por feature | gm-perf-auditor (roll-up por feature — join heurístico, métrica aproximada) | janela do PERF_REPORT |
-| Features pendentes de drift-check pós-entrega (>14 dias) | kit golmet `progress` Bloco E (front matter `entregue_em`) | momento da coleta |
+| PEND resolution rate | golmet kit `progress` Block E (REQUIREMENTS.md §11) | collection window |
+| % of CRs by origin (rework = `requisito-mal-capturado` fraction) | golmet kit `progress` Block E (support/CHANGE_REQUESTS.md) | collection window |
+| Average time/tokens per feature | gm-perf-auditor (per-feature roll-up — heuristic join, approximate metric) | PERF_REPORT window |
+| Features pending post-delivery drift-check (>14 days) | golmet kit `progress` Block E (front matter `entregue_em`) | collection time |
+| Feature success (declared Measurement Criteria) | the `**Critério de Medição:**` block in the features' tasks (gm-taskspec — IMP-017; `N/A` for internal features) | collection window |
 
-Template da seção (append incremental — nunca reescrever linhas):
+Section template (append incremental — never rewrite rows):
 
 ```markdown
 ## Outcome Metrics
 
-| Data | Resolução PENDs | CRs por origem (rmc/evo/bug/dec) | Retrabalho req. | Tempo médio/feature | Tokens médios/feature | Drift-check pendentes | Fonte/Período |
+| Date | PEND resolution | CRs by origin (rmc/evo/bug/dec) | Req. rework | Avg time/feature | Avg tokens/feature | Pending drift-checks | Source/Period |
 |------|-----------------|----------------------------------|-----------------|---------------------|-----------------------|-----------------------|----------------|
-| DD/MM/AAAA | 27% | 2/3/0/1 | 33% | 12 min | 45000 | 1 | progress + PERF_REPORT <ts> / 30d |
+| DD/MM/YYYY | 27% | 2/3/0/1 | 33% | 12 min | 45000 | 1 | progress + PERF_REPORT <ts> / 30d |
 ```
 
-Invariantes (IMP-099):
+Invariants (IMP-099):
 
-- Linha sem fonte/período declarados não é gravada — métrica sem fonte =
-  `N/A (sem dados)`, nunca zero fingido.
-- CR sem campo `Origem` conta como N/A (sem dados) — nunca inventar origem.
-- Tempo/tokens por feature são aproximados (join heurístico do
-  perf-auditor) — declarar a aproximação na seção.
+- A row without declared source/period is not written — a metric without a
+  source = `N/A (sem dados)`, never faked zero.
+- A CR without the `Origem` field counts as N/A (sem dados) — never invent
+  an origin.
+- Time/tokens per feature are approximate (the perf-auditor's heuristic
+  join) — declare the approximation in the section.
 
 ## Workflow
 
-### Passo 1 — Identificar projeto
+### Step 1 — Identify project
 
-Pergunte qual projeto está sendo coletado (ou detecte
-automaticamente se invocado por `gm-project-retrospective`).
+Ask which project is being collected (or detect it
+automatically if invoked by `gm-project-retrospective`).
 
-### Passo 2 — Coletar métricas
+### Step 2 — Collect metrics
 
-1. Ler a RETROSPECTIVE.md do projeto (se existir)
-2. Ler os relatórios de eval do projeto
-3. Contar IMPs e ADRs do período
-4. Se invocada com hand-off do `gm-perf-auditor`, processe o bloco
-   `## Performance do Runtime` conforme a seção Hand-off
+1. Read the project's RETROSPECTIVE.md (if it exists)
+2. Read the project's eval reports
+3. Count the period's IMPs and ADRs
+4. If invoked with the `gm-perf-auditor` hand-off, process the
+   `## Performance do Runtime` block per the Hand-off section
+5. Read the Measurement Criteria declared in the project's features
+   (glob `analysis/RN-*/RN-* — Analise-Tecnica.md` + delivery tasks —
+   IMP-017) and record them as the declared source of the Outcome Metrics
+   (`N/A` when the feature marks an internal feature — never invent a metric)
 
-### Passo 3 — Adicionar ao histórico
+### Step 3 — Add to history
 
-Leia `accumulation/metrics/METRICS.md` do pack ativo (se existir) e adicione nova linha na tabela.
-Se não existir, crie com o template abaixo.
+Read `accumulation/metrics/METRICS.md` of the active pack (if it exists) and add a new row to the table.
+If it does not exist, create it with the template below.
 
-### Passo 4 — Calcular tendências
+### Step 4 — Calculate trends
 
-Compare com o projeto anterior (se existir):
-- Delta de cobertura
-- Delta de issues
-- Delta de quality gate
+Compare with the previous project (if any):
+- Coverage delta
+- Issues delta
+- Quality gate delta
 
-### Passo 5 — Gerar/atualizar METRICS.md
+### Step 5 — Generate/update METRICS.md
 
 ```markdown
-# Métricas Acumuladas — <pack-ativo> (accumulation/metrics)
+# Accumulated Metrics — <active-pack> (accumulation/metrics)
 
-> Atualizado automaticamente por `gm-metrics-collector`.
-> Última atualização: DD/MM/AAAA
+> Updated automatically by `gm-metrics-collector`.
+> Last update: DD/MM/YYYY
 
-## Por Projeto
+## By Project
 
-| Projeto | Data | Skills | Issues | Cobertura | Dupl. | Quality Gate | IMPs |
+| Project | Date | Skills | Issues | Coverage | Dupl. | Quality Gate | IMPs |
 |---------|------|--------|--------|-----------|-------|--------------|------|
 | AppIrmao | 2026-08 | 12 | 5 | 82% | 2.1% | PASS | 3 |
 | MeuApp | 2026-09 | 15 | 3 | 85% | 1.8% | PASS | 2 |
 
-## Tendências
+## Trends
 
-| Métrica | Atual | Anterior | Delta | Trend |
+| Metric | Current | Previous | Delta | Trend |
 |---------|-------|----------|-------|-------|
-| Cobertura média | 85% | 82% | ↑ 3% | 📈 |
-| Issues/projeto | 3 | 5 | ↓ 2 | 📈 |
+| Average coverage | 85% | 82% | ↑ 3% | 📈 |
+| Issues/project | 3 | 5 | ↓ 2 | 📈 |
 | Duplication | 1.8% | 2.1% | ↓ 0.3% | 📈 |
-| Skills ativas | 46 | 44 | ↑ 2 | 📈 |
-| IMPs/mês | 4 | 3 | ↑ 1 | 📈 |
+| Active skills | 46 | 44 | ↑ 2 | 📈 |
+| IMPs/month | 4 | 3 | ↑ 1 | 📈 |
 
-## Resumo Geral
+## Overall Summary
 
-| Métrica | Valor |
+| Metric | Value |
 |---------|-------|
-| Total de projetos | N |
-| Cobertura média | N% |
-| Issues totais | N |
-| Skills mais usadas | <lista top 5> |
-| Padrões extraídos | N |
+| Total projects | N |
+| Average coverage | N% |
+| Total issues | N |
+| Most used skills | <top 5 list> |
+| Patterns extracted | N |
 ```

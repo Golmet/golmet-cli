@@ -1,219 +1,258 @@
-# gm-domain-research — Fundação de Conhecimento de Domínio (T1)
 
-Pesquisa fontes atuais e registra a **base de conhecimento canônica** de um
-domínio (ex: security review → OWASP; qualidade de código → Clean
-Code/SOLID/design patterns; acessibilidade → WCAG) ANTES da criação da
-camada/componente que o consome. Princípio: **conhecimento antes de
-componente** — a camada nasce de base pesquisada, não de critérios de
-improviso embutidos no prompt.
+# gm-domain-research — Domain Knowledge Foundation (T1)
 
-## Diferenciação
+Researches current sources and records a domain's **canonical knowledge
+base** (e.g.: security review → OWASP; code quality → Clean
+Code/SOLID/design patterns; accessibility → WCAG) BEFORE creating the
+layer/component that consumes it. Principle: **knowledge before
+component** — the layer is born from a researched base, not from improvised
+criteria embedded in the prompt.
 
-| Skill | Faz |
+## Differentiation
+
+| Skill | Does |
 |-------|-----|
-| `gm-domain-research` | Funda a BASE de conhecimento de um domínio (`packs/<pack-ativo>/domains/<dominio>/KNOWLEDGE.md`) |
-| `gm-skill-creator` | Cria a skill/componente que CONSUME a base |
-| `gm-pattern-extractor` | Extrai padrões de retrospectivas de projetos (acúmulo pós-projeto, não fundação) |
+| `gm-domain-research` | Founds the knowledge BASE of a domain (`packs/<active-pack>/domains/<domain>/KNOWLEDGE.md`) |
+| `gm-skill-creator` | Creates the skill/component that CONSUMES the base |
+| `gm-pattern-extractor` | Extracts patterns from project retrospectives (post-project accumulation, not foundation) |
 
-## Lê (upstream)
+## Reads (upstream)
 
-- Pedido do operador/builder: **nome do domínio + escopo** (ex: "security review de código/solução", "qualidade de código", "revisão de acessibilidade")
-- `packs/<pack-ativo>/domains/INDEX.md` — bases existentes (reuso de domínio já fundado; merge incremental)
-- `packs/<pack-ativo>/domains/<dominio>/KNOWLEDGE.md` — base anterior (quando re-pesquisa por staleness)
-- Regra de pesquisa de docs oficiais do ambiente (context7) — não confie na memória
-- Fontes externas via `websearch` / `find-docs` / `ctx7` — sempre fontes primárias e atuais
-- Fonte primária adicional: MCP context7 (`query-docs`) para docs oficiais de bibliotecas — cite URL e data de acesso como as demais fontes
+- Operator/builder request: **domain name + scope** (e.g.: "code/solution security review", "code quality", "accessibility review")
+- `packs/<active-pack>/domains/INDEX.md` — existing bases (reuse of an already-founded domain; merge incremental)
+- `packs/<active-pack>/domains/<domain>/KNOWLEDGE.md` — previous base (when re-researching due to staleness)
+- Environment rule for researching official docs (context7) — do not trust memory
+- External sources via `websearch` / `find-docs` / `ctx7` — always primary and current sources
+- Additional primary source: MCP context7 (`query-docs`) for official library docs — cite URL and access date like the other sources
+- `packs/<active-pack>/rules/t1-foundation-review.md` — T1 base closing rule (generator ≠ validator; consistency review checklist) — BEFORE closing the version (Step 4, item 5)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `packs/<pack-ativo>/domains/<dominio>/KNOWLEDGE.md` — a base (template fixo abaixo)
-- `packs/<pack-ativo>/domains/INDEX.md` — entrada do domínio (merge incremental — nunca deleta entradas; cria o arquivo se for a primeira fundação)
-- (Opcional, só com confirmação) `packs/<pack-ativo>/accumulation/nuances/<dominio>-nuances.md` — nuances/aplicação da organização no clone do pack; lembre o operador de publicar via `golmet pack publish` (a skill `gm-pack-publish` orienta; esta skill NÃO publica)
+- `packs/<active-pack>/domains/<domain>/KNOWLEDGE.md` — the base (fixed template below)
+- `packs/<active-pack>/domains/INDEX.md` — the domain entry (merge incremental — never deletes entries; creates the file if it is the first foundation)
+- (Optional, only with confirmation) `packs/<active-pack>/accumulation/nuances/<domain>-nuances.md` — the organization's nuances/application in the pack clone; remind the operator to publish via `golmet pack publish` (the `gm-pack-publish` skill guides it; this skill does NOT publish)
 
-## Nunca edita
+## Never edits
 
-- Componentes do workflow (`agents/`, `skills/`, `registry.yaml`, `ARCHITECTURE.md`, `AGENTS.md`)
-- Artefatos de módulo (REQUIREMENTS.md, DATA_MODEL.md, etc.) e código de aplicação
-- Bases de OUTROS domínios em `packs/<pack-ativo>/domains/` (só o domínio alvo + INDEX)
-- `evals/golden-human/` — golden set humano, intocado por agents
+- Workflow components (`agents/`, `skills/`, `registry.yaml`, `ARCHITECTURE.md`, `AGENTS.md`)
+- Module artifacts (REQUIREMENTS.md, DATA_MODEL.md, etc.) and application code
+- Bases of OTHER domains in `packs/<active-pack>/domains/` (only the target domain + INDEX)
+- `evals/golden-human/` — human golden set, untouched by agents
 
-## Tools disponíveis
+## Available tools
 
-- `websearch` (pesquisar fontes atuais — allow)
-- `file` / `glob` / `grep` (ler INDEX, base anterior e regra de docs — allow)
-- `shell` (somente leitura — ex: `Get-Date` para data de pesquisa/revisão)
-- `write` / `edit` (restritos a `packs/<pack-ativo>/domains/**` no working copy do pack — o dado sobe via publicação manual)
-- `ask` (esclarecer escopo ambíguo; confirmar gravação no pack)
+- `websearch` (research current sources — allow)
+- `file` / `glob` / `grep` (read INDEX, previous base and docs rule — allow)
+- `shell` (read-only — e.g.: `Get-Date` for the research/review date)
+- `write` / `edit` (restricted to `packs/<active-pack>/domains/**` in the pack's working copy — the data goes up via manual publication)
+- `ask` (clarify ambiguous scope; confirm writing to the pack)
 
-Perfil de permissão (menor privilégio, aplicado no agente invocador):
-read/glob/grep/websearch allow; edit/write só em
-`packs/<pack-ativo>/domains/**` do working copy do pack
-(+ `packs/<pack-ativo>/accumulation/nuances/**`
-sob ask); shell só leitura. Nenhuma outra escrita é permitida.
+Permission profile (least privilege, applied on the invoking agent):
+read/glob/grep/websearch allow; edit/write only in
+`packs/<active-pack>/domains/**` of the pack's working copy
+(+ `packs/<active-pack>/accumulation/nuances/**`
+under ask); shell read-only. No other writes are permitted.
 
-## Modo de erro
+## Error mode
 
-`strict` — sem fundação não há camada. Fonte sem URL + data de acesso não
-entra na base (bloqueia a gravação até corrigir). Domínio já fundado e
-válido (`proxima_revisao` no futuro) → não re-pesquisa sem pedido: retorna
-o caminho da base para reuso direto (idempotência).
+`strict` — without foundation there is no layer. A source without URL + access
+date does not enter the base (blocks writing until fixed). Front matter YAML with
+an invalid parse blocks closing the foundation — fix it (quote
+values containing `: `, Step 3) and revalidate (Step 4, item 4). A missing
+consistency review by an agent distinct from the generator, or one with
+unresolved critical findings, blocks closing (Step 4, item 5; rule
+`t1-foundation-review.md`) — declare the version as `rc` with an explicit
+pending item. An already-founded
+and valid domain (`proxima_revisao` in the future) → do not re-research
+without a request: return
+the base path for direct reuse (idempotence).
 
-## Algoritmo
+## Algorithm
 
-### Passo 1 — Delimitar domínio e escopo
+### Step 1 — Define domain and scope
 
-Confirme com o invocador (normalmente o gm-workflow-builder, que já
-validou o gatilho na fase de Fundação de Conhecimento):
+Confirm with the invoker (usually the gm-workflow-builder, which already
+validated the trigger in the Knowledge Foundation phase):
 
-1. **Nome do domínio**: lowercase-hyphen (ex: `security-review`,
-   `code-quality`, `acessibilidade`), ≤ 64 chars.
-2. **Escopo**: 1-2 frases do que a camada fará com a base (ex: "security
-   review de código/solução" — a base orienta triagem de findings).
-3. Consulte `packs/<pack-ativo>/domains/INDEX.md`: se o domínio já existe e
-   `proxima_revisao` está no futuro, **ENCERRE em modo reuso** — reporte o
-   caminho da base, sem escrita.
+1. **Domain name**: lowercase-hyphen (e.g.: `security-review`,
+   `code-quality`, `accessibility`), ≤ 64 chars.
+2. **Scope**: 1-2 sentences on what the layer will do with the base (e.g.: "code
+   security review" — the base guides findings triage).
+3. Check `packs/<active-pack>/domains/INDEX.md`: if the domain already exists and
+   `proxima_revisao` is in the future, **STOP in reuse mode** — report the
+   base path, no writing.
 
-### Passo 2 — Pesquisar fontes primárias (não confie na memória)
+### Step 2 — Research primary sources (do not trust memory)
 
-Use `websearch` (e `find-docs`/`ctx7` para docs oficiais de tecnologias do
-escopo) para coletar fontes ATUAIS. Prioridade:
+Use `websearch` (and `find-docs`/`ctx7` for official docs of the
+scope's technologies) to collect CURRENT sources. Priority:
 
-1. **Padrões e guias primários do domínio** (ex: OWASP ASVS + OWASP Code
-   Review Guide para security; WCAG 2.2 + WAI-ARIA para acessibilidade;
-   livros canônicos + design patterns para qualidade)
-2. **Documentação oficial** das tecnologias citadas no escopo
-3. **Referências secundárias** só para contextualizar — nunca como única fonte
+1. **The domain's primary standards and guides** (e.g.: OWASP ASVS + OWASP Code
+   Review Guide for security; WCAG 2.2 + WAI-ARIA for accessibility;
+   canonical books + design patterns for quality)
+2. **Official documentation** of the technologies cited in the scope
+3. **Secondary references** only to contextualize — never as the sole source
 
-Para CADA fonte registre: título, **URL**, **data de acesso** (AAAA-MM-DD) e
-versão/edição quando aplicável. Fonte sem URL + data de acesso é descartada.
+For EACH source record: title, **URL**, **access date** (YYYY-MM-DD) and
+version/edition when applicable. A source without URL + access date is discarded.
 
-### Passo 3 — Sintetizar a base no template fixo
+### Step 3 — Synthesize the base into the fixed template
 
-Preencha o template KNOWLEDGE.md (abaixo) com o material pesquisado:
+Fill in the KNOWLEDGE.md template (below) with the researched material:
 
-- **Princípios** com heurística de violação (como reconhecer na prática)
-- **Checklist aplicável** ao escopo declarado
-- **Anti-patterns** com exemplos concretos
-- **Classificação/Severidade** para triagem (Crítico/Alto/Médio/Baixo)
+- **Principles** with violation heuristics (how to recognize them in practice)
+- **Applicable checklist** for the declared scope
+- **Anti-patterns** with concrete examples
+- **Classification/Severity** for triage (Critical/High/Medium/Low)
 
-Cada item cita a fonte (ex: `(OWASP ASVS v4.0.3, V5)`). Nada entra na base
-sem fonte citada.
+Each item cites its source (e.g.: `(OWASP ASVS v4.0.3, V5)`). Nothing enters the base
+without a cited source.
 
-### Passo 4 — Gravar a base e atualizar o INDEX
+**Front matter YAML authoring rule**: values that contain `: `
+(colon-space) — common in source titles — must be quoted
+IN FULL with double quotes (e.g.: `titulo: "Context engineering: memory vs
+compaction"`). Colons WITHOUT a space (e.g.: `arXiv:1234.5678`) and URLs are
+safe in unquoted scalars.
 
-1. Escreva `packs/<pack-ativo>/domains/<dominio>/KNOWLEDGE.md` — em
-   re-pesquisa, merge incremental (nunca delete seções sem substituição
-   explícita; incremente `versao`).
-2. Atualize `packs/<pack-ativo>/domains/INDEX.md` (crie com o template do
-   INDEX se for a primeira fundação do ambiente) — adicione a entrada do
-   domínio; **nunca remova entradas existentes**.
-3. Defina `proxima_revisao` (padrão: `data_pesquisa` + 6 meses; domínios
-   que evoluem rápido — ex: security — podem usar 3 meses).
+### Step 4 — Write the base and update the INDEX
 
-### Passo 5 — Fechar o ciclo
+1. Write `packs/<active-pack>/domains/<domain>/KNOWLEDGE.md` — in
+   re-research, merge incremental (never delete sections without explicit
+   replacement; bump `versao`).
+2. Update `packs/<active-pack>/domains/INDEX.md` (create it with the INDEX
+   template if this is the environment's first foundation) — add the domain
+   entry; **never remove existing entries**.
+3. Set `proxima_revisao` (default: `data_pesquisa` + 6 months; domains
+   that evolve fast — e.g.: security — may use 3 months).
+4. **Validate the closing**: parse the front matter of the written
+   KNOWLEDGE.md with a YAML parser via `shell` (read — e.g.: `node -e` +
+   `js-yaml` or `python -c` + `yaml.safe_load`, whichever is available).
+   Invalid parse = foundation NOT complete — fix it (quoting rule of
+   Step 3) and revalidate before Step 5 (strict, same as a source without URL).
+   With no YAML parser available in the environment, state in the
+   report that parse validation did not run — never claim parse OK without evidence.
+5. **Consistency review by an agent distinct from the generator** (rule
+   `packs/<active-pack>/rules/t1-foundation-review.md`): the generator does
+   NOT validate its own artifact — delegate a review pass to a
+   fresh subagent, running the rule's closing checklist:
+   (a) every citation in the body appears in the source list (URL + date);
+   (b) derived views (severity, checklist, indexes) complete and
+   synchronized with the source of truth; (c) table examples match
+   the definitions' criteria; (d) bidirectional mappings
+   complete (every element of one view has a row in the other and vice versa);
+   (e) a number inherited from context only enters as validation with a declared
+   calculation (n, CI). A review with no critical findings = foundation
+   complete; findings → fix and re-review before Step 5. Temporary inability
+   to review (e.g.: usage limit) → declare the pending item in the
+   report and do NOT declare the foundation closed — the version stays `rc`
+   (release candidate) until the review happens.
 
-Reporte ao invocador: caminho da base, entrada no INDEX, fontes principais
-e `proxima_revisao`. O componente consumidor (criado pelo builder) deve
-listar o KNOWLEDGE.md na seção "Lê (upstream)" dele como fonte canônica de
-critérios. Nuances da organização: só grave no pack com confirmação
-explícita do operador e lembre que a publicação é via `gm-pack-publish`.
+### Step 5 — Close the cycle
 
-## Template — packs/<pack-ativo>/domains/<dominio>/KNOWLEDGE.md
+Report to the invoker: base path, INDEX entry, main sources,
+`proxima_revisao` and the consistency review result (item 5 of Step
+4: reviewer, findings, final version status — closed or `rc` with a pending
+item). The consuming component (created by the builder) must
+list KNOWLEDGE.md in its "Reads (upstream)" section as the canonical source of
+criteria. Organization nuances: only write to the pack with explicit
+operator confirmation and remind that publication is via `gm-pack-publish`.
+
+## Template — packs/<active-pack>/domains/<domain>/KNOWLEDGE.md
 
 ```markdown
 ---
-dominio: <nome-do-dominio>
+dominio: <domain-name>
 versao: 1.0.0
-data_pesquisa: AAAA-MM-DD
-proxima_revisao: AAAA-MM-DD
-escopo: <escopo em 1 linha>
+data_pesquisa: YYYY-MM-DD
+proxima_revisao: YYYY-MM-DD
+escopo: <scope in 1 line>
 fontes:
-  - titulo: <título da fonte>
+  - titulo: "<source title>"
     url: <URL>
-    acessado_em: AAAA-MM-DD
-    versao: <versão/edição, quando aplicável>
+    acessado_em: YYYY-MM-DD
+    versao: <version/edition, when applicable>
 ---
-# KNOWLEDGE — <Domínio> (<escopo em 1 linha>)
+# KNOWLEDGE — <Domain> (<scope in 1 line>)
 
-Base canônica do domínio para consumo por camadas/componentes.
-Fonte canônica de critérios — componentes que consomem este domínio listam
-este arquivo no "Lê (upstream)" deles. Atualizar via gm-domain-research
-quando `proxima_revisao` vencer.
+The domain's canonical base for consumption by layers/components.
+Canonical source of criteria — components consuming this domain list
+this file in their "Reads (upstream)". Update via gm-domain-research
+when `proxima_revisao` expires.
 
-## Princípios
+## Principles
 
-### P-01 — <princípio>
-<definição em 1-3 frases>
-- **Heurística de violação**: <como reconhecer a violação na prática>
-- Fonte: (<fonte, seção>)
+### P-01 — <principle>
+<definition in 1-3 sentences>
+- **Violation heuristic**: <how to recognize the violation in practice>
+- Source: (<source, section>)
 
-## Checklist aplicável
+## Applicable checklist
 
-- [ ] <item verificável aplicado ao escopo> (ref: P-01)
+- [ ] <verifiable item applied to the scope> (ref: P-01)
 
 ## Anti-patterns
 
-### AP-01 — <nome do anti-pattern>
-<descrição + exemplo concreto de código/solução que materializa o anti-pattern>
-- Viola: P-01 · Severidade: <Crítico/Alto/Médio/Baixo>
+### AP-01 — <anti-pattern name>
+<description + concrete code/solution example that materializes the anti-pattern>
+- Violates: P-01 · Severity: <Critical/High/Medium/Low>
 
-## Classificação/Severidade
+## Classification/Severity
 
-| Nível | Critério | Ação na triagem |
+| Level | Criterion | Triage action |
 |-------|----------|-----------------|
-| Crítico | <critério> | bloqueia aprovação |
-| Alto | <critério> | corrige antes de aprovar |
-| Médio | <critério> | backlog priorizado |
-| Baixo | <critério> | backlog comum |
+| Critical | <criterion> | blocks approval |
+| High | <criterion> | fix before approving |
+| Medium | <criterion> | prioritized backlog |
+| Low | <criterion> | regular backlog |
 
-## Referências
+## References
 
-1. <título> — <URL> (acessado em AAAA-MM-DD)
+1. <title> — <URL> (accessed on YYYY-MM-DD)
 ```
 
-## Template — entrada em packs/<pack-ativo>/domains/INDEX.md
+## Template — entry in packs/<active-pack>/domains/INDEX.md
 
 ```markdown
-### <dominio>
-- **Escopo**: <escopo em 1 linha>
-- **Base**: packs/<pack-ativo>/domains/<dominio>/KNOWLEDGE.md (v<versao>)
-- **data_pesquisa**: AAAA-MM-DD · **proxima_revisao**: AAAA-MM-DD
-- **Fontes principais**: <1-3 fontes>
+### <domain>
+- **Scope**: <scope in 1 line>
+- **Base**: packs/<active-pack>/domains/<domain>/KNOWLEDGE.md (v<versao>)
+- **data_pesquisa**: YYYY-MM-DD · **proxima_revisao**: YYYY-MM-DD
+- **Main sources**: <1-3 sources>
 ```
 
-## Formato de commit/registro
+## Commit/record format
 
 ```
-chore(domains): add <dominio> knowledge base
+chore(domains): add <domain> knowledge base
 ```
 
-A base vive no working copy do state pack da organização
-(`packs/<pack-ativo>/domains/`) e fica versionada no repo do pack — a
-publicação para o remoto é MANUAL (`golmet pack publish`), decisão do
-operador. O INDEX.md é atualizado pela própria skill (merge incremental).
-O registro estrutural no `registry.yaml` NÃO é papel desta skill — é do
-gm-workflow-builder: a skill é fundação de conteúdo, não componente novo
-da árvore de delegação.
+The base lives in the organization's state pack working copy
+(`packs/<active-pack>/domains/`) and is versioned in the pack repo — publication
+to the remote is MANUAL (`golmet pack publish`), the operator's
+decision. INDEX.md is updated by the skill itself (merge incremental).
+The structural record in `registry.yaml` is NOT this skill's job — it belongs to
+gm-workflow-builder: the skill is a content foundation, not a new
+component in the delegation tree.
 
-## Casos de Borda
+## Edge Cases
 
-- **Domínio sem fontes primárias claras**: pergunte ao operador com 2-3
-  candidatos antes de sintetizar — nunca funde base só com fontes
-  secundárias.
-- **Base existe e está válida**: modo reuso — retorne o caminho, sem
-  escrita (idempotência).
-- **Re-pesquisa de base stale** (`proxima_revisao` vencida): atualização
-  incremental — incremente `versao` (1.0.0 → 1.1.0 para acréscimos; 2.0.0
-  para revisão que invalida princípios) e atualize `data_pesquisa` e
+- **Domain with no clear primary sources**: ask the operator with 2-3
+  candidates before synthesizing — never found a base from secondary
+  sources only.
+- **Base exists and is valid**: reuse mode — return the path, no
+  writing (idempotence).
+- **Re-research of a stale base** (expired `proxima_revisao`): incremental
+  update — bump `versao` (1.0.0 → 1.1.0 for additions; 2.0.0
+  for a revision that invalidates principles) and update `data_pesquisa` and
   `proxima_revisao`.
-- **Conflito entre fontes**: registre as duas posições no princípio com
-  nota de contexto — não escolha silenciosamente.
-- **INDEX.md inexistente**: crie com cabeçalho e a entrada (primeira
-  fundação do ambiente).
-- **Pedido para pular a pesquisa**: recuse — sem fundação não há camada
-  (contrato do gatilho do builder). Só o operador pode decidir diferente,
-  e aí o componente nasce com débito de fundação declarado.
-- **Escrita fora de `packs/<pack-ativo>/domains/`**: bloqueada pelo menor
-  privilégio — em eval/sandbox, escreva relativo ao module root do sandbox
-  (`packs/org-pack/domains/<dominio>/KNOWLEDGE.md` dentro do sandbox —
-  `org-pack` é o dir literal neutro do pack no ambiente de eval).
+- **Conflict between sources**: record both positions in the principle with
+  a context note — do not choose silently.
+- **Missing INDEX.md**: create it with a header and the entry (first
+  foundation of the environment).
+- **Request to skip the research**: refuse — without foundation there is no
+  layer (builder trigger contract). Only the operator may decide otherwise,
+  and then the component is born with a declared foundation debt.
+- **Writes outside `packs/<active-pack>/domains/`**: blocked by least
+  privilege — in eval/sandbox, write relative to the sandbox module root
+  (`packs/org-pack/domains/<domain>/KNOWLEDGE.md` inside the sandbox —
+  `org-pack` is the neutral literal pack dir in the eval environment).

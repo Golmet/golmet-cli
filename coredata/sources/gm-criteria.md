@@ -1,128 +1,117 @@
----
-name: gm-criteria
-kind: full-f3   # edição FULL convergida com a twin BASE (FONTES gm-*)
----
 
----
-name: gm-criteria
-description: Gera specs/ACCEPTANCE_CRITERIA.md a partir das RNs em REQUIREMENTS.md — cada RN vira um ou mais critérios Dado-Quando-Então (Gherkin).
-requires: [file, ask]
-degrades:
-  ask: chat-stop
----
-# gm-criteria — Critérios de Aceitação
+# gm-criteria — Acceptance Criteria
 
-Gera `specs/ACCEPTANCE_CRITERIA.md` no workspace com critérios de aceitação
-derivados das regras de negócio no formato Dado-Quando-Então (Gherkin).
+Generates `specs/ACCEPTANCE_CRITERIA.md` in the workspace with acceptance criteria
+derived from the business rules in Given-When-Then (Gherkin) format.
 
-## Referências
+## References
 
-- Entidade RN (seções `## RN-NNN — <título>`): FORMAT §7.2
-- IDs RN-XXX: FORMAT §4
+- RN entity (sections `## RN-NNN — <title>`): FORMAT §7.2
+- RN-XXX IDs: FORMAT §4
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<Produto>/REQUIREMENTS.md` — todas as RNs (seções `## RN-NNN — <título>`)
-- `<Produto>/glossaries/` (se existir, para consistência terminológica; fallback: raiz do workspace)
+- `<Product>/REQUIREMENTS.md` — all RNs (sections `## RN-NNN — <title>`)
+- `<Product>/glossaries/` (if it exists, for terminology consistency; fallback: workspace root)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<Produto>/specs/ACCEPTANCE_CRITERIA.md`
+- `<Product>/specs/ACCEPTANCE_CRITERIA.md`
 
-## Nunca edita
+## Never edits
 
 - `REQUIREMENTS.md`
-- `golmet.index.json` (único escritor é o kit)
+- `golmet.index.json` (sole writer is the kit)
 
-## Capacidades
+## Capabilities
 
-- `file` — ler REQUIREMENTS.md e escrever ACCEPTANCE_CRITERIA.md
-- `ask` — para ambiguidades de critério (sem ask nativo: pergunte no chat e PARE — nunca adivinhe)
+- `file` — read REQUIREMENTS.md and write ACCEPTANCE_CRITERIA.md
+- `ask` — for criteria ambiguities (no native ask: ask in chat and STOP — never guess)
 
-## Modo de erro
+## Error mode
 
-`skip` — tier completo, não bloqueia.
+`skip` — full tier, non-blocking.
 
-## Algoritmo
+## Algorithm
 
-1. Leia `REQUIREMENTS.md` e liste todas as RNs (seções `## RN-NNN — <título>`).
-2. Para cada RN, classifique o tipo EARS (ubíqua, evento, estado, opcional, indesejado) usando a tabela "Regras de Derivação: EARS → Gherkin".
-3. Derive um ou mais cenários Gherkin (Dado-Quando-Então) por RN, cobrindo o fluxo principal e as variações previstas na RN.
-4. Em caso de ambiguidade de critério, use `ask` antes de escrever o cenário.
-5. Escreva `specs/ACCEPTANCE_CRITERIA.md` com o front matter e a estrutura do template — uma seção `## RN-XXX` por regra, com os cenários abaixo dela.
+1. Read `REQUIREMENTS.md` and list all RNs (sections `## RN-NNN — <title>`).
+2. For each RN, classify the EARS type (ubiquitous, event, state, optional, undesired) using the table "Derivation Rules: EARS → Gherkin".
+3. Derive one or more Gherkin scenarios (Given-When-Then) per RN, covering the main flow and the variations foreseen in the RN.
+4. In case of criteria ambiguity, use `ask` before writing the scenario.
+5. Write `specs/ACCEPTANCE_CRITERIA.md` with the template front matter and structure — one `## RN-XXX` section per rule, with the scenarios below it.
 
-## Formato de commit
+## Commit format
 
 ```
-docs: add acceptance criteria for <produto>
+docs: add acceptance criteria for <product>
 ```
 
-## Regras de Derivação: EARS → Gherkin
+## Derivation Rules: EARS → Gherkin
 
-| Tipo EARS (pt-BR) | Tradução Gherkin |
+| EARS Type | Gherkin Translation |
 |---|---|
-| Ubíqua (`O sistema deve...`) | Cenário: sempre válido. Dado que o sistema está operacional, Quando... |
-| Evento (`Quando..., então o sistema deve...`) | Cenário: trigger. Quando [evento]... |
-| Estado (`Enquanto..., o sistema deve...`) | Background: Dado que o sistema está em [estado]... |
-| Opcional (`Caso..., o sistema deve...`) | Cenário: condicional. Dado que [funcionalidade] está habilitada... |
-| Indesejado (`Se..., então o sistema deve...`) | Cenário: exceção. Quando [indesejado]... Então [resposta] |
+| Ubiquitous (`The system shall...`) | Scenario: always valid. Given the system is operational, When... |
+| Event (`When..., the system shall...`) | Scenario: trigger. When [event]... |
+| State (`While..., the system shall...`) | Background: Given the system is in [state]... |
+| Optional (`In case of..., the system shall...`) | Scenario: conditional. Given [feature] is enabled... |
+| Undesired (`If..., the system shall...`) | Scenario: exception. When [undesired]... Then [response] |
 
 ## Template — ACCEPTANCE_CRITERIA.md
 
 ```yaml
 ---
-project: <NOME>
-module: aceitacao
-audience: [tecnica]
+project: <NAME>
+module: acceptance
+audience: [technical]
 status: draft
 ---
 ```
 
 ```markdown
-# Acceptance Criteria — [Nome do Sistema]
+# Acceptance Criteria — [System Name]
 
-> **Derivado de:** REQUIREMENTS.md
-> **Última atualização:** DD/MM/AAAA
-
----
-
-## RN-001 — [título da RN]
-
-### Cenário: [nome do cenário]
-
-- Dado que [contexto]
-- Quando [ação]
-- Então [resultado esperado]
-
-### Cenário: [variação]
-
-- Dado que [contexto]
-- E [condição adicional]
-- Quando [ação]
-- Então [resultado]
+> **Derived from:** REQUIREMENTS.md
+> **Last updated:** DD/MM/YYYY
 
 ---
 
-## RN-002 — [título da RN]
+## RN-001 — [RN title]
+
+### Scenario: [scenario name]
+
+- Given [context]
+- When [action]
+- Then [expected result]
+
+### Scenario: [variation]
+
+- Given [context]
+- And [additional condition]
+- When [action]
+- Then [result]
+
+---
+
+## RN-002 — [RN title]
 
 ...
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **RN ubíqua sem gatilho** (`O sistema deve...`): gere um único cenário "sempre válido" — não invente evento que a RN não prevê.
-- **RN com múltiplas variações** (opcional + indesejado na mesma regra): gere um cenário por variação, todos sob a mesma seção `## RN-XXX`.
-- **RN de estado** (`Enquanto...`): use `Background` para a pré-condição e cenários separados para o comportamento decorrente.
-- **REQUIREMENTS.md sem RNs**: não gere arquivo vazio — reporte a ausência e encerre (modo `skip`).
-- **Termo ambíguo no critério** (ex: "rápido", "adequado"): use `ask` antes de escrever — não transporte a ambiguidade para o Gherkin. Sem ask nativo: pergunte no chat e PARE — nunca adivinhe.
+- **Ubiquitous RN without a trigger** (`The system shall...`): generate a single "always valid" scenario — do not invent an event the RN does not foresee.
+- **RN with multiple variations** (optional + undesired in the same rule): generate one scenario per variation, all under the same `## RN-XXX` section.
+- **State RN** (`While...`): use `Background` for the precondition and separate scenarios for the resulting behavior.
+- **REQUIREMENTS.md without RNs**: do not generate an empty file — report the absence and stop (`skip` mode).
+- **Ambiguous term in the criterion** (e.g. "fast", "adequate"): use `ask` before writing — do not carry the ambiguity into the Gherkin. No native ask: ask in chat and STOP — never guess.
 
 ---
 
 compatibility: multi-engine
 
-> **Degradação de checkpoints:** esta skill não declara checkpoints de kit — funciona integralmente sem o kit presente.
-## Convergência com a twin BASE (FULL)
+> **Checkpoint degradation:** this skill declares no kit checkpoints — it works fully without the kit present.
+## Convergence with the BASE twin (FULL)
 
-A twin BASE `gm-criteria` publicada no kit cobre o fluxo essencial. Esta edição
-FULL preserva a twin INTEGRAL (nenhum passo BASE removido) e adiciona os
-extras FULL do pipeline (seções marcadas "FULL" neste documento). Seções BASE e FULL coincidem neste item — a BASE já consolidava o conteúdo FULL da fonte.
+The BASE twin `gm-criteria` published in the kit covers the essential flow. This FULL
+edition preserves the INTEGRAL twin (no BASE step removed) and adds the
+FULL pipeline extras (sections marked "FULL" in this document). BASE and FULL sections coincide in this item — the BASE already consolidated the FULL content of the source.
