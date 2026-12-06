@@ -1,0 +1,94 @@
+# Domain i18n.* — the `golmet i18n` engine (lint/status/diff/scaffold +
+# ICU plural subset). Canonical KEY SOURCE; pt-BR mirrors the same keys.
+# Identifiers (gm-*, GOLMET_LOCALES_DIR, key names, format names) are
+# never translated. UTF-8, LF.
+
+# ---- command ----
+i18n.short: "Locale catalog management: lint, status, diff and scaffold"
+i18n.long: "The i18n layer of the CLI: lints locale catalogs against the canonical EN base (coverage, placeholder parity, ICU parse, pt-leak markers, glossary, staleness), reports status and diff per locale and scaffolds the rich locale package for new translations."
+
+# ---- lint ----
+i18n.lint.short: "Lint locale catalogs in a directory against the embedded EN catalog"
+i18n.lint.long: "Checks per locale (legacy flat or rich package): coverage vs EN, placeholder parity (%s/%d/%q order), ICU plural parse, pt-leak lexical markers (latin-close locales), glossary shape and staleness (manifest source_hash). Exit 0 clean of errors, 1 with errors, 2 usage. Warnings (extra keys, staleness, ambiguous markers) are advisory: they print but do not gate."
+
+i18n.lint.flag_locale: "lint a single locale (default: all discovered in the dir)"
+i18n.lint.flag_dir: "locales directory (default: GOLMET_EXTRA_LOCALES_DIR / GOLMET_LOCALES_DIR, then the packs of the installed engines)"
+i18n.lint.flag_json: "machine-readable report (the human render derives from the same payload)"
+
+# ---- status ----
+i18n.status.short: "Read-only status of the locale catalogs (coverage, fallback, staleness)"
+i18n.status.long: "Per locale: format (embedded/legacy-flat/rich), coverage vs EN, keys served by the EN fallback, staleness and manifest info. Without a locale argument, reports every known locale (the embedded ones first)."
+i18n.status.flag_json: "machine-readable report"
+i18n.status.flag_dir: "locales directory (default: env, then the packs of the installed engines)"
+
+# ---- diff ----
+i18n.diff.short: "Delta of a locale vs the current core: missing, stale and orphan keys"
+i18n.diff.long: "Missing = EN keys absent from the locale (served by the EN fallback). Stale = keys whose EN value changed after the scaffold (rich manifests with key_hashes). Orphan = locale keys with no EN base."
+i18n.diff.flag_json: "machine-readable report"
+i18n.diff.flag_dir: "locales directory (default: env, then the packs of the installed engines)"
+
+# ---- scaffold ----
+i18n.scaffold.short: "Scaffold the rich locale package for a new translation"
+i18n.scaffold.long: "Writes <locale>.yaml with ALL EN keys (EN text as translation seed), <locale>.manifest.json (source_hash + per-key hashes at scaffold time, reviewed:false), <locale>.glossary.yaml and overrides.yaml (both empty skeletons). Refuses to overwrite an existing locale without --force-confirm; refuses the embedded locales (en is the canonical source, pt-BR never lives in a pack)."
+i18n.scaffold.flag_dir: "target directory (default: env, then the packs of the installed engines)"
+i18n.scaffold.flag_confirm: "confirm overwriting an existing locale (catalog + manifest are rewritten; glossary and overrides are preserved)"
+
+# ---- errors ----
+i18n.err.no_locales_dir: "no locales directory: pass --dir, set GOLMET_EXTRA_LOCALES_DIR (or GOLMET_LOCALES_DIR), or install a pack with i18n/cli catalogs"
+i18n.err.locale_not_found: "locale %q not found in %s"
+i18n.err.invalid_locale: "invalid locale code: %q (expected e.g. es, ja, pt-BR)"
+i18n.err.embedded_refused: "%s is an embedded locale: en is the canonical base and pt-BR is the embedded secondary (it never lives in a pack directory)"
+i18n.err.empty_base: "the EN catalog is empty - nothing to scaffold from"
+i18n.err.exists_confirm: "locale %s already exists in this directory - pass --force-confirm to overwrite (glossary and overrides are preserved)"
+
+# ---- lint findings ----
+i18n.find.catalog_unreadable: "catalog of %s is unreadable: %s"
+i18n.find.coverage_missing: "locale %s is missing %d EN key(s): %s"
+i18n.find.coverage_extra: "locale %s carries %d key(s) with no EN base: %s"
+i18n.find.placeholder: "locale %s breaks the placeholder parity with EN in %d key(s): %s"
+i18n.find.icu: "locale %s has %d value(s) with malformed ICU plural syntax: %s"
+i18n.find.no_leak: "pt marker %q appears %d time(s) in %s (examples: %s)"
+i18n.find.glossary_unreadable: "glossary of %s is unreadable: %s"
+i18n.find.glossary_pair: "glossary of %s has an empty or malformed pair: %q"
+i18n.find.overrides_unreadable: "overrides.yaml is unreadable: %s"
+i18n.find.overrides_orphan: "overrides.yaml references %d key(s) absent from the EN catalog: %s"
+i18n.find.manifest_unreadable: "manifest of %s is unreadable: %s"
+i18n.find.manifest_mismatch: "manifest declares locale %q but the catalog file is %s"
+i18n.find.staleness_unknown: "manifest of %s has no source_hash - staleness unknown"
+i18n.find.staleness_stale: "locale %s is stale: the EN catalog changed after the scaffold (%d key(s) with a new value: %s) - re-scaffold or review"
+
+# ---- suggested fixes ----
+i18n.fix.catalog_unreadable: "fix the YAML syntax of the catalog (UTF-8, flat dot-notation keys)"
+i18n.fix.coverage: "translate the missing keys into %s (the EN fallback serves them meanwhile - the PR gate requires full coverage)"
+i18n.fix.coverage_extra: "remove the keys or add them to the EN catalog if they are legitimate"
+i18n.fix.placeholder: "restore the %s/%d/%q verbs in the same order as the EN value (ICU plural blocks count as one slot)"
+i18n.fix.icu: "fix the ICU plural syntax: {count, plural, one {...} other {...}} - `other` is mandatory"
+i18n.fix.no_leak: "audit the listed keys: unambiguous markers are pt bleed (fix the translation); o/a/as also exist in es/it/en - advisory by design"
+i18n.fix.glossary_shape: "one term -> translation pair per line; empty translations fail"
+i18n.fix.overrides: "overrides only reference keys that exist in the EN catalog (orphans are errors)"
+i18n.fix.manifest: "regenerate the manifest (re-scaffold with --force-confirm) or fix the locale field"
+i18n.fix.staleness_rescaffold: "re-scaffold (golmet i18n scaffold <locale> --force-confirm) and re-review the changed keys"
+i18n.fix.staleness_stale: "review the listed keys against the new EN values (or re-scaffold)"
+
+# ---- lint human render ----
+i18n.lint.human_header: "i18n lint — %s\n"
+i18n.lint.human_locale: "%s (%s) — %d keys, coverage %.1f%%, staleness %s\n"
+i18n.lint.human_finding: "%s [%s] %s: %s\n"
+i18n.lint.human_fix: "  fix: %s\n"
+i18n.lint.human_summary: "\n%d error(s), %d warning(s) — i18n lint finished (exit 1 = errors; warnings are advisory)\n"
+
+# ---- status human render ----
+i18n.status.human_header: "i18n status — %s\n"
+i18n.status.human_header_embedded: "i18n status — embedded catalogs\n"
+i18n.status.human_row: "%s (%s): %d keys, coverage %.1f%%, %d in EN fallback, %d orphan(s), staleness %s\n"
+
+# ---- diff human render ----
+i18n.diff.human_header: "i18n diff — %s (%s)\n"
+i18n.diff.human_missing: "missing (served by the EN fallback): %d\n"
+i18n.diff.human_orphan: "orphan (no EN base): %d\n"
+i18n.diff.human_stale: "stale (EN value changed post-scaffold): %d (staleness: %s)\n"
+
+# ---- scaffold human render ----
+i18n.scaffold.done: "locale %s scaffolded (%d keys seeded from EN)\n"
+i18n.scaffold.file: "  wrote %s\n"
+i18n.scaffold.skipped: "  preserved %s\n"

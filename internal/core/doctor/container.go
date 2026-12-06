@@ -110,7 +110,7 @@ func (r *Report) runContainerChecks(root string, products []string) {
 			i18n.T("doctor.container.no_products_fix"))
 	default:
 		r.add("container-products", OK,
-			i18n.T("doctor.container.products_ok", len(st.DeclaredPresent)), "")
+			i18n.TPlural("doctor.container.products_ok", len(st.DeclaredPresent)), "")
 	}
 
 	// dirs legados na raiz (docs/, meetings/, migrations/ — não-canônicos

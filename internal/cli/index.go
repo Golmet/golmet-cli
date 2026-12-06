@@ -34,7 +34,7 @@ func newIndexCmd() *cobra.Command {
 			fmt.Fprintf(cmd.OutOrStdout(), "RN %d, PEND %d, CR %d, ADR %d, CAND %d, Feature %d, Task %d, Spec %d\n",
 				c["rn"], c["pend"], c["cr"], c["adr"], c["cand"], c["feature"], c["task"], c["spec"])
 			if len(res.Errors) > 0 {
-				fmt.Fprintf(cmd.OutOrStdout(), i18n.T("cli.index.hard_errors_remain"), len(res.Errors))
+				fmt.Fprint(cmd.OutOrStdout(), i18n.TPlural("cli.index.hard_errors_remain", len(res.Errors)))
 			}
 			return nil
 		},

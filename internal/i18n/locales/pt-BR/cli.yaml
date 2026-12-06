@@ -98,7 +98,7 @@ cli.update.check_conform: "  zona conforme ao subset embutido\n"
 cli.index.short: "Recompõe o golmet.index.json a partir da prosa"
 cli.index.rebuilt: "índice recomposto (golmet.index.json)"
 cli.index.already_ok: "índice já conforme (golmet.index.json) — sem mudanças"
-cli.index.hard_errors_remain: "%d erro(s) hard permanece(m) na prosa — rode 'golmet validate' para o diagnóstico\n"
+cli.index.hard_errors_remain: "{count, plural, one {{count} erro hard permanece na prosa — rode 'golmet validate' para o diagnóstico} other {{count} erros hard permanecem na prosa — rode 'golmet validate' para o diagnóstico}}\n"
 
 # ---- graph ----
 cli.graph.short: "Grafo de conhecimento T1-T5 (workflow/pack/docs) — graph.json + HTML self-contained + resumo MD (determinístico)"
@@ -325,7 +325,7 @@ cli.uninstall.confirm_layer: "  • %s — %d alvo(s)\n"
 cli.uninstall.confirm_pack_warn_1: "    ⚠️ Apaga APENAS o working copy local (packs/<id>/). O repositório remoto\n"
 cli.uninstall.confirm_pack_warn_2: "       (ex.: github.com/<org>/<pack-repo>) NÃO é tocado — delete-o\n"
 cli.uninstall.confirm_pack_warn_3: "       manualmente no GitHub se quiser remover de vez.\n"
-cli.uninstall.confirm_total: "\nTotal: %d alvo(s)\n\n"
+cli.uninstall.confirm_total: "\n{count, plural, one {Total: {count} alvo} other {Total: {count} alvos}}\n\n"
 cli.uninstall.confirm_frame: "◆ Confirmar a remoção?"
 cli.uninstall.confirm_hint: "(s confirma · ENTER/n/esc cancelam)"
 

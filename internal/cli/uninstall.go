@@ -178,7 +178,7 @@ func confirmUninstall(out interface{ Write([]byte) (int, error) }, plan *uninsta
 			fmt.Fprint(out, i18n.T("cli.uninstall.confirm_pack_warn_3"))
 		}
 	}
-	fmt.Fprintf(out, i18n.T("cli.uninstall.confirm_total"), total)
+	fmt.Fprint(out, i18n.TPlural("cli.uninstall.confirm_total", total))
 	// o frame ◆ isolado do resumo (o padrão visual do install — M28):
 	// a remoção é DESTRUTIVA — o default permanece NÃO (ENTER NÃO confirma)
 	fmt.Fprintf(out, "%s%s%s %s%s%s\n\n",

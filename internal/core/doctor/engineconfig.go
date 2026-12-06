@@ -161,7 +161,7 @@ func (r *Report) runEngineConfigContext(root string, opt Options) (*Report, erro
 func (s *EngineConfigSection) summaryLine() string {
 	var parts []string
 	if s.ManagedOK > 0 {
-		parts = append(parts, i18n.T("doctor.engineconfig.summary_managed", s.ManagedOK))
+		parts = append(parts, i18n.TPlural("doctor.engineconfig.summary_managed", s.ManagedOK))
 	}
 	if s.GitVersioned > 0 {
 		parts = append(parts, i18n.T("doctor.engineconfig.summary_git_versioned", s.GitVersioned))

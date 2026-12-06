@@ -66,6 +66,7 @@ func newRootCmd() *cobra.Command {
 		newEvalCmd(),
 		newGraphCmd(),
 		newDBCmd(),
+		newI18nCmd(),
 		newTemplateCmd(),
 		newUninstallCmd(),
 	)

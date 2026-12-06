@@ -1,14 +1,16 @@
 // Testes do i18n: cadeia de resolução de locale (env/OS/explicit/unknown),
 // aliases, fallback de key ausente (marcador + TDefault), cadeia ativo → EN
 // (catálogo de teste injetado), substituição de placeholders sobre valores
-// reais, paridade de keys pt-BR vs en (report-only) e locales extras de
-// diretório externo (env/alias/ausente, override sobre embedados, skip de
-// arquivo inválido, não-recursivo, .yml ignorado, Reload).
+// reais, paridade DURA de keys (en == pt-BR; pack es/de/ja quando o dir
+// existe via env — skip com graça sem pack) e locales extras de diretório
+// externo (env/alias/ausente, override sobre embedados, skip de arquivo
+// inválido, não-recursivo, .yml ignorado, Reload).
 package i18n
 
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -111,26 +113,70 @@ func TestEmbeddedCatalogsParse(t *testing.T) {
 	}
 }
 
-// TestCatalogParityReport — pt-BR sem keys ausentes relativas a en.
-// REPORT-ONLY por design: registra as diferenças no log, não falha (a
-// paridade dura é gate de fase posterior, G3/G4).
-func TestCatalogParityReport(t *testing.T) {
-	load()
-	missing, extra := 0, 0
-	for key := range catalogs["en"] {
-		if _, ok := catalogs["pt-BR"][key]; !ok {
-			missing++
-			t.Logf("key ausente em pt-BR: %s", key)
+// TestCatalogParityHard — paridade DURA de keys (gate G3/G4 fechado):
+// en == pt-BR (embarcados, sempre; falta/extra = falha). Quando um dir de
+// locales externos está discoverable via env (GOLMET_EXTRA_LOCALES_DIR /
+// GOLMET_LOCALES_DIR — a máquina do operador com o pack instalado), os
+// locales de pack presentes entre es/de/ja também têm que bater com o EN;
+// sem env/dir (CI sem pack) o bloco de pack é SKIPADO com graça.
+func TestCatalogParityHard(t *testing.T) {
+	// o dir de pack é capturado ANTES do clear (a fase embarcada limpa as
+	// mesmas envs via t.Setenv)
+	dir := ""
+	for _, k := range []string{EnvExtraLocalesDir, EnvLocalesDir} {
+		if v := strings.TrimSpace(os.Getenv(k)); v != "" {
+			dir = v
+			break
 		}
 	}
-	for key := range catalogs["pt-BR"] {
-		if _, ok := catalogs["en"][key]; !ok {
-			extra++
-			t.Logf("key extra em pt-BR (sem base en): %s", key)
+
+	// en vs pt-BR sobre os catálogos EMBARCADOS (sem env de dir externo)
+	snapshot(t)
+	clearLocaleEnv(t)
+	clearExtraEnv(t)
+	Reload()
+	assertSameKeySet(t, "en", "pt-BR")
+
+	// pack dir discoverable via env → locales de pack == EN (hard)
+	if dir == "" {
+		t.Skip("sem dir de locales externos (env ausente) — paridade de pack es/de/ja é gate local, CI não tem pack")
+	}
+	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
+		t.Skipf("dir de locales externos inexistente (%s) — skip com graça", dir)
+	}
+	t.Setenv(EnvExtraLocalesDir, dir)
+	t.Setenv(EnvLocalesDir, "")
+	Reload()
+	for _, loc := range []string{"es", "de", "ja"} {
+		if _, ok := catalogs[loc]; !ok {
+			continue // locale ausente do dir: não é falha
+		}
+		assertSameKeySet(t, "en", loc)
+	}
+}
+
+// assertSameKeySet falha se a e b divergirem em key sets (ambas direções).
+func assertSameKeySet(t *testing.T, a, b string) {
+	t.Helper()
+	var missingInB, extraInB []string
+	for key := range catalogs[a] {
+		if _, ok := catalogs[b][key]; !ok {
+			missingInB = append(missingInB, key)
 		}
 	}
-	t.Logf("paridade de catálogos: en=%d keys, pt-BR=%d keys, ausentes em pt-BR=%d, extras=%d",
-		len(catalogs["en"]), len(catalogs["pt-BR"]), missing, extra)
+	for key := range catalogs[b] {
+		if _, ok := catalogs[a][key]; !ok {
+			extraInB = append(extraInB, key)
+		}
+	}
+	if len(missingInB) > 0 {
+		t.Errorf("paridade dura %s → %s quebrada: %d key(s) ausentes em %s: %v",
+			a, b, len(missingInB), b, missingInB)
+	}
+	if len(extraInB) > 0 {
+		t.Errorf("paridade dura %s → %s quebrada: %d key(s) extras em %s (sem base %s): %v",
+			a, b, len(extraInB), b, a, extraInB)
+	}
 }
 
 // ---- fallback ----

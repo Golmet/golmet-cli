@@ -5,7 +5,7 @@
 > **Como esta referência é mantida:** MANUAL, sincronizada com o help do
 > cobra (a fonte é `golmet <command> --help`). A geração automática da
 > registry viria por cima de um comando extra que não existe no contrato
-> de 19 commands - KISS: o doc é manual, o **lint L6 vigia os comandos
+> de 20 commands - KISS: o doc é manual, o **lint L6 vigia os comandos
 > `gm-*` citados** e o teste de sincronismo do repo quebra se um comando
 > do binário sumir ou nascer sem estar nesta página
 > (`internal/cli/docs_sync_test.go`). Para o contrato detalhado e vivo,
@@ -17,7 +17,7 @@ O mesmo kit roda por duas superfícies, por audiência:
 
 | Superfície | Quem usa | O que roda |
 | --- | --- | --- |
-| **O CLI no seu terminal** | você (o operador humano) | todos os **19 comandos** abaixo - gestão direta |
+| **O CLI no seu terminal** | você (o operador humano) | todos os **20 comandos** abaixo - gestão direta |
 | **As 15 tools MCP** (`golmet mcp` dentro do Opencode) | os agentes de IA na sessão | as `gm_*` - a interface nativa da IA (as tools de mutação exigem `confirm=true`) |
 | O CLI via shell dentro da sessão | a IA, quando nenhuma tool cobre | os comandos sem equivalente MCP (`init`, `adopt`, `uninstall`, `upgrade`, `tools`) |
 
@@ -25,7 +25,7 @@ Nunca misture as audiências: quando o operador roda um comando, o CLI é a
 superfície; quando a IA atua, as tools MCP são - os guardas de mutação
 (confirm, dry-run) são aplicados no caminho da IA.
 
-19 commands, um binário. A tabela curta vive no
+20 commands, um binário. A tabela curta vive no
 [README](../../README.pt-br.md#comandos); abaixo o contrato por comando
 (flags, entradas/saídas, exit codes):
 
@@ -50,6 +50,7 @@ superfície; quando a IA atua, as tools MCP são - os guardas de mutação
 | `golmet upgrade` | Self-update do binário da última release GitHub (SHA-256 verificado). `--check` read-only · rollback via `<bin>.old` · o binário sob gestão npm → orienta `npm update -g golmet-cli` |
 | `golmet graph` | O motor deterministico do grafo de conhecimento (T1-T5, ADR-019): grava `graph.json` + HTML self-contained + resumo MD; seletor `--what workflow|pack|docs|all` (combinavel com `+`); `--scope` (delta docs), `--max-nodes`, `--from-json` (grafo congelado), `--json`. Strict SO no registry (exit 1); T1-T4 ausente = aviso + grafo parcial; saida integral ou nada. Exit 0 ok - 1 strict de registry - 2 uso |
 | `golmet lint` | Varredura estrutural determinística L1-L13 (+L7-size) sobre o kit/config/packs/workspace - findings com severidade + remediação PT-BR. Exit 0 limpo · 2 com findings · `--json`. A remediação cita o escritor canônico responsável |
+| `golmet i18n lint|status|diff|scaffold` | A camada de catálogos de locale: `lint` checa todo locale de um dir contra o catálogo EN embarcado (cobertura, paridade de placeholders, parse ICU, marcadores de pt, glossário, staleness — exit 0 sem erros · 1 com erros · warnings são consultivos); `status [locale]` (cobertura %, fallback, staleness); `diff <locale>` (faltantes/stale/órfãs vs o core atual); `scaffold <locale>` (pacote rich de locale: todas as keys do EN como seed + manifest com source_hash + glossário + overrides; recusa sobrescrever sem `--force-confirm` e recusa os locales embarcados). Flags: `--dir <path>` (default: `GOLMET_EXTRA_LOCALES_DIR`/`GOLMET_LOCALES_DIR`, depois os packs dos engines instalados) · `--locale <lc>` (lint) · `--json`. Ver [i18n.md](i18n.pt-br.md) |
 
 ## Convenções transversais
 

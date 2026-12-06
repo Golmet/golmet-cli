@@ -10,7 +10,7 @@ The same kit runs through two surfaces, by audience:
 
 | Surface | Who uses it | What it runs |
 | --- | --- | --- |
-| **The CLI in your terminal** | you (the human operator) | all **19 commands** below - direct management |
+| **The CLI in your terminal** | you (the human operator) | all **20 commands** below - direct management |
 | **the 15 MCP tools** (`golmet mcp` inside Opencode) | the AI agents in the session | the `gm_*` tools - the native interface of the AI (mutation tools require `confirm=true`) |
 | The CLI via shell inside the session | the AI, when no tool covers it | commands without an MCP equivalent (`init`, `adopt`, `uninstall`, `upgrade`, `tools`) |
 
@@ -22,7 +22,7 @@ Never mix audiences: when the operator runs a command, the CLI is the surface; w
 > without this page (`internal/cli/docs_sync_test.go`). For the detailed
 > living contract, run `golmet <command> --help`.
 
-19 commands, one binary. The short table lives in the
+20 commands, one binary. The short table lives in the
 [README](../../README.md#commands); below, the per-command contract
 (flags, inputs/outputs, exit codes):
 
@@ -47,6 +47,7 @@ Never mix audiences: when the operator runs a command, the CLI is the surface; w
 | `golmet upgrade` | Self-update of the binary from the latest GitHub release (SHA-256 verified). `--check` read-only · rollback via `<bin>.old` |
 | `golmet graph` | The deterministic knowledge-graph engine (T1-T5, ADR-019): writes `graph.json` + self-contained HTML + MD summary; selector `--what workflow|pack|docs|all` (combinable with `+`); `--scope` (docs delta), `--max-nodes`, `--from-json` (frozen graph), `--json`. Strict ONLY on the registry (exit 1); missing T1-T4 = warning + partial graph; all-or-nothing output. Exit 0 ok - 1 registry strict - 2 usage |
 | `golmet lint` | The deterministic structural sweep L1–L10 (+L7-size) over the kit/config/packs/workspace — findings with severity + PT-BR remediation. Exit 0 clean · 2 with findings · `--json`. The remediation cites the responsible canonical writer |
+| `golmet i18n lint|status|diff|scaffold` | The locale-catalog layer: `lint` checks every locale in a dir against the embedded EN catalog (coverage, placeholder parity, ICU parse, pt-leak markers, glossary, staleness — exit 0 clean of errors · 1 with errors · warnings are advisory); `status [locale]` (coverage %, fallback, staleness); `diff <locale>` (missing/stale/orphan vs the current core); `scaffold <locale>` (rich locale package: all EN keys as seed + manifest with source_hash + glossary + overrides; refuses overwrite without `--force-confirm` and refuses the embedded locales). Flags: `--dir <path>` (default: `GOLMET_EXTRA_LOCALES_DIR`/`GOLMET_LOCALES_DIR`, then the packs of the installed engines) · `--locale <lc>` (lint) · `--json`. See [i18n.md](i18n.md) |
 
 ## Transversal conventions
 

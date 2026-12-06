@@ -91,7 +91,7 @@ doctor.container.products_missing: "product(s) declared in products: missing on 
 doctor.container.products_missing_fix: "remove it from products: in golmet.yaml (the product no longer exists) or restore the directory"
 doctor.container.no_products: "no product declared in products: yet"
 doctor.container.no_products_fix: "create the first one with 'golmet init <produto> --into <container>'"
-doctor.container.products_ok: "%d product(s) declared and present on disk"
+doctor.container.products_ok: "{count, plural, one {{count} product declared and present on disk} other {{count} products declared and present on disk}}"
 doctor.container.docs_legacy: "docs/ is not canonical container structure"
 doctor.container.docs_legacy_fix: "product docs go in the product; kit docs go in the kit repo; history in .golmet/migrations/"
 doctor.container.legacy_dir: "%s/ at the container root — migrated to the kit work zone (M19)"
@@ -117,7 +117,7 @@ doctor.engineconfig.personal_suffix: " · %d personal-by-design (exempt)"
 doctor.engineconfig.pack_safe_suffix: " · %d in state pack working copy (safe)"
 
 # ---- engine-config summary line (counts + aggregates) ----
-doctor.engineconfig.summary_managed: "%d managed file(s) conforming"
+doctor.engineconfig.summary_managed: "{count, plural, one {{count} managed file conforming} other {{count} managed files conforming}}"
 doctor.engineconfig.summary_git_versioned: "%d versioned by the config's git"
 doctor.engineconfig.summary_personal: "%d personal-by-design (exempt)"
 doctor.engineconfig.summary_customized: "%d local customization(s)"
