@@ -1,0 +1,5 @@
+# i18n catalog - evidence domain (FORMAT §5 grammar).
+# NO user-facing strings: Scan returns []Finding and produces no error or
+# status prose. The grammar regexes match language-neutral artifact syntax
+# ([path:line @hash]) - nothing to catalog. Comments in the package are
+# internal docs, not output.

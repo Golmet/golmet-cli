@@ -1,0 +1,6 @@
+# Catálogo i18n - domínio entities (parsers do FORMAT §7).
+# SEM strings user-facing: o pacote devolve structs/nil apenas (não produz
+# prosa de erro). As regexes casam GRAMÁTICA DE ARTEFATO em disco - a
+# diretiva pt "> estado:" (§6) é conteúdo parse-sensível definido no
+# FORMAT, MANTIDA pt pela regra dual-pattern; nunca catalogá-la. Os
+# comentários do pacote são docs internos, não output.

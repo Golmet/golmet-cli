@@ -6,6 +6,8 @@ package indexstate
 import (
 	"encoding/json"
 	"fmt"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // EvidenceRef é a referência de evidência gravada no índice (§8).
@@ -40,10 +42,10 @@ type Index struct {
 func Parse(data []byte) (*Index, error) {
 	var idx Index
 	if err := json.Unmarshal(data, &idx); err != nil {
-		return nil, fmt.Errorf("json inválido: %w", err)
+		return nil, fmt.Errorf(i18n.T("indexstate.json_invalid"), err)
 	}
 	if idx.Format != 1 {
-		return nil, fmt.Errorf("format %d não suportado (esperado 1)", idx.Format)
+		return nil, fmt.Errorf(i18n.T("indexstate.format_unsupported"), idx.Format)
 	}
 	return &idx, nil
 }
