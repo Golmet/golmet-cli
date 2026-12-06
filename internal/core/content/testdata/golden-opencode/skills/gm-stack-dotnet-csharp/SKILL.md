@@ -6,221 +6,221 @@ requires: [file, glob, grep, shell]
 degrades: [edit, write, webfetch]
 ---
 
-# gm-stack-dotnet-csharp — Playbook de Stack .NET C#
+# gm-stack-dotnet-csharp — .NET C# Stack Playbook
 
-Playbook de conhecimento para executors de dev do workflow que implementam
-código em repos .NET C# (backends API). Contém o
-**como** da stack — comandos, estrutura e padrões. O **o quê** (task,
-contrato, RNs) vem de TASKS.md/API_CONTRACTS.md/REQUIREMENTS.md; as
-convenções específicas do repo vêm do `AGENTS.md` do repo (precedência
-sobre este playbook).
+Knowledge playbook for the workflow dev executors that implement
+code in .NET C# repos (API backends). It contains the
+**how** of the stack — commands, structure and patterns. The **what** (task,
+contract, RNs) comes from TASKS.md/API_CONTRACTS.md/REQUIREMENTS.md;
+repo-specific conventions come from the repo's `AGENTS.md` (precedence
+over this playbook).
 
-## Escopo
+## Scope
 
-- **Aplica-se a:** repos backend .NET (C#, ASP.NET Core, EF Core)
-- **Não se aplica a:** repos frontend (Angular/React), consoles simples, bibliotecas de class library pura
-- **Camada sobre:** `gm-dev-backend` — carrega este playbook quando detecta `*.csproj` ou `*.sln` no repo alvo
-- **Fonte de verdade de versões:** `*.csproj` do repo (não este playbook) — TargetFramework define .NET 6/7/8/9
+- **Applies to:** .NET backend repos (C#, ASP.NET Core, EF Core)
+- **Does not apply to:** frontend repos (Angular/React), simple consoles, pure class library projects
+- **Layer above:** `gm-dev-backend` — loads this playbook when it detects `*.csproj` or `*.sln` in the target repo
+- **Source of truth for versions:** the repo's `*.csproj` (not this playbook) — TargetFramework defines .NET 6/7/8/9
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `AGENTS.md` do repo alvo — convenções específicas do repo (precedência sobre este playbook)
-- Código-fonte do repo (read-only) — `*.csproj`, `*.sln`, `Program.cs`, `appsettings.json`, `Directory.Build.props`, source code, testes existentes
-- Artefatos de spec do módulo referenciados pela task: TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, REQUIREMENTS.md
-- Docs correntes das libs do playbook (sintaxe/API/config) — MCP context7 (`resolve-library-id` + `query-docs`) quando disponível; este playbook define o padrão da casa, não a sintaxe corrente
+- The target repo's `AGENTS.md` — repo-specific conventions (precedence over this playbook)
+- Repo source code (read-only) — `*.csproj`, `*.sln`, `Program.cs`, `appsettings.json`, `Directory.Build.props`, source code, existing tests
+- Module spec artifacts referenced by the task: TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, REQUIREMENTS.md
+- Current docs for the playbook's libs (syntax/API/config) — MCP context7 (`resolve-library-id` + `query-docs`) when available; this playbook defines the house pattern, not current syntax
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Nenhum artefato de módulo — este playbook só orienta a implementação aplicada pelos executors de dev (`gm-dev-backend`): código C#, testes xUnit e relatório da task
+- No module artifacts — this playbook only guides the implementation applied by the dev executors (`gm-dev-backend`): C# code, xUnit tests and the task report
 
-## Nunca edita
+## Never edits
 
-- Artefatos de spec do módulo (REQUIREMENTS.md, DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, COMPLIANCE.md, TASKS.md) — read-only
-- `AGENTS.md` do repo alvo
+- Module spec artifacts (REQUIREMENTS.md, DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, COMPLIANCE.md, TASKS.md) — read-only
+- The target repo's `AGENTS.md`
 
 ## Tools
 
-- Capacidade `kit.graph` (política graph-first — FORMAT §10/DR-020): com o grafo disponível e índice fresco, mapeie o repo por navegação estruturada (`get_architecture`, `search_graph`, `trace_path`) ANTES de grep/glob; grep/glob ficam para literais e para o que o grafo não resolve. Índice stale → re-indexar antes de usar. Sem grafo → degradação `grep-fallback` declarada no relatório.
+- `kit.graph` capability (graph-first policy — FORMAT §10/DR-020): with the graph available and the index fresh, map the repo through structured navigation (`get_architecture`, `search_graph`, `trace_path`) BEFORE grep/glob; grep/glob are reserved for literals and for what the graph cannot resolve. Stale index → re-index before use. No graph → `grep-fallback` degradation declared in the report.
 
-- `file`/`glob`/`grep` — inspecionar código-fonte, `*.csproj` e configs (read-only)
-- `shell` — executar `dotnet build`, `dotnet test`, `dotnet ef` e verificar SDK
+- `file`/`glob`/`grep` — inspect source code, `*.csproj` and configs (read-only)
+- `shell` — run `dotnet build`, `dotnet test`, `dotnet ef` and verify the SDK
 
-## Modo de erro
+## Error mode
 
-`warn` — repo sem `*.csproj`/`*.sln` (stack desconhecida): sinalizar `needs-stack-playbook.`, seguir as convenções do `AGENTS.md` do repo e encerrar com orientação — não aplicar padrões .NET por inferência. .NET SDK divergente do TargetFramework não bloqueia: ajuste a versão e registre no relatório.
+`warn` — repo without `*.csproj`/`*.sln` (unknown stack): flag `needs-stack-playbook.`, follow the repo's `AGENTS.md` conventions and end with guidance — do not apply .NET patterns by inference. A .NET SDK diverging from the TargetFramework is not blocking: adjust the version and record it in the report.
 
-## Comandos de build e verificação
+## Build and verification commands
 
-| Ação | Comando |
-|------|---------|
-| Build + testes (verificação padrão) | `dotnet build && dotnet test && dotnet format --verify-no-changes` |
-| Teste por nome/classe | `dotnet test --filter "FullyQualifiedName~<TestName>"` |
-| Formatar / verificar formato | `dotnet format` / `dotnet format --verify-no-changes` |
+| Action | Command |
+|--------|---------|
+| Build + tests (standard verification) | `dotnet build && dotnet test && dotnet format --verify-no-changes` |
+| Test by name/class | `dotnet test --filter "FullyQualifiedName~<TestName>"` |
+| Format / verify formatting | `dotnet format` / `dotnet format --verify-no-changes` |
 | Run (app) | `dotnet run --project <Project>.Api` |
-| Cobertura | `dotnet test /p:CollectCoverage=true` |
-| Restaurar / limpar | `dotnet restore` / `dotnet clean` |
+| Coverage | `dotnet test /p:CollectCoverage=true` |
+| Restore / clean | `dotnet restore` / `dotnet clean` |
 
-### EF Core — Migrações
+### EF Core — Migrations
 
-| Ação | Comando |
-|------|---------|
-| Adicionar migração | `dotnet ef migrations add <Name> --project <Project>.Infrastructure` |
-| Listar / aplicar / remover | `dotnet ef migrations list` / `database update` / `migrations remove` |
-| Script SQL da migração | `dotnet ef migrations script --project <Project>.Infrastructure` |
+| Action | Command |
+|--------|---------|
+| Add migration | `dotnet ef migrations add <Name> --project <Project>.Infrastructure` |
+| List / apply / remove | `dotnet ef migrations list` / `database update` / `migrations remove` |
+| Migration SQL script | `dotnet ef migrations script --project <Project>.Infrastructure` |
 
-**Pré-verificação de ambiente:** confirme `dotnet --version` ≥ TargetFramework do `*.csproj` (ex: .NET 8 para net8.0). SDK divergente é pitfall comum — ajuste antes de buildar.
+**Environment pre-check:** confirm `dotnet --version` ≥ the `*.csproj` TargetFramework (e.g. .NET 8 for net8.0). A divergent SDK is a common pitfall — fix it before building.
 
-**Convenção de migrações (crítica):**
+**Migration convention (critical):**
 
-- Sempre gerar migrações com `dotnet ef migrations add` — nunca escrever na mão.
-  A descoberta do EF Core (`MigrationsAssembly.AddMigrationsFromAssembly`) filtra por
-  `[DbContext]` **antes** de qualquer log: migração hand-written sem os atributos é
-  silenciosamente ignorada (classe morta — invisível para `Database.MigrateAsync()`,
-  `dotnet ef migrations list` e designer).
-- Toda migração hand-written PRECISA de `[DbContext(typeof(<Contexto>))]` **e**
-  `[Migration("<id>")]`. Sem os dois, o deploy em ambiente novo quebra
-  (tabelas/colunas aplicadas só no histórico `__EFMigrationsHistory`, sem fonte no repo).
-- Migrações em **pasta única** `Migrations/`, junto com `*ModelSnapshot.cs` —
-  nunca duas pastas de migrations coexistindo.
-- Antes de commitar mudanças de modelo: `dotnet ef migrations has-pending-model-changes`
-  deve responder "No changes".
-- **Nunca** suprimir `RelationalEventId.PendingModelChangesWarning` em DI —
-  o aviso existe para detectar drift modelo ↔ snapshot.
-- `dotnet watch` ignora mudanças sem delta de IL: em container de dev, rodar
-  `docker exec <container> dotnet build <projeto>.csproj` antes de reiniciar.
+- Always generate migrations with `dotnet ef migrations add` — never write them by hand.
+  EF Core's discovery (`MigrationsAssembly.AddMigrationsFromAssembly`) filters by
+  `[DbContext]` **before** any logging: a hand-written migration without the attributes is
+  silently ignored (dead class — invisible to `Database.MigrateAsync()`,
+  `dotnet ef migrations list` and the designer).
+- Every hand-written migration NEEDS `[DbContext(typeof(<Context>))]` **and**
+  `[Migration("<id>")]`. Without both, deploying to a new environment breaks
+  (tables/columns applied only in the `__EFMigrationsHistory` history, with no source in the repo).
+- Migrations in a **single folder** `Migrations/`, together with `*ModelSnapshot.cs` —
+  never let two migration folders coexist.
+- Before committing model changes: `dotnet ef migrations has-pending-model-changes`
+  must answer "No changes".
+- **Never** suppress `RelationalEventId.PendingModelChangesWarning` in DI —
+  the warning exists to detect model ↔ snapshot drift.
+- `dotnet watch` ignores changes without an IL delta: in a dev container, run
+  `docker exec <container> dotnet build <project>.csproj` before restarting.
 
-## Estrutura de projeto típica (Clean Architecture)
+## Typical project structure (Clean Architecture)
 
 ```
 <Repo>/
 ├── <Solution>.sln
 ├── Directory.Build.props              # nullable, implicit usings, treatments
-├── <Project>.Api/                     # Apresentação
+├── <Project>.Api/                     # Presentation
 │   ├── Program.cs                     # Entry point + DI composition
-│   ├── Controllers/V1/ V2/            # REST versionado ([ApiVersion])
+│   ├── Controllers/V1/ V2/            # Versioned REST ([ApiVersion])
 │   ├── Middleware/                    # Exception, CorrelationId, Tenant
-│   ├── Extensions/                    # DI extensions por camada
+│   ├── Extensions/                    # DI extensions per layer
 │   └── appsettings.json
-├── <Project>.Application/             # Negócio (CQRS)
+├── <Project>.Application/             # Business (CQRS)
 │   ├── DependencyInjection.cs
 │   ├── Abstractions/                  # ICommand/IQuery, Result<T>, PagedResult
 │   ├── Behaviors/                     # ValidationBehavior, LoggingBehavior
-│   ├── Features/<Feature>/            # Command/Handler/Validator/Dto por feature
+│   ├── Features/<Feature>/            # Command/Handler/Validator/Dto per feature
 │   └── Mappings/                      # AutoMapper profiles
 ├── <Project>.Domain/                  # Primitives, Interfaces, Exceptions, Enums
 ├── <Project>.Infrastructure/          # Persistence (DbContext, Configurations), Observability
-├── <Project>.UnitTests/               # Testes por feature (xUnit)
-└── <Project>.IntegrationTests/        # Fixtures (se existir)
+├── <Project>.UnitTests/               # Tests per feature (xUnit)
+└── <Project>.IntegrationTests/        # Fixtures (if present)
 ```
 
-## Padrões dominantes
+## Dominant patterns
 
-### CQRS com MediatR
-- Commands (escrita) e queries (leitura) como `record ... : ICommand<T>/IQuery<T>`
-- Handler `IRequestHandler<TCommand, Result<TDto>>`; persiste via `IApplicationDbContext`
-- Registro: `services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(...))` + validators por assembly
+### CQRS with MediatR
+- Commands (writes) and queries (reads) as `record ... : ICommand<T>/IQuery<T>`
+- Handler `IRequestHandler<TCommand, Result<TDto>>`; persists via `IApplicationDbContext`
+- Registration: `services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(...))` + validators per assembly
 
-### Result Pattern (não exceptions para business logic)
-- `Result`/`Result<T>` com `IsSuccess`/`Error(Code, Message)`; controller retorna
-  `CreatedAtAction` ou `BadRequest(result.Error)` — sem throw para fluxo normal
+### Result Pattern (no exceptions for business logic)
+- `Result`/`Result<T>` with `IsSuccess`/`Error(Code, Message)`; the controller returns
+  `CreatedAtAction` or `BadRequest(result.Error)` — no throwing for the normal flow
 
 ### FluentValidation
-- Um validator por command/query (`AbstractValidator<T>`), registrado via
-  `AddValidatorsFromAssemblyContaining<>()`; disparado pelo `ValidationBehavior`
-  (pipeline MediatR — validação ANTES de logging na ordem de registro)
+- One validator per command/query (`AbstractValidator<T>`), registered via
+  `AddValidatorsFromAssemblyContaining<>()`; triggered by the `ValidationBehavior`
+  (MediatR pipeline — validation BEFORE logging in registration order)
 
 ### EF Core
-- `IEntityTypeConfiguration<T>` por entity, aplicados via
-  `ApplyConfigurationsFromAssembly` no `OnModelCreating`
-- DbContext em Infrastructure com DI: `AddDbContext<AppDbContext>(o => o.UseSqlServer(...))`
+- `IEntityTypeConfiguration<T>` per entity, applied via
+  `ApplyConfigurationsFromAssembly` in `OnModelCreating`
+- DbContext in Infrastructure with DI: `AddDbContext<AppDbContext>(o => o.UseSqlServer(...))`
 
 ### API Versioning + Middleware
-- Controller: `[ApiController]`, `[ApiVersion("1.0")]`, rota `v{version:apiVersion}/[controller]`
-- Pipeline Program.cs: correlation id → middleware custom → auth → controllers → health
+- Controller: `[ApiController]`, `[ApiVersion("1.0")]`, route `v{version:apiVersion}/[controller]`
+- Program.cs pipeline: correlation id → custom middleware → auth → controllers → health
 
-### DI por camada
-- Extension methods `AddApplicationServices`/`AddInfrastructureServices` — um por projeto
+### Layered DI
+- Extension methods `AddApplicationServices`/`AddInfrastructureServices` — one per project
 
-## Testes
+## Tests
 
 - **Stack:** xUnit + Moq + FluentAssertions; naming `Method_Scenario_ExpectedResult`
-  (ex: `GetUser_WithValidId_ReturnsUser`); AAA sem lógica no teste
-- **Handler:** mock de `IApplicationDbContext` (Moq), verify de `Add`/`SaveChanges`;
-  `[Theory]/[InlineData]` para cenários de erro do contrato
+  (e.g. `GetUser_WithValidId_ReturnsUser`); AAA with no logic in the test
+- **Handler:** mock `IApplicationDbContext` (Moq), verify `Add`/`SaveChanges`;
+  `[Theory]/[InlineData]` for contract error scenarios
 - **Validator:** `TestValidate` + `ShouldHaveValidationErrorFor` (FluentValidation.TestExtensions)
-- **Pacotes (UnitTests.csproj):** xunit, xunit.runner.visualstudio, Microsoft.NET.Test.Sdk,
+- **Packages (UnitTests.csproj):** xunit, xunit.runner.visualstudio, Microsoft.NET.Test.Sdk,
   Moq, FluentAssertions, FluentValidation.TestExtensions
 
 ## Pitfalls
 
-1. **DI lifecycle mismatch** — `AddSingleton` com service `Scoped` (ex: DbContext) quebra thread-safety; confira lifecycle por dependência
-2. **Sync-over-async** — nunca `.Result`/`.Wait()`/`.GetAwaiter().GetResult()` em contexto async (deadlock em ASP.NET Core)
-3. **Nullable reference types** — `<Nullable>enable</Nullable>` em `Directory.Build.props`; `?` em opcionais, `!` só com certeza
-4. **EF tracking** — `AsNoTracking()` em queries de leitura; sem lazy loading em APIs
-5. **EF N+1** — `Include()`/`ThenInclude()` para eager loading
-6. **Retorno de endpoint** — `IActionResult` com tipos explícitos; `TypedResults` em minimal APIs
-7. **Versioning inconsistente** — `[ApiVersion]` + rota versionada; não misturar versões no mesmo controller
-8. **Segredos** — User Secrets em dev, Variable Groups em prod; nunca commit segredo real
-9. **MediatR registration order** — behaviors rodam na ordem registrada; validação antes de logging
-10. **EF migration sem snapshot** — `*ModelSnapshot.cs` atualizado antes de nova migração
-11. **Testes sem cleanup** — `IClassFixture<T>` para estado compartilhado; `IAsyncLifetime` para cleanup assíncrono
-12. **Controller sem `[ApiController]`** — validação automática e `[FromBody]` deixam de funcionar
-13. **Migrações órfãs no histórico** — migração em `__EFMigrationsHistory` sem fonte no repo indica hand-written ignorada/perdida; cruzar `dotnet ef migrations list` com o histórico antes de deploy em ambiente novo
+1. **DI lifecycle mismatch** — `AddSingleton` with a `Scoped` service (e.g. DbContext) breaks thread-safety; check the lifecycle per dependency
+2. **Sync-over-async** — never `.Result`/`.Wait()`/`.GetAwaiter().GetResult()` in an async context (deadlock in ASP.NET Core)
+3. **Nullable reference types** — `<Nullable>enable</Nullable>` in `Directory.Build.props`; `?` on optionals, `!` only when certain
+4. **EF tracking** — `AsNoTracking()` on read queries; no lazy loading in APIs
+5. **EF N+1** — `Include()`/`ThenInclude()` for eager loading
+6. **Endpoint return** — `IActionResult` with explicit types; `TypedResults` in minimal APIs
+7. **Inconsistent versioning** — `[ApiVersion]` + versioned route; do not mix versions in the same controller
+8. **Secrets** — User Secrets in dev, Variable Groups in prod; never commit a real secret
+9. **MediatR registration order** — behaviors run in registration order; validation before logging
+10. **EF migration without snapshot** — `*ModelSnapshot.cs` updated before a new migration
+11. **Tests without cleanup** — `IClassFixture<T>` for shared state; `IAsyncLifetime` for asynchronous cleanup
+12. **Controller without `[ApiController]`** — automatic validation and `[FromBody]` stop working
+13. **Orphan migrations in the history** — a migration in `__EFMigrationsHistory` with no source in the repo indicates an ignored/lost hand-written one; cross-check `dotnet ef migrations list` against the history before deploying to a new environment
 
 ## Quality Checks
 
-### Automação
+### Automation
 
-| Check | Comando | O que verifica |
-|-------|---------|----------------|
-| Formatação | `dotnet format --verify-no-changes` | Estilo, espaçamento, arranging |
-| Build warnings | `dotnet build -warnaserror` | warnings do compilador |
-| Lint (se habilitado) | Roslyn analyzers via build | Code analysis rules |
-| Testes | `dotnet test --verbosity normal` | Suíte completa verde |
-| Cobertura | `dotnet test /p:CollectCoverage=true` | Line/branch coverage |
+| Check | Command | What it verifies |
+|-------|---------|------------------|
+| Formatting | `dotnet format --verify-no-changes` | Style, spacing, arranging |
+| Build warnings | `dotnet build -warnaserror` | compiler warnings |
+| Lint (if enabled) | Roslyn analyzers via build | Code analysis rules |
+| Tests | `dotnet test --verbosity normal` | Entire suite green |
+| Coverage | `dotnet test /p:CollectCoverage=true` | Line/branch coverage |
 
-### Padrões da stack
+### Stack standards
 
-- **Naming:** `PascalCase` para classes/métodos, `_camelCase` para fields privados, `SCREAMING_SNAKE_CASE` para constantes
-- **Testes:** `Method_Scenario_ExpectedResult` (ex: `GetUser_WithValidId_ReturnsUser`)
-- **Estrutura:** Clean Architecture (Api → Application → Domain → Infrastructure)
-- **DI:** Extension methods por camada (`AddApplicationServices`, `AddInfrastructureServices`)
+- **Naming:** `PascalCase` for classes/methods, `_camelCase` for private fields, `SCREAMING_SNAKE_CASE` for constants
+- **Tests:** `Method_Scenario_ExpectedResult` (e.g. `GetUser_WithValidId_ReturnsUser`)
+- **Structure:** Clean Architecture (Api → Application → Domain → Infrastructure)
+- **DI:** Extension methods per layer (`AddApplicationServices`, `AddInfrastructureServices`)
 
-### Limites
+### Limits
 
-| Check | Limite | Severidade |
-|-------|--------|------------|
-| Método | ≤ 30 linhas | error |
-| Classe | ≤ 300 linhas | error |
-| Parâmetros | ≤ 4 | warning |
-| Complexidade ciclomática | ≤ 10 | warning |
-| Dependências por classe | ≤ 7 | warning |
+| Check | Limit | Severity |
+|-------|-------|----------|
+| Method | ≤ 30 lines | error |
+| Class | ≤ 300 lines | error |
+| Parameters | ≤ 4 | warning |
+| Cyclomatic complexity | ≤ 10 | warning |
+| Dependencies per class | ≤ 7 | warning |
 
-## Algoritmo
+## Algorithm
 
-1. **Detectar stack:** confirme `*.csproj` ou `*.sln` no repo alvo. Sem eles → `warn` (ver Modo de erro).
-2. **Carregar convenções:** leia o `AGENTS.md` do repo (precedência sobre este playbook) e confira TargetFramework no `*.csproj`.
-3. **Contextualizar a task:** leia os artefatos de spec referenciados (TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md) para saber o **o quê**.
-4. **Antes de codar — verificar se o repo é vazio:** chame `gm-stack-boilerplate` para clonar o boilerplate curado em vez de scaffold genérico:
-   - Se o repo tiver menos que 3 arquivos (só README, .gitignore, LICENSE), está vazio → carregue `gm-stack-boilerplate` (ou invoque-a direto).
-   - Se o boilerplate for aplicado com sucesso, pule o scaffold manual (repos populados com .NET 10 + PostgreSQL + Docker + CI + Clean Architecture + MediatR + EF Core). Siga os padrões do boilerplate (estrutura, convenções, DI), que têm precedência sobre o playbook.
-   - Se o boilerplate não se aplicar (stack sem template no registry, repo já populado, ou falha), siga o passo 5 normalmente.
-5. **Aplicar na implementação:** use os padrões deste playbook (Clean Architecture, CQRS/MediatR, Result, FluentValidation, EF Core) ao codar.
-6. **Verificar:** rode `dotnet build && dotnet test && dotnet format --verify-no-changes` com a suíte inteira verde.
-7. **Relatar:** arquivos tocados, testes verdes, decisões tomadas, RNs cobertas.
+1. **Detect the stack:** confirm `*.csproj` or `*.sln` in the target repo. Without them → `warn` (see Error mode).
+2. **Load conventions:** read the repo's `AGENTS.md` (precedence over this playbook) and check the TargetFramework in the `*.csproj`.
+3. **Contextualize the task:** read the referenced spec artifacts (TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md) to know the **what**.
+4. **Before coding — check whether the repo is empty:** call `gm-stack-boilerplate` to clone the curated boilerplate instead of a generic scaffold:
+   - If the repo has fewer than 3 files (README, .gitignore, LICENSE only), it is empty → load `gm-stack-boilerplate` (or invoke it directly).
+   - If the boilerplate is applied successfully, skip the manual scaffold (repos populated with .NET 10 + PostgreSQL + Docker + CI + Clean Architecture + MediatR + EF Core). Follow the boilerplate's patterns (structure, conventions, DI), which take precedence over the playbook.
+   - If the boilerplate does not apply (stack without a template in the registry, repo already populated, or failure), proceed to step 5 normally.
+5. **Apply to the implementation:** use this playbook's patterns (Clean Architecture, CQRS/MediatR, Result, FluentValidation, EF Core) when coding.
+6. **Verify:** run `dotnet build && dotnet test && dotnet format --verify-no-changes` with the entire suite green.
+7. **Report:** files touched, tests green, decisions made, RNs covered.
 
-## Casos de Borda
+## Edge cases
 
-- **Repo multi-solution (`.sln` em subpasta):** usar `dotnet build <path>/<Solution>.sln`; reportar se há múltiplos `.sln` sem clareza qual usar
-- **Projeto com Docker:** testar build dentro do container se `Dockerfile` existir — `docker build -f <Project>.Api/Dockerfile.dev .`
-- **Projeto com testes de integração:** usar TestContainers ou banco de teste separado; não testar contra banco de dev
-- **Versioning de API:** se o projeto não tem versioning configurado, usar `[ApiVersion("1.0")]` e documentar como decidido
-- **EF Core sem migrations:** se não há `Migrations/` folder, criar `InitialCreate` migration antes de implementar
-- **`.editorconfig` ausente:** perguntar ao operador sobre convenções de formatação (tabs vs spaces, naming)
-- **Projeto legado (.NET Framework):** se `TargetFramework` é `net4*`, não é .NET Core — reportar `needs-stack-playbook.`
+- **Multi-solution repo (`.sln` in a subfolder):** use `dotnet build <path>/<Solution>.sln`; report if there are multiple `.sln` files without clarity on which to use
+- **Project with Docker:** test the build inside the container if a `Dockerfile` exists — `docker build -f <Project>.Api/Dockerfile.dev .`
+- **Project with integration tests:** use TestContainers or a separate test database; do not test against the dev database
+- **API versioning:** if the project has no versioning configured, use `[ApiVersion("1.0")]` and document it as decided
+- **EF Core without migrations:** if there is no `Migrations/` folder, create the `InitialCreate` migration before implementing
+- **`.editorconfig` missing:** ask the operator about formatting conventions (tabs vs spaces, naming)
+- **Legacy project (.NET Framework):** if `TargetFramework` is `net4*`, it is not .NET Core — report `needs-stack-playbook.`
 
-## Formato de commit
+## Commit format
 
 ```
-feat(<modulo>): <descricao-curta> — refs RN-XXX
+feat(<module>): <short-description> — refs RN-XXX
 ```

@@ -5,427 +5,428 @@ description: >-
 requires: [file, edit, glob, grep, shell, ask]
 ---
 
-# gm-setup — Wizard de Primeira Configuração do workflow
+# gm-setup — Workflow First-Time Setup Wizard
 
-Onboarding de máquina nova: configura os artefatos **locais** (que não
-versionados) com os paths desta máquina e valida o ambiente. Idempotente
-— pode ser reexecutado; passos já completos são pulados.
+New-machine onboarding: configures the **local** (unversioned)
+artifacts with this machine's paths and validates the environment. Idempotent
+— can be re-run; already-complete steps are skipped.
 
-## Contexto do problema que resolve
+## Problem context it solves
 
-Os componentes do kit (`agents/gm-*.md`, `skills/gm-*/SKILL.md`) são
-CACHE reconstrutível (materializados pelo `golmet install --profile
-completo`) — o que varia por máquina vive em dois artefatos locais:
+The kit components (`agents/gm-*.md`, `skills/gm-*/SKILL.md`) are
+a rebuildable CACHE (materialized by `golmet install --profile
+completo`) — what varies per machine lives in two local artifacts:
 
-| Artefato | O que contém | Versionado? |
+| Artifact | What it contains | Versioned? |
 |----------|-------------|-------------|
-| `AGENTS.md` (`~/.config/opencode/`) | blocos `<!-- azure-devops -->`, `<!-- org-pack -->` (quando o cliente tiver pack — IMP-105), `<!-- projeto-padrao -->`, `<!-- gm-pack-accumulation -->`, `<!-- knowledge-routing -->` + Índice de Referências lazy (`profile/`, IMP-048) | ❌ gitignored — nasce do template do kit via `golmet template agents` (IMP-105) |
-| `opencode.jsonc` (`~/.config/opencode/`) | `permission.external_directory` + `agent.gm-dev-*.permission` (overrides de path) | ❌ gitignored |
-| `profile/client-profile.md` (`profile/`) | defaults do cliente (org Azure, projeto, repos, usuário, diretório de projetos — IMP-103) | ❌ gitignore explícito (dado de cliente nunca versionado) |
-| `profile/operator-profile.md` (`profile/`) | identidade do operador desta máquina (nome, e-mail, papel, contas git/GitHub — IMP-136) | ❌ gitignore explícito (dado pessoal nunca versionado) |
-| `.secrets/` (`~/.config/opencode/.secrets/`) | credenciais (APM Keys, PATs, tokens) referenciadas via `{file:...}` | ❌ gitignored |
+| `AGENTS.md` (`~/.config/opencode/`) | `<!-- azure-devops -->`, `<!-- org-pack -->` blocks (when the client has a pack — IMP-105), `<!-- projeto-padrao -->`, `<!-- gm-pack-accumulation -->`, `<!-- knowledge-routing -->` + lazy Reference Index (`profile/`, IMP-048) | ❌ gitignored — born from the kit template via `golmet template agents` (IMP-105) |
+| `opencode.jsonc` (`~/.config/opencode/`) | `permission.external_directory` + `agent.gm-dev-*.permission` (path overrides) | ❌ gitignored |
+| `profile/client-profile.md` (`profile/`) | client defaults (Azure org, project, repos, user, projects directory — IMP-103) | ❌ explicit gitignore (client data never versioned) |
+| `profile/operator-profile.md` (`profile/`) | operator identity of this machine (name, e-mail, role, git/GitHub accounts — IMP-136) | ❌ explicit gitignore (personal data never versioned) |
+| `.secrets/` (`~/.config/opencode/.secrets/`) | credentials (APM keys, PATs, tokens) referenced via `{file:...}` | ❌ gitignored |
 
-Este wizard preenche/repõe esses artefatos e valida o ambiente. O template
-versionado do AGENTS.md obtém-se via `golmet template agents` (emit do embed
-— o kit NÃO deposita template no config: **template é etapa de construção —
-vive no kit; o config carrega só os definitivos**). O local é gerado dele +
-client-profile; nunca invente conteúdo fora dos blocos marcadores. Perfis:
+This wizard fills in/restores these artifacts and validates the environment. The versioned
+AGENTS.md template is obtained via `golmet template agents` (emitted from the embed
+— the kit does NOT deposit the template into the config: **the template is a build step —
+it lives in the kit; the config carries only the final files**). The local one is generated from it +
+client-profile; never invent content outside the marker blocks. Profiles:
 `golmet template client-profile` / `golmet template operator-profile`.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `~/.config/opencode/AGENTS.md` — blocos existentes (azure, projeto-padrao, repositorios) e índice lazy
-- `~/.config/opencode/profile/*.md` — arquivos de referência lazy existentes (IMP-048)
-- `profile/client-profile.md` — perfil do cliente (IMP-103); esqueleto novo via `golmet template client-profile` (o kit não deposita template no config — M12)
-- `profile/operator-profile.md` — perfil do operador (IMP-136); esqueleto novo via `golmet template operator-profile`
-- `~/.config/opencode/opencode.jsonc` — permission e agent overrides existentes
-- `~/.config/opencode/skills/gm-azure-setup/SKILL.md` — prerequisites de Azure
-- `<raiz-de-projetos>/REPOSITORIES.md` (ou o path do bloco `<!-- repositorios -->`) — inventário de repos para validação de clones — OPCIONAL: só no perfil **completo**; core-only não lê nem valida
+- `~/.config/opencode/AGENTS.md` — existing blocks (azure, projeto-padrao, repositorios) and the lazy index
+- `~/.config/opencode/profile/*.md` — existing lazy reference files (IMP-048)
+- `profile/client-profile.md` — client profile (IMP-103); new skeleton via `golmet template client-profile` (the kit does not deposit the template into the config — M12)
+- `profile/operator-profile.md` — operator profile (IMP-136); new skeleton via `golmet template operator-profile`
+- `~/.config/opencode/opencode.jsonc` — existing permission and agent overrides
+- `~/.config/opencode/skills/gm-azure-setup/SKILL.md` — Azure prerequisites
+- `<projects-root>/REPOSITORIES.md` (or the path from the `<!-- repositorios -->` block) — repo inventory for clone validation — OPTIONAL: only in the **full** profile; core-only neither reads nor validates it
 
-**Pessoal-por-design (obrigatório ao final do setup):** registre em `<config-root>/.golmet/personal.json` (`{"version": 1, "paths": [...], "updated_at": RFC3339}`) todos os arquivos de estado pessoal criados/editados nesta execução — `AGENTS.md`, `profile/client-profile.md`, `profile/operator-profile.md`, `opencode.jsonc`, `cli.json`, `service.json` — para que o `golmet doctor --engine <id>` os classifique como **pessoal-por-design (isento)** em vez de "não-versionado em risco" (IMP-103/136: dado de cliente/operador nunca versionado). Path exato de arquivo ou terminado em `/` para subárvore.
+**Personal-by-design (mandatory at the end of setup):** register in `<config-root>/.golmet/personal.json` (`{"version": 1, "paths": [...], "updated_at": RFC3339}`) every personal-state file created/edited in this run — `AGENTS.md`, `profile/client-profile.md`, `profile/operator-profile.md`, `opencode.jsonc`, `cli.json`, `service.json` — so that `golmet doctor --engine <id>` classifies them as **personal-by-design (exempt)** instead of "unversioned at risk" (IMP-103/136: client/operator data never versioned). Exact file path, or ending in `/` for a subtree.
 
-- Catálogo de tools da sessão — presença da tool `jev_classify` (runtime Jev provido pelo harness da sessão; Passo 5d delega ao `gm-jev-setup`)
-## Gera (downstream)
+- Session tool catalog — presence of the `jev_classify` tool (Jev runtime provided by the session harness; Step 5d delegates to `gm-jev-setup`)
+## Generates (downstream)
 
-- Edição em `~/.config/opencode/AGENTS.md` — bloco `<!-- projeto-padrao -->` e Índice de Referências lazy (merge, idempotente)
-- Substituição no AGENTS.md gerado: o placeholder `rules/<pack-da-organizacao>.md` (índice lazy e bloco `<!-- org-pack -->`) é trocado pelo valor "Regra da organização" do perfil (ex.: `packs/<id>/rules/<assunto>.md` — leitura IN-PLACE do working copy do state pack, **uma norma por arquivo com gatilho próprio**; o kit NÃO copia a rule para o config); sem pack, a linha do índice é removida (IMP-115)
-- Edição em `~/.config/opencode/opencode.jsonc` — `permission.external_directory` + `agent.gm-dev-backend/frontend.permission` com os paths da máquina
-- Relatório textual de validação de ambiente (não persiste arquivo)
-- Criação/atualização de `~/.config/opencode/profile/client-profile.md` — defaults do cliente (gitignored; IMP-103)
-- Criação/atualização de `~/.config/opencode/profile/operator-profile.md` — identidade do operador (gitignored; IMP-136)
+- Edits to `~/.config/opencode/AGENTS.md` — the `<!-- projeto-padrao -->` block and the lazy Reference Index (merge, idempotent)
+- Replacement in the generated AGENTS.md: the `rules/<org-pack>.md` placeholder (lazy index and `<!-- org-pack -->` block) is swapped for the profile's "Organization rule" value (e.g.: `packs/<id>/rules/<topic>.md` — IN-PLACE reading of the state pack's working copy, **one rule per file with its own trigger**; the kit does NOT copy the rule into the config); with no pack, the index line is removed (IMP-115)
+- Edits to `~/.config/opencode/opencode.jsonc` — `permission.external_directory` + `agent.gm-dev-backend/frontend.permission` with this machine's paths
+- Textual environment-validation report (does not persist a file)
+- Creation/update of `~/.config/opencode/profile/client-profile.md` — client defaults (gitignored; IMP-103)
+- Creation/update of `~/.config/opencode/profile/operator-profile.md` — operator identity (gitignored; IMP-136)
 
-## Nunca edita
+## Never edits
 
-- Agentes e skills gerados pelo kit (`agents/gm-*.md`, `skills/gm-*/SKILL.md`) - são CACHE reconstrutível; reparo via `golmet install --profile completo` (o kit nunca edita à mão o que o kit materializa)
-- Blocos `provider`, `model`, `mcp` do opencode.jsonc — só `permission` e `agent`
-- Artefatos de módulo workflow (REQUIREMENTS, TASKS, etc.)
-- Remote — este wizard nunca commita nem push
+- Kit-generated agents and skills (`agents/gm-*.md`, `skills/gm-*/SKILL.md`) - they are a rebuildable CACHE; repair via `golmet install --profile completo` (the kit never hand-edits what the kit materializes)
+- The `provider`, `model`, `mcp` blocks of opencode.jsonc — only `permission` and `agent`
+- Workflow module artifacts (REQUIREMENTS, TASKS, etc.)
+- Remote — this wizard never commits or pushes
 
 ## Tools
 
 - `read` (AGENTS.md, opencode.jsonc, REPOSITORIES.md)
-- `glob` (detectar módulos/repos no filesystem)
-- `question` (perguntar paths e opções — 1 pergunta por bloco)
-- `edit`/`write` (editar os artefatos locais — AGENTS.md, opencode.jsonc e perfis de `profile/`)
-  gm-pia-connect-setup somente se existir na instalação — skill de pack opcional, IMP-105)
-- `bash` (validação de ambiente conforme o perfil de adoção: core-only valida só gh/git; completo valida Test-Path, java -version, mvn -version, node -v)
-- `skill` (delegar gm-azure-setup / gm-gh-setup / gm-aws-setup / gm-jev-setup; gm-pia-connect-setup somente se existir na instalação — skill de pack opcional, IMP-105)
+- `glob` (detect modules/repos on the filesystem)
+- `question` (ask paths and options — 1 question per block)
+- `edit`/`write` (edit the local artifacts — AGENTS.md, opencode.jsonc and the `profile/` profiles)
+  gm-pia-connect-setup only if it exists in the installation — optional pack skill, IMP-105)
+- `bash` (environment validation per the adoption profile: core-only validates only gh/git; full validates Test-Path, java -version, mvn -version, node -v)
+- `skill` (delegate gm-azure-setup / gm-gh-setup / gm-aws-setup / gm-jev-setup; gm-pia-connect-setup only if it exists in the installation — optional pack skill, IMP-105)
 
-## Modo de erro
+## Error mode
 
-`warn` — validações de ambiente que falharem não bloqueiam a conclusão:
- entram no relatório como ⚠️ com orientação de correção. Só é `strict`
- na escrita do opencode.jsonc (JSONC inválido quebra o OpenCode — validade
- o resultado com parse antes de encerrar).
+`warn` — failed environment validations do not block completion:
+ they enter the report as ⚠️ with remediation guidance. Only `strict`
+ when writing opencode.jsonc (invalid JSONC breaks OpenCode — validate
+ the result with a parse before finishing).
 
-## Formato de commit
+## Commit format
 
-Nenhum — este wizard edita apenas artefatos **locais** (gitignored) e
-nunca commita.
+None — this wizard edits only **local** (gitignored) artifacts and
+never commits.
 
-## Algoritmo
+## Algorithm
 
-### Fluxo síncrono (obrigatório)
+### Synchronous flow (mandatory)
 
-O wizard executa os passos em **ordem sequencial**, esperando a conclusão
-de cada um antes de prosseguir. O usuário pode **pular** qualquer passo
-opcional, mas nunca executar dois passos em paralelo.
+The wizard executes the steps in **sequential order**, waiting for each one
+to complete before proceeding. The user may **skip** any optional
+step, but must never run two steps in parallel.
 
 ```
-Passo 0 → Passo 1 → Passo 2 → Passo 2b (perfil do cliente) → Passo 2c (perfil do operador) → Passo 3 → Passo 4 (Azure) → Passo 5 (PIA) → Passo 5b (gh) → Passo 5c (AWS) → Passo 5d (Jev) → Passo 6 → Passo 6b (Packs) → Passo 6c (hardening) → Passo 7
+Step 0 → Step 1 → Step 2 → Step 2b (client profile) → Step 2c (operator profile) → Step 3 → Step 4 (Azure) → Step 5 (PIA) → Step 5b (gh) → Step 5c (AWS) → Step 5d (Jev) → Step 6 → Step 6b (Packs) → Step 6c (hardening) → Step 7
     ↓          ↓           ↓           ↓                ↓              ↓
- [define]   [pular]     [pular]     [pular]          [pular]        [pular]
+ [defines]   [skip]     [skip]     [skip]          [skip]        [skip]
 ```
 
-### Passo 0 — Perfil de adoção (primeira pergunta — IMP-043, agrupada com o Passo 1)
+### Step 0 — Adoption profile (first question — IMP-043, grouped with Step 1)
 
-Uma única `question`: **"Qual o perfil de adoção?"** com duas opções:
+A single `question`: **"What is the adoption profile?"** with two options:
 
-- **Core-only** (sugerido como default quando o opencode.jsonc não tem o
-  MCP `azure-devops` habilitado e o usuário não mencionou tracker): só o
-  workflow. Sem tracker Azure, sem validações de stack de dev (mvn/ng/JDK
-  viram informativas no relatório), sem inventário de repos/REPOSITORIES.md.
-  Perfil gravado com campos de tracker/infra como
-  `<não configurado — core-only>`. **Passos pulados**: 4 (Azure), 5 (PIA) e
-  validações de stack do Passo 7 — marcados "não aplicável" no relatório.
-  **Passos mantidos**: 1, 2, 2b (apenas usuário + diretório + org_github),
-  2c (perfil do operador), 3, 5b (gh, opcional), 5c (AWS, opcional), 5d (Jev, opcional), 6, 6b (Packs), 6c (hardening), 7.
-- **Completo** — fluxo integral (tracker Azure, infra, packs, validações).
+- **Core-only** (suggested as the default when opencode.jsonc does not have the
+  MCP `azure-devops` enabled and the user did not mention a tracker): workflow
+  only. No Azure tracker, no dev-stack validations (mvn/ng/JDK
+  become informational in the report), no repo inventory/REPOSITORIES.md.
+  Profile recorded with tracker/infra fields as
+  `<not configured — core-only>`. **Skipped steps**: 4 (Azure), 5 (PIA) and
+  the Step 7 stack validations — marked "not applicable" in the report.
+  **Kept steps**: 1, 2, 2b (user + directory + org_github only),
+  2c (operator profile), 3, 5b (gh, optional), 5c (AWS, optional), 5d (Jev, optional), 6, 6b (Packs), 6c (hardening), 7.
+- **Full** — the complete flow (Azure tracker, infra, packs, validations).
 
-O modo é registrado no relatório final e no perfil (campo `modo` no
-client-profile) — reexecutar o wizard permite trocar.
+The mode is recorded in the final report and in the profile (`modo` field in the
+client-profile) — re-running the wizard allows switching it.
 
-### Passo 1 — Detectar estado atual
+### Step 1 — Detect current state
 
-Leia AGENTS.md e opencode.jsonc e monte o diagnóstico:
+Read AGENTS.md and opencode.jsonc and build the diagnosis:
 
-| Item | Fonte | Estado esperado |
+| Item | Source | Expected state |
 |------|-------|----------------|
-| Bloco `<!-- azure-devops -->` | AGENTS.md | org, project, team, iteration preenchidos |
-| Bloco `<!-- projeto-padrao -->` | AGENTS.md | diretório de projetos informado |
-| Bloco `<!-- repositorios -->` | AGENTS.md | caminho do REPOSITORIES.md |
-| Índice de Referências (lazy) | AGENTS.md | seção presente, 1 linha por `profile/*.md` (IMP-048) |
-| Arquivos `profile/*.md` | `~/.config/opencode/profile/` | cada arquivo referenciado no índice existe |
-| `permission.external_directory` | opencode.jsonc | inclui o diretório de projetos |
-| `agent.gm-dev-backend` / `agent.gm-dev-frontend` | opencode.jsonc | overrides de edit/write com o path |
+| `<!-- azure-devops -->` block | AGENTS.md | org, project, team, iteration filled in |
+| `<!-- projeto-padrao -->` block | AGENTS.md | projects directory provided |
+| `<!-- repositorios -->` block | AGENTS.md | REPOSITORIES.md path |
+| Reference Index (lazy) | AGENTS.md | section present, 1 line per `profile/*.md` (IMP-048) |
+| `profile/*.md` files | `~/.config/opencode/profile/` | every file referenced in the index exists |
+| `permission.external_directory` | opencode.jsonc | includes the projects directory |
+| `agent.gm-dev-backend` / `agent.gm-dev-frontend` | opencode.jsonc | edit/write overrides with the path |
 
-Exiba o diagnóstico antes de alterar qualquer coisa.
+Display the diagnosis before changing anything.
 
-### Passo 2 — Perguntar o diretório de projetos
+### Step 2 — Ask for the projects directory
 
-Via `question`, uma única pergunta: "Qual o diretório padrão onde ficam
-os seus projetos (ex: `<raiz-de-projetos>`)?"
+Via `question`, a single question: "What is the default directory where your
+projects live (e.g.: `<projects-root>`)?"
 
-- Se `<!-- projeto-padrao -->` já existe, ofereça o valor atual como default
-- Valide: se o diretório não existe no filesystem, confirme (pode ser
-  intencional — máquina nova) e marque como ⚠️ no relatório
+- If `<!-- projeto-padrao -->` already exists, offer the current value as the default
+- Validate: if the directory does not exist on the filesystem, confirm (it may be
+  intentional — new machine) and flag it as ⚠️ in the report
 
-### Passo 2b — Perfil do cliente (profile/client-profile.md — IMP-103)
+### Step 2b — Client profile (profile/client-profile.md — IMP-103)
 
-Coleta os defaults do cliente desta máquina e grava em
-`~/.config/opencode/profile/client-profile.md`, a partir do template
-versionado: esqueleto via `golmet template client-profile`. O perfil é a FONTE DE
-VERDADE do cliente para o workflow — skills de tracker (Azure DevOps,
-GitHub) leem o perfil em vez de hardcode.
+Collects this machine's client defaults and writes them to
+`~/.config/opencode/profile/client-profile.md`, from the versioned
+template: skeleton via `golmet template client-profile`. The profile is the client's SOURCE OF
+TRUTH for the workflow — tracker skills (Azure DevOps,
+GitHub) read the profile instead of hardcoding.
 
-1. Via `question` (pergunta consolidada), colete:
-   - organização Azure DevOps e projeto padrão — em **core-only**, grave
-     `<não configurado — core-only>` e pule estes campos
-   - usuário (nome + e-mail)
-   - repos padrão do setor (ex.: prefixos `PROD.*`) — em **core-only**, pule
-   - diretório de projetos (se ainda não coletado no Passo 2)
-   - organização GitHub (org_github) — usada por packs e gh-setup
-2. Grave `profile/client-profile.md` preenchendo o template. O arquivo é
-   gitignored — NUNCA versionar dado de cliente; se o `.gitignore` não
-   contiver `profile/client-profile.md`, adicione a linha.
-3. O wizard do Azure (Passo 4) e qualquer tracker passam a validar contra
-   o perfil — nunca contra valores hardcoded.
-4. Reexecutável: se o perfil já existe, mostre os valores e pergunte se
-   deseja atualizar (stale = atualizar).
+1. Via `question` (consolidated question), collect:
+   - Azure DevOps organization and default project — in **core-only**, record
+     `<not configured — core-only>` and skip these fields
+   - user (name + e-mail)
+   - sector default repos (e.g.: `PROD.*` prefixes) — in **core-only**, skip
+   - projects directory (if not already collected in Step 2)
+   - GitHub organization (org_github) — used by packs and gh-setup
+2. Write `profile/client-profile.md` filling in the template. The file is
+   gitignored — NEVER version client data; if the `.gitignore` does not
+   contain `profile/client-profile.md`, add the line.
+3. The Azure wizard (Step 4) and any tracker then validate against the
+   profile — never against hardcoded values.
+4. Re-runnable: if the profile already exists, show the values and ask whether
+   to update them (stale = update).
 
-### Passo 2c — Perfil do operador (profile/operator-profile.md — IMP-136)
+### Step 2c — Operator profile (profile/operator-profile.md — IMP-136)
 
-Coleta a identidade do operador DESTA máquina e grava em
-`~/.config/opencode/profile/operator-profile.md`, a partir do template
-versionado: esqueleto via `golmet template operator-profile`. O perfil é a FONTE DE
-VERDADE do operador: gm-clarify (triagem de PENDs — campo Responsável),
-gm-decision-log (campo Decisor) e o registro de IMPs (campo Autor) leem o
-perfil em vez de perguntar a cada sessão.
+Collects the operator identity of THIS machine and writes it to
+`~/.config/opencode/profile/operator-profile.md`, from the versioned
+template: skeleton via `golmet template operator-profile`. The profile is the operator's SOURCE OF
+TRUTH: gm-clarify (PEND triage — Responsible field),
+gm-decision-log (Decider field) and the IMP registry (Author field) read the
+profile instead of asking every session.
 
-1. Via `question` (pergunta consolidada), colete:
-   - nome e e-mail do operador
-   - papel (ex.: arquiteto, dev, PO)
-   - identidade git de commit (user.name / user.email — sugira os valores
-     atuais de `git config` como default)
-   - conta GitHub (username — sugira o login ativo de `gh auth status` como
-     default)
-2. Grave `profile/operator-profile.md` preenchendo o template. O arquivo é
-   gitignored — NUNCA versionar dado pessoal; se o `.gitignore` não
-   contiver `profile/operator-profile.md`, adicione a linha.
-3. Reexecutável (idempotente): se o perfil já existe, mostre os valores e
-   pergunte se deseja atualizar (stale = atualizar). 1 operador por
-   máquina — trocar de operador = editar o arquivo.
+1. Via `question` (consolidated question), collect:
+   - operator name and e-mail
+   - role (e.g.: architect, dev, PO)
+   - git commit identity (user.name / user.email — suggest the current
+     `git config` values as defaults)
+   - GitHub account (username — suggest the active login from `gh auth status` as
+     the default)
+2. Write `profile/operator-profile.md` filling in the template. The file is
+   gitignored — NEVER version personal data; if the `.gitignore` does not
+   contain `profile/operator-profile.md`, add the line.
+3. Re-runnable (idempotent): if the profile already exists, show the values and
+   ask whether to update them (stale = update). 1 operator per
+   machine — switching operators = edit the file.
 
-### Passo 3 — Aplicar config local
+### Step 3 — Apply local config
 
-1. **AGENTS.md (a partir do template — IMP-105):**
-   - Se `AGENTS.md` NÃO existir (máquina nova ou pós-`self-update` que
-     removeu o arquivo do versionamento): emita o esqueleto com `golmet template agents`
-     (versionado, neutro; `--out` grava em arquivo) para `AGENTS.md` e preencha os placeholders
-     `<preenchido pelo gm-setup>` com os valores do
-     `profile/client-profile.md` (tracker, diretório de projetos,
-     pack do acúmulo). O kit NÃO deposita template no config — template é etapa de construção: vive no kit; o config carrega só os definitivos (M12).
-   - Bloco `<!-- org-pack -->`: preencha SOMENTE se o perfil do cliente
-     tiver pack de organização (ex.: Acme → `packs/<id>/rules/<assunto>.md`);
-     cliente sem pack → mantenha o placeholder do template.
-   - Se `AGENTS.md` já existe: apenas sincronize os blocos marcadores
+1. **AGENTS.md (from the template — IMP-105):**
+   - If `AGENTS.md` does NOT exist (new machine or post-`self-update` that
+     removed the file from versioning): emit the skeleton with `golmet template agents`
+     (versioned, neutral; `--out` writes to a file) to `AGENTS.md` and fill in the placeholders
+     `<preenchido pelo gm-setup>` with the values from
+     `profile/client-profile.md` (tracker, projects directory,
+     accumulation pack). The kit does NOT deposit the template into the config — the template is a build step: it lives in the kit; the config carries only the final files (M12).
+   - `<!-- org-pack -->` block: fill it in ONLY if the client profile
+     has an organization pack (e.g.: Acme → `packs/<id>/rules/<topic>.md`);
+     client without a pack → keep the template placeholder.
+   - If `AGENTS.md` already exists: only synchronize the marker blocks
      (`<!-- projeto-padrao -->`, `<!-- gm-pack-accumulation -->`, azure/org-pack)
-     com o perfil (se já existe com valor igual, pule — idempotente; com
-     valor diferente, confirme a troca antes).
-2. **AGENTS.md — índice lazy (IMP-048):** se a seção "Índice de
-   Referências — lazy loading" estiver ausente (máquina antiga), repõe o
-   padrão: instrução CRITICAL (ler só sob demanda) + 1 linha por
-   `profile/*.md`. Se algum `profile/*.md` referenciado não existir,
-   oriente a ressincronização do estado versionado (`golmet pack update`
-   no pack que fornece as rules da org (packs/<id>/rules/), ou nova instalação do kit) e registre ⚠️ —
-   nunca crie conteúdo de rules/ da org por conta própria.
+     with the profile (if it already exists with the same value, skip — idempotent; with
+     a different value, confirm the swap first).
+2. **AGENTS.md — lazy index (IMP-048):** if the "Índice de
+   Referências — lazy loading" section is missing (old machine), restore the
+   default: CRITICAL instruction (read only on demand) + 1 line per
+   `profile/*.md`. If any referenced `profile/*.md` does not exist,
+   guide resynchronizing the versioned state (`golmet pack update`
+   on the pack that provides the org's rules (packs/<id>/rules/), or a fresh kit install) and record ⚠️ —
+   never create org rules/ content on your own.
 3. **opencode.jsonc**:
    - `permission.external_directory["<dir>/**"] = "allow"`
    - `agent.gm-dev-backend.permission = { edit: { "<dir>/**": "allow", "*": "ask" }, write: { ... } }`
-   - `agent.gm-dev-frontend.permission = { ... idem ... }`
-   - **Preserve** todas as chaves existentes (provider, model, mcp, hooks).
-     Edite por inserção cirúrgica — nunca reescreva o arquivo inteiro.
-   - Após editar, valide que o JSONC continua parseável.
+   - `agent.gm-dev-frontend.permission = { ... same ... }`
+   - **Preserve** all existing keys (provider, model, mcp, hooks).
+     Edit by surgical insertion — never rewrite the whole file.
+   - After editing, validate that the JSONC still parses.
 
-### Passo 4 — Azure (síncrono, opcional)
+### Step 4 — Azure (synchronous, optional)
 
-Se o bloco `<!-- azure-devops -->` estiver ausente ou incompleto →
-pergunte: "Deseja configurar o Azure DevOps agora?"
+If the `<!-- azure-devops -->` block is missing or incomplete →
+ask: "Do you want to configure Azure DevOps now?"
 
-- **Sim** → carregue `gm-azure-setup` e **aguarde** a conclusão
-  completa antes de prosseguir para o Passo 5.
-- **Pular** → registre como pendência no relatório e siga para o Passo 5.
+- **Yes** → load `gm-azure-setup` and **wait** for full
+  completion before proceeding to Step 5.
+- **Skip** → record it as a pending item in the report and proceed to Step 5.
 
-### Passo 5 — PIA (síncrono, opcional)
+### Step 5 — PIA (synchronous, optional)
 
-Se o provider `pia-broker` não existir no opencode.jsonc → pergunte:
-"Deseja configurar o PIA agora?"
+If the `pia-broker` provider does not exist in opencode.jsonc → ask:
+"Do you want to configure PIA now?"
 
-- **Sim** → verifique se a skill `gm-pia-connect-setup` existe nesta
-  instalação (é skill de pack opcional — IMP-105, pode não estar presente).
-  Existe → carregue-a e **aguarde** a conclusão completa antes de prosseguir
-  para o Passo 5b. Não existe → registre ⚠️ pendência no relatório (padrão
-  do `@gm-onboarding-orchestrator` — IMP-080) e siga para o Passo 5b.
-- **Pular** → registre como pendência opcional no relatório e siga para
-  o Passo 5b.
+- **Yes** → check whether the `gm-pia-connect-setup` skill exists in this
+  installation (it is an optional pack skill — IMP-105, may not be present).
+  Exists → load it and **wait** for full completion before proceeding
+  to Step 5b. Does not exist → record an ⚠️ pending item in the report (pattern
+  of `@gm-onboarding-orchestrator` — IMP-080) and proceed to Step 5b.
+- **Skip** → record it as an optional pending item in the report and proceed to
+  Step 5b.
 
-### Passo 5b — GitHub CLI / gh (síncrono, opcional)
+### Step 5b — GitHub CLI / gh (synchronous, optional)
 
-Se `gh auth status` falhar (ou `gh --version` ausente) → pergunte:
-"Deseja configurar a GitHub CLI (gh) agora?"
+If `gh auth status` fails (or `gh --version` is absent) → ask:
+"Do you want to set up the GitHub CLI (gh) now?"
 
-- **Sim** → carregue `gm-gh-setup` e **aguarde** a conclusão completa
-  antes de prosseguir para o Passo 6.
-- **Pular** → registre como pendência no relatório e siga para o Passo 6.
+- **Yes** → load `gm-gh-setup` and **wait** for full completion
+  before proceeding to Step 6.
+- **Skip** → record it as a pending item in the report and proceed to Step 6.
 
-### Passo 5c — AWS (síncrono, opcional)
+### Step 5c — AWS (synchronous, optional)
 
-Se a AWS CLI estiver ausente (`aws --version` falhar — fallback de path
-padrão `C:\Program Files\Amazon\AWSCLIV2\aws.exe`) ou nenhum perfil
-estiver configurado (`aws configure list-profiles` sem perfis) → pergunte:
-"Deseja configurar o acesso AWS agora?"
+If the AWS CLI is absent (`aws --version` fails — default path
+fallback `C:\Program Files\Amazon\AWSCLIV2\aws.exe`) or no profile
+is configured (`aws configure list-profiles` lists no profiles) → ask:
+"Do you want to set up AWS access now?"
 
-- **Sim** → carregue `gm-aws-setup` e **aguarde** a conclusão completa
-  antes de prosseguir para o Passo 6.
-- **Pular** → registre como pendência opcional no relatório e siga para
-  o Passo 6.
+- **Yes** → load `gm-aws-setup` and **wait** for full completion
+  before proceeding to Step 6.
+- **Skip** → record it as an optional pending item in the report and proceed to
+  Step 6.
 
-### Passo 5d — Jev (síncrono, opcional)
+### Step 5d — Jev (synchronous, optional)
 
-Se a tool `jev_classify` estiver AUSENTE na sessão (o executor confirma no
-catálogo de tools da sessão — o runtime é provido pelo harness, não há
-binário nem config em arquivo) → pergunte: "Deseja configurar/verificar o
-Jev agora?"
+If the `jev_classify` tool is ABSENT from the session (the executor confirms in the
+session's tool catalog — the runtime is provided by the harness; there is no
+binary or file config) → ask: "Do you want to set up/verify the
+Jev now?"
 
-- **Sim** → carregue `gm-jev-setup` e **aguarde** a conclusão completa
-  antes de prosseguir para o Passo 6.
-- **Pular** → registre como pendência opcional no relatório e siga para o
-  Passo 6.
+- **Yes** → load `gm-jev-setup` and **wait** for full completion
+  before proceeding to Step 6.
+- **Skip** → record it as an optional pending item in the report and proceed to
+  Step 6.
 
-Presente → passe direto sem perguntar (idempotente, padrão dos irmãos).
+Present → pass straight through without asking (idempotent, same pattern as its siblings).
 
-### Passo 6 — Validar ambiente
+### Step 6 — Validate the environment
 
-Use `bash` (read-only) para verificar e reporte em tabela:
+Use `bash` (read-only) to check and report in a table:
 
-| Verificação | Comando | O que confirma |
+| Check | Command | What it confirms |
 |-------------|---------|----------------|
-| REPOSITORIES.md acessível | `Test-Path` no path do bloco | inventário disponível |
-| Repos clonados | `Test-Path` em cada repo do REPOSITORIES.md | desenvolvimento possível |
-| Git | `git --version` | rastreabilidade |
-| JDK | `java -version` | repos Java/Quarkus |
-| Maven | `mvn -version` (senão `mvnw` no repo) | build backend |
-| Node | `node -v` | repos frontend |
-| Angular CLI | `npx ng version` (opcional) | MFE Angular |
-| GitHub CLI | `gh --version` + `gh auth status` | pré-condição de `gm-gh-issue-creator`/`gm-gh-pr-creator` (issues/PRs) |
-| Jev runtime | tool `jev_classify` disponível na sessão (executor confirma; mecanismo: plugin `plugins/jev-tool.js` + env `TYPESAFE_API_KEY` — detalhes no `gm-jev-setup`) | camada semântica do workflow funcional (`gm-jev-classifier`, calibração em `gm-decision-audit`/`gm-quality-gates`) |
+| REPOSITORIES.md accessible | `Test-Path` on the block's path | inventory available |
+| Repos cloned | `Test-Path` on each repo in REPOSITORIES.md | development possible |
+| Git | `git --version` | traceability |
+| JDK | `java -version` | Java/Quarkus repos |
+| Maven | `mvn -version` (else `mvnw` in the repo) | backend build |
+| Node | `node -v` | frontend repos |
+| Angular CLI | `npx ng version` (optional) | Angular MFE |
+| GitHub CLI | `gh --version` + `gh auth status` | precondition of `gm-gh-issue-creator`/`gm-gh-pr-creator` (issues/PRs) |
+| Jev runtime | `jev_classify` tool available in the session (executor confirms; mechanism: `plugins/jev-tool.js` plugin + `TYPESAFE_API_KEY` env — details in `gm-jev-setup`) | workflow semantic layer functional (`gm-jev-classifier`, calibration in `gm-decision-audit`/`gm-quality-gates`) |
 
-Repos ausentes: **não clone automaticamente** — liste os comandos
-`git clone` sugeridos no relatório para o usuário decidir.
+Missing repos: **do not clone automatically** — list the suggested
+`git clone` commands in the report for the user to decide.
 
-Jev ausente: **não bloqueia o setup** — registre como pendência no relatório
-("runtime Jev indisponível — skills de calibração semântica degradam para
-opinião do modelo; remediação via gm-jev-setup — runtime provisto pelo
-ambiente de sessão, verificar com o provedor do ambiente/harness da
-organização") e siga; as skills afetadas já possuem fallback sem Jev.
+Jev absent: **does not block setup** — record it as a pending item in the report
+("Jev runtime unavailable — semantic calibration skills degrade to
+model opinion; remediation via gm-jev-setup — runtime provided by the
+session environment, verify with the organization's environment/harness
+provider") and continue; the affected skills already have a fallback without Jev.
 
-**Container de organização:** se o cwd é a raiz de um container
-(golmet.yaml com `container: true` — FORMAT §2), a validação de ambiente
-inclui a hierarquia — rode `golmet doctor` (checklist de container:
-products declarados vs disco, base canônica, artefatos org-level soltos).
+**Organization container:** if the cwd is the root of a container
+(golmet.yaml with `container: true` — FORMAT §2), environment validation
+includes the hierarchy — run `golmet doctor` (container checklist:
+declared products vs disk, canonical foundation, loose org-level artifacts).
 
-### Passo 6b — Packs (opcional)
+### Step 6b — Packs (optional)
 
-Se `profile/client-profile.md` declarar `packs:` (lista `<id>@<faixa>`),
-instale cada pack. Sem `packs:` no perfil → pule silenciosamente. Falha de
-um pack **não bloqueia os demais** (registre pendência — padrão do Passo
-PIA). Contrato completo em `PACK_SCHEMA.md`; compatibilidade em
+If `profile/client-profile.md` declares `packs:` (an `<id>@<range>` list),
+install each pack. No `packs:` in the profile → skip silently. One pack failing
+**does not block the others** (record a pending item — Step
+PIA pattern). Full contract in
+`PACK_SCHEMA.md`; compatibility in
 `BREAKING-CHANGES.md`.
 
-Para cada pack:
+For each pack:
 
-1. **Clone:** `git clone <repo-do-pack> packs/<id>/` no runtime
-   (`~/.config/opencode/`; `packs/` é gitignored pelo core). Já existe →
-   `git -C packs/<id> fetch` e prossiga.
-2. **`requires-core`:** leia o `pack.yaml` do clone e valide a faixa contra
-   a versão local do core (campo `version` do `registry.yaml`). Mismatch →
-   leia `BREAKING-CHANGES.md`, registre ⚠️ com a orientação de migração e
-   pule o pack.
-3. **no-override:** nenhum path de `provides` pode colidir com path do core
-   — colisão → NÃO instale nada deste pack e registre a pendência.
-4. **Instalação:** copie os paths de `provides` do clone para o runtime
-   (por cópia; `accumulation/` NUNCA é instalado) e gere/atualize a seção no
-   `.gitignore` local para os paths instalados.
-5. **Lockfile:** grave/atualize o registro do pack no `golmet.yaml` com pin de commit exato
+1. **Clone:** `git clone <pack-repo> packs/<id>/` into the runtime
+   (`~/.config/opencode/`; `packs/` is gitignored by the core). Already exists →
+   `git -C packs/<id> fetch` and proceed.
+2. **`requires-core`:** read the clone's `pack.yaml` and validate the range against
+   the local core version (`version` field of `registry.yaml`). Mismatch →
+   read `BREAKING-CHANGES.md`, record ⚠️ with migration guidance and
+   skip the pack.
+3. **no-override:** no `provides` path may collide with a core path
+   — on collision → do NOT install anything from this pack and record the pending item.
+4. **Installation:** copy the clone's `provides` paths into the runtime
+   (by copy; `accumulation/` is NEVER installed) and generate/update the section in the
+   `.gitignore` local for the installed paths.
+5. **Lockfile:** write/update the pack's record in `golmet.yaml` with an exact commit pin
    (pack → version, commit, paths[]).
 
-### Passo 6c — Hardening (opcional): pre-push hook de neutralidade
+### Step 6c — Hardening (optional): neutrality pre-push hook
 
-Instala o hook de neutralidade no core (bloqueia push de dado de cliente):
+Installs the neutrality hook in the core (blocks pushing client data):
 
-1. Verifique hooks existentes ANTES: `git config core.hooksPath` e
-   `.git/hooks/` — se já houver hooks configurados, AVISE que a instalação
-   **substituirá** os hooks existentes e só prossiga com confirmação.
-2. Confirme que `evals/neutrality/git-hooks` existe nesta instalação.
-   Não existe → pule com ⚠️ (padrão pack opcional — IMP-110).
-3. Instale: `git config core.hooksPath evals/neutrality/git-hooks`.
+1. Check existing hooks FIRST: `git config core.hooksPath` and
+   `.git/hooks/` — if hooks are already configured, WARN that the installation
+   will **replace** the existing hooks and only proceed with confirmation.
+2. Confirm that `evals/neutrality/git-hooks` exists in this installation.
+   Missing → skip with ⚠️ (optional pack pattern — IMP-110).
+3. Install: `git config core.hooksPath evals/neutrality/git-hooks`.
 
-### Passo 7 — Relatório final
+### Step 7 — Final report
 
-**Validação estrutural do config (após o install FULL):** rode `golmet lint`
-(varredura determinística L1-L8 — refs mortas, órfãos, manifest stale, nomes,
-fantasmas, estrutura canônica, definitivo↔template) sobre o config recém-
-instalado; os findings entram neste relatório com severidade + remediação
-(triviais direto; decisões → operador). Via MCP: `gm_lint`.
+**Structural validation of the config (after the FULL install):** run `golmet lint`
+(deterministic L1-L8 sweep — dead refs, orphans, stale manifest, names,
+ghosts, canonical structure, final↔template) on the freshly
+installed config; findings enter this report with severity + remediation
+(trivial ones directly; decisions → operator). Via MCP: `gm_lint`.
 
 ```text
-═══ gm-setup — <RESULTADO> ═══
+═══ gm-setup — <RESULT> ═══
 
-✅ Config local aplicada:
-   AGENTS.md: projeto-padrao = <dir> | índice lazy profile/ = <N> refs OK
-   opencode.jsonc: external_directory + overrides gm-dev-backend/frontend
-   Perfis: profile/client-profile.md (cliente — IMP-103) | profile/operator-profile.md (operador — IMP-136)
+✅ Local config applied:
+   AGENTS.md: projeto-padrao = <dir> | lazy profile/ index = <N> refs OK
+   opencode.jsonc: external_directory + gm-dev-backend/frontend overrides
+   Profiles: profile/client-profile.md (client — IMP-103) | profile/operator-profile.md (operator — IMP-136)
 
-✅ Azure: completo | ⚠️ Configure via gm-azure-setup
-✅ PIA: configurado | ℹ️ Pendência opcional: gm-pia-connect-setup
-✅ GitHub (gh): autenticado | ⚠️ Pendência: gm-gh-setup
-✅ AWS: configurado | ℹ️ Pendência opcional: gm-aws-setup
-✅ Jev: runtime presente (smoke test ok) | ℹ️ Pendência opcional: gm-jev-setup
-✅ Packs: <N> instalado(s), pin em `golmet.yaml` | ℹ️ Sem `packs:` no perfil
-✅ Hardening: hooks de neutralidade ativos | ⚠️ Pendência opcional: pre-push hook (IMP-110)
+✅ Azure: complete | ⚠️ Configure via gm-azure-setup
+✅ PIA: configured | ℹ️ Optional pending item: gm-pia-connect-setup
+✅ GitHub (gh): authenticated | ⚠️ Pending item: gm-gh-setup
+✅ AWS: configured | ℹ️ Optional pending item: gm-aws-setup
+✅ Jev: runtime present (smoke test ok) | ℹ️ Optional pending item: gm-jev-setup
+✅ Packs: <N> installed, pinned in `golmet.yaml` | ℹ️ No `packs:` in the profile
+✅ Hardening: neutrality hooks active | ⚠️ Optional pending item: pre-push hook (IMP-110)
 
-🔍 Ambiente:
-| Verificação | Estado | Observação |
+🔍 Environment:
+| Check | State | Note |
 
-⚠️ Reinicie o OpenCode para a config nova valer (permission/agent não são hot-reloaded).
-Próximo passo sugerido: @gm-next no módulo em que vai trabalhar.
+⚠️ Restart OpenCode for the new config to take effect (permission/agent are not hot-reloaded).
+Suggested next step: @gm-next in the module you will work on.
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Re-execução (idempotente):** itens já configurados com valor igual
-  são pulados; valores diferentes pedem confirmação antes de trocar.
-- **JSONC com comentários:** preserve os comentários existentes; valide
-  parse após a edição (JSONC tolera `//` e blocos `/* */`).
-- **Diretório de projetos diferente do exemplo:** nenhum path é fixo —
-  o wizard sempre usa o valor informado; o `<!-- repositorios -->` pode
-  apontar para outro clone do core (em qualquer localização).
-- **Bloco azure completo mas stale (org mudou):** o wizard não adivinha —
-  peça confirmação e então delegue o re-setup.
-- **`gh` ausente ou desautenticada:** não bloqueia o setup — registre
-  pendência `gm-gh-setup` no relatório; sem ela, `gm-gh-issue-creator`/
-  `gm-gh-pr-creator` abortam na pré-condição.
-- **AWS CLI ausente ou sem perfil configurado:** não bloqueia o setup —
-  registre pendência `gm-aws-setup` no relatório; sem ela, usos AWS
-  (infra/auditoria) orientam o wizard dedicado.
-- **Tool `jev_classify` ausente na sessão:** não bloqueia o setup — registre pendência `gm-jev-setup` no relatório; sem Jev, `gm-decision-audit`/`gm-quality-gates`/`gm-prompt-gate` degradam para fallback (opinião do modelo); a remediação é do provedor do ambiente/harness, não local.
-- **Sem repos clonados:** normal em máquina nova; reporte os comandos
-  `git clone` do REPOSITORIES.md e marque ⚠️.
-- **opencode.jsonc malformado (parse quebra após edição):** reverta a
-  última edição e informe — nunca deixe a config num estado inválido.
-- **Índice lazy ausente ou `profile/*.md` faltando (máquina antiga):**
-  repõe o índice (Passo 3.2); arquivo `profile/` ausente é
-  resolvido ressincronizando o estado versionado (`golmet pack update` ou
-  nova instalação do kit) - o wizard não inventa conteúdo de regras.
-- **Perfil do cliente ausente ou stale (IMP-103):** reexecute o Passo 2b antes do Passo 4 (Azure) — nunca rode tracker com defaults hardcoded.
-- **Perfil do operador ausente (IMP-136):** skills consumidoras (gm-clarify, gm-decision-log, registro de IMPs) caem no fallback manual — pedem os dados ao operador na hora; reexecute o Passo 2c para eliminar o fallback.
-- **Blocos `azure-devops` no AGENTS.md (legado):** continuam suportados por compatibilidade, mas a fonte de verdade do wizard passa a ser `profile/client-profile.md` (IMP-103); sincronize o bloco a partir do perfil quando divergirem.
+- **Re-run (idempotent):** items already configured with the same value
+  are skipped; different values ask for confirmation before swapping.
+- **JSONC with comments:** preserve existing comments; validate
+  the parse after editing (JSONC tolerates `//` and `/* */` blocks).
+- **Projects directory different from the example:** no path is fixed —
+  the wizard always uses the informed value; the `<!-- repositorios -->` may
+  point to another clone of the core (in any location).
+- **Azure block complete but stale (org changed):** the wizard does not guess —
+  ask for confirmation and then delegate the re-setup.
+- **`gh` absent or unauthenticated:** does not block setup — record a
+  `gm-gh-setup` pending item in the report; without it, `gm-gh-issue-creator`/
+  `gm-gh-pr-creator` abort at the precondition.
+- **AWS CLI absent or no profile configured:** does not block setup —
+  record an `gm-aws-setup` pending item in the report; without it, AWS uses
+  (infra/audit) point to the dedicated wizard.
+- **`jev_classify` tool absent from the session:** does not block setup — record a `gm-jev-setup` pending item in the report; without Jev, `gm-decision-audit`/`gm-quality-gates`/`gm-prompt-gate` degrade to fallback (model opinion); remediation belongs to the environment/harness provider, not local.
+- **No cloned repos:** normal on a new machine; report the
+  `git clone` commands from REPOSITORIES.md and flag ⚠️.
+- **Malformed opencode.jsonc (parse breaks after editing):** revert the
+  last edit and report — never leave the config in an invalid state.
+- **Lazy index missing or `profile/*.md` missing (old machine):**
+  restore the index (Step 3.2); a missing `profile/` file is
+  resolved by resynchronizing the versioned state (`golmet pack update` or
+  a fresh kit install) - the wizard does not invent rule content.
+- **Client profile missing or stale (IMP-103):** re-run Step 2b before Step 4 (Azure) — never run a tracker with hardcoded defaults.
+- **Operator profile missing (IMP-136):** consuming skills (gm-clarify, gm-decision-log, IMP registry) fall back to manual mode — they ask the operator for the data on the spot; re-run Step 2c to eliminate the fallback.
+- **`azure-devops` blocks in AGENTS.md (legacy):** still supported for compatibility, but the wizard's source of truth becomes `profile/client-profile.md` (IMP-103); synchronize the block from the profile when they diverge.
 
-## Atualização do kit (self-update)
+## Kit update (self-update)
 
-O binário `golmet` tem self-update próprio e a tool MCP `gm_upgrade` o
-expõe aos engines. **Gatilhos explícitos:** o operador pedir "atualizar o
-Golmet CLI", "tem nova atualização do Golmet CLI?", "upgrade do kit" ou
-relatar comportamento que pareça corrigido numa versão nova.
+The `golmet` binary has its own self-update and the MCP tool `gm_upgrade` exposes it
+to engines. **Explicit triggers:** the operator asks to "update the
+Golmet CLI", "is there a new update for the Golmet CLI?", "upgrade the kit" or
+reports behavior that seems fixed in a new version.
 
-Fluxo orientado (a tool cobre o determinístico; esta skill orienta o
-julgamento sobre quando checar, quando pular versão e como reagir a
-erro de checksum):
+Guided flow (the tool covers the deterministic part; this skill guides the
+judgment about when to check, when to skip a version and how to react to
+a checksum error):
 
-1. **Cheque read-only primeiro:** `golmet upgrade --check` (ou MCP
-   `gm_upgrade` com `check=true`) e **reporte** versão local vs latest ao
-   operador (`{current, latest, has_update}`) — nunca baixe nada nesta
-   etapa. Versão local `dev` (build local) não é semver: a tool reporta
-   update disponível — confirme com o operador antes de aplicar.
-2. **Só aplique com confirmação explícita do operador** — o MCP exige
-   `confirm=true` e o CLI aplica direto: lembre que a substituição troca
-   o binário em execução (o anterior fica em `<bin>.old`).
-3. **Após aplicar, re-materialize os geridos:** `golmet install --engine
-   <id> --profile completo --yes` (ou MCP `gm_update` com `confirm=true`)
-   para o conteúdo (agents/skills/registry) seguir o binário novo — o
-   config é CACHE do kit, o update de binário não re-materializa sozinho.
-4. **Informe o rollback:** o binário anterior fica em `<bin>.old` — o
-   operador restaura renomeando de volta. Erro de checksum SHA-256
-   (ausente/divergente) ABORTA sem tocar no binário — reporte o erro e
-   sugira repetir mais tarde ou instalar manualmente da release; nunca
-   force a aplicação sem checksum válido.
+1. **Read-only check first:** `golmet upgrade --check` (or MCP
+   `gm_upgrade` with `check=true`) and **report** local vs latest version to the
+   operator (`{current, latest, has_update}`) — never download anything in this
+   step. A local `dev` version (local build) is not semver: the tool reports
+   an update available — confirm with the operator before applying.
+2. **Only apply with the operator's explicit confirmation** — the MCP requires
+   `confirm=true` and the CLI applies directly: remind that the replacement swaps
+   the running binary (the previous one is kept at `<bin>.old`).
+3. **After applying, re-materialize the managed files:** `golmet install --engine
+   <id> --profile completo --yes` (or MCP `gm_update` with `confirm=true`)
+   so the content (agents/skills/registry) follows the new binary — the
+   config is the kit's CACHE; a binary update does not re-materialize it by itself.
+4. **Report the rollback path:** the previous binary stays at `<bin>.old` — the
+   operator restores it by renaming back. A SHA-256 checksum
+   error (missing/mismatched) ABORTS without touching the binary — report the error and
+   suggest retrying later or installing manually from the release; never
+   force applying without a valid checksum.

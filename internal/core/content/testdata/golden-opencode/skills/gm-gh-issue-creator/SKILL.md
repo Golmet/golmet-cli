@@ -43,7 +43,7 @@ epic, custom template) — READING is style-agnostic: always resolve by
 recursive glob `delivery/**/`, at any depth/group — NEVER build
 the exact name. When you find the file, read it (STRUCTURE) and resolve the correlated analysis
 folder (BODY) by the provenance line
-`> Analysis: ../../analysis/RN-NNN — <title>/` and/or by prefix glob
+`> Analysis: ../../analysis/RN-NNN — <title>/` (or legacy pt `> Análise:`) and/or by prefix glob
 `analysis/RN-NNN*` — NEVER build the exact folder name; read from inside it
 the `RN-NNN — Analise-Funcional.md` (issue bodies):
 
@@ -98,7 +98,7 @@ If none exists, abort with a clear message.
 `interactive` — if `gh` is not available, guide the installation and abort.
 If the feature file does not exist in any of the locations of the "Feature file
 location" section, abort with a clear message.
-If the `— Feature.md` links the analysis (`> Analysis:` line) but the
+If the `— Feature.md` links the analysis (`> Analysis:` or legacy pt `> Análise:` line) but the
 `RN-NNN — Analise-Funcional.md` does not exist in the analysis folder (partial
 migration), warn and use the Feature.md ITSELF as the body fallback, flagging
 to regenerate via `gm-taskspec` or migrate via `gm-restructure`.
@@ -142,7 +142,7 @@ location" section. From `RN-NNN — <title> — Feature.md`
 - Main issue (title, milestone, repo)
 - Child tasks (`### RN-NNN-M`): title, RNs, prefix (`[Database]`, `[DevOps]`, `[<repo>]`)
 
-Then resolve the correlated analysis folder (`> Analysis:` provenance
+Then resolve the correlated analysis folder (`> Analysis:` or legacy pt `> Análise:` provenance
 line and/or prefix glob `analysis/RN-NNN*`) and read the
 `RN-NNN — Analise-Funcional.md` (body CONTENT), extracting: "What this
 delivery does", "Expected behavior", "Business rules" (numbered 1..N)

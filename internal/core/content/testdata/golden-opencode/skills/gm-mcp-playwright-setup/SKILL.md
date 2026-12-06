@@ -8,63 +8,63 @@ requires: [file, edit, glob, grep, shell, ask]
 
 # gm-mcp-playwright-setup
 
-Guia passo a passo para integrar o Playwright (automação de navegador) ao OpenCode via MCP.
+Step-by-step guide to integrate Playwright (browser automation) into OpenCode via MCP.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `.opencode/opencode.json` do projeto — config local do projeto
-- `AGENTS.md` do projeto — instruções existentes para o agente
-- `package.json` do projeto — para detectar Playwright já instalado
+- Project `.opencode/opencode.json` — project local config
+- Project `AGENTS.md` — existing instructions for the agent
+- Project `package.json` — to detect Playwright already installed
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Entrada `mcp` no `opencode.json` do projeto
-- Seção `<!-- playwright-mcp -->` no `AGENTS.md` do projeto
+- `mcp` entry in the project `opencode.json`
+- `<!-- playwright-mcp -->` section in the project `AGENTS.md`
 
-## Nunca edita
+## Never edits
 
-- Código de aplicações
-- Entradas `mcp` já existentes — adiciona, nunca sobrescreve
-- Config global (`~/.config/opencode/opencode.jsonc`) — MCP de browser é sempre por projeto (ver Passo 3)
+- Application code
+- Existing `mcp` entries — adds, never overwrites
+- Global config (`~/.config/opencode/opencode.jsonc`) — browser MCP is always per project (see Step 3)
 
-## 1. Pré-requisitos
+## 1. Prerequisites
 
-- **Node.js** >= 18 instalado (para `npx` e `@playwright/mcp`)
-- **Playwright browsers** instalados (Chromium, Firefox ou WebKit):
+- **Node.js** >= 18 installed (for `npx` and `@playwright/mcp`)
+- **Playwright browsers** installed (Chromium, Firefox or WebKit):
   ```bash
   npx playwright install chromium
-  # ou todos os browsers:
+  # or all browsers:
   npx playwright install
   ```
-- **Docker** (opcional) — se preferir rodar o MCP em container
+- **Docker** (optional) — if you prefer to run the MCP in a container
 
-### Verificar instalação do Node.js
+### Verify Node.js installation
 
 ```bash
-node --version   # deve ser >= 18
+node --version   # must be >= 18
 ```
 
-### Verificar browsers instalados
+### Verify installed browsers
 
 ```bash
 npx playwright install --dry-run
-# ou listar browsers já instalados:
+# or list already installed browsers:
 npx playwright install --list  # (Playwright >= 1.50)
 ```
 
-## 2. Escolher modo de execução
+## 2. Choose the execution mode
 
-O MCP Playwright pode ser executado de três formas:
+The Playwright MCP can run in three ways:
 
-| Modo | Comando | Quando usar |
+| Mode | Command | When to use |
 |------|---------|-------------|
-| **npx** (recomendado) | `npx -y @playwright/mcp` | Setup rápido, sem instalação global |
-| **Docker** | `docker run ...` | Ambientes isolados, CI/CD |
-| **Local install** | `node node_modules/@playwright/mcp` | Projetos que já usam Playwright |
+| **npx** (recommended) | `npx -y @playwright/mcp` | Quick setup, no global installation |
+| **Docker** | `docker run ...` | Isolated environments, CI/CD |
+| **Local install** | `node node_modules/@playwright/mcp` | Projects that already use Playwright |
 
-### Modo npx (recomendado)
+### npx mode (recommended)
 
-Mais simples — o `npx` baixa e executa o pacote automaticamente:
+Simplest — `npx` downloads and runs the package automatically:
 
 ```json
 {
@@ -72,7 +72,7 @@ Mais simples — o `npx` baixa e executa o pacote automaticamente:
 }
 ```
 
-### Modo Docker
+### Docker mode
 
 ```json
 {
@@ -80,7 +80,7 @@ Mais simples — o `npx` baixa e executa o pacote automaticamente:
 }
 ```
 
-### Modo local (instalação no projeto)
+### Local mode (installed in the project)
 
 ```bash
 npm install --save-dev @playwright/mcp
@@ -92,15 +92,15 @@ npm install --save-dev @playwright/mcp
 }
 ```
 
-## 3. Configurar MCP no projeto
+## 3. Configure MCP in the project
 
-> **Sempre no escopo do projeto.** Não configurar MCP de browser globalmente
-> (`~/.config/opencode/opencode.jsonc`): MCP global fica ativo em todas as
-> sessões do OpenCode — inclusive em projetos que não usam browser — consumindo
-> tokens de contexto desnecessariamente. Um MCP por projeto mantém as tools
-> disponíveis apenas onde fazem sentido.
+> **Always in the project scope.** Do not configure browser MCP globally
+> (`~/.config/opencode/opencode.jsonc`): a global MCP stays active in every
+> OpenCode session — including projects that do not use a browser — consuming
+> context tokens unnecessarily. One MCP per project keeps the tools
+> available only where they make sense.
 
-Adicione o bloco `mcp` no arquivo `.opencode/opencode.json` do projeto:
+Add the `mcp` block to the project `.opencode/opencode.json`:
 
 ```json
 {
@@ -114,13 +114,13 @@ Adicione o bloco `mcp` no arquivo `.opencode/opencode.json` do projeto:
 }
 ```
 
-- O nome do servidor (`playwright`) compõe o identificador das tools no cliente; use nomes distintos se houver múltiplos servidores MCP Playwright.
-- `npx -y` instala e executa o pacote automaticamente.
-- `enabled: true` ativa o MCP ao iniciar a sessão — requer **reinício do OpenCode** para valer (config não é hot-reloaded).
+- The server name (`playwright`) composes the tool identifier in the client; use distinct names if there are multiple Playwright MCP servers.
+- `npx -y` installs and runs the package automatically.
+- `enabled: true` activates the MCP at session start — requires an **OpenCode restart** to take effect (config is not hot-reloaded).
 
-### Múltiplos profiles (Chromium + Firefox)
+### Multiple profiles (Chromium + Firefox)
 
-Se precisar de dois navegadores simultaneamente:
+If you need two browsers simultaneously:
 
 ```json
 {
@@ -139,17 +139,17 @@ Se precisar de dois navegadores simultaneamente:
 }
 ```
 
-### Opções de linha de comando do @playwright/mcp
+### @playwright/mcp command-line options
 
-| Flag | Descrição | Padrão |
+| Flag | Description | Default |
 |------|-----------|--------|
-| `--browser` | Navegador a usar: `chromium`, `firefox`, `webkit` | `chromium` |
-| `--headless` | Rodar sem interface gráfica | `true` |
-| `--port` | Porta para depuração remota | `9222` |
-| `--user-data-dir` | Diretório de perfil do usuário | temporário |
-| `--proxy-server` | Servidor proxy (ex: `http://proxy:8080`) | — |
+| `--browser` | Browser to use: `chromium`, `firefox`, `webkit` | `chromium` |
+| `--headless` | Run without a graphical interface | `true` |
+| `--port` | Port for remote debugging | `9222` |
+| `--user-data-dir` | User profile directory | temporary |
+| `--proxy-server` | Proxy server (e.g. `http://proxy:8080`) | — |
 
-Exemplo com flags personalizadas:
+Example with custom flags:
 
 ```json
 {
@@ -157,128 +157,128 @@ Exemplo com flags personalizadas:
 }
 ```
 
-## 4. Instruções para o agente (AGENTS.md)
+## 4. Instructions for the agent (AGENTS.md)
 
-Adicione uma seção no `AGENTS.md` do projeto:
+Add a section to the project `AGENTS.md`:
 
 ```markdown
 <!-- playwright-mcp -->
 Playwright via MCP (@playwright/mcp):
-- Browser: Chromium (padrão)
+- Browser: Chromium (default)
 - Mode: headless
-- Use `playwright_browser_navigate` para navegar para URLs.
-- Use `playwright_browser_snapshot` para capturar o estado acessível da página.
-- Use `playwright_browser_click` para clicar em elementos.
-- Use `playwright_browser_type` para preencher campos de texto.
-- Use `playwright_browser_evaluate` para executar JavaScript na página.
-- Use `playwright_browser_find` para buscar texto na árvore de acessibilidade.
-- Use `playwright_browser_take_screenshot` para capturar screenshot.
-- Use `playwright_browser_network_requests` para inspecionar tráfego de rede.
+- Use `playwright_browser_navigate` to navigate to URLs.
+- Use `playwright_browser_snapshot` to capture the accessible state of the page.
+- Use `playwright_browser_click` to click elements.
+- Use `playwright_browser_type` to fill text fields.
+- Use `playwright_browser_evaluate` to execute JavaScript in the page.
+- Use `playwright_browser_find` to search text in the accessibility tree.
+- Use `playwright_browser_take_screenshot` to capture a screenshot.
+- Use `playwright_browser_network_requests` to inspect network traffic.
 <!-- playwright-mcp -->
 ```
 
-### Ferramentas disponíveis
+### Available tools
 
-| Ferramenta | Uso | Exemplo |
+| Tool | Use | Example |
 |------------|-----|---------|
-| `playwright_browser_navigate` | Navegar para URL | `{ url: "https://example.com" }` |
-| `playwright_browser_snapshot` | Capturar árvore de acessibilidade | `{ depth: 5 }` |
-| `playwright_browser_click` | Clicar em elemento | `{ target: "ref-123" }` |
-| `playwright_browser_type` | Preencher campo de texto | `{ target: "ref-456", text: "valor" }` |
-| `playwright_browser_evaluate` | Executar JS na página | `{ function: "() => document.title" }` |
-| `playwright_browser_find` | Buscar texto na árvore | `{ text: "Login" }` |
-| `playwright_browser_take_screenshot` | Screenshot da página | `{ scale: "css" }` |
-| `playwright_browser_network_requests` | Listar requisições de rede | `{ static: false }` |
-| `playwright_browser_network_request` | Detalhes de uma requisição | `{ index: 1 }` |
-| `playwright_browser_resize` | Redimensionar viewport | `{ width: 1280, height: 720 }` |
-| `playwright_browser_press_key` | Pressionar tecla | `{ key: "Enter" }` |
-| `playwright_browser_hover` | Passar mouse sobre elemento | `{ target: "ref-789" }` |
-| `playwright_browser_select_option` | Selecionar em dropdown | `{ target: "ref-012", values: ["opcao"] }` |
-| `playwright_browser_fill_form` | Preencher múltiplos campos | `{ fields: [...] }` |
-| `playwright_browser_drag` | Arrastar elemento | `{ startTarget: "...", endTarget: "..." }` |
-| `playwright_browser_drop` | Soltar arquivo/dados | `{ target: "...", paths: [...] }` |
-| `playwright_browser_handle_dialog` | Aceitar/rejeitar dialog | `{ accept: true }` |
-| `playwright_browser_emulate_media` | Emular mídia CSS | `{ colorScheme: "dark" }` |
-| `playwright_browser_console_messages` | Obter console messages | `{ level: "info" }` |
-| `playwright_browser_tabs` | Gerenciar abas | `{ action: "list" }` |
-| `playwright_browser_wait_for` | Aguardar condição | `{ text: "carregado" }` |
-| `playwright_browser_navigate_back` | Voltar no histórico | `{}` |
-| `playwright_browser_close` | Fechar página | `{}` |
+| `playwright_browser_navigate` | Navigate to a URL | `{ url: "https://example.com" }` |
+| `playwright_browser_snapshot` | Capture the accessibility tree | `{ depth: 5 }` |
+| `playwright_browser_click` | Click an element | `{ target: "ref-123" }` |
+| `playwright_browser_type` | Fill a text field | `{ target: "ref-456", text: "value" }` |
+| `playwright_browser_evaluate` | Execute JS in the page | `{ function: "() => document.title" }` |
+| `playwright_browser_find` | Search text in the tree | `{ text: "Login" }` |
+| `playwright_browser_take_screenshot` | Screenshot of the page | `{ scale: "css" }` |
+| `playwright_browser_network_requests` | List network requests | `{ static: false }` |
+| `playwright_browser_network_request` | Details of one request | `{ index: 1 }` |
+| `playwright_browser_resize` | Resize the viewport | `{ width: 1280, height: 720 }` |
+| `playwright_browser_press_key` | Press a key | `{ key: "Enter" }` |
+| `playwright_browser_hover` | Hover the mouse over an element | `{ target: "ref-789" }` |
+| `playwright_browser_select_option` | Select in a dropdown | `{ target: "ref-012", values: ["option"] }` |
+| `playwright_browser_fill_form` | Fill multiple fields | `{ fields: [...] }` |
+| `playwright_browser_drag` | Drag an element | `{ startTarget: "...", endTarget: "..." }` |
+| `playwright_browser_drop` | Drop a file/data | `{ target: "...", paths: [...] }` |
+| `playwright_browser_handle_dialog` | Accept/dismiss a dialog | `{ accept: true }` |
+| `playwright_browser_emulate_media` | Emulate CSS media | `{ colorScheme: "dark" }` |
+| `playwright_browser_console_messages` | Get console messages | `{ level: "info" }` |
+| `playwright_browser_tabs` | Manage tabs | `{ action: "list" }` |
+| `playwright_browser_wait_for` | Wait for a condition | `{ text: "loaded" }` |
+| `playwright_browser_navigate_back` | Go back in history | `{}` |
+| `playwright_browser_close` | Close the page | `{}` |
 
-## 5. Instalar browsers Playwright
+## 5. Install Playwright browsers
 
-Se os browsers ainda não estiverem instalados:
+If the browsers are not installed yet:
 
 ```bash
-# Apenas Chromium (mais comum, suficiente para maioria dos casos)
+# Chromium only (most common, enough for most cases)
 npx playwright install chromium
 
-# Todos os browsers
+# All browsers
 npx playwright install
 
-# Com dependências de sistema (Linux)
+# With system dependencies (Linux)
 npx playwright install-deps chromium
 ```
 
-### Verificar instalação
+### Verify the installation
 
 ```bash
-# Testar se o Playwright consegue iniciar o browser
+# Test that Playwright can start the browser
 npx playwright open --browser=chromium https://example.com
 ```
 
-## 6. Validação
+## 6. Validation
 
-Após configurar, valide com estes passos:
+After configuring, validate with these steps:
 
-1. **Reinicie o OpenCode** — a config não é hot-reloaded.
+1. **Restart OpenCode** — the config is not hot-reloaded.
 
-2. **Navegar para uma URL** — testa que o servidor MCP responde:
+2. **Navigate to a URL** — tests that the MCP server responds:
    ```
    playwright_browser_navigate(url: "https://example.com")
    ```
 
-3. **Capturar snapshot** — verifica que o browser renderizou:
+3. **Capture a snapshot** — verifies the browser rendered:
    ```
    playwright_browser_snapshot(depth: 3)
    ```
 
-4. **Executar JavaScript** — valida que a página está interativa:
+4. **Execute JavaScript** — validates that the page is interactive:
    ```
    playwright_browser_evaluate(function: "() => document.title")
    ```
 
-5. **Screenshot** — confirma renderização visual:
+5. **Screenshot** — confirms visual rendering:
    ```
    playwright_browser_take_screenshot(scale: "css")
    ```
 
 ## Troubleshooting
 
-| Erro | Causa | Solução |
+| Error | Cause | Solution |
 |------|-------|---------|
-| `browserType.launch: Executable doesn't exist` | Browser não instalado | Rodar `npx playwright install chromium` |
-| `npx: command not found` | Node.js não instalado | Instalar Node.js (>= 18) |
-| `Port already in use` | Porta 9222 ocupada | Usar `--port` com valor diferente |
-| `MCP server not responding` | Servidor não iniciou | Verificar `opencode.json` e reiniciar OpenCode |
-| `Error: Connection refused` | Browser crashou | Rodar `npx playwright install --force chromium` |
-| `Host system dependencies missing` | Faltam libs no Linux | Rodar `npx playwright install-deps chromium` |
-| `Timeout waiting for browser` | Browser lento para iniciar | Aumentar timeout ou verificar recursos do sistema |
-| `Permission denied` | Sandbox do Chromium | Usar `--no-sandbox` (apenas em container/CI) |
-| `MCP server already exists` | Nome duplicado no opencode.json | Usar nome diferente (ex: `playwright-2`) |
+| `browserType.launch: Executable doesn't exist` | Browser not installed | Run `npx playwright install chromium` |
+| `npx: command not found` | Node.js not installed | Install Node.js (>= 18) |
+| `Port already in use` | Port 9222 occupied | Use `--port` with a different value |
+| `MCP server not responding` | Server did not start | Check `opencode.json` and restart OpenCode |
+| `Error: Connection refused` | Browser crashed | Run `npx playwright install --force chromium` |
+| `Host system dependencies missing` | Missing libs on Linux | Run `npx playwright install-deps chromium` |
+| `Timeout waiting for browser` | Browser slow to start | Increase the timeout or check system resources |
+| `Permission denied` | Chromium sandbox | Use `--no-sandbox` (container/CI only) |
+| `MCP server already exists` | Duplicate name in opencode.json | Use a different name (e.g. `playwright-2`) |
 
-## Modo de erro
+## Error mode
 
-- Falha ao iniciar o servidor MCP: seguir a tabela de Troubleshooting; se persistir, verificar se os browsers foram instalados corretamente com `npx playwright install --list`.
-- Entrada `mcp` já existente no projeto com o mesmo nome: nunca sobrescrever — propor outro nome de servidor (ex: `playwright-2`, `playwright-firefox`).
+- MCP server fails to start: follow the Troubleshooting table; if it persists, check that the browsers were installed correctly with `npx playwright install --list`.
+- Existing `mcp` entry in the project with the same name: never overwrite — propose another server name (e.g. `playwright-2`, `playwright-firefox`).
 
-## Casos de borda
+## Edge cases
 
-- **Múltiplos navegadores:** criar uma entrada MCP por navegador no `opencode.json` com nomes distintos (`playwright-chromium`, `playwright-firefox`, `playwright-webkit`) e flag `--browser` correspondente.
-- **Modo headless false:** útil para depuração visual; requer ambiente com display (não funciona em CI/SSH sem Xvfb).
-- **CI/Docker sem display:** usar `--headless` (padrão) ou configurar `xvfb-run`.
-- **Proxy corporativo:** configurar `--proxy-server` ou variáveis de ambiente `HTTP_PROXY`/`HTTPS_PROXY`.
-- **Usuário pede MCP global:** explicar o trade-off (MCP ativo em todas as sessões consome tokens mesmo sem uso) e configurar por projeto; só aceitar global se o usuário insistir explicitamente após o aviso.
-- **Playwright já instalado no projeto:** detectar `@playwright/mcp` no `package.json` e sugerir modo local em vez de npx.
-- **Windows vs Linux paths:** usar barras invertidas no Windows para caminhos de `--user-data-dir`.
-- **Firewall bloqueando saída:** configurar proxy ou usar `--proxy-server` para tráfego do browser.
+- **Multiple browsers:** create one MCP entry per browser in `opencode.json` with distinct names (`playwright-chromium`, `playwright-firefox`, `playwright-webkit`) and the matching `--browser` flag.
+- **Headless false mode:** useful for visual debugging; requires an environment with a display (does not work in CI/SSH without Xvfb).
+- **CI/Docker without a display:** use `--headless` (default) or configure `xvfb-run`.
+- **Corporate proxy:** configure `--proxy-server` or the `HTTP_PROXY`/`HTTPS_PROXY` environment variables.
+- **User asks for a global MCP:** explain the trade-off (a MCP active in every session consumes tokens even when unused) and configure per project; only accept global if the user explicitly insists after the warning.
+- **Playwright already installed in the project:** detect `@playwright/mcp` in `package.json` and suggest local mode instead of npx.
+- **Windows vs Linux paths:** use backslashes on Windows for `--user-data-dir` paths.
+- **Firewall blocking outbound traffic:** configure a proxy or use `--proxy-server` for browser traffic.

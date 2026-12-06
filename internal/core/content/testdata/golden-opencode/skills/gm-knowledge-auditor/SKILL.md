@@ -6,269 +6,274 @@ requires: [file, glob, shell, ask, skill]
 degrades: [edit, write, webfetch]
 ---
 
-# gm-knowledge-auditor — Auditor do Par de Métricas de Conhecimento (P-09, modo degradado)
+# gm-knowledge-auditor — Knowledge Metric Pair Auditor (P-09, degraded mode)
 
-**Capacidade `db-introspect` (FULL-only):** a leitura do banco SQLite do
-runtime exige a capacidade `db-introspect` — engines sem ela (ou sem shell
-com acesso ao arquivo do banco) carregam a metodologia, mas a coleta
-reporta `db-introspect: não disponível` e as métricas ficam `N/A (sem
-dados)` — cláusula de fallback padrão (IMP-080), nunca números inventados.
+**`db-introspect` capability (FULL-only):** reading the runtime's SQLite
+database requires the `db-introspect` capability — engines without it (or
+without a shell with access to the database file) load the methodology, but
+collection reports `db-introspect: not available` and the metrics become
+`N/A (no data)` — standard fallback clause (IMP-080), never invented
+numbers.
 
-Mede o **PAR de métricas** do princípio P-09 da base de conhecimento
-(`packs/<pack-ativo>/domains/knowledge-management/KNOWLEDGE.md` v1.5.0 — Lê upstream): **(1)
-hit rate** — fração de tarefas que de fato carregaram conhecimento
-relevante — e **(2) tokens de conhecimento por tarefa** — quanto custa
-acertar. Instrumentação barata PRECEDE decisão de infraestrutura (D8 do
-plano v5).
+Measures the **metric pair** of knowledge-base principle P-09
+(`packs/<active-pack>/domains/knowledge-management/KNOWLEDGE.md` v1.5.0 — Reads upstream): **(1)
+hit rate** — the fraction of tasks that actually loaded relevant
+knowledge — and **(2) knowledge tokens per task** — what it costs to
+hit. Cheap instrumentation PRECEDES infrastructure decisions (D8 of the
+v5 plan).
 
-**MODO DEGRADADO — caminho primário (D12):** denominadores são **PROXY**
-(heurística de globs), não medida calibrada. Esta declaração é obrigatória
-nesta skill e em **todo relatório gerado**. A calibração Jev (classificadores
-`Noul`/relevância — D15) é variante FUTURA da Fase 5, condicionada ao
-baseline de ≥ 2 ciclos (D17). O que o core aberto usa não pode apodrecer —
-por isso o eval com golden é obrigatório.
+**DEGRADED MODE — primary path (D12):** denominators are **PROXY**
+(glob heuristics), not calibrated measurement. This declaration is
+mandatory in this skill and in **every generated report**. Jev calibration
+(`Noul`/relevance classifiers — D15) is a FUTURE variant of Phase 5,
+conditioned on a baseline of ≥ 2 cycles (D17). What the open core uses
+must not rot — hence the golden eval is mandatory.
 
-**Decisão de escopo:** skill auditora read-only sobre o banco — **nunca**
-escreve no banco do runtime. Diferente do `gm-perf-auditor` (que delega o
-append ao `gm-metrics-collector`), esta skill **grava diretamente** o merge
-no METRICS.md do pack (contrato do plano v5, §6), com disciplina de merge
-incremental.
+**Scope decision:** read-only auditor skill over the database — **never**
+writes to the runtime database. Unlike `gm-perf-auditor` (which delegates
+the append to `gm-metrics-collector`), this skill **writes directly** the
+merge into the pack's METRICS.md (contract of the v5 plan, §6), with
+merge incremental discipline.
 
-## Diferenciação
+## Differentiation
 
-| Skill | Escopo | Momento |
+| Skill | Scope | When |
 |-------|--------|---------|
-| `gm-knowledge-auditor` | PAR P-09: hit rate + tokens de conhecimento por tarefa (proxy de globs) | Ciclo mensal de métricas (§5 Governança do plano v5) ou "o roteamento de conhecimento funciona?" |
-| `gm-perf-auditor` | Latência do runtime (turn_ms, bloat, p50/p95) | Suspeita de lentidão/gap de performance |
-| `gm-metrics-collector` | Métricas de projeto (cobertura, issues, quality gate) | Pós-retrospectiva |
-| `gm-drift-detector` | Degradação temporal dos artefatos do módulo | Antes de entregas |
-| `gm-agent-health-monitor` | Conformidade de agents/skills da config | Health check do workflow |
+| `gm-knowledge-auditor` | P-09 PAIR: hit rate + knowledge tokens per task (glob proxy) | Monthly metrics cycle (§5 Governance of the v5 plan) or "does knowledge routing work?" |
+| `gm-perf-auditor` | Runtime latency (turn_ms, bloat, p50/p95) | Suspected slowness/performance gap |
+| `gm-metrics-collector` | Project metrics (coverage, issues, quality gate) | Post-retrospective |
+| `gm-drift-detector` | Temporal degradation of module artifacts | Before deliveries |
+| `gm-agent-health-monitor` | Config agents/skills compliance | Workflow health check |
 
-## Fonte de dados
+## Data source
 
-Banco SQLite local do runtime (`opencode.db` no diretório de dados do
-engine) — leitura **exclusivamente read-only** via `node:sqlite`
-(`DatabaseSync` com `{ readOnly: true }`; requer **Node ≥ 22.5**).
-Precedente e padrão de acesso: `gm-perf-auditor`
-(scripts/get-perf-metrics-v2.mjs). O CLI embutido do engine foi removido
-no v2.0.26 — nunca usá-lo.
+The runtime's local SQLite database (`opencode.db` in the engine's data
+directory) — reading **exclusively read-only** via `node:sqlite`
+(`DatabaseSync` with `{ readOnly: true }`; requires **Node ≥ 22.5**).
+Precedent and access pattern: `gm-perf-auditor`
+(scripts/get-perf-metrics-v2.mjs). The engine's embedded CLI was removed
+in v2.0.26 — never use it.
 
-**Schema descoberto nesta instalação (2026-10-21):**
+**Schema discovered in this installation (2026-10-21):**
 
 - `session_v2` (id, directory, title, agent, `model` TEXT-JSON
   `{"id","providerID","variant"}`, tokens_*, time_created, time_updated, …).
 - `session_message` (id, session_id, type, seq, time_created, time_updated,
-  `data` JSON). Tipos: `assistant`, `user`, `idle`, `system`, `synthetic`,
+  `data` JSON). Types: `assistant`, `user`, `idle`, `system`, `synthetic`,
   `agent-switched`, `model-switched`, `compaction`.
-- **Tool calls NÃO têm tabela própria**: vivem como blocos
-  `data.content[].type='tool'` das mensagens `assistant` (schema nova —
-  sem `parts`), cada bloco com `{id, name, executed, state:{status:
+- **Tool calls have NO table of their own**: they live as blocks
+  `data.content[].type='tool'` of `assistant` messages (new schema —
+  no `parts`), each block with `{id, name, executed, state:{status:
   'running'|'completed'|'error', input:{...}}}`:
   - `read` → `state.input.path`
-  - `grep` → `state.input.path` (opcional) + `pattern`
-  - `glob` → `state.input.path` (opcional) + `pattern`
-- `data.model` do assistant = objeto `{id, providerID, variant}` (o mesmo
-  JSON serializado como string em `session_v2.model`).
+  - `grep` → `state.input.path` (optional) + `pattern`
+  - `glob` → `state.input.path` (optional) + `pattern`
+- The assistant's `data.model` = `{id, providerID, variant}` object (the same
+  JSON serialized as string in `session_v2.model`).
 
-Se o schema não expuser tool calls/paths (versão futura diferente), degradar
-para o proxy mais próximo disponível e **documentar o limite** — nunca
-inventar números.
+If the schema does not expose tool calls/paths (a different future version),
+degrade to the closest available proxy and **document the limitation** —
+never invent numbers.
 
-## Heurística degradada (PROXY declarado em todo lugar)
+## Degraded heuristic (PROXY declared everywhere)
 
-| Conceito | Proxy (glob) | Limite declarado |
+| Concept | Proxy (glob) | Declared limitation |
 |----------|--------------|------------------|
-| Sessão que **precisava** de conhecimento | ≥ 1 tool call de leitura (read/grep/glob, status `completed`) com path em artefato T4 de engenharia: segmento `specs/`, `analysis/`, `delivery/` ou arquivo `REQUIREMENTS.md` (qualquer módulo sob o diretório de projetos) | Necessidade real de conhecimento não é observável — é inferência de atividade |
-| **Hit** de conhecimento | tool call de leitura com path em `knowledge/**` (T1), `patterns/INDEX.md` ou `**/PATTERN.md` (T2), `profile/**` (T3 config) ou `packs/**/rules/**` (T3 pack) | Acionamento do bloco `knowledge-routing` em prosa NÃO é observável no db; `profile/*.yaml` e invocações da tool `skill` não contam |
-| **Tokens de conhecimento por tarefa** | soma aproximada (bytes/4, ASCII) dos arquivos de conhecimento LIDOS (tool `read`) por sessão ÷ sessões que precisavam | Tamanho no disco HOJE (não no momento da leitura); leitura parcial (offset/limit) conta como arquivo inteiro; 1ª leitura por sessão+arquivo |
+| Session that **needed** knowledge | ≥ 1 read tool call (read/grep/glob, status `completed`) with path in an engineering T4 artifact: a `specs/`, `analysis/`, `delivery/` segment or a `REQUIREMENTS.md` file (any module under the projects directory) | Real knowledge need is not observable — it is activity inference |
+| Knowledge **hit** | read tool call with path in `knowledge/**` (T1), `patterns/INDEX.md` or `**/PATTERN.md` (T2), `profile/**` (T3 config) or `packs/**/rules/**` (T3 pack) | Prose triggering of the `knowledge-routing` block is NOT observable in the db; `profile/*.yaml` and `skill` tool invocations do not count |
+| **Knowledge tokens per task** | approximate sum (bytes/4, ASCII) of the knowledge files READ (tool `read`) per session ÷ sessions that needed | Size on disk TODAY (not at read time); a partial read (offset/limit) counts as the whole file; 1st read per session+file |
 
-Regras de contagem:
+Counting rules:
 
-- Só tool calls com `state.status='completed'` (running/error fora —
-  contados como `blocks_skipped_status`).
-- Dedupe de forks pela assinatura `t_created|block_id` (análogo IMP-062).
-- grep/glob sem `path` → contador `unclassified_paths` (nunca classificar
-  por chute).
-- Hit rate global = sessões que precisavam **E** tiveram hit ÷ sessões que
-  precisavam (mantém o rate em [0,100%] — hits fora de contexto que precisava
-  são contados à parte como `sessions_hit_outside`, sinal de roteamento sem
-  demanda observável).
-- Sobreposição rara de stores (path casa 2 globs) resolve por prioridade
+- Only tool calls with `state.status='completed'` (running/error excluded —
+  counted as `blocks_skipped_status`).
+- Fork dedupe by the `t_created|block_id` signature (analogous to IMP-062).
+- grep/glob without `path` → `unclassified_paths` counter (never classify
+  by guessing).
+- Global hit rate = sessions that needed **AND** had a hit ÷ sessions that
+  needed (keeps the rate within [0,100%] — hits outside the needing context
+  are counted separately as `sessions_hit_outside`, a sign of routing with
+  no observable demand).
+- Rare store overlap (path matches 2 globs) resolves by priority
   T1 > T2 > T3.
-- Modelo por sessão: `session_v2.model` normalizado ao `id`
-  (`{"id","providerID"}` → `id`); null → `desconhecido`. Sessões
-  multi-modelo são limite declarado (o engine reescreve o modelo da
-  sessão — ver gm-perf-auditor §Casos de Borda).
+- Model per session: `session_v2.model` normalized to the `id`
+  (`{"id","providerID"}` → `id`); null → `unknown`. Multi-model
+  sessions are a declared limitation (the engine rewrites the session's
+  model — see gm-perf-auditor §Edge Cases).
 
-## Lê (upstream)
+## Reads (upstream)
 
-- Banco SQLite do runtime (read-only — via `node:sqlite`; capacidade `db-introspect` FULL-only)
-- `packs/<pack-ativo>/domains/knowledge-management/KNOWLEDGE.md` — **base de fundação do
-  domínio (T1)** (v1.5.0): P-09 (par de métricas), P-10 (granularidade), P-11
-  (hit rate por modelo), AP-11 (biblioteca morta), AP-13 (gatilho otimista)
-  — fonte canônica de critérios de interpretação
-- `packs/<pack-ativo>/accumulation/nuances/plano-arquitetura-conhecimento.md`
-  — plano v5 (D8/D12/D15/D17/D18, §6 spec desta skill)
-- `packs/<pack-ativo>/accumulation/metrics/METRICS.md` — alvo do merge incremental
-- `gm-perf-auditor` — precedente do padrão de acesso ao db
+- The runtime's SQLite database (read-only — via `node:sqlite`; `db-introspect` capability FULL-only)
+- `packs/<active-pack>/domains/knowledge-management/KNOWLEDGE.md` — **domain foundation base
+  (T1)** (v1.5.0): P-09 (metric pair), P-10 (granularity), P-11
+  (hit rate per model), AP-11 (dead library), AP-13 (optimistic trigger)
+  — canonical source of interpretation criteria
+- `packs/<active-pack>/accumulation/nuances/plano-arquitetura-conhecimento.md`
+  — v5 plan (D8/D12/D15/D17/D18, §6 spec of this skill)
+- `packs/<active-pack>/accumulation/metrics/METRICS.md` — merge incremental target
+- `gm-perf-auditor` — precedent of the db access pattern
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `packs/<pack-ativo>/accumulation/metrics/KNOWLEDGE_AUDIT_<yyyy-MM-dd-HHmm>.md`
-  — relatório completo (declaração PROXY, contadores, hit rate global/por
-  store/por modelo, tokens/tarefa, metodologia)
-- Linha acumulada na seção `## Knowledge Hit Rate` do
-  `packs/<pack-ativo>/accumulation/metrics/METRICS.md` — **merge incremental**:
-  cria a seção (cabeçalho + tabela) se não existir; senão insere a linha
-  após a última da tabela; **nunca** reescreve/apaga histórico
-- `scripts/get-knowledge-metrics-v2.mjs` — coletor (JSON agregado +
-  relatório + merge; interface abaixo)
+- `packs/<active-pack>/accumulation/metrics/KNOWLEDGE_AUDIT_<yyyy-MM-dd-HHmm>.md`
+  — full report (PROXY declaration, counters, global/per-store/per-model
+  hit rate, tokens/task, methodology)
+- Accumulated row in the `## Knowledge Hit Rate` section of
+  `packs/<active-pack>/accumulation/metrics/METRICS.md` — **merge incremental**:
+  creates the section (header + table) if it does not exist; otherwise inserts
+  the row after the table's last one; **never** rewrites/deletes history
+- `scripts/get-knowledge-metrics-v2.mjs` — collector (aggregated JSON +
+  report + merge; interface below)
 
-## Nunca edita
+## Never edits
 
-- O banco do runtime — **nunca** (sem INSERT/UPDATE/DELETE/DDL; o coletor abre
-  com `readOnly: true`)
-- `knowledge/**` (bases T1 — inclusive as nuances do pack)
-- Artefatos de módulo (REQUIREMENTS, DATA_MODEL, TRACEABILITY, etc.)
-- Skills, agents e config do engine
-- Seções pré-existentes do METRICS.md (merge é apenas inserir linha/criar
-  seção nova)
+- The runtime database — **never** (no INSERT/UPDATE/DELETE/DDL; the collector
+  opens with `readOnly: true`)
+- `knowledge/**` (T1 bases — including the pack's nuances)
+- Module artifacts (REQUIREMENTS, DATA_MODEL, TRACEABILITY, etc.)
+- Skills, agents and engine config
+- Pre-existing METRICS.md sections (the merge only inserts a row/creates a
+  new section)
 
-## Tools disponíveis
+## Available tools
 
-- `shell` + capacidade `db-introspect` (FULL-only) — executa o coletor:
+- `shell` + `db-introspect` capability (FULL-only) — runs the collector:
   `node <skill>/scripts/get-knowledge-metrics-v2.mjs --days <N>`
-  (defaults escrevem relatório + merge no pack ativo resolvido do
-  `pack_ativo` do AGENTS.md)
-- `file` — KNOWLEDGE.md da fundação, plano v5, METRICS.md do pack
-- `ask` — confirmar parâmetros não default (janela, db alternativo)
-- `skill` — invocar kit golmet (`progress`)/`gm-perf-auditor` quando o
-  operador quiser cruzar com outras telemetrias (opcional)
+  (defaults write the report + merge into the active pack resolved from the
+  AGENTS.md `pack_ativo`)
+- `file` — foundation KNOWLEDGE.md, v5 plan, pack METRICS.md
+- `ask` — confirm non-default parameters (window, alternative db)
+- `skill` — invoke the golmet kit (`progress`)/`gm-perf-auditor` when the
+  operator wants to cross with other telemetries (optional)
 
-## Modo de erro
+## Error mode
 
-`warn` — banco ausente, ilegível ou schema incompatível **não bloqueiam**:
-o coletor emite o código de erro (`DB_MISSING`, `DB_UNOPENABLE`,
-`SCHEMA_V1`, `SCHEMA_UNKNOWN`), gera relatório com o erro **declarado**,
-contadores **zerados explícitos** e métricas **N/A** ("sem dados") — nunca
-números inventados — e **não faz merge** no METRICS.md. Janela sem dados
-(0 sessões observáveis) segue o mesmo caminho. Exit 0 em todos esses casos;
-exit 1 só para uso incorreto do script. Nunca interrompe a sessão.
+`warn` — a missing, unreadable database or an incompatible schema **does
+not block**: the collector emits the error code (`DB_MISSING`, `DB_UNOPENABLE`,
+`SCHEMA_V1`, `SCHEMA_UNKNOWN`), generates a report with the error **declared**,
+counters **explicitly zeroed** and metrics **N/A** ("no data") — never
+invented numbers — and **does not merge** into METRICS.md. A window without
+data (0 observable sessions) follows the same path. Exit 0 in all these
+cases; exit 1 only for incorrect script usage. Never interrupts the session.
 
-## Formato de commit
+## Commit format
 
 ```
-docs(metrics): knowledge audit <yyyy-MM-dd HH:mm> — hit rate <X>% (<veredito>)
+docs(metrics): knowledge audit <yyyy-MM-dd HH:mm> — hit rate <X>% (<verdict>)
 ```
 
-## Algoritmo
+## Algorithm
 
-### Passo 1 — Confirmar parâmetros
+### Step 1 — Confirm parameters
 
-Janela (`--days`, default **7** — como perf-auditor), banco (default: SQLite
-do diretório de dados do engine). Defaults escrevem no pack ativo
-resolvido do `pack_ativo` do AGENTS.md. Pergunte apenas se o operador pediu
-algo não default.
+Window (`--days`, default **7** — like perf-auditor), database (default:
+SQLite of the engine's data directory). Defaults write into the active pack
+resolved from the AGENTS.md `pack_ativo`. Ask only if the operator requested
+something non-default.
 
-### Passo 2 — Rodar o coletor
+### Step 2 — Run the collector
 
 ```bash
 node "<skill>/scripts/get-knowledge-metrics-v2.mjs" --days 7
 ```
 
-Critérios verificáveis: stdout traz a linha
-`sessões=<N> precisavam=<N> hit=<N> rate=<X>% tokens/tarefa=<X>` e os
-caminhos de relatório/merge. `AVISO (warn…)` + "sem dados" = Caso de borda
-(banco/schema) — o relatório de erro já foi gerado; apresente e encerre.
+Verifiable criteria: stdout carries the line
+`sessions=<N> needed=<N> hit=<N> rate=<X>% tokens/task=<X>` and the
+report/merge paths. `WARNING (warn…)` + "no data" = Edge case
+(database/schema) — the error report was already generated; present it and
+stop.
 
-### Passo 3 — Interpretar contra a fundação (P-09/P-11/AP-11/AP-13)
+### Step 3 — Interpret against the foundation (P-09/P-11/AP-11/AP-13)
 
-- Hit rate baixo com store existente → suspeita de **biblioteca morta**
-  (AP-11) ou **gatilho otimista** para o modelo em uso (AP-13/P-11) —
-  compare o rate POR MODELO antes de concluir.
-- `sessions_hit_outside` alto → roteamento acionando sem demanda T4
-  observável (revisar gatilhos).
-- Tokens/tarefa crescente com hit rate estável → granularidade (AP-12/P-10)
-  — candidato a split de base (Fase 4 do plano v5, condicionada ao baseline).
-- **Nunca decida infraestrutura com menos de 2 ciclos medidos (D17).**
+- Low hit rate with an existing store → suspect a **dead library**
+  (AP-11) or an **optimistic trigger** for the model in use (AP-13/P-11) —
+  compare the rate PER MODEL before concluding.
+- High `sessions_hit_outside` → routing firing with no observable T4
+  demand (review triggers).
+- Rising tokens/task with a stable hit rate → granularity (AP-12/P-10)
+  — candidate for a base split (Phase 4 of the v5 plan, conditioned on
+  the baseline).
+- **Never decide infrastructure with fewer than 2 measured cycles (D17).**
 
-### Passo 4 — Apresentar o resultado
+### Step 4 — Present the result
 
-Caminho do relatório, linha acumulada no METRICS.md, hit rate global e por
-modelo, tokens/tarefa, e o lembrete obrigatório: **denominadores são PROXY**
-(modo degradado; calibração Jev = Fase 5, condicionada ao baseline D17).
+Report path, accumulated row in METRICS.md, global and per-model
+hit rate, tokens/task, and the mandatory reminder: **denominators are
+PROXY** (degraded mode; Jev calibration = Phase 5, conditioned on baseline
+D17).
 
-## Script auxiliar — scripts/get-knowledge-metrics-v2.mjs
+## Helper script — scripts/get-knowledge-metrics-v2.mjs
 
 - **Interface:** `node get-knowledge-metrics-v2.mjs [--days 7] [--db <path>]
   [--out-file <path>] [--report-file <path>|none] [--metrics-file <path>|none]`
-  (defaults: db do homedir; JSON em `<tmp>/knowledge-metrics-v2.json`;
-  relatório `KNOWLEDGE_AUDIT_<ts>.md` + merge no METRICS.md do pack ativo).
-- **Faz:** abre o banco read-only → detecção de schema → SELECT (apenas)
-  das mensagens assistant da janela → extrai blocos tool read/grep/glob
-  `completed` → dedupe forks → classifica paths pelos globs PROXY → agrega
-  (global, por store, por modelo, por dia) → estima tokens (stat bytes/4)
-  → escreve JSON + relatório + merge no METRICS.md (somente com dados).
-- **Invariantes (obrigatórios):** read-only absoluto; nunca inventar números
-  (erro ⇒ contadores zerados + N/A); nenhum `%` em relatório sem dados;
-  nenhum merge sem dados; dedupe `t_created|block_id`; apenas status
-  `completed`; sem paths de máquina hardcoded (IMP-016); UTF-8 sem BOM;
-  requer Node ≥ 22.5.
+  (defaults: db from the homedir; JSON at `<tmp>/knowledge-metrics-v2.json`;
+  report `KNOWLEDGE_AUDIT_<ts>.md` + merge into the active pack's METRICS.md).
+- **Does:** opens the database read-only → schema detection → SELECT (only)
+  the assistant messages of the window → extracts `completed` tool blocks
+  read/grep/glob → dedupe forks → classifies paths by the PROXY globs →
+  aggregates (global, per store, per model, per day) → estimates tokens
+  (stat bytes/4) → writes JSON + report + merge into METRICS.md (only with
+  data).
+- **Invariants (mandatory):** absolutely read-only; never invent numbers
+  (error ⇒ zeroed counters + N/A); no `%` in a report without data;
+  no merge without data; dedupe `t_created|block_id`; only status
+  `completed`; no hardcoded machine paths (IMP-016); UTF-8 without BOM;
+  requires Node ≥ 22.5.
 
 ## Template — KNOWLEDGE_AUDIT_<timestamp>.md
 
 ```markdown
-# Knowledge Audit — Hit Rate + Tokens de Conhecimento (MODO DEGRADADO)
+# Knowledge Audit — Hit Rate + Knowledge Tokens (DEGRADED MODE)
 
-> **Gerado em:** DD/MM/AAAA
-> **Janela: últimos N dias**
-> **Fonte:** banco do runtime (read-only)
-> **Modo:** DEGRADADO — denominadores são PROXY (heurística de globs)
+> **Generated at:** DD/MM/YYYY
+> **Window: last N days**
+> **Source:** runtime database (read-only)
+> **Mode:** DEGRADED — denominators are PROXY (glob heuristics)
 
-## Declaração PROXY (obrigatória)
-<as 4 declarações — heurística de globs, limite do routing em prosa, bytes/4, Fase 5>
+## PROXY declaration (mandatory)
+<the 4 declarations — glob heuristics, prose routing limitation, bytes/4, Phase 5>
 
-## Contadores brutos
-| Contador | Valor |  (sessões observáveis/precisavam/com hit, hits, reads T4, unclassified, skipped status, unstatable)
+## Raw counters
+| Counter | Value |  (observable/needed/with-hit sessions, hits, T4 reads, unclassified, skipped status, unstatable)
 
-## Hit Rate Global
-| Hit rate global | X.X% (hits/necessitantes) |
-| Tokens de conhecimento por tarefa (média) | X.X |
-| Tokens de conhecimento (total da janela) | X.X |
+## Global Hit Rate
+| Global hit rate | X.X% (hits/needers) |
+| Knowledge tokens per task (average) | X.X |
+| Knowledge tokens (window total) | X.X |
 
-## Hit Rate por Store
-| Store | Local | Hits | Sessões com hit |  (T1 knowledge/** · T2 patterns/INDEX.md + **/PATTERN.md · T3 rules/**.md)
+## Hit Rate per Store
+| Store | Location | Hits | Sessions with hit |  (T1 knowledge/** · T2 patterns/INDEX.md + **/PATTERN.md · T3 rules/**.md)
 
-## Hit Rate por Modelo (P-11)
-| Modelo | Sessões que precisavam | Sessões com hit | Hit rate | Tokens | Tokens/tarefa |
+## Hit Rate per Model (P-11)
+| Model | Sessions that needed | Sessions with hit | Hit rate | Tokens | Tokens/task |
 
-## Tokens de Conhecimento por Tarefa (P-09)
+## Knowledge Tokens per Task (P-09)
 
-## Janela por Dia
+## Window per Day
 
-## Metodologia e Limitações
+## Methodology and Limitations
 ```
 
-## Linha acumulada no METRICS.md (contrato de merge)
+## Accumulated row in METRICS.md (merge contract)
 
-Seção `## Knowledge Hit Rate` (criada se ausente, ao final do arquivo, com
-a nota de fonte e o cabeçalho abaixo); se existente, nova linha após a
-última da tabela — **histórico crescente, nunca reescrito**:
+Section `## Knowledge Hit Rate` (created if absent, at the end of the file,
+with the source note and the header below); if present, a new row after the
+table's last one — **growing history, never rewritten**:
 
 ```markdown
-| Data | Janela (dias) | Sessões que precisavam | Sessões com hit | Hit rate global | Hits fora de contexto | Tokens conhecimento/tarefa | Modelos |
+| Date | Window (days) | Sessions that needed | Sessions with hit | Global hit rate | Hits outside context | Knowledge tokens/task | Models |
 |------|---------------|------------------------|-----------------|-----------------|-----------------------|----------------------------|---------|
-| DD/MM/AAAA | N | N | N | X.X% | N | X.X | N |
+| DD/MM/YYYY | N | N | N | X.X% | N | X.X | N |
 ```
 
-Preservar intactas todas as outras seções do METRICS.md. Relatório "sem
-dados" **nunca** faz merge.
+Keep every other METRICS.md section intact. A "no data" report **never**
+merges.
 
-## Ciclo de baseline (plano v5 — Fase 3)
+## Baseline cycle (v5 plan — Phase 3)
 
-1. **Ciclo 1:** rode a skill com a janela do período (ex.: `--days 7`);
-   anote a linha do METRICS.md.
-2. **Ciclo 2:** após ~1 semana de uso normal do workflow, rode de novo.
-3. Com 2 linhas acumuladas, o **baseline do par de métricas** está
-   publicado — é ele que decide (D17) se as Fases 4 (split de base) e 5
-   (calibração Jev ponto a ponto) têm gap que justifique ativação.
+1. **Cycle 1:** run the skill with the period's window (e.g. `--days 7`);
+   note the METRICS.md row.
+2. **Cycle 2:** after ~1 week of normal workflow use, run it again.
+3. With 2 accumulated rows, the **baseline of the metric pair** is
+   published — it is what decides (D17) whether Phases 4 (base split) and
+   5 (point-by-point Jev calibration) have a gap that justifies activation.

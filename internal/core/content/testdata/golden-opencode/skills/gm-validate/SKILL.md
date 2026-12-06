@@ -99,9 +99,9 @@ docs: run validation for <project>
 1. Read all the project documents
 2. Validate each category below
 3. Generate `quality/VALIDATION_REPORT.md` with the results
-4. **Scan the module artifacts** (REQUIREMENTS.md and `specs/`) for confidence markers (🟢/🟡/🔴 and `**Confiança:**`) — **read the files in UTF-8** (scanning in ANSI encoding/default `Get-Content` masks the emojis and falsely reports "0 markers" in a calibrated module) and generate `quality/CONFIDENCE_REPORT.md` with: count per document, overall percentage per artifact — formula `(🟢 + 0.5×🟡)/total` — and the list of 🔴/Low with links to the corresponding PEND-XXX. Module without markers → report with the warning "no confidence calibration (reverse analysis not applied)" — **never fail the gate because of this**.
+4. **Scan the module artifacts** (REQUIREMENTS.md and `specs/`) for confidence markers (🟢/🟡/🔴 and `**Confidence:**`) — **read the files in UTF-8** (scanning in ANSI encoding/default `Get-Content` masks the emojis and falsely reports "0 markers" in a calibrated module) and generate `quality/CONFIDENCE_REPORT.md` with: count per document, overall percentage per artifact — formula `(🟢 + 0.5×🟡)/total` — and the list of 🔴/Low with links to the corresponding PEND-XXX. Module without markers → report with the warning "no confidence calibration (reverse analysis not applied)" — **never fail the gate because of this**. Legacy pt-BR artifacts use `**Confiança:**` — treat as identical to `**Confidence:**`.
 
-Note: the "ADR without Decisor field" category treats the `Decisor:` field
+Note: the "ADR without Decisor field" category treats the `Decider:` field
 as **optional for old ADRs** (pre-IMP-010). Validation only
 flags it as a warning, without blocking the pipeline or requiring retroactive
 correction.
@@ -142,7 +142,7 @@ the old one must be `superseded`.
 
 ### 5. ADR without Decisor field
 
-For each ADR in DECISIONS.md, check whether the `Decisor:` field exists.
+For each ADR in DECISIONS.md, check whether the `Decider:` field exists.
 ADRs created before the IMP-010 fix may not have the field — in that
 case, record it as an **observation** (warning) and move on. Do not
 treat it as a blocking error and do not require retroactive filling.
@@ -428,7 +428,7 @@ For each document with findings, list:
 
 ## Confidence Report (CONFIDENCE_REPORT.md)
 
-Generated from the 🟢/🟡/🔴 markers and `**Confiança:**` present in REQUIREMENTS.md and in the `specs/` artifacts:
+Generated from the 🟢/🟡/🔴 markers and `**Confidence:**` present in REQUIREMENTS.md and in the `specs/` artifacts. Legacy pt-BR artifacts use `**Confiança:**` — treat as identical to `**Confidence:**`:
 
 | Artifact | 🟢 | 🟡 | 🔴 | Overall percentage |
 |---|---|---|---|---|

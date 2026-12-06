@@ -7,259 +7,260 @@ degrades: [edit, shell]
 ---
 
 
-# gm-confluence-import — Import READ-ONLY do Confluence como snapshots (IMP-007)
+# gm-confluence-import — READ-ONLY Confluence import as snapshots (IMP-007)
 
-Importa páginas do Confluence como **snapshots markdown com proveniência
-obrigatória** para `<Produto>/import/confluence/` no módulo de destino do
-workspace de docs, via **Atlassian Remote MCP Server** (somente leitura).
+Imports Confluence pages as **markdown snapshots with mandatory provenance**
+into `<Product>/import/confluence/` in the target module of the docs
+workspace, via the **Atlassian Remote MCP Server** (read-only).
 
-**Isto é uma ponte TEMPORÁRIA de baixo risco** (IMP-007, aprovada pelo
-operador em 17/11/2026): a direção de longo prazo é documentação baseada em
-repositório (docs-em-repo). O Confluence é a fonte da ponte — os snapshots
-são material de referência importado, NUNCA especificação.
+**This is a low-risk TEMPORARY bridge** (IMP-007, approved by the
+operator on 2026-11-17): the long-term direction is repository-based
+documentation (docs-in-repo). Confluence is the bridge's source — the snapshots
+are imported reference material, NEVER specification.
 
-## Gatilho e transitoriedade (inegociáveis)
+## Trigger and transience (non-negotiables)
 
-- **Gatilho EXPLÍCITO do operador** — a skill nunca é chamada
-  automaticamente e **nunca é invocada por outros agents** (nenhum
-  orchestrator/primary a lista; sem aresta de delegação no registry.yaml).
-- **Transitoriedade por design**: quando a migração para docs-em-repo
-  completar, esta skill é candidata a REMOÇÃO — registrar IMP de remoção no
-  gm-workflow-improver; os snapshots já importados permanecem como material
-  de referência versionado no repo.
+- **EXPLICIT operator trigger** — the skill is never called
+  automatically and **is never invoked by other agents** (no
+  orchestrator/primary lists it; no delegation edge in registry.yaml).
+- **Transient by design**: when the migration to docs-in-repo
+  completes, this skill is a candidate for REMOVAL — record a removal IMP in
+  gm-workflow-improver; already-imported snapshots remain as versioned
+  reference material in the repo.
 
-## Fronteiras inegociáveis
+## Non-negotiable boundaries
 
-1. **NUNCA escreve em `reverse/`** — camada evidence-governed da engenharia
-   reversa (gm-reverse-orchestrator); conteúdo do Confluence não é evidência
-   de código.
-2. **NUNCA escreve em `specs/`** — evita criar 2ª fonte de verdade; a
-   especificação vive no repo e nas RNs.
-3. **Único destino válido**: `<Produto>/import/confluence/` no módulo de
-   destino — qualquer caminho fora disso é bloqueado (ver Passo 5).
-4. **Somente leitura no Confluence** — nenhuma tool de escrita no fluxo
-   (P-05 da fundação mcp-atlassian).
-5. **Proveniência obrigatória** — snapshot sem URL, space, page id e versão
-   é inválido e não é gravado (P-03).
+1. **NEVER writes to `reverse/`** — evidence-governed layer of reverse
+   engineering (gm-reverse-orchestrator); Confluence content is not code
+   evidence.
+2. **NEVER writes to `specs/`** — avoids creating a 2nd source of truth; the
+   specification lives in the repo and in the RNs.
+3. **Only valid destination**: `<Product>/import/confluence/` in the
+   target module — any path outside it is blocked (see Step 5).
+4. **Read-only on Confluence** — no write tool in the flow
+   (P-05 of the mcp-atlassian foundation).
+5. **Mandatory provenance** — a snapshot without URL, space, page id and
+   version is invalid and is not written (P-03).
 
-## Diferenciação
+## Differentiation
 
-| Skill | Faz | Direção |
+| Skill | Does | Direction |
 |-------|-----|---------|
-| `gm-confluence-import` (esta) | Snapshots markdown de páginas do Confluence em `<Produto>/import/confluence/` | Confluence → workspace (ponte read-only) |
-| `gm-reverse` / `gm-reverse-orchestrator` | Extrai specs/evidências de CÓDIGO e banco para `reverse/` | Código → specs (evidence-governed) |
-| `gm-ui-capture` | Golden master de UI runtime para `reverse/ui/` | Sistema runtime → reverse |
-| `gm-mcp-confluence-setup` | Infraestrutura do MCP Atlassian (pré-requisito desta skill) | setup — sem import |
+| `gm-confluence-import` (this one) | Markdown snapshots of Confluence pages into `<Product>/import/confluence/` | Confluence → workspace (read-only bridge) |
+| `gm-reverse` / `gm-reverse-orchestrator` | Extracts specs/evidence from CODE and database into `reverse/` | Code → specs (evidence-governed) |
+| `gm-ui-capture` | Runtime UI golden master into `reverse/ui/` | Runtime system → reverse |
+| `gm-mcp-confluence-setup` | Atlassian MCP infrastructure (prerequisite of this skill) | setup — no import |
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `packs/<org>/domains/mcp-atlassian/KNOWLEDGE.md` — **fonte canônica**
-  dos critérios (P-01..P-06, armadilhas, modelo pages/spaces, conversão
-  storage→markdown)
-- Pedido do operador: **page ids OU space (+ filtro CQL opcional) + módulo
-  de destino** (`<Produto>`)
-- Catálogo de tools MCP da sessão — schema autoritativo das tools de
-  leitura (`read_confluence`, `search_confluence`)
-- Estrutura do workspace de docs — glob dos produtos (`<Produto>/`) para
-  resolver o módulo de destino
+- `packs/<org>/domains/mcp-atlassian/KNOWLEDGE.md` — **canonical source**
+  of the criteria (P-01..P-06, pitfalls, pages/spaces model, storage→markdown
+  conversion)
+- Operator request: **page ids OR space (+ optional CQL filter) + target
+  module** (`<Product>`)
+- Session MCP tool catalog — authoritative schema of the read
+  tools (`read_confluence`, `search_confluence`)
+- Docs workspace structure — glob of the products (`<Product>/`) to
+  resolve the target module
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<Produto>/import/confluence/<pageId>-v<versao>-<slug>.md` — snapshot por
-  página (front matter de proveniência + corpo markdown)
-- `<Produto>/import/confluence/IMPORT_<AAAA-MM-DD-HHmmss>.md` — resumo do
-  lote (quantidade solicitada/importada/skipped/com erro, tabela por
-  página, conflitos, aviso de transitoriedade)
+- `<Product>/import/confluence/<pageId>-v<version>-<slug>.md` — snapshot per
+  page (provenance front matter + markdown body)
+- `<Product>/import/confluence/IMPORT_<YYYY-MM-DD-HHmmss>.md` — batch
+  summary (requested/imported/skipped/errored counts, table per
+  page, conflicts, transience warning)
 
-## Nunca edita
+## Never edits
 
-- `reverse/**` e `specs/**` do módulo — bloqueio absoluto (fronteiras 1 e 2)
-- Qualquer caminho fora de `<Produto>/import/confluence/` do módulo destino
-- O próprio Confluence — nenhuma tool de escrita (`write_confluence`,
-  `manage_jira`, `delete_jira`) no fluxo
-- Componentes do workflow (registry, agents, skills) e código de aplicações
-- Snapshots já gravados — re-import de mesma versão NÃO sobrescreve
-  (idempotência por page id + versão); versão nova cria snapshot novo
+- `reverse/**` and `specs/**` of the module — absolute block (boundaries 1 and 2)
+- Any path outside the target module's `<Product>/import/confluence/`
+- Confluence itself — no write tool (`write_confluence`,
+  `manage_jira`, `delete_jira`) in the flow
+- Workflow components (registry, agents, skills) and application code
+- Already-written snapshots — re-import of the same version does NOT overwrite
+  (idempotency by page id + version); a newer version creates a new snapshot
 
-## Tools disponíveis
+## Available tools
 
-- Tools MCP de leitura do Confluence (`read_confluence`, `search_confluence`)
-  — **guard de disponibilidade**: confirme no catálogo da sessão (P-02);
-  indisponíveis → ABORTA apontando `gm-mcp-confluence-setup` (pré-requisito;
-  nunca pedir token no chat como workaround — P-01)
-- `glob` / `grep` (resolver produto/destino; checar snapshots existentes)
-- `file` / `write` (restritos a `<Produto>/import/confluence/**`)
-- `ask` (módulo ambíguo, teto de space, decisões de lote)
+- Confluence read MCP tools (`read_confluence`, `search_confluence`)
+  — **availability guard**: confirm in the session catalog (P-02);
+  unavailable → ABORT pointing to `gm-mcp-confluence-setup` (prerequisite;
+  never ask for a token in chat as a workaround — P-01)
+- `glob` / `grep` (resolve product/destination; check existing snapshots)
+- `file` / `write` (restricted to `<Product>/import/confluence/**`)
+- `ask` (ambiguous module, space cap, batch decisions)
 
-> **Escopo de tools:** toda tool citada tem guard de disponibilidade com
-> caminho alternativo — a skill nunca direciona para uma call indisponível.
+> **Tool scope:** every cited tool has an availability guard with an
+> alternative path — the skill never directs to an unavailable call.
 
-## Modo de erro
+## Error mode
 
-- **`continue` no lote** — falha de página (permissão P-06, 404, conteúdo
-  vazio) NÃO bloqueia o lote: registra no resumo e segue para a próxima.
-- **`strict` nas fronteiras** — pedido que resulte em escrita fora de
-  `<Produto>/import/confluence/` (inclusive reverse/ e specs/) ABORTA o
-  item com explicação; insistência do operador = abortar o lote inteiro e
-  citar esta seção.
-- **Sem MCP configurado: ABORTA** — instruía `gm-mcp-confluence-setup`;
-  nunca pedir API token no chat (P-01).
+- **`continue` on the batch** — a page failure (P-06 permission, 404,
+  empty content) does NOT block the batch: record it in the summary and move to the next.
+- **`strict` on the boundaries** — a request that results in writing outside
+  `<Product>/import/confluence/` (including reverse/ and specs/) ABORTS the
+  item with an explanation; operator insistence = abort the whole batch and
+  cite this section.
+- **No MCP configured: ABORT** — point to `gm-mcp-confluence-setup`;
+  never ask for an API token in chat (P-01).
 
-## Algoritmo
+## Algorithm
 
-### Passo 1 — Validar gatilho e entrada
+### Step 1 — Validate trigger and input
 
-1. Confirme que o pedido é EXPLÍCITO do operador nesta sessão (nunca por
-   outro agent; sem auto-trigger).
-2. Colete os inputs: (a) lista de page ids **OU** space key (+ filtro CQL
-   opcional) e (b) módulo de destino `<Produto>`.
-3. Resolva `<Produto>` com glob no workspace de docs (diretórios de
-   produto). Ambíguo/inexistente → `ask` com os candidatos detectados.
-   Nunca assuma destino por omissão.
+1. Confirm the request is EXPLICIT from the operator in this session (never
+   from another agent; no auto-trigger).
+2. Collect the inputs: (a) list of page ids **OR** space key (+ optional CQL
+   filter) and (b) target module `<Product>`.
+3. Resolve `<Product>` with glob over the docs workspace (product
+   directories). Ambiguous/nonexistent → `ask` with the detected
+   candidates. Never assume the destination by omission.
 
-### Passo 2 — Verificar MCP (guard de disponibilidade)
+### Step 2 — Verify MCP (availability guard)
 
-1. Confirme no catálogo da sessão as tools de leitura
-   (`read_confluence`/`search_confluence`) e leia o inputSchema delas
-   (autoritativo — P-02).
-2. Ausentes → ABORTA com instrução: rodar `gm-mcp-confluence-setup`
-   (server `atlassian` + OAuth + reinício do engine). Nada é gravado.
+1. Confirm the read tools
+   (`read_confluence`/`search_confluence`) in the session catalog and read
+   their inputSchema (authoritative — P-02).
+2. Missing → ABORT with the instruction: run `gm-mcp-confluence-setup`
+   (server `atlassian` + OAuth + engine restart). Nothing is written.
 
-### Passo 3 — Resolver o lote de páginas
+### Step 3 — Resolve the page batch
 
-1. **Por page ids**: leia cada página diretamente (Passo 4).
-2. **Por space**: `search_confluence` com CQL
-   `space = "<SPACEKEY>"` (+ filtro do operador), `limit` explícito.
-   Space inteiro SEM teto aprovado → `ask` um teto (ex: N páginas mais
-   recentes por `order by lastmodified`); pagina os resultados até o teto.
-   Nunca importar space inteiro sem teto aprovado.
+1. **By page ids**: read each page directly (Step 4).
+2. **By space**: `search_confluence` with CQL
+   `space = "<SPACEKEY>"` (+ operator filter), explicit `limit`.
+   Whole space WITHOUT an approved cap → `ask` for a cap (e.g.: N most
+   recent pages by `order by lastmodified`); paginate the results up to the cap.
+   Never import a whole space without an approved cap.
 
-### Passo 4 — Ler e converter cada página
+### Step 4 — Read and convert each page
 
-Para cada página do lote:
+For each page in the batch:
 
-1. Leia com `read_confluence` (page id + cloudId do site).
-2. **Corpo**: se a tool retorna markdown, use como corpo. Se retorna
-   storage (XHTML): converta HTML→markdown (pandoc `html→gfm` se
-   disponível — verifique; indisponível → preserve o HTML em bloco
-   ```` ```html ```` dentro do markdown com nota de conversão).
-3. **Macros/elementos não representáveis** (ex: `ac:structured-macro`,
-   expand, embeds): preserve em bloco marcado
-   (`<!-- confluence-macro: <nome> -->` + conteúdo bruto) com linha de
-   aviso — **nunca descarte silenciosamente** (P-04).
-4. **Proveniência** (obrigatória — P-03): URL canônica
+1. Read with `read_confluence` (page id + site cloudId).
+2. **Body**: if the tool returns markdown, use it as the body. If it returns
+   storage (XHTML): convert HTML→markdown (pandoc `html→gfm` if
+   available — check; unavailable → preserve the HTML in a
+   ```` ```html ```` block inside the markdown with a conversion note).
+3. **Non-representable macros/elements** (e.g.: `ac:structured-macro`,
+   expand, embeds): preserve in a marked block
+   (`<!-- confluence-macro: <name> -->` + raw content) with a warning
+   line — **never silently discard** (P-04).
+4. **Provenance** (mandatory — P-03): canonical URL
    (`https://<site>.atlassian.net/wiki/spaces/<SPACEKEY>/pages/<pageId>/...`),
-   space key/spaceId, page id, título, `version.number`,
+   space key/spaceId, page id, title, `version.number`,
    `version.createdAt`.
-5. Falha de leitura (permissão/404) → status `erro` no resumo (P-06 — sem
-   loop de retentativa) e siga.
+5. Read failure (permission/404) → status `error` in the summary (P-06 — no
+   retry loop) and move on.
 
-### Passo 5 — Guardas de escrita (fronteiras)
+### Step 5 — Write guards (boundaries)
 
-1. Resolva o caminho absoluto: `<workspace>/<Produto>/import/confluence/`.
-2. Valide: o caminho resolvido ESTÁ sob `import/confluence/` do produto e
-   NÃO contém segmento `reverse` ou `specs` em nenhuma parte. Violação →
-   ABORTA o item (Modo de erro — strict).
-3. Crie `<Produto>/import/confluence/` se ausente (é o único diretório que
-   esta skill pode criar).
+1. Resolve the absolute path: `<workspace>/<Product>/import/confluence/`.
+2. Validate: the resolved path IS under the product's `import/confluence/` and
+   does NOT contain a `reverse` or `specs` segment anywhere. Violation →
+   ABORT the item (Error mode — strict).
+3. Create `<Product>/import/confluence/` if missing (it is the only
+   directory this skill may create).
 
-### Passo 6 — Idempotência
+### Step 6 — Idempotency
 
-1. `glob` de `<Produto>/import/confluence/<pageId>-v*.md`.
-2. Mesmo `pageId` + mesma `versao` já existe → **skip** (registre no
-   resumo; NÃO sobrescreve).
-3. Mesmo `pageId`, versão MAIS NOVA → snapshot novo `-v<N>` (o anterior
-   permanece; registre no resumo como `atualizado`).
+1. `glob` for `<Product>/import/confluence/<pageId>-v*.md`.
+2. Same `pageId` + same `versao` already exists → **skip** (record in the
+   summary; does NOT overwrite).
+3. Same `pageId`, NEWER version → new `-v<N>` snapshot (the previous one
+   remains; record in the summary as `updated`).
 
-### Passo 7 — Gravar snapshot
+### Step 7 — Write the snapshot
 
-Escreva `<pageId>-v<versao>-<slug-do-titulo>.md` com o template abaixo.
-Front matter incompleto → NÃO grave (P-03; trate como erro no resumo).
+Write `<pageId>-v<version>-<title-slug>.md` with the template below.
+Incomplete front matter → do NOT write (P-03; treat as an error in the summary).
 
-### Passo 8 — Resumo do lote
+### Step 8 — Batch summary
 
-Grave `IMPORT_<AAAA-MM-DD-HHmmss>.md` (template abaixo): quantidades,
-tabela por página (id, título, versão, status, motivo), conflitos (título
-alterado, permissão negada, macro preservada), e o **aviso de transitoriedade**
-— fonte temporária; docs-em-repo é a verdade de longo prazo. Reporte o
-resumo ao operador no chat.
+Write `IMPORT_<YYYY-MM-DD-HHmmss>.md` (template below): counts,
+table per page (id, title, version, status, reason), conflicts (changed
+title, denied permission, preserved macro), and the **transience
+warning** — temporary source; docs-in-repo is the long-term truth. Report the
+summary to the operator in the chat.
 
-## Template de saída — snapshot (`<pageId>-v<versao>-<slug>.md`)
+## Output template — snapshot (`<pageId>-v<version>-<slug>.md`)
 
 ```markdown
 ---
 proveniencia:
   fonte: confluence
-  url: https://<site>.atlassian.net/wiki/spaces/<SPACEKEY>/pages/<pageId>/<Titulo>
+  url: https://<site>.atlassian.net/wiki/spaces/<SPACEKEY>/pages/<pageId>/<Title>
   site: <site>.atlassian.net
   space: <SPACEKEY>
   page_id: "<pageId>"
-  titulo: <título da página>
+  titulo: <page title>
   versao: <version.number>
   versao_criada_em: <version.createdAt ISO-8601>
-  importado_em: <AAAA-MM-DDTHH:mm:ssZ>
+  importado_em: <YYYY-MM-DDTHH:mm:ssZ>
   import_por: gm-confluence-import (IMP-007)
 status: current
 ---
 
-# <Título>
+# <Title>
 
-<corpo markdown convertido>
+<converted markdown body>
 
-<!-- notas de conversão (se houver): macros preservadas abaixo — não
-representáveis em markdown (fundação mcp-atlassian P-04) -->
+<!-- conversion notes (if any): macros preserved below — not
+representable in markdown (mcp-atlassian foundation P-04) -->
 ```
 
-## Template de saída — resumo do lote (`IMPORT_<AAAA-MM-DD-HHmmss>.md`)
+## Output template — batch summary (`IMPORT_<YYYY-MM-DD-HHmmss>.md`)
 
 ```markdown
-# Import Confluence — <Produto> — <AAAA-MM-DD HH:mm:ss>
+# Confluence Import — <Product> — <YYYY-MM-DD HH:mm:ss>
 
-> ⚠️ **Ponte temporária (IMP-007)**: snapshots do Confluence são material de
-> referência importado — a verdade de longo prazo é a documentação no repo
-> (docs-em-repo). Nenhum snapshot é especificação.
+> ⚠️ **Temporary bridge (IMP-007)**: Confluence snapshots are imported
+> reference material — the long-term truth is the documentation in the repo
+> (docs-in-repo). No snapshot is a specification.
 
-- **Solicitado**: N páginas (page ids | space <SPACEKEY> + filtro)
-- **Importadas**: N · **Skipped** (já existia id+versão): N · **Erros**: N
+- **Requested**: N pages (page ids | space <SPACEKEY> + filter)
+- **Imported**: N · **Skipped** (id+version already existed): N · **Errors**: N
 
-| Page id | Título | Versão | Status | Motivo |
+| Page id | Title | Version | Status | Reason |
 |---------|--------|--------|--------|--------|
-| <id> | <título> | v<n> | importada | — |
-| <id> | <título> | v<n> | skipped | snapshot v<n> já existia |
-| <id> | <título> | v<n> | erro | permissão negada (P-06) |
+| <id> | <title> | v<n> | imported | — |
+| <id> | <title> | v<n> | skipped | snapshot v<n> already existed |
+| <id> | <title> | v<n> | error | permission denied (P-06) |
 
-## Conflitos/observações
-- <título alterado · macro preservada em bloco · space sem teto aprovado · ...>
+## Conflicts/notes
+- <changed title · macro preserved in block · space without approved cap · ...>
 ```
 
-## Formato de commit
+## Commit format
 
 ```
-chore(import): snapshot confluence <Produto> (<N> páginas)
+chore(import): confluence snapshot <Product> (<N> pages)
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Módulo destino ambíguo/inexistente**: `ask` com os produtos detectados
-  por glob — nunca assumir por omissão.
-- **Página inacessível ao usuário autorizado (P-06)**: estado legítimo —
-  status `erro` no resumo, sem loop de retentativa.
-- **Space inteiro sem teto**: exigir teto aprovado via `ask` antes de
-  paginar — nunca importar sem limite explícito.
-- **Tool retorna ADF (`atlas_doc_format`)**: JSON proprietário — converter
-  com marcação de conversão aproximada e nota no resumo; se não confiável,
-  preserve o JSON em bloco com aviso (P-04).
-- **pandoc indisponível**: preserve o HTML/storage em bloco ```` ```html ````
-  com nota de conversão — nunca falhar o lote por falta de ferramenta local.
-- **Múltiplos sites Atlassian**: confirme o cloudId do site alvo com o
-  operador; anote o site na proveniência.
-- **Página deletada na fonte após import anterior**: o snapshot existente
-  permanece; novo read falha com status `erro` (404) no resumo — snapshot
-  nunca é apagado por esta skill.
-- **Re-import com versão mais nova**: snapshot `-v<N+1>` novo; anterior
-  preservado; resumo marca `atualizado`.
-- **Operador pede escrever em specs/reverse**: recuse citando as Fronteiras
-  inegociáveis; alternativa válida: snapshot em `import/confluence/` +
-  sugestão de promoção manual do conteúdo por RN/CR no fluxo normal.
-- **Migração para docs-em-repo completada**: registrar IMP de remoção desta
-  skill no gm-workflow-improver (transitoriedade por design).
+- **Ambiguous/nonexistent target module**: `ask` with the products detected
+  by glob — never assume by omission.
+- **Page inaccessible to the authorized user (P-06)**: legitimate state —
+  status `error` in the summary, no retry loop.
+- **Whole space without a cap**: require an approved cap via `ask` before
+  paginating — never import without an explicit limit.
+- **Tool returns ADF (`atlas_doc_format`)**: proprietary JSON — convert
+  with approximate-conversion marking and a note in the summary; if not
+  reliable, preserve the JSON in a block with a warning (P-04).
+- **pandoc unavailable**: preserve the HTML/storage in a ```` ```html ````
+  block with a conversion note — never fail the batch for lack of a local tool.
+- **Multiple Atlassian sites**: confirm the target site's cloudId with the
+  operator; record the site in the provenance.
+- **Page deleted at the source after a previous import**: the existing
+  snapshot remains; a new read fails with status `error` (404) in the
+  summary — a snapshot is never deleted by this skill.
+- **Re-import with a newer version**: new `-v<N+1>` snapshot; previous
+  preserved; summary marks `updated`.
+- **Operator asks to write into specs/reverse**: refuse citing the
+  Non-negotiable boundaries; valid alternative: snapshot into
+  `import/confluence/` + suggestion of manual content promotion via
+  RN/CR in the normal flow.
+- **Migration to docs-in-repo completed**: record a removal IMP for this
+  skill in gm-workflow-improver (transient by design).

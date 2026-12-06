@@ -8,104 +8,104 @@ requires: [file, edit, glob, grep, shell, ask]
 
 # gm-mcp-postgres-setup
 
-Guia passo a passo para integrar um banco PostgreSQL ao OpenCode via MCP.
+Step-by-step guide to integrate a PostgreSQL database into OpenCode via MCP.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `~/.postgres-mcp/connections.yaml` — profiles de conexão existentes
-- `.opencode/opencode.json` do projeto — config local do projeto
-- `AGENTS.md` do projeto — instruções existentes para o agente
+- `~/.postgres-mcp/connections.yaml` — existing connection profiles
+- Project `.opencode/opencode.json` — project local config
+- Project `AGENTS.md` — existing instructions for the agent
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Entrada `mcp` no `opencode.json` do projeto
-- Profile em `~/.postgres-mcp/connections.yaml`
-- Seção `<!-- postgres-mcp -->` no `AGENTS.md` do projeto
+- `mcp` entry in the project `opencode.json`
+- Profile in `~/.postgres-mcp/connections.yaml`
+- `<!-- postgres-mcp -->` section in the project `AGENTS.md`
 
-## Nunca edita
+## Never edits
 
-- Código de aplicações
-- Senhas em texto plano — sempre via keyring (`set-password`)
-- Entradas `mcp` já existentes — adiciona, nunca sobrescreve
-- Config global (`~/.config/opencode/opencode.jsonc`) — MCP de banco é sempre por projeto (ver Passo 4)
+- Application code
+- Passwords in plain text — always via keyring (`set-password`)
+- Existing `mcp` entries — adds, never overwrites
+- Global config (`~/.config/opencode/opencode.jsonc`) — database MCP is always per project (see Step 4)
 
-## 1. Pré-requisitos
+## 1. Prerequisites
 
-- **PostgreSQL** acessível (local ou remoto)
-- **Node.js** instalado (para `npx`)
-- **Docker** (opcional) — se o banco roda em container com port mapping
+- **PostgreSQL** accessible (local or remote)
+- **Node.js** installed (for `npx`)
+- **Docker** (optional) — if the database runs in a container with port mapping
 
-## 2. Criar profile de conexão
+## 2. Create the connection profile
 
-Crie ou edite o arquivo `~/.postgres-mcp/connections.yaml`:
+Create or edit the `~/.postgres-mcp/connections.yaml` file:
 
 ```yaml
 connections:
-- name: meu-projeto-local
+- name: my-project-local
   host: localhost
   port: 5432
-  database: meu_banco
+  database: my_database
   user: postgres
   is_azure: false
   access_mode: ro
 ```
 
-### Campos
+### Fields
 
-| Campo | Obrigatório | Descrição |
+| Field | Required | Description |
 |-------|-------------|-----------|
-| `name` | sim | Identificador único do profile (usado depois para conectar) |
-| `host` | sim | Hostname ou IP do servidor |
-| `port` | sim | Porta do PostgreSQL (padrão: 5432) |
-| `database` | sim | Nome do banco de dados |
-| `user` | sim | Usuário do banco |
-| `is_azure` | não | `true` se for Azure Database for PostgreSQL; `false` para padrão |
-| `access_mode` | não | `ro` (read-only) ou `rw` (read-write). Padrão: `rw` |
+| `name` | yes | Unique identifier of the profile (used later to connect) |
+| `host` | yes | Server hostname or IP |
+| `port` | yes | PostgreSQL port (default: 5432) |
+| `database` | yes | Database name |
+| `user` | yes | Database user |
+| `is_azure` | no | `true` if it is Azure Database for PostgreSQL; `false` otherwise |
+| `access_mode` | no | `ro` (read-only) or `rw` (read-write). Default: `rw` |
 
-### Modo de acesso
+### Access mode
 
-- **`ro` (read-only)** — bloqueia ferramentas de escrita (`postgres_mcp_modify`). Ideal para consultas e diagnósticos.
-- **`rw` (read-write)** — permite DDL/DML. Use com cautela; escritas ainda pedem confirmação do usuário.
+- **`ro` (read-only)** — blocks the write tools (`postgres_mcp_modify`). Ideal for queries and diagnostics.
+- **`rw` (read-write)** — allows DDL/DML. Use with caution; writes still require user confirmation.
 
-## 3. Segurança — configurar senha
+## 3. Security — set the password
 
-> ⚠️ **NUNCA** inclua a senha no `connections.yaml`. O arquivo contém apenas metadados de conexão.
+> ⚠️ **NEVER** include the password in `connections.yaml`. The file holds only connection metadata.
 
-A senha é armazenada no **keyring do sistema operacional**:
-
-```bash
-npx @microsoft/postgres-mcp connection set-password <nome-do-profile>
-```
-
-Exemplo:
+The password is stored in the **operating system keyring**:
 
 ```bash
-npx @microsoft/postgres-mcp connection set-password meu-projeto-local
+npx @microsoft/postgres-mcp connection set-password <profile-name>
 ```
 
-O sistema abrirá um prompt para digitar a senha. Ela fica salva em:
+Example:
+
+```bash
+npx @microsoft/postgres-mcp connection set-password my-project-local
+```
+
+The system will open a prompt to type the password. It is saved in:
 
 - **Windows**: Windows Credential Manager
 - **macOS**: Keychain
 - **Linux**: Secret Service (GNOME Keyring, KDE Wallet)
 
-### Ambientes sem keyring (Docker, CI)
+### Environments without a keyring (Docker, CI)
 
-Use a variável de ambiente `POSTGRES_MCP_CONNECTION_STRING`:
+Use the `POSTGRES_MCP_CONNECTION_STRING` environment variable:
 
 ```bash
 export POSTGRES_MCP_CONNECTION_STRING="postgresql://user:password@host:5432/database?sslmode=require"
 ```
 
-## 4. Configurar MCP no projeto
+## 4. Configure MCP in the project
 
-> **Sempre no escopo do projeto.** Não configurar MCP de banco globalmente
-> (`~/.config/opencode/opencode.jsonc`): MCP global fica ativo em todas as
-> sessões do OpenCode — inclusive em projetos que não usam banco — consumindo
-> tokens de contexto desnecessariamente. Um MCP por projeto mantém as tools
-> disponíveis apenas onde fazem sentido.
+> **Always in the project scope.** Do not configure database MCP globally
+> (`~/.config/opencode/opencode.jsonc`): a global MCP stays active in every
+> OpenCode session — including projects that do not use a database — consuming
+> context tokens unnecessarily. One MCP per project keeps the tools
+> available only where they make sense.
 
-Adicione o bloco `mcp` no arquivo `.opencode/opencode.json` do projeto:
+Add the `mcp` block to the project `.opencode/opencode.json`:
 
 ```json
 {
@@ -119,20 +119,20 @@ Adicione o bloco `mcp` no arquivo `.opencode/opencode.json` do projeto:
 }
 ```
 
-- O nome do servidor (`postgres`) compõe o identificador das tools no cliente; use nomes distintos se houver múltiplos servidores MCP postgres.
-- `npx -y` instala e executa o pacote automaticamente.
-- `enabled: true` ativa o MCP ao iniciar a sessão — requer **reinício do OpenCode** para valer (config não é hot-reloaded).
-- O escopo por projeto não limita **qual banco** conectar — isso é papel do profile (Passo 2) ou de `POSTGRES_MCP_CONNECTION_STRING`. Um único servidor MCP atende N bancos via profiles.
+- The server name (`postgres`) composes the tool identifier in the client; use distinct names if there are multiple postgres MCP servers.
+- `npx -y` installs and runs the package automatically.
+- `enabled: true` activates the MCP at session start — requires an **OpenCode restart** to take effect (config is not hot-reloaded).
+- The per-project scope does not limit **which database** to connect to — that is the job of the profile (Step 2) or of `POSTGRES_MCP_CONNECTION_STRING`. A single MCP server serves N databases via profiles.
 
-## 5. Instruções para o agente (AGENTS.md)
+## 5. Instructions for the agent (AGENTS.md)
 
-Adicione uma seção no `AGENTS.md` do projeto:
+Add a section to the project `AGENTS.md`:
 
 ```markdown
 <!-- postgres-mcp -->
 PostgreSQL via MCP (@microsoft/postgres-mcp):
-- Connection profile: `meu-projeto-local`
-- Database: `meu_banco` on `localhost:5432`
+- Connection profile: `my-project-local`
+- Database: `my_database` on `localhost:5432`
 - User: `postgres` | Mode: read-only
 - Key tables: users, orders, products
 - Use postgres_mcp_query for SELECT, EXPLAIN and other read-only queries.
@@ -141,83 +141,83 @@ PostgreSQL via MCP (@microsoft/postgres-mcp):
 <!-- postgres-mcp -->
 ```
 
-### Ferramentas disponíveis
+### Available tools
 
-| Ferramenta | Uso | Exemplo |
+| Tool | Use | Example |
 |------------|-----|---------|
-| `postgres_mcp_query` | Consultas SELECT, EXPLAIN | `SELECT * FROM users LIMIT 10` |
-| `postgres_mcp_db_context` | Schema: tabelas, índices, funções | `objectType: 'all'` |
-| `postgres_mcp_modify` | DDL/DML (escrita) | `CREATE TABLE`, `INSERT INTO` — **requer confirmação** |
+| `postgres_mcp_query` | SELECT, EXPLAIN queries | `SELECT * FROM users LIMIT 10` |
+| `postgres_mcp_db_context` | Schema: tables, indexes, functions | `objectType: 'all'` |
+| `postgres_mcp_modify` | DDL/DML (writes) | `CREATE TABLE`, `INSERT INTO` — **requires confirmation** |
 
-### Listar profiles disponíveis
+### List available profiles
 
 ```
 postgres_mcp_list_connection_profiles
 ```
 
-### Conectar a um profile
+### Connect to a profile
 
 ```
 postgres_mcp_connect(profileId: '<profile-id>')
 ```
 
-## Exemplo de referência validado (projeto legado)
+## Validated reference example (legacy project)
 
-Configuração em produção, usada como gabarito:
+Production configuration, used as a template:
 
-- **Profile:** `legacy-db-local` → `legacy_db` em `localhost:5434` (Docker com port mapping), user `admin`, `access_mode: ro`
-- **Servidor MCP:** `npx -y @microsoft/postgres-mcp run`
-- **Ferramentas em uso:** `postgres_mcp_query` (SELECT/EXPLAIN), `postgres_mcp_db_context` (schema: tabelas, índices, funções), `postgres_mcp_modify` (DDL/DML — sempre com confirmação do usuário)
-- **Instrução do agente:** bloco `<!-- rpg-postgres -->` no AGENTS.md do projeto, listando profile, database, host:porta, mode e tabelas-chave (Nodes, Campaigns, knowledge_chunks, ingestion_jobs)
+- **Profile:** `legacy-db-local` → `legacy_db` on `localhost:5434` (Docker with port mapping), user `admin`, `access_mode: ro`
+- **MCP server:** `npx -y @microsoft/postgres-mcp run`
+- **Tools in use:** `postgres_mcp_query` (SELECT/EXPLAIN), `postgres_mcp_db_context` (schema: tables, indexes, functions), `postgres_mcp_modify` (DDL/DML — always with user confirmation)
+- **Agent instruction:** `<!-- rpg-postgres -->` block in the project AGENTS.md, listing profile, database, host:port, mode and key tables (Nodes, Campaigns, knowledge_chunks, ingestion_jobs)
 
-Lições validadas:
-- Default `access_mode: ro` — só usar `rw` quando o projeto exigir DDL/DML no dia a dia.
-- Nunca senha no YAML; sempre keyring (`set-password`) ou connection string em variável de ambiente.
-- Documentar as tabelas-chave no AGENTS.md acelera o uso correto pelo agente.
+Validated lessons:
+- Default `access_mode: ro` — only use `rw` when the project requires day-to-day DDL/DML.
+- Never a password in YAML; always keyring (`set-password`) or connection string in an environment variable.
+- Documenting the key tables in AGENTS.md speeds up correct use by the agent.
 
-## 6. Validação
+## 6. Validation
 
-Após configurar, valide com estes passos:
+After configuring, validate with these steps:
 
-1. **Listar profiles** — confirma que o YAML foi lido:
+1. **List profiles** — confirms the YAML was read:
    ```
    postgres_mcp_list_connection_profiles
    ```
 
-2. **Conectar** — obtém um `connectionId`:
+2. **Connect** — obtains a `connectionId`:
    ```
-   postgres_mcp_connect(profileId: '<id-retornado>')
+   postgres_mcp_connect(profileId: '<returned-id>')
    ```
 
-3. **Consultar schema** — verifica que o banco responde:
+3. **Query the schema** — verifies the database responds:
    ```
    postgres_mcp_db_context(connectionId: '<connection-id>', objectType: 'tables')
    ```
 
-4. **Query simples** — valida permissões:
+4. **Simple query** — validates permissions:
    ```
    postgres_mcp_query(connectionId: '<connection-id>', query: 'SELECT 1 AS test')
    ```
 
 ## Troubleshooting
 
-| Erro | Causa | Solução |
+| Error | Cause | Solution |
 |------|-------|---------|
-| `Password not found` | Senha não configurada | Rodar `npx @microsoft/postgres-mcp connection set-password <profile>` |
-| `Connection refused` | Porta errada ou banco offline | Verificar `host`/`port` no YAML e se o PostgreSQL está rodando |
-| `FATAL: password authentication failed` | Senha incorreta | Reconfigurar senha com `set-password` |
-| `Read-only violation` | Access mode `ro` bloqueia escrita | Mudar `access_mode` para `rw` no YAML |
-| `Port already in use` | Porta mapeada por outro processo | Usar outra porta no YAML ou parar o conflito |
-| `npx: command not found` | Node.js não instalado | Instalar Node.js (>= 18) |
+| `Password not found` | Password not configured | Run `npx @microsoft/postgres-mcp connection set-password <profile>` |
+| `Connection refused` | Wrong port or database offline | Check `host`/`port` in the YAML and whether PostgreSQL is running |
+| `FATAL: password authentication failed` | Wrong password | Reconfigure the password with `set-password` |
+| `Read-only violation` | `ro` access mode blocks writes | Change `access_mode` to `rw` in the YAML |
+| `Port already in use` | Port mapped by another process | Use another port in the YAML or stop the conflict |
+| `npx: command not found` | Node.js not installed | Install Node.js (>= 18) |
 
-## Modo de erro
+## Error mode
 
-- Falha ao conectar: seguir a tabela de Troubleshooting; se persistir, reportar o erro exato ao usuário — nunca tentar workaround com senha em texto plano.
-- Entrada `mcp` já existente no projeto com o mesmo nome: nunca sobrescrever — propor outro nome de servidor.
+- Connection failure: follow the Troubleshooting table; if it persists, report the exact error to the user — never attempt a workaround with a plain-text password.
+- Existing `mcp` entry in the project with the same name: never overwrite — propose another server name.
 
-## Casos de borda
+## Edge cases
 
-- **Múltiplos bancos:** criar um profile por banco no `connections.yaml`; todos aparecem em `postgres_mcp_list_connection_profiles` no mesmo servidor MCP.
-- **Azure PostgreSQL:** `is_azure: true` no profile.
-- **CI/Docker sem keyring:** usar `POSTGRES_MCP_CONNECTION_STRING` (Passo 3).
-- **Usuário pede MCP global:** explicar o trade-off (MCP ativo em todas as sessões consome tokens mesmo sem uso) e configurar por projeto; só aceitar global se o usuário insistir explicitamente após o aviso.
+- **Multiple databases:** create one profile per database in `connections.yaml`; all of them appear in `postgres_mcp_list_connection_profiles` on the same MCP server.
+- **Azure PostgreSQL:** `is_azure: true` in the profile.
+- **CI/Docker without a keyring:** use `POSTGRES_MCP_CONNECTION_STRING` (Step 3).
+- **User asks for a global MCP:** explain the trade-off (a MCP active in every session consumes tokens even when unused) and configure per project; only accept global if the user explicitly insists after the warning.

@@ -189,9 +189,9 @@ Generate/update the active pack's `accumulation/patterns/INDEX.md`:
 
 | Pattern | Type | Category | Projects | Maturity | data_ultima_revisao | status |
 |--------|------|-----------|----------|------------|---------------------|--------|
-| [jwt-auth](code/jwt-auth/PATTERN.md) | code | authentication | AppIrmao, MeuApp | consolidated | 2026-01-15 | active |
-| [api-pagination](code/api-pagination/PATTERN.md) | code | api-design | AppIrmao | new | 2026-02-01 | active |
-| [sibling-product-adaptation](process/sibling-product-adaptation/PATTERN.md) | process | other | MeuApp | new | 2026-02-10 | active |
+| [jwt-auth](code/jwt-auth/PATTERN.md) | code | authentication | SiblingApp, MyApp | consolidated | 2026-01-15 | active |
+| [api-pagination](code/api-pagination/PATTERN.md) | code | api-design | SiblingApp | new | 2026-02-01 | active |
+| [sibling-product-adaptation](process/sibling-product-adaptation/PATTERN.md) | process | other | MyApp | new | 2026-02-10 | active |
 
 ## By Type
 

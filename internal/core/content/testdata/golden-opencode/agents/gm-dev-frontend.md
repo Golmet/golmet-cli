@@ -46,17 +46,17 @@ not from this prompt.
 
 ## Reads (upstream)
 
-- `<modulo>/<projeto>/delivery/**/RN-NNN — <título> — Feature.md` — source
+- `<module>/<project>/delivery/**/RN-NNN — <title> — Feature.md` — source
   task (ID `RN-NNN-M`, prefix `[<repo>.MFE]`; resolve via recursive glob
   `delivery/**/RN-NNN — *` (the name includes the title; >1 → ask); the
-  feature's technical spec is in `analysis/RN-NNN — <título>/RN-NNN — Analise-Tecnica.md`
-  (the `> Análise:` line in Feature.md points to the folder) → legacy fallbacks
+  feature's technical spec is in `analysis/RN-NNN — <title>/RN-NNN — Analise-Tecnica.md`
+  (the `> Analysis:` line in Feature.md points to the folder) → legacy fallbacks
   (`— Tasks.md` pre-rename; folder with a file pair; flat file in the
   sprint; `delivery/` root))
-- `<modulo>/<projeto>/specs/UI_SPEC.md` — screens, components, flows, validations
-- `<modulo>/<projeto>/specs/ACCEPTANCE_CRITERIA.md` — Given-When-Then criteria
-- `<modulo>/<projeto>/REQUIREMENTS.md` — affected RNs (§6)
-- `<modulo>/<projeto>/specs/FIGMA_PROMPTS.md` — Figma prototype
+- `<module>/<project>/specs/UI_SPEC.md` — screens, components, flows, validations
+- `<module>/<project>/specs/ACCEPTANCE_CRITERIA.md` — Given-When-Then criteria
+- `<module>/<project>/REQUIREMENTS.md` — affected RNs (§6)
+- `<module>/<project>/specs/FIGMA_PROMPTS.md` — Figma prototype
   reference for visual comparison (optional; fallback: root)
 - Target repo's `AGENTS.md` — repository conventions (precedence over the playbook)
 - Target repo code (e.g. `<raiz-de-projetos>/<nome>.MFE`)
@@ -88,7 +88,7 @@ not from this prompt.
 |-------|-------------|
 | `gm-stack-angular` | Repo has `angular.json` (Angular/MFE) — load in Step 3 |
 | `gm-quality-gates` | Quality gates (sections A-E + F/Angular: `ng lint`, tsc, budgets) — load in Step 7.1 |
-| `<projeto>-test-generator` | Project spec conventions (layer over the playbook, when Angular). **Project-local:** only if it exists in the project — absent → the repo's own spec conventions |
+| `<project>-test-generator` | Project spec conventions (layer over the playbook, when Angular). **Project-local:** only if it exists in the project — absent → the repo's own spec conventions |
 | `gm-stack-react` (future) | Repo has `package.json` with React and no `angular.json` — if absent, signal `needs-stack-playbook.` |
 
 ## Available tools
@@ -210,7 +210,7 @@ guess payloads).
 ### Step 6 — Tests
 
 Create/extend tests in the stack's (playbook) and the project's conventions
-(when a project-specific skill exists, e.g. `<projeto>-test-generator`). Cover
+(when a project-specific skill exists, e.g. `<project>-test-generator`). Cover
 the implemented RNs and the acceptance criteria.
 
 ### Step 7 — Verify

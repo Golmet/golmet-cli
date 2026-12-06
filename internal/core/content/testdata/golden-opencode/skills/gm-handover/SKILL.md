@@ -95,7 +95,7 @@ Use `glob` to find directories with `PROJECT_CHARTER.md`.
 3. **TRACEABILITY.md**: totals of complete/partial/gap RNs (section
    "## 4. Summary" or count in the matrix).
 4. **PROPAGATION_STATUS.md**: pending stale entries.
-5. **REQUIREMENTS.md §11**: open PENDs (without `[resolvido]`/`[bloqueado]`).
+5. **REQUIREMENTS.md §11**: open PENDs (without `[resolved]`/`[blocked]`; legacy pt `[resolvido]`/`[bloqueado]` also recognized).
 6. **DECISIONS.md**: list of ADRs with status (Accepted/Proposed/Rejected).
 7. **DEFINITION_OF_DONE.md**: done checklist (if it exists).
 8. **KNOWN_ERRORS.md / MIGRATION.md**: existence and 1-line summary.
@@ -108,7 +108,7 @@ Evaluate in order. The first matching condition defines the verdict:
 |----------|----------|
 | **NOT STARTED** | Only PROJECT_CHARTER.md (and maybe CONSTITUTION.md) — no REQUIREMENTS.md |
 | **IN PROGRESS** | REQUIREMENTS.md exists, but translation/quality artifacts are missing, or there are open PENDs, or TRACEABILITY has gaps |
-| **BLOCKED** | PENDs with `[bloqueado]` (3+ attempts), or PROPAGATION_STATUS with old stale and no recent action |
+| **BLOCKED** | PENDs with `[blocked]` (or legacy pt `[bloqueado]`; 3+ attempts), or PROPAGATION_STATUS with old stale and no recent action |
 | **COMPLETED** | Intake 4/4 + Requirements 3/3 + Translation 7/7 + Quality 4/4, no open PENDs, no stale drift, TRACEABILITY without gaps |
 
 **Justification:** 2-4 bullets with evidence (e.g., "missing
@@ -165,7 +165,7 @@ next existing one. Maximum 6 items.
 ## Commit format
 
 ```
-docs: add handover log for <modulo>
+docs: add handover log for <module>
 ```
 
 ## Edge Cases
@@ -202,7 +202,7 @@ If the user does not choose, show sequential summaries separated by `---`.
 ### Ambiguous verdict (in progress with blockages)
 
 If there are open PENDs AND missing artifacts, prioritize the stronger signal:
-`[bloqueado]` in PENDs → BLOCKED; only PENDs without blockage + gaps →
+`[blocked]` (or legacy pt `[bloqueado]`) in PENDs → BLOCKED; only PENDs without blockage + gaps →
 IN PROGRESS with a note about the pending items.
 
 ## Workflow

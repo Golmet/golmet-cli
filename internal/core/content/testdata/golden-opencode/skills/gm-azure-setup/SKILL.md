@@ -5,176 +5,176 @@ description: >-
 requires: [file, edit, glob, grep, shell, ask]
 ---
 
-# gm-azure-setup — Wizard de Configuração do MCP Azure DevOps
+# gm-azure-setup — Azure DevOps MCP Setup Wizard
 
-Configura o acesso ao Azure DevOps via MCP (`azure-devops/mcp`) para que a
-skill `gm-azure-workitem-creator` (e o `@gm-azure-orchestrator`) consigam
-criar/consultar work items no Azure Boards. Idempotente: pode ser
-reexecutado a qualquer momento — passos já satisfeitos são apenas
-confirmados.
+Sets up Azure DevOps access via MCP (`azure-devops/mcp`) so that the
+`gm-azure-workitem-creator` skill (and `@gm-azure-orchestrator`) can
+create/query work items in Azure Boards. Idempotent: can be
+re-run at any time — steps already satisfied are merely
+confirmed.
 
-## Diferenciação
+## Differentiation
 
-| Skill | Escopo |
+| Skill | Scope |
 |-------|--------|
-| `gm-azure-setup` (esta) | Configura o **acesso** (server MCP + credencial); não cria work items |
-| `gm-azure-workitem-creator` | **Usa** o acesso para criar work items a partir das tasks do delivery |
+| `gm-azure-setup` (this one) | Sets up **access** (MCP server + credential); does not create work items |
+| `gm-azure-workitem-creator` | **Uses** the access to create work items from the delivery tasks |
 
-Espelho do `gm-gh-setup` (que configura a gh CLI para o domínio GitHub).
+Mirror of `gm-gh-setup` (which sets up the gh CLI for the GitHub domain).
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `~/.config/opencode/opencode.jsonc` — bloco `mcp."azure-devops"` (server já definido, `enabled: false` por padrão)
-- Env var `ADO_PAT_B64` — apenas EXISTÊNCIA (`[Environment]::GetEnvironmentVariable('ADO_PAT_B64','User') -ne $null`); NUNCA imprimir o valor
-- `profile/client-profile.md` — perfil do cliente (IMP-103): org, projeto, usuário, repos e defaults do tracker. Fonte única de defaults — NUNCA hardcode de cliente nesta skill (AGENTS.md global mantém os blocos locais, gitignored).
+- `~/.config/opencode/opencode.jsonc` — `mcp."azure-devops"` block (server already defined, `enabled: false` by default)
+- Env var `ADO_PAT_B64` — EXISTENCE only (`[Environment]::GetEnvironmentVariable('ADO_PAT_B64','User') -ne $null`); NEVER print the value
+- `profile/client-profile.md` — client profile (IMP-103): org, project, user, repos and tracker defaults. Single source of defaults — NEVER hardcode a client in this skill (global AGENTS.md keeps the local blocks, gitignored).
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Ajuste no bloco `mcp."azure-devops"` (`enabled: true`) do opencode.jsonc
-- Env var de usuário `ADO_PAT_B64` (PAT em base64 — o valor vem do operador, nunca é ecoado)
-- Relatório textual de validação (não persiste arquivo)
+- Adjustment to the `mcp."azure-devops"` block (`enabled: true`) in opencode.jsonc
+- User env var `ADO_PAT_B64` (PAT in base64 — the value comes from the operator, never echoed)
+- Textual validation report (does not persist a file)
 
-## Nunca edita
+## Never edits
 
-- Código de aplicações
-- Entradas `mcp` de outros servers (figma, playwright) — ajusta SOMENTE o bloco `azure-devops`
-- **NENHUM arquivo com o valor do PAT** — proibido escrever em opencode.json(c), .env, docs, scripts, git. O token vive EXCLUSIVAMENTE na env var de usuário
-- Artefatos de módulo workflow (REQUIREMENTS, delivery, etc.)
-- Remote — nunca commita nem push
+- Application code
+- `mcp` entries of other servers (figma, playwright) — adjusts ONLY the `azure-devops` block
+- **NO file with the PAT value** — writing to opencode.json(c), .env, docs, scripts, git is forbidden. The token lives EXCLUSIVELY in the user env var
+- Workflow module artifacts (REQUIREMENTS, delivery, etc.)
+- Remote — never commits nor pushes
 
 ## Tools
 
-- `bash` (validações; decodificação do PAT **sem ecoar** o valor)
-- `question` (perguntar ao operador o que precisa ser feito quando algo estiver ausente)
-- `read` (ler opencode.jsonc e AGENTS.md para contexto)
-- `edit` (mudar apenas `"enabled": false` → `true` no bloco `azure-devops`)
+- `bash` (validations; PAT decoding **without echoing** the value)
+- `question` (ask the operator what needs to be done when something is missing)
+- `read` (read opencode.jsonc and AGENTS.md for context)
+- `edit` (change only `"enabled": false` → `true` in the `azure-devops` block)
 
-## Modo de erro
+## Error mode
 
-`warn` — validações que falharem não bloqueiam a conclusão do wizard: entram
-no relatório como ⚠️ com orientação de correção. Só é `strict` na validação
-final mínima: sem PAT cadastrado ou com server desabilitado, o relatório
-termina com falha clara e orienta o passo que falta.
+`warn` — validations that fail do not block wizard completion: they enter
+the report as ⚠️ with fix guidance. Only the minimal final validation is
+`strict`: with no PAT registered or with the server disabled, the report
+ends with a clear failure and points to the missing step.
 
-## Formato de commit
+## Commit format
 
-Nenhum — este wizard não edita artefatos versionados e nunca commita.
+None — this wizard does not edit versioned artifacts and never commits.
 
-## Algoritmo
+## Algorithm
 
-### Fluxo síncrono (obrigatório)
+### Synchronous flow (mandatory)
 
 ```
-Passo 1 → Passo 2 → Passo 3 → Passo 4 → Passo 5 → Passo 6
+Step 1 → Step 2 → Step 3 → Step 4 → Step 5 → Step 6
              ↘          ↘          ↘
-           [pular]    [pular]    [pular]
+           [skip]    [skip]    [skip]
 ```
 
-### Passo 1 — Detectar estado atual
+### Step 1 — Detect current state
 
-1. Verificar o bloco `azure-devops` no `~/.config/opencode/opencode.jsonc`:
-   existe? `enabled` está `true` ou `false`?
-2. Verificar existência (nunca valor) da env var:
+1. Check the `azure-devops` block in `~/.config/opencode/opencode.jsonc`:
+   does it exist? Is `enabled` `true` or `false`?
+2. Check the existence (never the value) of the env var:
 
 ```powershell
 [bool][Environment]::GetEnvironmentVariable('ADO_PAT_B64','User')
 ```
 
-Monte o diagnóstico:
+Assemble the diagnosis:
 
-| Item | Fonte | Estado esperado |
+| Item | Source | Expected state |
 |------|-------|----------------|
-| Server `azure-devops` definido | opencode.jsonc | bloco `mcp."azure-devops"` presente |
-| Habilitado | opencode.jsonc | `"enabled": true` |
-| PAT cadastrado | env var `ADO_PAT_B64` (User) | `True` (existência apenas) |
+| Server `azure-devops` defined | opencode.jsonc | `mcp."azure-devops"` block present |
+| Enabled | opencode.jsonc | `"enabled": true` |
+| PAT registered | env var `ADO_PAT_B64` (User) | `True` (existence only) |
 
-Exiba o diagnóstico antes de alterar qualquer coisa.
+Show the diagnosis before changing anything.
 
-### Passo 2 — Gerar o PAT (se ausente), sem expor
+### Step 2 — Generate the PAT (if absent) without exposing it
 
-Oriente o operador a gerar o Personal Access Token no Azure DevOps:
-`https://dev.azure.com/<org-do-perfil>` → User settings → Personal Access Tokens →
-New Token. Escopo mínimo: **Work Items (Read & Write)**. Validade
-recomendada: 90 dias (renovação via re-execução deste wizard).
+Guide the operator to generate the Personal Access Token in Azure DevOps:
+`https://dev.azure.com/<profile-org>` → User settings → Personal Access Tokens →
+New Token. Minimum scope: **Work Items (Read & Write)**. Recommended
+validity: 90 days (renewal via re-running this wizard).
 
-**Proibições absolutas:**
-- NUNCA `echo`, `Write-Host`, log ou screenshot do token
-- NUNCA `setx ADO_PAT_B64 <valor>` com o valor inline (vai para histórico do shell)
-- NUNCA escrever o PAT em opencode.json(c), .env, docs ou commits
+**Absolute prohibitions:**
+- NEVER `echo`, `Write-Host`, log or screenshot of the token
+- NEVER `setx ADO_PAT_B64 <value>` with the value inline (it goes to shell history)
+- NEVER write the PAT to opencode.json(c), .env, docs or commits
 
-### Passo 3 — Cadastrar ADO_PAT_B64 (sem expor)
+### Step 3 — Register ADO_PAT_B64 (without exposing it)
 
-O server do opencode.jsonc lê `$env:ADO_PAT_B64` e o PAT é informado em
-**base64**. Oriente o cadastro no nível de USUÁRIO do Windows:
+The server in opencode.jsonc reads `$env:ADO_PAT_B64` and the PAT is provided in
+**base64**. Guide the registration at the Windows USER level:
 
-**Opção A — Interface gráfica (recomendada, nada vai para histórico):**
-1. `Win+R` → `sysdm.cpl` → aba Avançado → Variáveis de Ambiente
-2. Variáveis do usuário → Novo → Nome: `ADO_PAT_B64`
-3. Valor: primeiro converta o PAT em base64 **numa janela à parte**
-   (`[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('SEU_PAT'))`)
-   e cole o resultado. Feche a janela sem salvar o script.
-4. OK e REABRA o terminal/OpenCode
+**Option A — Graphical interface (recommended, nothing goes to history):**
+1. `Win+R` → `sysdm.cpl` → Advanced tab → Environment Variables
+2. User variables → New → Name: `ADO_PAT_B64`
+3. Value: first convert the PAT to base64 **in a separate window**
+   (`[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('YOUR_PAT'))`)
+   and paste the result. Close the window without saving the script.
+4. OK and REOPEN the terminal/OpenCode
 
-**Opção B — PowerShell (sem literal no histórico):**
+**Option B — PowerShell (no literal in history):**
 
 ```powershell
-$pat = Read-Host -AsSecureString -Prompt 'Cole o PAT do Azure DevOps'
+$pat = Read-Host -AsSecureString -Prompt 'Paste the Azure DevOps PAT'
 $b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(
   [System.Net.NetworkCredential]::new('', $pat).Password))
 [Environment]::SetEnvironmentVariable('ADO_PAT_B64', $b64, 'User')
-$b64 = $null; $pat = $null  # descarta da memória da sessão
+$b64 = $null; $pat = $null  # discard from session memory
 ```
 
-### Passo 4 — Habilitar o server
+### Step 4 — Enable the server
 
-No `~/.config/opencode/opencode.jsonc`, mude `"enabled": false` →
-`"enabled": true` no bloco `azure-devops`. Edite APENAS esse bloco — não
-toque em `figma` ou `playwright`. O comando do server já fixa a org
-**<org-do-perfil>** (`azure-devops/mcp <org-do-perfil> --authentication pat`) — não
-altere o comando, apenas habilite.
+In `~/.config/opencode/opencode.jsonc`, change `"enabled": false` →
+`"enabled": true` in the `azure-devops` block. Edit ONLY that block — do
+not touch `figma` or `playwright`. The server command already pins the org
+**<profile-org>** (`azure-devops/mcp <profile-org> --authentication pat`) — do
+not change the command, only enable it.
 
-### Passo 5 — Validação
+### Step 5 — Validation
 
-Após **reiniciar o OpenCode** (reabrindo o terminal, para a env var valer):
+After **restarting OpenCode** (reopening the terminal, so the env var takes effect):
 
-1. **Tools disponíveis** — as tools do server aparecem com prefixo
-   `azure-devops` (ex.: criação/listagem de work items, queries de Boards).
-2. **Conexão real** — liste projetos ou consulte um work item existente na
-   org do perfil (profile/client-profile.md); o resultado deve mencionar o projeto do perfil.
-3. Se retornar dados da org → conexão OK.
+1. **Available tools** — the server's tools appear with the
+   `azure-devops` prefix (e.g. work item creation/listing, Boards queries).
+2. **Real connection** — list projects or query an existing work item in
+   the profile org (profile/client-profile.md); the result must mention the profile project.
+3. If it returns data from the org → connection OK.
 
-### Passo 6 — Relatório final
+### Step 6 — Final report
 
 ```text
-═══ gm-azure-setup — <RESULTADO> ═══
+═══ gm-azure-setup — <RESULT> ═══
 
-✓. Server azure-devops: definido | habilitado
-✓. PAT (ADO_PAT_B64): cadastrado | ⚠️ Ausente — refaça o Passo 3
-✓. Org/projeto do perfil (client-profile.md): acesso confirmado | ⚠️ <erro>
+✓. Server azure-devops: defined | enabled
+✓. PAT (ADO_PAT_B64): registered | ⚠️ Missing — redo Step 3
+✓. Profile org/project (client-profile.md): access confirmed | ⚠️ <error>
 
-🔍 Validação:
-| Verificação | Estado | Observação |
+🔍 Validation:
+| Check | State | Note |
 
-Próximo passo sugerido: @gm-azure-orchestrator para criar work items,
-ou continue o gm-setup (Passo 6 — validação de ambiente).
+Suggested next step: @gm-azure-orchestrator to create work items,
+or continue gm-setup (Step 6 — environment validation).
 ```
 
 ## Troubleshooting
 
-| Erro | Causa | Solução |
+| Error | Cause | Solution |
 |------|-------|---------|
-| `TF401027` / 401 na validação | PAT inválido, expirado ou escopo insuficiente | Regenerar o PAT com escopo Work Items (Read & Write); refazer Passo 3 |
-| `ADO_PAT_B64` ausente / token nulo | Env var não cadastrada ou sessão antiga | Refazer Passo 3 e REABRIR o terminal/OpenCode |
-| Base64 inválido no decode do server | Valor colado não está em base64 (PAT cru) | Refazer a conversão do Passo 3 (Opção B faz automaticamente) |
-| Tools `azure-devops` não aparecem | Server `enabled: false` ou config inválida | Passo 4; validar JSON do config (vírgulas/aspas) |
-| Org errada nas queries | Comando do server alterado | Restaurar comando original (`azure-devops/mcp <org-do-perfil> --authentication pat`) |
+| `TF401027` / 401 in validation | PAT invalid, expired or insufficient scope | Regenerate the PAT with Work Items (Read & Write) scope; redo Step 3 |
+| `ADO_PAT_B64` missing / null token | Env var not registered or stale session | Redo Step 3 and REOPEN the terminal/OpenCode |
+| Invalid base64 in server decode | Pasted value is not base64 (raw PAT) | Redo the Step 3 conversion (Option B does it automatically) |
+| `azure-devops` tools do not appear | Server `enabled: false` or invalid config | Step 4; validate the config JSON (commas/quotes) |
+| Wrong org in queries | Server command changed | Restore the original command (`azure-devops/mcp <profile-org> --authentication pat`) |
 
-## Casos de Borda
+## Edge Cases
 
-- **Re-execução (idempotente):** itens já OK são pulados; nada é refeito. PAT expirado → só refazer Passos 2-3.
-- **Troca de PAT:** substituir o valor da MESMA env var `ADO_PAT_B64` (nunca criar segunda entrada MCP nem segunda env var).
-- **Outra org/projeto eventual:** A fonte de defaults é o perfil do cliente (profile/client-profile.md — IMP-103); para operação em outra org/projeto, informe explicitamente na chamada da tool — o wizard não altera o perfil.
-- **CI/CD ou sessão de serviço:** cadastrar `ADO_PAT_B64` como secret do ambiente do runner (nunca no repo).
-- **Proxy corporativo:** o MCP local respeita as env vars de proxy; configure se a rede exigir.
-- **Operador tenta colar o PAT no chat/arquivo:** recusar e orientar o Passo 3 (env var).
-- **Delegado pelo gm-setup:** ao concluir, retorne o relatório para o wizard pai seguir ao Passo 6 (validação de ambiente).
+- **Re-run (idempotent):** items already OK are skipped; nothing is redone. Expired PAT → only redo Steps 2-3.
+- **PAT change:** replace the value of the SAME `ADO_PAT_B64` env var (never create a second MCP entry nor a second env var).
+- **One-off other org/project:** the source of defaults is the client profile (profile/client-profile.md — IMP-103); to operate on another org/project, state it explicitly in the tool call — the wizard does not change the profile.
+- **CI/CD or service session:** register `ADO_PAT_B64` as a secret of the runner environment (never in the repo).
+- **Corporate proxy:** the local MCP respects proxy env vars; configure them if the network requires it.
+- **Operator tries to paste the PAT into chat/a file:** refuse and point to Step 3 (env var).
+- **Delegated by gm-setup:** when done, return the report so the parent wizard can move on to Step 6 (environment validation).

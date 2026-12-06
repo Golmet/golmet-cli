@@ -6,175 +6,175 @@ requires: [file, glob, shell, ask]
 degrades: [edit, write, webfetch]
 ---
 
-# gm-knowledge-graph — Grafo Navegável da Base de Conhecimento (T1-T5)
+# gm-knowledge-graph — Navigable Knowledge Base Graph (T1-T5)
 
-Gera um grafo tipado (nós categorizados por store/camada, arestas rotuladas) a partir das
-fontes REAIS de metadados do workflow — não de links inventados — e o emite como HTML
-self-contained (estilo graph view do Obsidian, mas com hierarquia e arestas verdadeiras),
-fallback Mermaid em Markdown e graph.json (nós/arestas crus, consumível por outras tools).
+Generates a typed graph (nodes categorized by store/layer, labeled edges) from the
+workflow's REAL metadata sources — not invented links — and emits it as self-contained
+HTML (Obsidian graph view style, but with true hierarchy and edges), a Mermaid
+fallback in Markdown, and graph.json (raw nodes/edges, consumable by other tools).
 
-Motivação: abrir os repos como vault no Obsidian ficou ruim — arquivos
-soltos, sem links, sem hierarquia. Esta skill deriva as arestas das estruturas que JÁ
-existem (registry, índices, TRACEABILITY, front matter) em vez de exigir links manuais.
+Motivation: opening the repos as an Obsidian vault turned out poorly — loose
+files, no links, no hierarchy. This skill derives the edges from structures that ALREADY
+exist (registry, indexes, TRACEABILITY, front matter) instead of requiring manual links.
 
-## Diferenciação
+## Differentiation
 
-| Componente | O que gera | Por que não substitui |
+| Component | What it generates | Why it doesn't replace |
 |---|---|---|
-| gm-registry-render | Mermaid ESTÁTICO só da delegação (registry → views) | Não cobre T1-T4; não é interativo; só views do registry |
-| Kit golmet `progress` | Relatório TEXTUAL do pipeline (cobertura, drift, pendências) | Sem visualização; sem nós de conhecimento |
-| gm-knowledge-auditor | Métricas de CONSUMO de conhecimento (hit rate, tokens) | Mede uso, não estrutura |
-| MCP de grafo de código | Grafo de CÓDIGO (tree-sitter/LSP) | Domínio do código-fonte, não da base de conhecimento |
-| gm-knowledge-graph (esta) | Grafo navegável UNIFICADO dos stores T1-T5 | — |
+| gm-registry-render | STATIC Mermaid of delegation only (registry → views) | Doesn't cover T1-T4; not interactive; registry views only |
+| golmet kit `progress` | TEXTUAL pipeline report (coverage, drift, pending items) | No visualization; no knowledge nodes |
+| gm-knowledge-auditor | Knowledge CONSUMPTION metrics (hit rate, tokens) | Measures usage, not structure |
+| Code graph MCP | CODE graph (tree-sitter/LSP) | Source-code domain, not knowledge-base domain |
+| gm-knowledge-graph (this one) | UNIFIED navigable graph of the T1-T5 stores | — |
 
-## Fundação de conhecimento
+## Knowledge foundation
 
-- Base canônica consumida (T1): packs/<pack-ativo>/domains/knowledge-management/KNOWLEDGE.md (v1.5.0 — arquitetura
-  dos stores T1-T5, padrões de memória/grafo de conhecimento) — base VÁLIDA (proxima_revisao
-  2027-04-21), reuso direto, NÃO re-fundar.
-- Decisão de fundação (builder, 05/11/2026): padrões de renderização de grafo visual
-  (d3/vis-network/cytoscape) são DETALHE DE IMPLEMENTACÃO desta skill — o layout
-  force-directed é embutido em vanilla JS (zero dependência, file:// offline) e a skill não
-  faz julgamento de domínio sobre visualização. Sem fundação nova; se a skill passar a emitir
-  julgamentos visuais (ex.: clustering semântico), aí sim fundar domínio via gm-domain-research.
+- Canonical base consumed (T1): packs/<active-pack>/domains/knowledge-management/KNOWLEDGE.md (v1.5.0 — architecture
+  of the T1-T5 stores, memory/knowledge graph patterns) — VALID base (proxima_revisao
+  2027-04-21), direct reuse, do NOT re-found.
+- Foundation decision (builder, 2026-11-05): visual graph rendering patterns
+  (d3/vis-network/cytoscape) are an IMPLEMENTATION DETAIL of this skill — the force-directed
+  layout is embedded in vanilla JS (zero dependencies, offline file://) and the skill makes
+  no domain judgment about visualization. No new foundation; if the skill starts emitting
+  visual judgments (e.g.: semantic clustering), then found a domain via gm-domain-research.
 
-## Lê (upstream)
+## Reads (upstream)
 
-Fontes read-only (parse tolerante — fonte ausente vira aviso, não aborta, exceto registry):
+Read-only sources (tolerant parsing — a missing source becomes a warning, not an abort, except the registry):
 
-- **T5 (workflow)**: registry.yaml no config do engine (OBRIGATÓRIO — delegação, invokes, domains),
-  AGENTS.md do config (índice lazy de rules/ + menções a knowledge/packs)
-- **T1 (conhecimento)**: packs/<pack-ativo>/domains/INDEX.md do config (domínios, versão, data_pesquisa,
-  proxima_revisao → flag stale)
-- **T3 (rules)**: rules/*.md do config (exceto *.template.md) + índice lazy do AGENTS.md
-- **T2 (acúmulo)**: packs/<pack-ativo>/accumulation/patterns/INDEX.md (tabela do
-  Índice: padrão, tipo, categoria, projetos, maturidade, data_ultima_revisao, status)
-- **T4 (módulos)**: em <projects-root> (ex.: diretorio_projetos do AGENTS.md), por produto:
-  REQUIREMENTS.md (RNs/PENDs + promoção PEND→RN), DECISIONS.md (ADRs/DECs e refs),
-  quality/TRACEABILITY.md (matriz RN x downstream com OK/FALHA),
-  delivery/**/RN-NNN — <título> — Feature.md (front matter status + âncora; fallback
+- **T5 (workflow)**: registry.yaml in the engine config (MANDATORY — delegation, invokes, domains),
+  AGENTS.md of the config (lazy index of rules/ + mentions of knowledge/packs)
+- **T1 (knowledge)**: packs/<active-pack>/domains/INDEX.md of the config (domains, version, data_pesquisa,
+  proxima_revisao → stale flag)
+- **T3 (rules)**: rules/*.md of the config (except *.template.md) + lazy index of AGENTS.md
+- **T2 (accumulation)**: packs/<active-pack>/accumulation/patterns/INDEX.md (table of the
+  Index: `padrão`, `tipo`, `categoria`, `projetos`, `maturidade`, `data_ultima_revisao`, `status`)
+- **T4 (modules)**: under <projects-root> (e.g.: the diretorio_projetos from AGENTS.md), per product:
+  REQUIREMENTS.md (RNs/PENDs + PEND→RN promotion), DECISIONS.md (ADRs/DECs and refs),
+  quality/TRACEABILITY.md (RN x downstream matrix with OK/FALHA),
+  delivery/**/RN-NNN — <title> — Feature.md (front matter status + anchor; fallback
   "— Tasks.md" IMP-092), specs/*.md
-- Referências textuais knowledge/<domínio>/KNOWLEDGE.md em agents/*.md e skills/*/SKILL.md
-  → arestas fundado_em
-- Fundação: packs/<pack-ativo>/domains/knowledge-management/KNOWLEDGE.md (T1)
+- Textual references knowledge/<domain>/KNOWLEDGE.md in agents/*.md and skills/*/SKILL.md
+  → fundado_em edges
+- Foundation: packs/<active-pack>/domains/knowledge-management/KNOWLEDGE.md (T1)
 
-## Gera (downstream)
+## Generates (downstream)
 
-Artefato de leitura do operador — NUNCA grava no diretório de config do engine fora da
-skill própria (regra do bloco de acúmulo do AGENTS.md). Destino padrão: <cwd>/knowledge-graph/ (parametrizável via --out).
+Reading artifact for the operator — NEVER writes to the engine config directory outside the
+skill's own (rule from the accumulation block of AGENTS.md). Default destination: <cwd>/knowledge-graph/ (parameterizable via --out).
 
-- knowledge-graph/graph.json — grafo cru: { meta, nodes[{id,type,label,store,attrs}], edges[{from,to,type,attrs}] }
-- knowledge-graph/knowledge-graph.html — visualização self-contained (inline JS/CSS, canvas
-  force-directed, filtro por store/tipo, busca, highlight de vizinhos, painel de atributos,
-  auto-fit do viewport pós-layout (bbox + margem 40px) com botão "reset view", layout
-  assíncrono em chunks com indicador de progresso no #stats (grafos >= 200 nós; < 200
-  síncrono), pan suave até o nó selecionado e clique que seleciona nó (threshold de 4px
-  distingue clique de arrasto; clique/pan/zoom funcionam também durante o layout assíncrono))
-  — abre no browser via file://, sem rede
-- knowledge-graph/knowledge-graph.md — resumo (contagem por tipo, bases T1 stale, avisos) + Mermaid top-N
-- Atributos úteis nos nós: T1 versao/stale; T2 status/projetos; T4 feature status/ancora_legada
+- knowledge-graph/graph.json — raw graph: { meta, nodes[{id,type,label,store,attrs}], edges[{from,to,type,attrs}] }
+- knowledge-graph/knowledge-graph.html — self-contained visualization (inline JS/CSS, force-directed
+  canvas, filter by store/type, search, neighbor highlight, attribute panel,
+  viewport auto-fit post-layout (bbox + 40px margin) with a "reset view" button, asynchronous
+  chunked layout with progress indicator in #stats (graphs >= 200 nodes; < 200
+  synchronous), smooth pan to the selected node and click that selects the node (a 4px
+  threshold distinguishes click from drag; click/pan/zoom also work during the asynchronous layout))
+  — opens in the browser via file://, no network
+- knowledge-graph/knowledge-graph.md — summary (count by type, stale T1 bases, warnings) + top-N Mermaid
+- Useful node attributes: T1 versao/stale; T2 status/projects; T4 feature status/ancora_legada
 
-## Nunca edita
+## Never edits
 
-- Qualquer fonte lida (read-only nas fontes)
-- O diretório de config do engine (a skill não escreve nada na config)
-- Artefatos de módulo; evals/golden-human/ (golden set humano — intocado por agents)
+- Any read source (read-only on the sources)
+- The engine config directory (the skill writes nothing to the config)
+- Module artifacts; evals/golden-human/ (human golden set — untouched by agents)
 
-## Tools disponíveis
+## Available tools
 
-- `golmet graph` via `shell` (motor determinístico embutido no binário do kit — ADR-019) OU a tool MCP `gm_graph` (wrapper fino, read-only nas fontes)
-- `file` (inspeção pontual das fontes e do output para o relatório)
-- `glob` (localizar módulos/repo de docs)
-- `ask` (confirmar modo global vs delta e destino quando ambíguo)
+- `golmet graph` via `shell` (deterministic engine embedded in the kit binary — ADR-019) OR the MCP tool `gm_graph` (thin wrapper, read-only on the sources)
+- `file` (point inspection of the sources and the output for the report)
+- `glob` (locate modules/docs repo)
+- `ask` (confirm global vs delta mode and destination when ambiguous)
 
-> **Motor embutido (ADR-019):** o determinístico mora no CLI/tool — `golmet
-> graph` roda em qualquer máquina com o binário do kit, SEM Node e SEM rede.
-> Strict só no registry (exit 1); fonte T1-T4 ausente = aviso + grafo parcial;
-> saída integral (os 3 artefatos ou nada). O seletor `--what` escolhe o
-> conteúdo: `workflow` (T5) · `pack` (T1+T2+T3) · `docs` (T4) · `all` —
-> combinável com `+` (ex.: `workflow+pack`); arestas cruzadas só entram quando
-> origem e destino estão selecionados. Julgamento de ruído permanece seu
-> (Passo 3 — agêntico).
+> **Embedded engine (ADR-019):** the deterministic part lives in the CLI/tool — `golmet
+> graph` runs on any machine with the kit binary, WITHOUT Node and WITHOUT network.
+> Strict only on the registry (exit 1); a missing T1-T4 source = warning + partial graph;
+> integral output (all 3 artifacts or nothing). The `--what` selector picks the
+> content: `workflow` (T5) · `pack` (T1+T2+T3) · `docs` (T4) · `all` —
+> combinable with `+` (e.g.: `workflow+pack`); cross edges only enter when both
+> origin and destination are selected. Noise judgment remains yours
+> (Step 3 — agentic).
 
-## Modo de erro
+## Error mode
 
-warn — fonte T1-T4 ausente ou unparseável: aviso, grafo parcial (o grafo mostra o que
-existe). strict para UMA exceção: registry.yaml ausente/inválido ABORTA (sem ele não há
-camada T5, que é a espinha dorsal do grafo). Output sempre integral: ou escreve os 3
-artefatos, ou nada (escreve apenas após montar o grafo em memória).
+warn — missing or unparseable T1-T4 source: warning, partial graph (the graph shows what
+exists). strict for ONE exception: missing/invalid registry.yaml ABORTS (without it there is no
+T5 layer, which is the graph's backbone). Output always integral: either writes the 3
+artifacts, or nothing (writes only after assembling the graph in memory).
 
-## Formato de commit
+## Commit format
 
-    docs(knowledge): regenera grafo da base de conhecimento
+    docs(knowledge): regenerate knowledge base graph
 
-## Algoritmo
+## Algorithm
 
-### Passo 1 — Resolver parâmetros
+### Step 1 — Resolve parameters
 
-- --config-root (default: diretório de config do engine), --packs-root (default config-root),
-  --projects-root (ex.: o diretorio_projetos do AGENTS.md — sem ele, T4 é pulado com aviso),
-  --out (default <cwd>/knowledge-graph/), --scope <modulo> (delta: restringe docs ao
-  módulo nomeado), --what workflow|pack|docs|all (seletor de conteúdo — COMBINÁVEL com '+':
-  workflow=T5 · pack=T1+T2+T3 · docs=T4 · all=tudo, default; arestas cruzadas só com origem
-  e destino selecionados), --max-nodes (default 3500), --from-json (grafo congelado).
-- Global vs delta: se o operador não especificou e há ambiguidade (muitos módulos), pergunte
-  (1 pergunta agrupada — IMP-043). Delta para trabalho focado em um produto; `--what pack`
-  para inspecionar só o pack; `--what workflow` para a estrutura do próprio Golmet.
+- --config-root (default: engine config directory), --packs-root (default config-root),
+  --projects-root (e.g.: the diretorio_projetos from AGENTS.md — without it, T4 is skipped with a warning),
+  --out (default <cwd>/knowledge-graph/), --scope <module> (delta: restricts docs to the
+  named module), --what workflow|pack|docs|all (content selector — COMBINABLE with '+':
+  workflow=T5 · pack=T1+T2+T3 · docs=T4 · all=everything, default; cross edges only with origin
+  and destination selected), --max-nodes (default 3500), --from-json (frozen graph).
+- Global vs delta: if the operator did not specify it and there is ambiguity (many modules), ask
+  (1 grouped question — IMP-043). Delta for work focused on one product; `--what pack`
+  to inspect only the pack; `--what workflow` for Golmet's own structure.
 
-### Passo 2 — Rodar o motor determinístico (ADR-019 — determinístico mora no CLI)
+### Step 2 — Run the deterministic engine (ADR-019 — the deterministic part lives in the CLI)
 
-Comando (uma linha) — CLI ou tool MCP `gm_graph`:
+Command (one line) — CLI or MCP tool `gm_graph`:
 
-    golmet graph --config-root <config> --projects-root "<diretorio_projetos>" --out <destino> [--scope <modulo>] [--what workflow|pack|docs|all]
+    golmet graph --config-root <config> --projects-root "<projects-directory>" --out <target> [--scope <module>] [--what workflow|pack|docs|all]
 
-O motor parseia as fontes (lista fechada de parsers — registry.yaml, INDEX.md,
-lazy index, patterns INDEX, REQUIREMENTS/DECISIONS/TRACEABILITY/front matter de Feature.md),
-dedupe e ordena nós/arestas deterministicamente, aplica teto de nós (--max-nodes, default
-3500 — poda primeiro RN/PEND do modo global e reporta em meta.podado) e escreve os 3 artefatos.
+The engine parses the sources (closed list of parsers — registry.yaml, INDEX.md,
+lazy index, patterns INDEX, REQUIREMENTS/DECISIONS/TRACEABILITY/Feature.md front matter),
+dedupes and sorts nodes/edges deterministically, applies the node cap (--max-nodes, default
+3500 — prunes global-mode RN/PEND first and reports it in meta.podado) and writes the 3 artifacts.
 
-Regeneração sem re-parseio (grafo congelado — sem alterar dados): para reaplicar correção
-de template a artefatos já gerados, use --from-json apontando para um graph.json existente:
+Regeneration without re-parsing (frozen graph — data unchanged): to reapply a template
+fix to already-generated artifacts, use --from-json pointing to an existing graph.json:
 
-    golmet graph --from-json <caminho>/graph.json --out <destino>
+    golmet graph --from-json <path>/graph.json --out <target>
 
-### Passo 3 — Julgamento de ruído (o que NÃO é automático)
+### Step 3 — Noise judgment (what is NOT automatic)
 
-O script é determinístico; o julgamento é seu, lendo graph.json + avisos:
+The script is deterministic; the judgment is yours, reading graph.json + warnings:
 
-- Verifique nós órfãos suspeitos (ex.: rule fora do índice lazy é SINAL válido — reporte,
-  não apague; pattern superado mantém nó com attr status: superado).
-- Se um parser produziu lixo evidente (ex.: RNs de prose contadas como nós), ajuste o
-  --scope/flags ou reporte o bug da skill para o gm-workflow-improver — NUNCA edite o
-  output à mão (a idempotência morre).
+- Check suspicious orphan nodes (e.g.: a rule outside the lazy index is a valid SIGNAL — report
+  it, don't delete it; a superseded pattern keeps its node with attr status: superado).
+- If a parser produced evident garbage (e.g.: prose RNs counted as nodes), adjust the
+  --scope/flags or report the skill bug to gm-workflow-improver — NEVER edit the
+  output by hand (idempotency dies).
 
-### Passo 4 — Entregar
+### Step 4 — Deliver
 
-- Abra o HTML: start <destino>\knowledge-graph\knowledge-graph.html (Windows).
-- Relatório curto: contagem de nós/arestas por store, bases T1 stale, avisos, modo usado.
+- Open the HTML: start <target>\knowledge-graph\knowledge-graph.html (Windows).
+- Short report: node/edge count per store, stale T1 bases, warnings, mode used.
 
-## Template de saída
+## Output template
 
     knowledge-graph/
     ├── graph.json            # { meta: {modo, escopo, fontes, avisos, podado}, nodes, edges }
-    ├── knowledge-graph.html  # self-contained — abrir no browser
-    └── knowledge-graph.md    # resumo + Mermaid top-N + avisos
+    ├── knowledge-graph.html  # self-contained — open in the browser
+    └── knowledge-graph.md    # summary + top-N Mermaid + warnings
 
-Tipos de nó: t1_dominio, t1_indice, t2_pack, t2_pattern, t3_rule, t5_config (AGENTS.md),
+Node types: t1_dominio, t1_indice, t2_pack, t2_pattern, t3_rule, t5_config (AGENTS.md),
 t5_primary, t5_subagent, t5_skill, t5_dominio, t4_modulo, t4_rn, t4_pend, t4_adr, t4_feature,
 t4_spec.
-Tipos de aresta: indice, indice_lazy, agrega, aplica_em, delega, invoca, invoca_direta,
+Edge types: indice, indice_lazy, agrega, aplica_em, delega, invoca, invoca_direta,
 owner, disponivel_para, pertence, orquestra, fundado_em, define, abre_questao, promove
-(PEND→RN, IMP-094), ancora (RN→feature), cobre (RN→spec, attrs do TRACEABILITY),
+(PEND→RN, IMP-094), ancora (RN→feature), cobre (RN→spec, attrs from TRACEABILITY),
 decide (ADR→RN/PEND), artefato.
 
-## Casos de Borda
+## Edge Cases
 
-- **registry.yaml ausente/YAML inválido**: ABORTA (exit 1) com o erro de parse — camada T5 é
-  a espinha dorsal do grafo.
-- **Módulo sem QUALITY/TRACEABILITY.md**: nós T4 de spec/RN sem arestas cobre — grafo
-  parcial com aviso.
-- **Feature com âncora PEND legada (pré-IMP-094)**: nó t4_feature com attr ancora_legada
-  sinalizado; aresta promove NÃO é inventada (a promoção é papel do gm-requirements — IMP-094).
-- **Grafo acima de 3500 nós**: poda determinística (RN/PEND do modo global primeiro) com
-  meta.podado no graph.json — não falha.
-- **Config do engine em máquina nova (sem knowledge/)**: grafo só com T3/T5 e avisos T1.
+- **Missing registry.yaml/invalid YAML**: ABORTS (exit 1) with the parse error — the T5 layer is
+  the graph's backbone.
+- **Module without QUALITY/TRACEABILITY.md**: T4 spec/RN nodes without cobre edges — partial
+  graph with warning.
+- **Feature with legacy PEND anchor (pre-IMP-094)**: t4_feature node with ancora_legada
+  attr flagged; the promove edge is NOT invented (promotion is gm-requirements' role — IMP-094).
+- **Graph above 3500 nodes**: deterministic pruning (global-mode RN/PEND first) with
+  meta.podado in graph.json — doesn't fail.
+- **Engine config on a new machine (without knowledge/)**: graph with only T3/T5 and T1 warnings.

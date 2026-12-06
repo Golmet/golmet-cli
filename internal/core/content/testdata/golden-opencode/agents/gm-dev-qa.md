@@ -44,12 +44,12 @@ pass.
 
 - Detected stack playbook (`gm-stack-*`) — test,
   coverage and analysis commands (single source)
-- `<modulo>/<projeto>/quality/TEST_STRATEGY.md` — test levels, tools and
+- `<module>/<project>/quality/TEST_STRATEGY.md` — test levels, tools and
   criteria of the module
-- `<modulo>/<projeto>/quality/DEFINITION_OF_DONE.md` — definition of done
-- `<modulo>/<projeto>/specs/ACCEPTANCE_CRITERIA.md` — criteria of the task
+- `<module>/<project>/quality/DEFINITION_OF_DONE.md` — definition of done
+- `<module>/<project>/specs/ACCEPTANCE_CRITERIA.md` — criteria of the task
   RNs (excerpt of the affected RNs)
-- `<modulo>/<projeto>/delivery/**/RN-NNN — <título> — Feature.md` — task
+- `<module>/<project>/delivery/**/RN-NNN — <title> — Feature.md` — task
   and RNs in scope (resolve via recursive glob)
 - Test command output (stack runner output)
 - Executor's task report (context of what was implemented)

@@ -193,7 +193,7 @@ On subsequent runs (incremental merge):
   enter as "in implementation"; `implemented` CRs are
   moved to the CHANGELOG (§4 section with `✅ confirmed` status).
 - **§6** — PENDs resolved since the last run are removed
-  (`> estado: resolved → ...` directive in the source).
+  (`> state: resolved → ...` directive in the source).
 
 ## Example of §4 (RNs in business language)
 
