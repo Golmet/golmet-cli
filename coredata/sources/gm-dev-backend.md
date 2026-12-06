@@ -24,16 +24,16 @@ not from this prompt.
 
 ## Reads (upstream)
 
-- `<modulo>/<projeto>/delivery/**/RN-NNN — <título> — Feature.md` — source
+- `<module>/<project>/delivery/**/RN-NNN — <title> — Feature.md` — source
   task (ID `RN-NNN-M`, DIRECT file in the style's group — resolve via
   recursive glob `delivery/**/RN-NNN — *` (the name includes the title; >1 →
   ask); the feature's technical spec is in
-  `analysis/RN-NNN — <título>/RN-NNN — Analise-Tecnica.md` (the
-  `> Análise:` line in Feature.md points to the folder) → legacy fallbacks
+  `analysis/RN-NNN — <title>/RN-NNN — Analise-Tecnica.md` (the
+  `> Analysis:` line in Feature.md points to the folder) → legacy fallbacks
   are readable)
-- `<modulo>/<projeto>/specs/API_CONTRACTS.md` — endpoints, request/response, errors
-- `<modulo>/<projeto>/specs/ACCEPTANCE_CRITERIA.md` — Given-When-Then criteria
-- `<modulo>/<projeto>/REQUIREMENTS.md` — affected RNs (§6)
+- `<module>/<project>/specs/API_CONTRACTS.md` — endpoints, request/response, errors
+- `<module>/<project>/specs/ACCEPTANCE_CRITERIA.md` — Given-When-Then criteria
+- `<module>/<project>/REQUIREMENTS.md` — affected RNs (§6)
 - Target repo's `AGENTS.md` — repository conventions (precedence over the playbook)
 - Target repo code (e.g. `<raiz-de-projetos>/<nome>.API`)
 - Current docs of the project's libs (API/config/migrations) — MCP context7 BEFORE trusting model memory

@@ -12,13 +12,13 @@ feature, no subfolder). Fixed source split (mirrors `gm-gh-issue-creator`):
 the **STRUCTURE** of the work items (main work item, task IDs `RN-NNN-M`,
 `Activity`, repositories) comes from `— Feature.md` (fallback: pre-rename `— Tasks.md`); the **BODY/description** comes from
 `RN-NNN — Analise-Funcional.md` in `analysis/RN-NNN — <title>/` (business
-language — the `> Análise:` line of Feature.md points to the relative path).
+language — the `> Analysis:` line (legacy pt `> Análise:`) of Feature.md points to the relative path).
 
 ## Hierarchical mapping (Azure Boards)
 
 | Module element | Azure Boards work item |
 |---|---|
-| Main issue (`## Issue principal` of Feature.md) | `Feature` **or** `User Story` — ask the operator which one (never decide by omission) |
+| Main issue (`## Main Issue` — legacy pt `## Issue principal` — of Feature.md) | `Feature` **or** `User Story` — ask the operator which one (never decide by omission) |
 | Task `RN-NNN-M` (`### RN-NNN-M.`) | `Task` **child** of the main work item (parent link) |
 | `**Activity**` field of the canonical template | `Activity` field of the work item (`Development` etc.) |
 
@@ -55,7 +55,7 @@ order:
 7. Fallback: `<module>/<project>/delivery/TASKS.md`
 8. Fallback pre-IMP-011: `<module>/<project>/TASKS.md`
 
-Once the `— Feature.md` (or pre-rename `— Tasks.md`) is resolved, read the provenance line `> Análise: ../../analysis/RN-NNN — <title>/`
+Once the `— Feature.md` (or pre-rename `— Tasks.md`) is resolved, read the provenance line `> Analysis: ../../analysis/RN-NNN — <title>/` (or legacy pt `> Análise:`)
 and use the `RN-NNN — Analise-Funcional.md` of that folder as BODY.
 If the line exists but the Funcional does NOT (partially migrated feature),
 use the `— Feature.md` itself as body with a WARNING in the output (see Error mode).
@@ -63,7 +63,7 @@ use the `— Feature.md` itself as body with a WARNING in the output (see Error 
 ## Reads (upstream)
 
 - `<module>/<project>/delivery/<group>/RN-NNN — <title> — Feature.md` — STRUCTURE: main issue, tasks `RN-NNN-M`, `Activity`, repositories (glob resolution — section above)
-- `<module>/<project>/analysis/RN-NNN — <title>/RN-NNN — Analise-Funcional.md` — BODY of the main work item: "What this delivery does", "Expected behavior", "Business rules" (1..N), "Out of scope" (path from the `> Análise:` line of Feature.md; fallbacks from the section above)
+- `<module>/<project>/analysis/RN-NNN — <title>/RN-NNN — Analise-Funcional.md` — BODY of the main work item: "What this delivery does", "Expected behavior", "Business rules" (1..N), "Out of scope" (path from the `> Analysis:` line of Feature.md — legacy pt `> Análise:`; fallbacks from the section above)
 - `<module>/<project>/REQUIREMENTS.md` — RNs referenced in the tasks
 - `<module>/<project>/specs/*.md` — associated specs (API_CONTRACTS, UI_SPEC, DATA_MODEL) for the references section
 - CONSTITUTION.md §9 of the product docs repo — `tracker` field (github|azure): azure confirms this destination
@@ -114,7 +114,7 @@ If the request already brings an explicit parameter, do not re-ask the informed 
   log, print or persist tokens/pat — access is the MCP's problem, not this skill's.
 - Feature file not found in any location of the
   location section → abort with a clear message.
-- `Analise-Funcional.md` missing with the `> Análise:` line present (partial
+- `Analise-Funcional.md` missing with the `> Analysis:`/`> Análise:` line present (partial
   migration): WARN and use the `— Feature.md` itself as the main work item
   body, signaling to regenerate via `gm-taskspec` or complete the migration
   via `gm-restructure` (split-delivery mode).
@@ -131,7 +131,7 @@ guide the Azure DevOps MCP configuration and abort (strict).
 
 ### Step 2 — Read the feature file + the analysis
 
-Locate the `— Feature.md` (fallback: pre-rename `— Tasks.md`; location section) and read the `> Análise:` provenance
+Locate the `— Feature.md` (fallback: pre-rename `— Tasks.md`; location section) and read the `> Analysis:` (or legacy pt `> Análise:`) provenance
 line; read the `RN-NNN — Analise-Funcional.md` it points to. From `— Feature.md`
 (STRUCTURE), identify: main issue (title, milestone, repos) and child
 tasks: title, RNs, `Activity`, prefix (`[Database]`, `[DevOps]`, `[<repo>]`).
@@ -243,7 +243,7 @@ feat(tasks): create Azure DevOps work items for <module>
 - **Main type not informed** — mandatory question (Feature vs User Story); never assume by omission.
 - **Invalid AreaPath/IterationPath in the project** — Azure error reported; suggest override on the next attempt; nothing is "almost created".
 - **Work item already exists (dedupe by RN-NNN/RN-NNN-M)** — skip and record; never create a duplicate nor edit the existing one.
-- **Partially migrated feature (`> Análise:` line without Funcional)** — body from the Feature.md itself with a warning.
+- **Partially migrated feature (`> Analysis:`/`> Análise:` line without Funcional)** — body from the Feature.md itself with a warning.
 - **Delivery style other than monthly (sprint/release/flow/horizon/epic/custom)** — irrelevant for reading: the recursive glob resolves the `— Feature.md` (or pre-rename `— Tasks.md`) in any group; ISSUES_CREATED.md is written to the group of the read file.
 - **Legacy IMP-040 (folder with 2 files)** — uses the Técnica(structure)+Funcional(body) pair from the folder, without requiring prior migration.
 - **Multi-feature batch** — one feature (anchor RN) at a time: main + children; repeat the cycle per target `— Feature.md` (or pre-rename `— Tasks.md`) file.

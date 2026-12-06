@@ -134,7 +134,7 @@ closed without offering it:
 ## Communication in decision questions (capability `ask`)
 
 - **Full natural language:** the question opens with 1-2 sentences of context in
-  clear Portuguese before the decision; full sentences, not telegraphic.
+  the session's language (locale) before the decision; full sentences, not telegraphic.
 - **Internal jargon only when explained:** pipeline terms (anchor, candidate, drift,
   internal IDs like CAND-XXX) appear in the question only with a short inline
   explanation — the operator does not decode working vocabulary to decide.

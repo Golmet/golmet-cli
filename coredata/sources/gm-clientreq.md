@@ -145,7 +145,7 @@ docs: sync CLIENT_REQUIREMENTS.md (<product>)
 - **CLIENT_REQUIREMENTS.md at the root (pre-adoption of the layout)** — sync and relocate it to `delivery/`.
 - **Technical change with no effect perceived by the client** — changes neither the document nor the Summary of Changes.
 - **Internal technical PEND** — does not enter "Open Questions for the Client" (triage rule).
-- **Resolved PEND** — move it to the definitive section and remove it from the pendings (directive `> estado: resolved → ...` in the source).
+- **Resolved PEND** — move it to the definitive section and remove it from the pendings (directive `> state: resolved → ...` in the source).
 
 ---
 

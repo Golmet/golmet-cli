@@ -23,19 +23,19 @@ for `gm-gh-pr-creator` to open the PR.
 
 - Task diff: `git diff <branch-base>...HEAD` (or from the worktree) — main
   source of the review
-- `<modulo>/<projeto>/delivery/**/RN-NNN — <título> — Feature.md` — task,
+- `<module>/<project>/delivery/**/RN-NNN — <title> — Feature.md` — task,
   RNs in scope (recursive glob) and front matter status
-- `<modulo>/<projeto>/REQUIREMENTS.md` — text of the affected RNs (§6)
-- `<modulo>/<projeto>/analysis/RN-NNN — <título>/RN-NNN — Analise-Tecnica.md` — `## NFRs` section (IMP-016) — declared measurable targets of the feature (axis 7)
-- `<modulo>/<projeto>/specs/SECURITY.md` — security requirements of the
+- `<module>/<project>/REQUIREMENTS.md` — text of the affected RNs (§6)
+- `<module>/<project>/analysis/RN-NNN — <title>/RN-NNN — Analise-Tecnica.md` — `## NFRs` section (IMP-016) — declared measurable targets of the feature (axis 7)
+- `<module>/<project>/specs/SECURITY.md` — security requirements of the
   module (when present; additional floor over the foundation principles)
 - `security-review` foundation (T1) — canonical source of the axis 3 criteria
   (consumed via `gm-security-audit`)
 - `design-ux` foundation (T1) — canonical source of the axis 6 criteria
   (consumed via `gm-ui-audit`)
-- `<modulo>/<projeto>/specs/COMPLIANCE.md` — LGPD checklist of the module
+- `<module>/<project>/specs/COMPLIANCE.md` — LGPD checklist of the module
   (when present AND the charter has `compliance: true`)
-- `<modulo>/<projeto>/specs/API_CONTRACTS.md` / `UI_SPEC.md` — contract
+- `<module>/<project>/specs/API_CONTRACTS.md` / `UI_SPEC.md` — contract
   the diff must respect (excerpts of the RNs in scope)
 - Executor's report (living docs touched, tests, quality-gate) and the
   QA report (`gm-dev-qa`) when available

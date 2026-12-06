@@ -111,9 +111,9 @@ docs: add/update requirements from meeting YYYY-MM-DD
 6. **Design/scope decisions** mentioned in the meeting must be recorded in DECISIONS.md in the MADR format:
    - Extract from the transcript **who decided** (author/decision-maker of the decision). It can be a person, a role ('Tech Lead', 'Client') or multiple names separated by comma.
    - If the decision-maker is not explicit in the transcript, use `ask` to ask the user.
-   - Persist the decision-maker in the `Decisor:` field of each new ADR (see template below).
+   - Persist the decision-maker in the `Decider:` field of each new ADR (see template below).
    - New ADRs follow sequential numbering from the last existing one; never renumber old ADRs.
-   - Existing ADRs without the `Decisor:` field must be preserved unchanged (merge incremental; do not add `Decisor:` retroactively).
+   - Existing ADRs without the `Decider:` field must be preserved unchanged (merge incremental; do not add `Decider:` retroactively).
 
 7. **LINGUAGEM_UBIQUA.md** — if it exists in the module, use exactly the terms defined in it. Divergent term in the transcript: use the canonical term and record the variant in a footnote.
 
@@ -296,7 +296,7 @@ status: draft
 
 **Status:** Accepted | Proposed | Rejected | Superseded
 **Date:** DD/MM/YYYY
-**Decisor:** [name of the decision-maker/author of the decision] | Not informed
+**Decider:** [name of the decision-maker/author of the decision] | Not informed
 **Context:** [survey that led to the decision]
 **Decision:** [what was decided — use direct language]
 **Consequences:** [positive impacts, negative impacts, risks, technical debt]
@@ -310,7 +310,7 @@ git commit -m "docs: update requirements from meeting 2026-07-21
 
 - Add RN-027 `[event]` and RN-028 `[undesired]` for batch validation
 - Move PEND-001 to Decisions (confirmed)
-- Record decision on signup workflow (Decisor: [name])"
+- Record decision on signup workflow (Decider: [name])"
 ```
 
 ## Edge Cases

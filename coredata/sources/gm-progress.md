@@ -42,7 +42,7 @@ remain readable during the transition.
 - `<module-root>/quality/PROPAGATION_STATUS.md` (pending stale entries; fallback: root)
 - `<module-root>/REQUIREMENTS.md` (open/resolved PEND-XXX)
 - <module-root>/meetings/ (clarify checkpoints with scores)
-- <module-root>/support/CHANGE_REQUESTS.md (Origem field of each CR — IMP-099)
+- <module-root>/support/CHANGE_REQUESTS.md (Origin field of each CR — IMP-099)
 - <module-root>/delivery/**/RN-NNN — <title> — Feature.md (entregue_em front matter — recursive glob, IMP-099)
 - `<module-root>/CONSTITUTION.md`
 - All DAG artifacts (for the current phase) — with IMP-011 fallback (subfolder first, root second)
@@ -163,8 +163,8 @@ artifacts are up to date with respect to approved CRs."
 Sources: `REQUIREMENTS.md` §11, `meetings/*.md` checkpoints.
 
 1. Read `REQUIREMENTS.md` §11 (section "## 11. Open Pendencies").
-2. Extract every `**PEND-XXX**` that has neither `[resolvido]` nor
-   `[bloqueado]`.
+2. Extract every `**PEND-XXX**` that has neither `[resolved]` nor
+   `[blocked]` (or legacy pt `[resolvido]`/`[bloqueado]`).
 3. For each open PEND-XXX, extract:
    - ID (PEND-XXX)
    - Creation date: `(DD/MM/YYYY)` after the ID
@@ -285,13 +285,13 @@ For each phase, show ✓ for existing artifacts, ❌ for missing ones,
 
 #### Block E — Outcome (IMP-099)
 
-Sources: `REQUIREMENTS.md` §11, `support/CHANGE_REQUESTS.md` (the `Origem` field),
+Sources: `REQUIREMENTS.md` §11, `support/CHANGE_REQUESTS.md` (the `Origin` field),
 the `entregue_em` front matter of the feature files `delivery/**/RN-NNN — <title> — Feature.md` (recursive glob).
 
 1. **Open vs. resolved PENDs** — grouped by feature/anchor RN:
-   total open, total resolved (`[resolvido]`, promoted to RN or
+   total open, total resolved (`[resolved]` or legacy pt `[resolvido]`, promoted to RN or
    turned into CR/decision) and resolution rate = resolved / (open + resolved).
-2. **CRs by origin** (IMP-099) — the `**Origem:**` field of each CR:
+2. **CRs by origin** (IMP-099) — the `**Origin:**` field (legacy pt `**Origem:**`) of each CR:
    `requisito-mal-capturado | evolucao | bug | decisao-cliente`. The fraction
    `requisito-mal-capturado` is the proxy for requirements rework.
 3. **Post-delivery drift-check** — features with `entregue_em` older than
@@ -299,7 +299,7 @@ the `entregue_em` front matter of the feature files `delivery/**/RN-NNN — <tit
    a recent entry for the anchor RN).
 
 **Invariant (IMP-099):** missing data → declared `N/A (no data)` line
-— never an estimated number, never a faked zero. A CR without the `Origem` field
+— never an estimated number, never a faked zero. A CR without the `Origin` field
 is counted as `N/A (no data)` — never invent an origin.
 
 **Block output:**
@@ -335,7 +335,7 @@ If the user requests `--save`:
 By default it generates no commit (read-only). If `--save` is used:
 
 ```
-docs: save progress report for <modulo>
+docs: save progress report for <module>
 ```
 
 ## Edge Cases
@@ -508,7 +508,7 @@ generated_at: "YYYY-MM-DDTHH:mm:ssZ"
 
 ### Block E without data (IMP-099)
 
-If `CHANGE_REQUESTS.md` does not exist, no CR has the `Origem` field or
+If `CHANGE_REQUESTS.md` does not exist, no CR has the `Origin` field or
 no Feature.md has `entregue_em` in the front matter, Block E shows
 `N/A (no data)` on the corresponding line — never an estimated number, never
 a faked zero. CR without the origin field = N/A (never invent an origin).

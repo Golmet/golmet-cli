@@ -31,7 +31,7 @@ validates (sole writer of the index and the scaffold).
 ## Generates (downstream)
 
 - `golmet.yaml` + `golmet.index.json` — ALWAYS via the kit (`golmet adopt --apply`), never written directly by the agent
-- Surgical edits to the prose (directives `> estado:`, hash-backed evidence, charter front matter) — written by the agent, validated by the kit
+- Surgical edits to the prose (directives `> state:`, hash-backed evidence, charter front matter) — written by the agent, validated by the kit
 - Migration tracking table per product (record of the owner and the state)
 
 ## Never edits
@@ -93,8 +93,8 @@ With the report in hand, steer the prioritization:
   `[path:line @hash]` — the kit NEVER picks the hash on its own (re-pin is
   judgment: which is the right line supporting the RN?).
 - **Propose states:** for each RN/PEND/CR/ADR in the old prose, propose the
-  initial directive (`> estado: draft`, `> estado: open`, ...) and, where a
-  rule is superseded, propose `> estado: superseded → RN-XXX` — choosing the
+  initial directive (`> state: draft`, `> state: open`, ...) and, where a
+  rule is superseded, propose `> state: superseded → RN-XXX` — choosing the
   successor is the agent's job, confirming it is human.
 - Mark what is mechanical (the kit resolves it in the `--apply`) vs what
   needs a decision (becomes a gate in step 3).

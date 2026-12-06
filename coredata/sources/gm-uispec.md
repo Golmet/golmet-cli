@@ -38,7 +38,7 @@ derived from the business rules and use cases.
 
 ## Confidence propagation (legacy)
 
-- Statements derived from RNs induced by reverse engineering **inherit the confidence mark of the source RN** (`**Confiança:**` field in REQUIREMENTS.md).
+- Statements derived from RNs induced by reverse engineering **inherit the confidence mark of the source RN** (`**Confidence:**` field in REQUIREMENTS.md).
 - Scale: High → 🟢 CONFIRMED · Medium → 🟡 INFERRED · Low → 🔴 GAP.
 - **Golden rule:** when in doubt, the lower level.
 - When available, attach the reverse analysis evidence (`[file:line @hash]`) — **a statement without evidence never gets 🟢**.

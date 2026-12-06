@@ -110,7 +110,7 @@ Invariants (IMP-099):
 
 - A row without declared source/period is not written — a metric without a
   source = `N/A (sem dados)`, never faked zero.
-- A CR without the `Origem` field counts as N/A (sem dados) — never invent
+- A CR without the `Origin` field counts as N/A (sem dados) — never invent
   an origin.
 - Time/tokens per feature are approximate (the perf-auditor's heuristic
   join) — declare the approximation in the section.
@@ -158,8 +158,8 @@ Compare with the previous project (if any):
 
 | Project | Date | Skills | Issues | Coverage | Dupl. | Quality Gate | IMPs |
 |---------|------|--------|--------|-----------|-------|--------------|------|
-| AppIrmao | 2026-08 | 12 | 5 | 82% | 2.1% | PASS | 3 |
-| MeuApp | 2026-09 | 15 | 3 | 85% | 1.8% | PASS | 2 |
+| SiblingApp | 2026-08 | 12 | 5 | 82% | 2.1% | PASS | 3 |
+| MyApp | 2026-09 | 15 | 3 | 85% | 1.8% | PASS | 2 |
 
 ## Trends
 

@@ -57,7 +57,7 @@ If `LEGACY_CONTEXT.md` does not exist and the workspace is `legado: true`, abort
 
 ## Confidence propagation (legacy)
 
-- Claims derived from an RN induced by reverse engineering **inherit the confidence mark of the source RN** (the `**Confiança:**` field in REQUIREMENTS.md).
+- Claims derived from an RN induced by reverse engineering **inherit the confidence mark of the source RN** (the `**Confidence:**` field in REQUIREMENTS.md).
 - Scale: High → 🟢 CONFIRMED · Medium → 🟡 INFERRED · Low → 🔴 GAP.
 - **Golden rule:** when in doubt, the lower level.
 - When available, attach the reverse-analysis evidence (`[file:line @hash]`) — **a claim without evidence never gets 🟢**.

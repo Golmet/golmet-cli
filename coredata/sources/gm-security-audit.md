@@ -41,10 +41,10 @@ It does not emit an approve/request-changes verdict (the role of the
   (REQUIREMENTS.md §6) for business-rule context
 - Baseline mode: source code of the whole repo/module (read-only), with
   declared exclusions (vendor, legacy migrations, tests)
-- `<modulo>/<projeto>/specs/SECURITY.md` — module-specific requirements
+- `<module>/<project>/specs/SECURITY.md` — module-specific requirements
   (when present; reconcile with the base — a conflict is not decided
   here, it is flagged)
-- `<modulo>/<projeto>/specs/COMPLIANCE.md` — when the module handles personal
+- `<module>/<project>/specs/COMPLIANCE.md` — when the module handles personal
   data (charter `compliance: true`), cross the P-08/P-09 findings with
   the LGPD axes (flagging; the verdict remains with the gm-dev-reviewer, compliance axis)
 - Loaded stack playbook (when present) — vocabulary and typical

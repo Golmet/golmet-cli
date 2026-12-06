@@ -15,7 +15,7 @@ transcript. Performs incremental merge, never rewrites from scratch.
 
 ## References
 
-- RN/PEND entities (states, `> estado:` directives): FORMAT §7.2/§7.3
+- RN/PEND entities (states, `> state:` directives): FORMAT §7.2/§7.3
 - ADR (states, append-only): FORMAT §7.8
 - RN-NNN, PEND-NNN, ADR-NNN IDs: FORMAT §4
 - 11-section template: embedded below for convenience
@@ -108,7 +108,7 @@ docs: add/update requirements from meeting YYYY-MM-DD
    - Never rewrite from scratch
    - New RNs follow sequential numbering from the last existing one
    - New PENDs follow sequential numbering from the last existing one
-   - PENDs resolved in the current meeting → directive `> estado: resolved → CR-NNN` (or RN/ADR destination) with the mark `[confirmed] (meeting date)`
+   - PENDs resolved in the current meeting → directive `> state: resolved → CR-NNN` (or RN/ADR destination) with the mark `[confirmed] (meeting date)`
    - Contradictions with the existing content → use `ask` instead of fixing
 
 3. **If the file does not exist**, generate from scratch following the template.
@@ -120,9 +120,9 @@ docs: add/update requirements from meeting YYYY-MM-DD
 6. **Design/scope decisions** mentioned in the meeting must be recorded in DECISIONS.md in the MADR format:
    - Extract from the transcript **who decided** (author/decision-maker of the decision). It can be a person, a role ('Tech Lead', 'Client') or multiple names separated by comma.
    - If the decision-maker is not explicit in the transcript, use `ask` to ask the user.
-   - Persist the decision-maker in the `**Decisor:**` field of each new ADR (see template below).
+   - Persist the decision-maker in the `**Decider:**` field of each new ADR (see template below).
    - New ADRs follow sequential numbering from the last existing one; never renumber old ADRs.
-   - Existing ADRs without the `Decisor:` field must be preserved unchanged (incremental merge; do not add `Decisor:` retroactively).
+   - Existing ADRs without the `Decider:` field must be preserved unchanged (incremental merge; do not add `Decider:` retroactively).
 
 7. **LINGUAGEM_UBIQUA.md** — if it exists in the workspace, use exactly the terms defined in it. Divergent term in the transcript: use the canonical term and record the variant in a footnote.
 
@@ -146,11 +146,11 @@ When promoting a PEND-NNN to an RN:
    number of RNs in REQUIREMENTS.md; NEVER reuse the PEND number.
 2. **Content derived from the PEND** — text of the clarified resolution
    (answers from the clarify checkpoint / client decision), in the EARS
-   pattern of the other RNs, with the directive `> estado: draft` and the tag `[confirmed]` + date.
+   pattern of the other RNs, with the directive `> state: draft` and the tag `[confirmed]` + date.
 3. **Mandatory provenance** — right below the new RN line, include:
    `> Promoted from PEND-NNN on DD/MM/YYYY.`
 4. **Mark the source PEND** — keep the PEND section with the
-   directive `> estado: resolved → RN-XXX` and the mark
+   directive `> state: resolved → RN-XXX` and the mark
    `**Promoted to RN-XXX on DD/MM/YYYY**` (never delete the section
    silently — traceability).
 5. **Record in the CHANGELOG.md** — standard side effect (RN added).
@@ -212,7 +212,7 @@ what it points out — RNs must be in the legal vocabulary `draft|active|superse
 ### [Topic]
 
 ## RN-001 — [short title]
-> estado: draft
+> state: draft
 - `[EARS type]` [sentence] `[confirmed]` (DD/MM/YYYY)
 
 ---
@@ -253,11 +253,11 @@ what it points out — RNs must be in the legal vocabulary `draft|active|superse
 > **Language rule:** Requirements in Brazilian Portuguese (PT-BR). Section titles, RN descriptions, UCs and fields in PT-BR. Only EARS notation (shall, must, should), identifiers (RN-001, UC-001) and technical domain terms remain in the original.
 
 ## PEND-001 — [pending item title]
-> estado: open
+> state: open
 - (DD/MM/YYYY) — [description + clarify follow-up questions]
 
 ## PEND-002 — [pending item title]
-> estado: resolved → RN-003
+> state: resolved → RN-003
 - (DD/MM/YYYY) — [description] `**Promoted to RN-003 on DD/MM/YYYY**`
 ```
 
@@ -300,16 +300,16 @@ File: `<Product>/meetings/YYYY-MM-DD-NN.md` (NN = next sequential)
 # Architecture Decision Records — [Product Name]
 
 ## ADR-001 — [short title]
-> estado: proposed
+> state: proposed
 
 **Date:** DD/MM/YYYY
-**Decisor:** [name of the decision-maker/author of the decision] | Not informed
+**Decider:** [name of the decision-maker/author of the decision] | Not informed
 **Context:** [survey that led to the decision]
 **Decision:** [what was decided — use direct language]
 **Consequences:** [positive impacts, negative impacts, risks, technical debt]
 ```
 
-> **ADR invariant (FORMAT §7.8):** the content of an `accepted` ADR is append-only — to change an accepted decision, create a new ADR with `> estado: superseded → ADR-XXX` on the old one. Never edit an accepted ADR.
+> **ADR invariant (FORMAT §7.8):** the content of an `accepted` ADR is append-only — to change an accepted decision, create a new ADR with `> state: superseded → ADR-XXX` on the old one. Never edit an accepted ADR.
 
 ## Commit Example
 
@@ -319,7 +319,7 @@ git commit -m "docs: update requirements from meeting YYYY-MM-DD
 
 - Add RN-027 \`[event]\` and RN-028 \`[undesired]\` for batch validation
 - Resolve PEND-001 (promoted to RN-029)
-- Record decision on signup workflow (Decisor: [name])"
+- Record decision on signup workflow (Decider: [name])"
 ```
 
 ## Edge Cases

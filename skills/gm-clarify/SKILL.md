@@ -148,7 +148,7 @@ the open state ONLY through one of these destinations:
 
 | Destination | When | How |
 |---|---|---|
-| **(a) Promote to RN** | The clarified resolution defines a new requirement (or a complement that does not alter a confirmed RN) | New sequential RN in REQUIREMENTS.md (never reuses the PEND number) with provenance note `> Promovida de PEND-NNN em <data>` + origin `requisito-mal-capturado` — mechanism in `gm-requirements`; the RN anchors the feature |
+| **(a) Promote to RN** | The clarified resolution defines a new requirement (or a complement that does not alter a confirmed RN) | New sequential RN in REQUIREMENTS.md (never reuses the PEND number) with provenance note `> Promoted from PEND-NNN on <date>` + origin `requisito-mal-capturado` — mechanism in `gm-requirements`; the RN anchors the feature |
 | **(b) Become a CR** | The resolution, once worked on, turns out to be a **change to an already confirmed RN** | Record the CR in `CHANGE_REQUESTS.md` (section `## CR-NNN — <title>`, FORMAT §7.4). With score >= 70 the CR is born direct; with score < 70 it is born as a PEND and the cycle restarts |
 | **(c) Close as a decision** | The discussion closes the point without generating a requirement | Record an ADR in `DECISIONS.md` with `[confirmed] (date)` — without an RN or a CR |
 
@@ -416,7 +416,7 @@ alternative flow instead of the main Workflow.
 ### Triage Workflow
 
 1. Read `<Product>/REQUIREMENTS.md` and extract all open PENDs
-   (sections `## PEND-NNN — <title>`, directive `> estado: open`).
+   (sections `## PEND-NNN — <title>`, directive `> state: open`).
 2. Read previous checkpoints in `<Product>/meetings/` for the history
    of previous triage attempts.
 3. **Present each PEND individually** to the user with:
@@ -499,10 +499,10 @@ PENDs born from ambiguity carry the origin provenance
 accompanies the resolution:
 
 - **PEND→RN promotion (destination a):** the provenance note of the new
-  RN includes the origin — `> Promovida de PEND-NNN em <data> — origem:
+  RN includes the origin — `> Promoted from PEND-NNN on <date> — origin:
   requisito-mal-capturado` — mechanism in `gm-requirements`.
 - **PEND→CR (destination b):** the CR recorded in `CHANGE_REQUESTS.md`
-  receives the field `**Origem:** requisito-mal-capturado`.
+  receives the field `**Origin:** requisito-mal-capturado`.
 
 Invariant: a CR without the origin field = incomplete record — the
 outcome metrics aggregation treats it as N/A, never invents.
