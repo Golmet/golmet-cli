@@ -68,8 +68,10 @@ Notas:
 - dry-run da materialização em zona não escreve nada
   (`TestFullFallbackDryRunWritesNothing`).
 - Nomes dos PERFIS do CLI: `essencial` | `completo` (semântica de contrato —
-  veja a nota no FORMAT §2.1); `base`/`full` são aliases aceitos pelas
-  flags. Os nomes de CAMADA L0-L3 (DR-021) não mudam.
+  veja a nota no METHODOLOGY §2.1); os valores legados `base`/`full` seguem
+  aceitos como aliases pelas flags — `base` é o nome histórico da zona
+  MINIMUM, mantido por dupla leitura nos binários. Os nomes de CAMADA
+  L0-L3 (DR-021) não mudam.
 
 ## Matriz MCP × Engine
 

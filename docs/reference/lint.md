@@ -185,10 +185,10 @@ proof ran on L11's first day: three real false positives (per-line
 delimiters vs. the ER attribute-block pattern, the erDiagram cardinality
 tokens, the sequenceDiagram `alt...end` blocks) were caught on the first
 sweep and turned into heuristic fixes **plus regression tests**. Declared
-allowlists and per-check heuristics live in the FORMAT §9.1 and in code.
+allowlists and per-check heuristics live in the METHODOLOGY §9.1 and in code.
 
 ## The normative contract
 
-The checks enforce [FORMAT §9.1](../FORMAT.pt-br.md) — the lint is the
-executor, the FORMAT is the contract. Reference: [commands](commands.pt-br.md)
+The checks enforce [METHODOLOGY §9.1](../METHODOLOGY.md) — the lint is the
+executor, the METHODOLOGY is the contract. Reference: [commands](commands.pt-br.md)
 (`golmet lint`) and [tools](tools.pt-br.md) (`gm_lint`).

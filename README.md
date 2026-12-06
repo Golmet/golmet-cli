@@ -93,7 +93,7 @@ golmet install --engine opencode
 golmet init
 
 # the first commands, in order
-golmet validate   # the workspace against FORMAT v1 — exit ≠ 0 blocks CI
+golmet validate   # the workspace against METHODOLOGY v1 — exit ≠ 0 blocks CI
 golmet lint       # the deterministic structural sweep (L1-L13)
 golmet doctor     # environment health (S1–S5, machine checks)
 golmet status     # the entity-state dashboard
@@ -113,7 +113,7 @@ The public docs are written as a **journey** — start there:
 | [docs/concepts/artefatos.md](docs/concepts/artefatos.md)           | The artifact architecture: what each document is for, what feeds it, what it feeds                                                                    |
 | [docs/recommended.md](docs/recommended.md)                         | The recommended mode (Organization + FULL + Opencode) — and what you lose without it                                                                  |
 | [docs/concepts/](docs/concepts/)                                   | The concepts in depth: organization and versioning, content layers, profile, knowledge, self-governing                                                |
-| [docs/FORMAT.md](docs/FORMAT.md)                                   | The normative spec (v1) — the contract every check enforces                                                                                           |
+| [docs/METHODOLOGY.md](docs/METHODOLOGY.md)                         | The normative spec (v1) — the contract every check enforces                                                                                            |
 | [docs/reference/compatibility.md](docs/reference/compatibility.md) | The real MCP x engine compatibility matrix - verified cell by cell, locked by tests (honest "unverified" marks)                                       |
 | [docs/reference/](docs/reference/)                                 | Reference: the 18 commands, the 14 MCP tools                                                                                                          |
 | [docs/reference/lint.md](docs/reference/lint.md)                   | The lint layers in depth: what each check (L1-L13) validates, why it exists, its finding example and the test that locks it                           |

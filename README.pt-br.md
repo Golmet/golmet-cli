@@ -90,7 +90,7 @@ golmet install --engine opencode
 golmet init
 
 # os primeiros comandos, na ordem
-golmet validate   # o workspace contra o FORMAT v1 — exit ≠ 0 bloqueia o CI
+golmet validate   # o workspace contra o METHODOLOGY v1 — exit ≠ 0 bloqueia o CI
 golmet lint       # a varredura estrutural determinística (L1–L10)
 golmet doctor     # a saúde do ambiente (S1–S5, checks de máquina)
 golmet status     # o dashboard dos estados das entidades
@@ -110,7 +110,7 @@ A doc pública é escrita como uma **jornada** — comece por ela:
 | [docs/concepts/artefatos.pt-br.md](docs/concepts/artefatos.pt-br.md)                     | A arquitetura de artefatos: para que serve cada documento, o que o alimenta, o que ele alimenta                                                |
 | [docs/recommended.pt-br.md](docs/recommended.pt-br.md)                                   | O modo recomendado (Organização + FULL + Opencode) — e o que você perde sem ele                                                                |
 | [docs/concepts/](docs/concepts/)                                                         | Os conceitos em profundidade: organização e versionamento, camadas de conteúdo, profile, conhecimento, self-governing                          |
-| [docs/FORMAT.md](docs/FORMAT.pt-br.md)                                                   | A spec normativa (v1) — o contrato que todo check enforça                                                                                      |
+| [docs/METHODOLOGY.pt-br.md](docs/METHODOLOGY.pt-br.md)                                                   | A spec normativa (v1) — o contrato que todo check enforça                                                                                      |
 | [docs/reference/compatibility.md](docs/reference/compatibility.pt-br.md)                 | A matriz real MCP x engine - verificada celula a celula, travada por testes (marcas honestas de "nao verificado")                              |
 | [docs/reference/](docs/reference/)                                                       | Referência: os 18 commands, as 14 tools MCP                                                                                                    |
 | [docs/reference/lint.pt-br.md](docs/reference/lint.pt-br.md)                             | As camadas do lint em profundidade: o que cada check (L1-L13) valida, por que existe, exemplo de finding e o teste que trava                   |

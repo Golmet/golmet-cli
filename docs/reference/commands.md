@@ -28,14 +28,14 @@ Never mix audiences: when the operator runs a command, the CLI is the surface; w
 
 | Command | Contract |
 | --- | --- |
-| `golmet validate [workspace]` | Validates the workspace against FORMAT v1 (H1–H10 hard, S1–S5 soft). **Context-aware** (§2.3/§9): container → validates the ORG DECLARATION (C1); product workspace → the full grammar; no `golmet.yaml` → a clear error with the init paths. Flags: `--json` (§11) · `--tolerant`/`--strict` (H4/H7) · `--fix` (rebuilds the index post-merge). Exit 0 conforming · 1 hard findings · 2 usage/config |
-| `golmet init [produto]` | Interactive wizard with no flags (FORMAT §2 — always confirms before creating; fail-closed in scripts); `--org` (org container, declares `versioning: org-repo`, creates the org `.gitignore`, registers in the global catalog) · `--into <container>` (respects the versioning model) · `--yes` · `--plain`. Exit 0 created/cancelled · 2 error |
+| `golmet validate [workspace]` | Validates the workspace against METHODOLOGY v1 (H1–H10 hard, S1–S5 soft). **Context-aware** (§2.3/§9): container → validates the ORG DECLARATION (C1); product workspace → the full grammar; no `golmet.yaml` → a clear error with the init paths. Flags: `--json` (§11) · `--tolerant`/`--strict` (H4/H7) · `--fix` (rebuilds the index post-merge). Exit 0 conforming · 1 hard findings · 2 usage/config |
+| `golmet init [produto]` | Interactive wizard with no flags (METHODOLOGY §2 — always confirms before creating; fail-closed in scripts); `--org` (org container, declares `versioning: org-repo`, creates the org `.gitignore`, registers in the global catalog) · `--into <container>` (respects the versioning model) · `--yes` · `--plain`. Exit 0 created/cancelled · 2 error |
 | `golmet install` | One-command onboarding: engine + `gm-*` skills + MCP catalog + doctor (the wizard asks for the `essencial`/`completo` profile first). Flags: `--engine <id>` (required non-interactively) · `--profile essencial|completo` · `--mcp csv` · `--yes` · `--plain` · `--json` · `--force` · `--no-banner` |
-| `golmet update` | Installs the embedded BASE skill subset into the workspace `.golmet/` zone (SHA-256 per skill, DR-008 preserving customizations). Flags: `--check` (read-only). On `org-repo` org roots, adds the `!.golmet/skills/` exception to the `.gitignore` |
+| `golmet update` | Installs the embedded MINIMUM skill subset into the workspace `.golmet/` zone (SHA-256 per skill, DR-008 preserving customizations). Flags: `--check` (read-only). On `org-repo` org roots, adds the `!.golmet/skills/` exception to the `.gitignore` |
 | `golmet status [workspace]` | Read-only dashboard of entity states (RN/PEND/CR/ADR/Feature/Task/Spec). `--json` |
 | `golmet next [workspace]` | Recommends the next action (priorities p1..p9) from the real state. `--json` |
 | `golmet doctor [workspace]` | Health checks (S1–S5 + index + manifest + capabilities + machine) — context-aware: product workspace / org container (the §2.3 hierarchy checklist) / engine config root (the FULL engine-config state as the main body). Flags: `--engine <id>` (the engine-config check) · `--network`/`--no-network` (the kit.jev smoke is default with a key) · `--json` |
-| `golmet adopt [workspace]` | Adopts FORMAT v1 in an existing workspace: classified dry-run first, then deterministic `--apply` preserving legacy layouts. Flags: `--apply` · `--charter-status draft|confirmed` · `--json` |
+| `golmet adopt [workspace]` | Adopts METHODOLOGY v1 in an existing workspace: classified dry-run first, then deterministic `--apply` preserving legacy layouts. Flags: `--apply` · `--charter-status draft|confirmed` · `--json` |
 | `golmet eval` | Deterministic eval checker: scores `criteria.yaml` fixtures against the workspace; writes the per-fixture markdown report into `~/.golmet/eval-reports` (50-report retention). `--json` |
 | `golmet tools` | Kit-native tool installation with supply-chain verification (SHA-256 + attestation): `tools install codegraph` (the code graph — DR-016) |
 | `golmet mcp` | Serves the kit as an MCP server over stdio — the 15 `gm_*` tools (see [tools.md](tools.md)). No flags |
@@ -56,4 +56,4 @@ Never mix audiences: when the operator runs a command, the CLI is the surface; w
   payloads.
 - **Interactive wizards** share the cancellation pattern: ESC/CTRL+C = clean
   cancel (exit 0, nothing modified); the script/CI message only outside a
-  TTY (FORMAT §2).
+  TTY (METHODOLOGY §2).

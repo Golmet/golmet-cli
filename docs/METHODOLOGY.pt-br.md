@@ -1,6 +1,10 @@
-<p align="center"><a href="FORMAT.md">English</a> | <a href="../../README.pt-br.md">Português (Brasil)</a></p>
+<p align="center"><a href="METHODOLOGY.md">English</a> | <a href="../../README.pt-br.md">Português (Brasil)</a></p>
 
-# FORMAT v1 — Especificação Normativa do Workspace GOLMET
+# METHODOLOGY v1 — Especificação Normativa do Workspace GOLMET
+
+> **Regra de alias:** `FORMAT §N` == `METHODOLOGY §N` (renomeado em
+> 2026-12). A chave de máquina `format: 1` no `golmet.yaml` é INALTERADA
+> (nome histórico, parseado por todos os binários).
 
 > **Versão:** 1 (draft F1) · **Consumidores:** kit GOLMET (valida) · engines agênticos (executam transições) · ingestores externos futuros.
 > Este documento é **o contrato** que terceiros implementam. Vive no repo público via snapshot.
@@ -14,7 +18,7 @@
 
 ## 1. Escopo (D1 — verdade declarada vs. inferida)
 
-O FORMAT governa apenas o **estado normativo** do produto: o que foi decidido e formalizado em documento. Estado de **implementação** é inferido por análise de código — nunca afirmado pelo formato. O kit detecta **evidência stale** (hash ≠ HEAD atual); nunca declara "não implementada".
+O METHODOLOGY governa apenas o **estado normativo** do produto: o que foi decidido e formalizado em documento. Estado de **implementação** é inferido por análise de código — nunca afirmado pelo formato. O kit detecta **evidência stale** (hash ≠ HEAD atual); nunca declara "não implementada".
 
 ## 2. Layout do workspace
 
@@ -23,7 +27,7 @@ O FORMAT governa apenas o **estado normativo** do produto: o que foi decidido e 
 ├── golmet.yaml                     # manifesto — DEVE existir
 ├── golmet.index.json               # Índice de Estados — ESCRITO SÓ PELO KIT (§8)
 ├── .golmet/                        # ZONA DO KIT — vendored (DR-008: update reescreve preservando modificados)
-│   ├── skills/gm-*/SKILL.md        #   subset BASE embarcado
+│   ├── skills/gm-*/SKILL.md        #   subset MINIMUM embarcado
 │   └── manifest.json               #   VERSION + SHA-256 por skill
 ├── PROJECT_CHARTER.md              # entidade Charter
 ├── REQUIREMENTS.md                 # entidades RN + PEND
@@ -48,10 +52,21 @@ inicializar, confirma antes de criar e, em scripts, exige flags explicitos
 ### 2.1 Camadas de conteúdo do GOLMET (DR-021)
 
 O conteúdo instalado pelo kit segue quatro camadas, da mais fraca para a mais
-forte: **L0 embedded** (BASE mínima no binário), **L1 FULL** (93 componentes
+forte: **L0 embedded** (subset MINIMUM no binário), **L1 FULL** (componentes
 canônicos embarcados — o kit é o escritor único), **L2 packs** (camadas
 de organização/comunidade) e **L3 local** (criações e customizações do
-operador). A precedência é `local > pack > full > base`.
+operador). A precedência é `local > pack > full > minimum`. *(Nota de
+legado: o valor de camada `base` — nome histórico da zona MINIMUM — segue
+sendo lido em dupla leitura pelos binários onde o modelo de camadas
+aparece.)*
+
+**Contagem das zonas (reconciliada em 2026-12):** o registry
+(`coredata/registry.yaml`) registra **126 componentes**; os corpos FULL
+vivem FLAT em `coredata/full/` — **124 corpos canônicos `<id>.md` mais 6
+variantes `<id>.agent.md` de subagent** (§10.1) — mais o subdir de assets
+`gm-knowledge-graph/`. A zona MINIMUM embarca **exatamente 16 skills**
+(`coredata/minimum/gm-*/SKILL.md`). A contagem antiga de "93 componentes"
+está stale.
 
 - `golmet install --full` materializa L1 no config do engine; o kit é o
   escritor único dos artefatos renderizados.
@@ -70,16 +85,17 @@ operador). A precedência é `local > pack > full > base`.
   é o único caminho L1.
 
 > **NOTA (perfis do CLI):** os perfis do `golmet install` são `essencial`
-> (L0+BASE na zona `.golmet/` do workspace — kit do repositório, versionado
+> (L0+MINIMUM na zona `.golmet/` do workspace — kit do repositório, versionado
 > com o repo, qualquer engine) e `completo` (L1 FULL no engine com skills
 > nativas — hoje só opencode e claude-code, critério derive via `SkillsDir`;
 > engines sem skills nativas falham fail-closed nos pontos de entrada). Os
 > nomes de **CAMADA** L0–L3 continuam os do DR-021 — perfil é contrato de
 > experiência, camada é procedência de conteúdo; `base`/`full` seguem
-> aceitos como aliases internos das flags.
+> aceitos como aliases internos das flags — valores legados, mantidos por
+> dupla leitura.
 
 - **Grupo de delivery** = subpasta livre (`2026-10`, `core`, …) — o kit não interpreta o nome.
-- **Zona do kit (`.golmet/`)**: skills BASE vendored + manifest (DR-008) — os adapters do engine escritos pelo `init` (`.opencode/`, `.mcp.json`, `.cursor/`) apontam para cá; é o que torna o workspace multi-engine sem config global.
+- **Zona do kit (`.golmet/`)**: skills MINIMUM vendored + manifest (DR-008) — os adapters do engine escritos pelo `init` (`.opencode/`, `.mcp.json`, `.cursor/`) apontam para cá; é o que torna o workspace multi-engine sem config global.
 - **Variante legada tolerada no `golmet adopt`:** `delivery/<grupo>/<RN-NNN — <título>>/RN-NNN — <título> — Feature.md` (Feature dentro de pasta própria). O `adopt` não move arquivos; o `validate` aceita ambos e recomenda a normalização.
 - **Container de organização** (opcional): raiz com `golmet.yaml` (`container: true`), `CONSTITUTION.md`, `INDEX.md` (gerado pelo kit) e workspaces como subpastas — estrutura canônica no §2.3.
 
@@ -155,7 +171,7 @@ do container). Estrutura canônica da raiz:
 │   ├── meetings/          #   checkpoints transversais da org
 │   ├── migrations/        #   histórico de processo da org (pilotos, auditorias, planos)
 │   └── skills/            #   OPCIONAL (org-repo): a zona de KIT da org — o essencial org
-│                          #   instala as skills BASE aqui e ganha a exceção !.golmet/skills/
+│                          #   instala as skills MINIMUM aqui e ganha a exceção !.golmet/skills/
 │                          #   no .gitignore (a equipe da org herda tudo ao clonar)
 ├── <Produto>/…            # workspaces filhos — o layout §2 varia POR MODELO (abaixo)
 └── .git/                  # meta (ocultos/ferramentais ficam fora do contrato)
@@ -318,13 +334,13 @@ O idioma base é **inglês** (o arquivo sem sufixo — o padrão internacional,
 consistente com o `README.md` EN); a tradução PT-BR usa o sufixo
 **`.pt-br.md`**. Cada doc público carrega o **badge de alternância no topo**
 (`English | Português (Brasil)`) com os links cruzados; o conteúdo PT é
-PT-BR natural (não tradução de robô). O FORMAT e o
-`docs/ARQUITETURA_GOLMET_V2.md` são specs técnicas integrais em PT — a
-tradução EN integral é **onda própria** (a escala da spec; o
-`docs/reference/format.md` aponta o mapa de seções EN enquanto não existe).
-Cross-links internos linkam o **mesmo idioma** (o doc PT linka pares
-`.pt-br.md`; o EN linka os bases). O sync da árvore é vigiado por teste
-(`internal/cli/docs_sync_test.go` — par PT↔EN + badges).
+PT-BR natural (não tradução de robô). O METHODOLOGY tem tradução EN
+integral (`docs/METHODOLOGY.md` — 1:1 deste texto, a mesma numeração de
+§); o `docs/ARQUITETURA_GOLMET_V2.md` permanece spec integral em PT (a
+tradução EN é onda própria; o `docs/reference/methodology.md` aponta o
+mapa de seções). Cross-links internos linkam o **mesmo idioma** (o doc PT
+linka pares `.pt-br.md`; o EN linka os bases). O sync da árvore é vigiado
+por teste (`internal/cli/docs_sync_test.go` — par PT↔EN + badges).
 
 ### 2.8 UX dos wizards do CLI (padrão único — init, install, uninstall)
 
@@ -352,7 +368,7 @@ cooked + `rawEditLine` raw — fonte única dos wizards).
 ## 3. `golmet.yaml`
 
 ```yaml
-format: 1                # DEVE — versão do FORMAT suportada
+format: 1                # DEVE — versão da spec suportada (a chave de máquina `format` é inalterada)
 container: false         # true na raiz de container de organização
 versioning: produtos-repo # só quando container: true — org-repo | produtos-repo (§2.3/M29; ausente = produtos-repo)
 products: [MeuApp]        # só quando container: true
@@ -464,7 +480,7 @@ Dois mecanismos, escolhidos por granularidade (D2 — sem YAML por seção, sem 
 
 ### 6.1 Subset YAML aceito (normativo — DR-018)
 
-O kit implementa **parser próprio** (zero deps). O FORMAT aceita APENAS:
+O kit implementa **parser próprio** (zero deps). O METHODOLOGY aceita APENAS:
 
 - **Chaves:** escalares simples (`status`, `anchor`, `name`) — sem aninhamento além de 1 nível
 - **Valores:** escalares (`draft`, `true`, `42`, `RN-109`) ou **array inline de escalares em chaves de topo** (`[file, ask, kit.jev]`)
@@ -529,7 +545,7 @@ Qualquer constructo fora do subset = erro de parse com correção sugerida — o
 |---|---|
 | Estados | `todo · in_progress · done · blocked` |
 | Transições | **livre** entre estados não-finais |
-| Estado | diretiva `> estado:` por seção — BASE funciona **sem tracker externo**; Tracking ID (issue/PR) é metadata opcional para usuários FULL |
+| Estado | diretiva `> estado:` por seção — a zona MINIMUM funciona **sem tracker externo**; Tracking ID (issue/PR) é metadata opcional para usuários FULL |
 
 ### 7.7 Spec — `analysis/RN-NNN — <título>/*.md`
 
@@ -650,7 +666,7 @@ Sem check de vocabulário legado (L2 fora do escopo por decisão do operador).
 | L5 | warning | Nome estrutural fora de kebab-case ASCII (dirs/temas canônicos; nomes com extensão isentos) |
 | L6 | error/warning | Componente fantasma: `gm-*` citado que não existe no registry — **error** em `coredata/full` (contrato vivo), **warning** em docs/AGENTS.md (histórico) |
 | L7 | error | Estrutura fora do padrão canônico (declarado abaixo) |
-| L7-size | warning | Aviso de tamanho de agregado unitário do workspace: DATA_MODEL acima do limiar de quebra (gramática §7.7.1 declarada — split do gm-datamodel) e os 4 candidatos precoces (DECISIONS 800 · ERROR_CATALOG 600 · KNOWN_ERRORS 400 · GLOSSARY 300 linhas) acima do limiar de aviso — **detecção sem gramática**: o aviso só recomenda planejar a quebra com o gm-doc; a gramática quebrada de cada artefato será declarada no FORMAT quando o volume justificar |
+| L7-size | warning | Aviso de tamanho de agregado unitário do workspace: DATA_MODEL acima do limiar de quebra (gramática §7.7.1 declarada — split do gm-datamodel) e os 4 candidatos precoces (DECISIONS 800 · ERROR_CATALOG 600 · KNOWN_ERRORS 400 · GLOSSARY 300 linhas) acima do limiar de aviso — **detecção sem gramática**: o aviso só recomenda planejar a quebra com o gm-doc; a gramática quebrada de cada artefato será declarada no METHODOLOGY quando o volume justificar |
 | L8 | warning | Conformidade estrutural definitivo ↔ template: o definitivo (AGENTS.md, perfis) perdeu o MÍNIMO estrutural declarado (blocos marcadores/seções/campos). Conteúdo extra = OK (evolução); definitivo ausente = skip; template depositado no config = L7 warning |
 | L9 | error | Schema do registry de stack-templates — o materializado do kit (`profile/stack-templates.yaml`) E os registries da org in-place nos packs (`packs/*/rules/stack-templates.yaml` — M15 pack-first, mesma regra, contrato §2.2): YAML parseável, `boilerplate_org` presente (placeholder `<...>` aceito), cada template com `detect` não-vazio, chave `boilerplate` presente (`null` aceito) e `description` presente quando `boilerplate` é não-null. Arquivo ausente = skip silencioso (o install materializa o do kit; pack sem registry é estado legítimo). Check separado do L7 de propósito: L7 é estrutura de diretórios; L9 é schema de conteúdo — o by_check diagnostica com precisão |
 | L10 | error/warning | Estado interno dos state packs em `packs/<id>/` (M20 — o lint aponta, o escritor canônico corrige): `rules/*.md` sem gatilho explícito no topo (warning/arquivo — formato `gm-rule-keeper`: H1 + "> Gatilho: AO …", uma norma por arquivo); `accumulation/patterns/<tipo>/` fora da taxonomia EN `process\|architecture\|code\|ui\|test\|data` (warning/dir — `gm-pattern-extractor` define a taxonomia; era PT até a uniformização); `domains/` sem INDEX.md ou `domains/<domínio>/` sem KNOWLEDGE.md (warning — `gm-domain-research`); working copy com `.git` sem `pack.yaml` (**error** — a fonte da verdade do pack sumiu). Dir sem pack.yaml e sem `.git` não é working copy — fica para os checks existentes, sem duplicar |
@@ -684,7 +700,7 @@ obriga); só a PERDA/ausência do mínimo declarado flaga.
   permanecem IN-PLACE no pack (`packs/<id>/rules/`, uma por arquivo com
   gatilho). T3 = "config: `profile/*` · pack: `packs/<id>/rules/*`".
 - **Kit repo**: `coredata/{full/, minimum/, rules/, templates/, registry.yaml}` com full
-  FLAT (`*.md` + `*.agent.md`); rules canônicas do kit = `rules/*.md` +
+  FLAT (`*.md` + `*.agent.md`, mais o subdir de assets `gm-knowledge-graph/`); rules canônicas do kit = `rules/*.md` +
   `rules/*.yaml` (context7, templates de perfil client/operator — IMP-103/136,
   registry de boilerplates stack-templates.yaml — M14); `coredata/minimum/` = exatamente 16
   skills (`coredata/minimum/<gm-x>/SKILL.md`); golden `testdata/golden-opencode/` espelha o
@@ -719,7 +735,7 @@ obriga); só a PERDA/ausência do mínimo declarado flaga.
   (400, fallback raiz) e `GLOSSARY.md` (300) disparam o aviso ANTES de
   existir gramática quebrada para eles — o warning não aponta layout
   nenhum: recomenda PLANEJAR a quebra com o gm-doc, e a gramática de cada
-  artefato entra no FORMAT quando o volume justificar (nenhum workspace é
+  artefato entra no METHODOLOGY quando o volume justificar (nenhum workspace é
   obrigado a quebrar).
 
 **Heurísticas anti-falso-positivo (declaradas):** URLs/âncoras/`<placeholders>`/
@@ -744,8 +760,8 @@ L3 (proveniência própria do pack). Match `gm-x` seguido de `*`/`{`/`-`/`/`
 
 ```yaml
 ---
-name: gm-requirements          # DEVE ser único; prefixo gm- no BASE
-description: Uma frase — é o que o roteamento BASE lê.   # escalar — sem multiline
+name: gm-requirements          # DEVE ser único; prefixo gm- na zona MINIMUM
+description: Uma frase — é o que o roteamento MINIMUM lê.   # escalar — sem multiline
 requires: [file, ask, kit.jev] # arrays inline em chaves de TOPO
 degrades:                      # mapa 1 nível — valores SEMPRE escalares
   ask: chat-stop               # pergunta no chat e PARA — nunca adivinhar
@@ -761,7 +777,7 @@ kit:                           # mapa 1 nível — valores SEMPRE escalares
 
 **Escadas de degradação:** `ask`: nativo → chat+stop → checklist async · `subagent`: spawn → inline sequencial → desabilitado com recomendação FULL · `parallel`/`background`: sequencial/síncrono.
 
-**Perfis:** `BASE = file + shell (+mcp recomendado, +ask com degradação)` · `FULL = BASE + ask nativo + subagent + parallel + workspace-ops`. O `doctor` compara `requires` vs capacidades do engine detectado (S3).
+**Perfis:** `MINIMUM = file + shell (+mcp recomendado, +ask com degradação)` · `FULL = MINIMUM + ask nativo + subagent + parallel + workspace-ops`. O `doctor` compara `requires` vs capacidades do engine detectado (S3).
 
 ## 10.1 Duplo registro skill + subagent (mesmo id)
 

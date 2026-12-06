@@ -29,11 +29,11 @@ workspace, loads:
   QA, that nothing edits REQUIREMENTS.md without going through the
   requirement cycle.
 
-That is why the recommended mode is **FULL + Opencode**: in FULL, the 93
+That is why the recommended mode is **FULL + Opencode**: in FULL, the 126
 workflow components (agents, skills, profiles, templates) are in the
-engine. With the essential profile, the 16 BASE skills live versioned in
+engine. With the essential profile, the 16 MINIMUM skills live versioned in
 the workspace's `.golmet/` zone — the workflow works on any engine, with
-the base subset.
+the MINIMUM subset.
 
 ## The first requirement, with the AI
 
@@ -74,7 +74,7 @@ full map of who is born from whom is in
 [docs/concepts/artefatos.md](../concepts/artefatos.md).
 
 What matters here: **the AI doesn't invent the process — it executes it**.
-The skills have a contract (FORMAT §10): they know what they may write,
+The skills have a contract (METHODOLOGY §10): they know what they may write,
 what needs operator confirmation, and when to degrade. The project's state
 remains declared in documents humans read — the AI is the engine, not the
 owner.

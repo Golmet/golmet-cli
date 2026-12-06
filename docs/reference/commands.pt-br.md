@@ -31,14 +31,14 @@ superfície; quando a IA atua, as tools MCP são - os guardas de mutação
 
 | Command | Contrato |
 | --- | --- |
-| `golmet validate [workspace]` | Valida o workspace contra o FORMAT v1 (H1-H10 hard, S1-S5 soft). **Contexto-aware** (§2.3/§9): container → valida a DECLARAÇÃO da org (C1); workspace-produto → a gramática integral; sem `golmet.yaml` → erro claro com os caminhos de init. Flags: `--json` (§11) · `--tolerant`/`--strict` (H4/H7) · `--fix` (recompõe o índice pós-merge). Exit 0 conforme · 1 findings hard · 2 uso/config |
-| `golmet init [produto]` | Wizard interativo sem flags (FORMAT §2 - sempre confirma antes de criar; fail-closed em script); `--org` (container de org, declara `versioning: org-repo`, cria o `.gitignore` da org, registra no catálogo global) · `--into <container>` (respeita o modelo de versionamento) · `--yes` · `--plain`. Exit 0 criado/cancelado · 2 erro |
+| `golmet validate [workspace]` | Valida o workspace contra o METHODOLOGY v1 (H1-H10 hard, S1-S5 soft). **Contexto-aware** (§2.3/§9): container → valida a DECLARAÇÃO da org (C1); workspace-produto → a gramática integral; sem `golmet.yaml` → erro claro com os caminhos de init. Flags: `--json` (§11) · `--tolerant`/`--strict` (H4/H7) · `--fix` (recompõe o índice pós-merge). Exit 0 conforme · 1 findings hard · 2 uso/config |
+| `golmet init [produto]` | Wizard interativo sem flags (METHODOLOGY §2 - sempre confirma antes de criar; fail-closed em script); `--org` (container de org, declara `versioning: org-repo`, cria o `.gitignore` da org, registra no catálogo global) · `--into <container>` (respeita o modelo de versionamento) · `--yes` · `--plain`. Exit 0 criado/cancelado · 2 erro |
 | `golmet install` | Onboarding em um comando: engine + skills `gm-*` + catálogo de MCPs + doctor (o wizard pergunta o perfil `essencial`/`completo` primeiro). Flags: `--engine <id>` (não-interativo exige) · `--profile essencial|completo` · `--mcp csv` · `--yes` · `--plain` · `--json` · `--force` · `--no-banner` |
-| `golmet update` | Instala o subset BASE embarcado na zona `.golmet/` do workspace (SHA-256 por skill, DR-008 preservando customizações). Flags: `--check` (read-only). Nas raízes de org `org-repo`, acrescenta a exceção `!.golmet/skills/` ao `.gitignore` |
+| `golmet update` | Instala o subset MINIMUM embarcado na zona `.golmet/` do workspace (SHA-256 por skill, DR-008 preservando customizações). Flags: `--check` (read-only). Nas raízes de org `org-repo`, acrescenta a exceção `!.golmet/skills/` ao `.gitignore` |
 | `golmet status [workspace]` | Dashboard read-only dos estados das entidades (RN/PEND/CR/ADR/Feature/Task/Spec). `--json` |
 | `golmet next [workspace]` | Recomenda a próxima ação (prioridades p1..p9) a partir do estado real. `--json` |
 | `golmet doctor [workspace]` | Checks de saúde (S1-S5 + índice + manifest + capacidades + máquina) - contexto-aware: workspace-produto / container de org (checklist de hierarquia §2.3) / config root do engine (o estado INTEGRAL do config como corpo principal). Flags: `--engine <id>` (o check de engine-config) · `--network`/`--no-network` (o smoke do kit.jev é default com key) · `--json` |
-| `golmet adopt [workspace]` | Adoção do FORMAT v1 em workspace existente: dry-run classificado primeiro, depois `--apply` determinístico preservando layouts legados. Flags: `--apply` · `--charter-status draft|confirmed` · `--json` |
+| `golmet adopt [workspace]` | Adoção do METHODOLOGY v1 em workspace existente: dry-run classificado primeiro, depois `--apply` determinístico preservando layouts legados. Flags: `--apply` · `--charter-status draft|confirmed` · `--json` |
 | `golmet eval` | Verificador determinístico de evals: pontua fixtures (`criteria.yaml`) contra o workspace; escreve o relatório markdown por fixture em `~/.golmet/eval-reports` (retenção de 50). `--json` |
 | `golmet tools` | Instalação de ferramentas nativas do kit com verificação de supply-chain (SHA-256 + attestation): `tools install codegraph` (o grafo de código - DR-016) |
 | `golmet mcp` | Serve o kit como servidor MCP over stdio - as 15 tools `gm_*` (ver [tools.md](tools.pt-br.md)). Sem flags |
@@ -59,4 +59,4 @@ superfície; quando a IA atua, as tools MCP são - os guardas de mutação
   mesmos payloads.
 - **Wizards interativos** compartilham o padrão de cancelamento:
   ESC/CTRL+C = cancelado limpo (exit 0, nada modificado); a mensagem de
-  script/CI só fora de TTY (FORMAT §2).
+  script/CI só fora de TTY (METHODOLOGY §2).

@@ -18,8 +18,8 @@ da raiz (no modelo `org-repo`, o produto nem carrega zona própria). Sem a
 Organização, cada workspace é uma ilha: o validador funciona, mas nada se
 acumula entre projetos.
 
-**Perfil FULL** — as 93 componentes do workflow materializadas no engine.
-Com o essencial, as 16 skills BASE versionadas na zona do workspace dão o
+**Perfil FULL** — as 126 componentes do workflow materializadas no engine.
+Com o essencial, as 16 skills MINIMUM versionadas na zona do workspace dão o
 ciclo básico; com o FULL, a IA entra com os primários por domínio, os
 subagents de execução/QA, o roteamento de conhecimento e as skills de
 manutenção — o workflow inteiro, não um recorte. É a diferença entre "a IA
@@ -34,10 +34,10 @@ essencial na zona do workspace — e funcionam, com o recorte declarado.
 
 Sem a Organização: sem catálogo, sem normas herdadas, sem o
 conhecimento acumulando entre projetos. Sem o FULL: o workflow roda no
-subconjunto BASE — o ciclo existe, os primários e a delegação não. Sem um
+subconjunto MINIMUM — o ciclo existe, os primários e a delegação não. Sem um
 engine com skills nativas: o FULL não se aplica (fail-closed — o install
 filtra a lista); o essencial na zona do workspace é o caminho, com o
-workflow BASE.
+workflow MINIMUM.
 
 ## Como montar (a sequência)
 
