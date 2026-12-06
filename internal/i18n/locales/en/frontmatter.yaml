@@ -1,4 +1,4 @@
-# frontmatter domain catalog — parser of the FORMAT §6.1 subset
+# frontmatter domain catalog — parser of the METHODOLOGY §6.1 subset
 # (structured errors with line numbers).
 
 frontmatter.err_no_close: "missing closing delimiter '---'"

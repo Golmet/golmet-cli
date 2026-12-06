@@ -90,8 +90,8 @@ func (o *Options) Validate() error {
 	return nil
 }
 
-// inventário pré-formato — espelha o parse do scan sem EXIGIR golmet.yaml
-// (o caso típico do adopt é um workspace que ainda não é FORMAT).
+// inventário pré-METHODOLOGYo — espelha o parse do scan sem EXIGIR golmet.yaml
+// (o caso típico do adopt é um workspace que ainda não é METHODOLOGY).
 type inventory struct {
 	root     string
 	files    []fsutil.FileDoc
@@ -296,7 +296,7 @@ func (rep *Report) classify(inv *inventory, opt Options) {
 		}
 	}
 
-	// estrutura FORMAT §2 faltante — kit resolve no apply
+	// estrutura METHODOLOGY §2 faltante — kit resolve no apply
 	for _, m := range missingSection2(inv.root) {
 		rep.KitResolve = append(rep.KitResolve, Finding{
 			Item:   i18n.T("adopt.item_create", m),
@@ -418,7 +418,7 @@ func (rep *Report) classifyEvidenceRepos(inv *inventory) {
 	}
 }
 
-// legacyLayout detecta as variantes de layout pré-FORMAT (heurística do
+// legacyLayout detecta as variantes de layout pré-METHODOLOGY (heurística do
 // dry-run — cada uma com sugestão de normalização).
 type legacyLayout struct {
 	desc, fix string

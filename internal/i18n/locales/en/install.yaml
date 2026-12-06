@@ -11,7 +11,7 @@ install.full_no_target: "engine %q has no skills directory and no workspace was 
 install.engine_unsupported: "engine %q is not supported"
 install.full_embed_unreadable: "embedded FULL is unreadable: %w"
 install.full_registry_unreadable: "FULL registry unreadable: %w"
-install.base_embed_invalid: "embedded BASE is invalid: %d error(s)"
+install.base_embed_invalid: "embedded minimum is invalid: %d error(s)"
 install.no_home: "no HOME available for the install: %w"
 install.profile_invalid: "profile %q does not exist — valid: essencial, completo (accepted aliases: base, full)"
 install.engine_missing: "engine %q does not exist — available: %s"
@@ -19,8 +19,8 @@ install.full_needs_native_skills: "the completo profile requires an engine with 
 
 install.skills_done: "skills gm-* — %d written"
 install.skills_done_preserved: "skills gm-* — %d written, %d preserved (modified locally)"
-install.base_subset_unreadable: "embedded BASE subset is invalid: %w"
-install.base_subset_invalid: "embedded BASE subset is invalid — not installed (%d skill(s) with unreadable front matter)"
+install.base_subset_unreadable: "embedded minimum subset is invalid: %w"
+install.base_subset_invalid: "embedded minimum subset is invalid — not installed (%d skill(s) with unreadable front matter)"
 install.self_exe_unresolved: "could not resolve the kit executable: %w"
 
 install.param_missing: "required parameter missing: %s"

@@ -29,7 +29,7 @@ domain skill.
 
 Follow the conventions hierarchy: Global AGENTS.md → Project AGENTS.md →
 Primary Agent → Subagent → Skill. Never contradict the pack contract
-(FORMAT §3.1) nor the layer precedence `local > pack > full > base`.
+(METHODOLOGY §3.1) nor the layer precedence `local > pack > full > minimum`.
 
 ## When to invoke
 
@@ -52,7 +52,7 @@ Primary Agent → Subagent → Skill. Never contradict the pack contract
 
 - `golmet.yaml` — registered packs (`packs: [{id, repo, pin}]`)
 - Local cache `~/.golmet/packs/` — synced packs
-- FORMAT §3.1 + `BREAKING-CHANGES.md` — pack contract and compatibility
+- METHODOLOGY §3.1 + `BREAKING-CHANGES.md` — pack contract and compatibility
 - GitHub — topic `golmet-pack` as the discovery marker for public packs
 
 ## Generates (downstream)
@@ -74,7 +74,7 @@ Primary Agent → Subagent → Skill. Never contradict the pack contract
 
 | Skill | When to invoke |
 |-------|----------------|
-| `gm-pack-scaffold` | Create a new pack: skeleton from the contract (FORMAT §3.1), first commit, `gh repo create <org>/<name> --private`, topic `golmet-pack` when public, registration in `golmet.yaml` and first installation |
+| `gm-pack-scaffold` | Create a new pack: skeleton from the contract (METHODOLOGY §3.1), first commit, `gh repo create <org>/<name> --private`, topic `golmet-pack` when public, registration in `golmet.yaml` and first installation |
 | `gm-pack-publish` | Publish changes: commit + push + version bump + reapply overlay + move the pin |
 | `gm-pack-update` | Consume: reinstall from the pin, sync the cache, `golmet pack list`/`gm_pack_list` |
 
@@ -93,7 +93,7 @@ Primary Agent → Subagent → Skill. Never contradict the pack contract
 - **Discovery:** public packs carry the topic `golmet-pack` — guide the
   kit-native search (`golmet pack search <term>`, which queries the
   topic) or, as fallback, `gh search repos --topic golmet-pack`; validate
-  the candidate's contract (FORMAT §3.1) before consuming.
+  the candidate's contract (METHODOLOGY §3.1) before consuming.
 - **Post publish/update:** run `golmet lint` (L7 — canonical structure of
   the pack/config) to validate the structure after the change; findings
   follow the lint remediation.

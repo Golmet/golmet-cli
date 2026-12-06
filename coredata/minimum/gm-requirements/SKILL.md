@@ -15,14 +15,14 @@ transcript. Performs incremental merge, never rewrites from scratch.
 
 ## References
 
-- RN/PEND entities (states, `> state:` directives): FORMAT §7.2/§7.3
-- ADR (states, append-only): FORMAT §7.8
-- RN-NNN, PEND-NNN, ADR-NNN IDs: FORMAT §4
+- RN/PEND entities (states, `> state:` directives): METHODOLOGY §7.2/§7.3
+- ADR (states, append-only): METHODOLOGY §7.8
+- RN-NNN, PEND-NNN, ADR-NNN IDs: METHODOLOGY §4
 - 11-section template: embedded below for convenience
 
 ## Path resolution
 
-Workspace artifacts follow the FORMAT §2 layout:
+Workspace artifacts follow the METHODOLOGY §2 layout:
 
 - **Workspace root:** PROJECT_CHARTER.md, REQUIREMENTS.md, DECISIONS.md, CHANGE_REQUESTS.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, COMPLIANCE.md
@@ -62,7 +62,7 @@ during the transition.
 
 - `file` — read existing files and write/update REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - `ask` — for ambiguities not covered by gm-clarify (no native ask: ask in chat and STOP — never guess)
-- `kit.jev` — calibrated classification of the confidence of induced RNs (FORMAT §10); without kit.jev: conservative heuristic judgment (declared degradation)
+- `kit.jev` — calibrated classification of the confidence of induced RNs (METHODOLOGY §10); without kit.jev: conservative heuristic judgment (declared degradation)
 
 ## Error mode
 
@@ -81,7 +81,7 @@ during the transition.
 
 ### Second calibrated classification layer (`kit.jev`, optional) — step 8
 
-- Before recording the confidence tag of each legacy-induced RN, submit it to the kit's calibrated classifier (`kit.jev` — FORMAT §10): text = RN body + cited evidence (`[file:line @hash]`); criteria = `{confirmed: "Cited evidence directly confirms the claim", inferred: "The claim is a pattern deduction, not a direct reading", gap: "Insufficient evidence to judge"}`.
+- Before recording the confidence tag of each legacy-induced RN, submit it to the kit's calibrated classifier (`kit.jev` — METHODOLOGY §10): text = RN body + cited evidence (`[file:line @hash]`); criteria = `{confirmed: "Cited evidence directly confirms the claim", inferred: "The claim is a pattern deduction, not a direct reading", gap: "Insufficient evidence to judge"}`.
 - **Conservative rule:** if the classifier returns `confirmed` with probability < 0.7 (or returns `inferred`/`gap`), **downgrade** one level (High→Medium→Low) and note in the RN body: `Calibration: inferred (p=0.55)` — the calibration **only downgrades, never upgrades** the degree.
 - Group the calls in a batch (one session for all the RNs of the batch), never 1 per RN.
 - **Degradation (`kit.jev: heuristic`):** without the classifier available, the judgment is the agent's heuristic — apply the same conservative rule (when in doubt, downgrade), note `Calibration: heuristic` in the body and proceed; calibration is **optional** — never a blocking gate; if it fails, record the original tag and proceed without it (warn in the meeting checkpoint).
@@ -100,7 +100,7 @@ docs: add/update requirements from meeting YYYY-MM-DD
 
 ## General Rules
 
-0. **Propagate the charter's external demand** — if the profile uses an external tracker (FULL feature, e.g. an issue registered by the client), read the field in the charter and include `> **Demand:** #[number]` in REQUIREMENTS.md. Without a tracker (BASE profile), omit.
+0. **Propagate the charter's external demand** — if the profile uses an external tracker (FULL feature, e.g. an issue registered by the client), read the field in the charter and include `> **Demand:** #[number]` in REQUIREMENTS.md. Without a tracker (minimum profile), omit.
 
 1. **Do not invent** — definitions, deadlines, rules or values that are not in the transcript. If something is not clear, use `ask` (no native ask: ask in chat and STOP).
 
@@ -130,7 +130,7 @@ docs: add/update requirements from meeting YYYY-MM-DD
 
 9. **Rule removed with external relevance** — if an RN no longer applies but has external relevance (e.g. referenced in a tracker task of the FULL profile), mark it as `[removed]` with a brief sentence of the reason instead of deleting silently. If it was purely internal and never referenced outside the document, the line can be removed — when in doubt, mark as removed.
 
-10. **Promotion of PEND to RN** — a PEND leaves the open state by promotion to RN, by becoming a CR (changes a confirmed RN — record in `CHANGE_REQUESTS.md`) or by being closed as a decision; a PEND NEVER anchors a feature (FORMAT §7.3, H1). When promoting, follow the "PEND to RN Promotion" section.
+10. **Promotion of PEND to RN** — a PEND leaves the open state by promotion to RN, by becoming a CR (changes a confirmed RN — record in `CHANGE_REQUESTS.md`) or by being closed as a decision; a PEND NEVER anchors a feature (METHODOLOGY §7.3, H1). When promoting, follow the "PEND to RN Promotion" section.
 
 ## PEND to RN Promotion
 
@@ -163,7 +163,7 @@ analysis and the Feature.md with the RN as anchor.
 **Kit checkpoint (`post-write: validate`):** after writing REQUIREMENTS.md
 (and DECISIONS.md/CHANGELOG.md), run `golmet validate` in the workspace and fix
 what it points out — RNs must be in the legal vocabulary `draft|active|superseded|dropped`
-(FORMAT §7.2), PENDs in `open|deferred|resolved|dropped` (§7.3), ADRs in
+(METHODOLOGY §7.2), PENDs in `open|deferred|resolved|dropped` (§7.3), ADRs in
 `proposed|accepted|superseded` (§7.8). Without the kit available, note the pending item
 "run golmet validate" for the next step.
 
@@ -309,7 +309,7 @@ File: `<Product>/meetings/YYYY-MM-DD-NN.md` (NN = next sequential)
 **Consequences:** [positive impacts, negative impacts, risks, technical debt]
 ```
 
-> **ADR invariant (FORMAT §7.8):** the content of an `accepted` ADR is append-only — to change an accepted decision, create a new ADR with `> state: superseded → ADR-XXX` on the old one. Never edit an accepted ADR.
+> **ADR invariant (METHODOLOGY §7.8):** the content of an `accepted` ADR is append-only — to change an accepted decision, create a new ADR with `> state: superseded → ADR-XXX` on the old one. Never edit an accepted ADR.
 
 ## Commit Example
 

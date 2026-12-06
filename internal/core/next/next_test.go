@@ -66,7 +66,7 @@ func actionsFor(rep *Report, p int) []string {
 }
 
 // Scaffold em dia exceto skills: charter presente, validate limpo,
-// índice baseline criado → única pendência é o subset BASE.
+// índice baseline criado → única pendência é o subset minimum.
 func TestNextScaffoldedWorkspace(t *testing.T) {
 	ws := filepath.Join(t.TempDir(), "ws")
 	if _, err := scaffold.Run(filepath.Dir(ws), filepath.Base(ws), scaffold.Options{}); err != nil {

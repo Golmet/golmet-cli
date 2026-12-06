@@ -13,7 +13,7 @@ Closes the maintainer loop: edited the pack content → publish (commit +
 push) → reapply in the engine → move the pin. Mirror of the pair:
 `gm-pack-update` brings from the remote to the engine; this skill takes from
 the clone's working tree to the remote and the engine. `pack.yaml`
-contract in FORMAT §3.1; compatibility in `BREAKING-CHANGES.md`.
+contract in METHODOLOGY §3.1; compatibility in `BREAKING-CHANGES.md`.
 
 ## Reads (upstream)
 

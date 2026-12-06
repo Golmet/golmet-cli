@@ -48,8 +48,8 @@ doctor.manifest.missing: ".golmet/manifest.json ausente"
 doctor.manifest.missing_fix: "rode 'golmet update' — reinstala a zona do kit"
 doctor.manifest.unreadable: "manifest ilegível (%s)"
 doctor.manifest.unreadable_fix: "rode 'golmet update' — reescreve preservando modificados"
-doctor.manifest.empty_ok: "zona do kit vazia (subset BASE não instalado — válido)"
-doctor.manifest.empty_ok_fix: "rode 'golmet update' para instalar o BASE"
+doctor.manifest.empty_ok: "zona do kit vazia (subset minimum não instalado — válido)"
+doctor.manifest.empty_ok_fix: "rode 'golmet update' para instalar o minimum"
 doctor.manifest.ok: "%d skill(es) conforme(s) ao manifest"
 doctor.manifest.missing_disk: "no manifest mas ausente em disco: %s"
 doctor.manifest.extra_disk: "em disco mas ausente do manifest: %s"
@@ -62,7 +62,7 @@ doctor.caps.aggregated: "%d skill(es) usam %s — ausente no engine detectado (d
 doctor.caps.aggregated_fix: "em contexto CLI as skills degradam conforme declarado; para %s nativo, use um engine com a capacidade (§10)"
 doctor.caps.individual: "%s: exige %s — ausente no engine detectado (sem degradação declarada)"
 doctor.caps.individual_fix: "declare 'degrades' no front matter ou use um engine FULL (§10)"
-doctor.caps.base_engine: "engine BASE (file+shell"
+doctor.caps.base_engine: "engine minimum (file+shell"
 doctor.caps.no_vendored: " — nenhuma skill vendored"
 
 # ---- checks de máquina: kit.jev (TYPESAFE_API_KEY + smoke) ----
@@ -85,7 +85,7 @@ doctor.git.ok: "git disponível"
 doctor.git.missing: "git indisponível — H7/S2 degradam"
 doctor.git.missing_fix: "instale o git no PATH"
 
-# ---- checklist de container (FORMAT §2) ----
+# ---- checklist de container (METHODOLOGY §2) ----
 doctor.container.workzone_ok: "zona de trabalho .golmet/ reconhecida (meetings/, migrations/ — gitignored na org)"
 doctor.container.workzone_missing: "zona de trabalho .golmet/ ainda não criada — criada on demand (checkpoints → .golmet/meetings/, históricos → .golmet/migrations/)"
 doctor.container.products_missing: "produto(s) declarado(s) no products: ausente(s) no disco — %s"

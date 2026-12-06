@@ -13,8 +13,8 @@ documented as is** (live system/in production).
 
 ## References
 
-- Optional charter fields `legado` / `sistema_existente`: FORMAT §7.1
-- Workspace `reverse/` folder: FORMAT §2
+- Optional charter fields `legado` / `sistema_existente`: METHODOLOGY §7.1
+- Workspace `reverse/` folder: METHODOLOGY §2
 
 ## Reads (upstream)
 
@@ -34,7 +34,7 @@ documented as is** (live system/in production).
 
 - `file` — read the charter and write LEGACY_CONTEXT.md
 - `shell` — inspect source code, database schemas and existing APIs (grep/glob/searches)
-- `kit.graph` (optional — FORMAT §10): with the code graph available, use structured navigation (architecture, symbols, call paths); **without kit.graph, use grep/glob on the legacy code** — `grep-fallback` degradation declared and never blocking
+- `kit.graph` (optional — METHODOLOGY §10): with the code graph available, use structured navigation (architecture, symbols, call paths); **without kit.graph, use grep/glob on the legacy code** — `grep-fallback` degradation declared and never blocking
 - Ask the user in chat (or via `ask`, if available) about points not found in the analysis — never guess
 
 ## Error mode

@@ -293,7 +293,7 @@ session environment, verify with the organization's environment/harness
 provider") and continue; the affected skills already have a fallback without Jev.
 
 **Organization container:** if the cwd is the root of a container
-(golmet.yaml with `container: true` — FORMAT §2), environment validation
+(golmet.yaml with `container: true` — METHODOLOGY §2), environment validation
 includes the hierarchy — run `golmet doctor` (container checklist:
 declared products vs disk, canonical foundation, loose org-level artifacts).
 

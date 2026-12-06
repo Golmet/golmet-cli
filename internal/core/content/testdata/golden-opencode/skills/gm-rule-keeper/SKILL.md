@@ -1,7 +1,7 @@
 ---
 name: gm-rule-keeper
 description: >-
-   Keeper of pack rules (T3 — rules/) — creates and edits the organization's rules in packs/<active-pack>/rules/ with the canonical FORMAT and the safe flow: classifies the subject (edit/append in the topic file or new file), enforces H1 header + explicit trigger ("AO fazer X, leia isto") + prescriptive content + cross-references, ONE rule per file (never a monolith — org lesson from the 544-line rule), proposes the lazy index line in AGENTS.md under ask (personal-by-design — never edits without confirmation) and publishes via golmet pack publish with operator confirmation. The skill does NOT decide the rule — content is an operator/org decision (IMP of origin); it guarantees format and flow. Never overwrites an existing rule without confirmation; error mode continue. Use when the operator asks for "criar/editar norma da org", "nova regra para o pack" or "documentar como a organização faz X".
+   Keeper of pack rules (T3 — rules/) — creates and edits the organization's rules in packs/<active-pack>/rules/ with the canonical METHODOLOGY and the safe flow: classifies the subject (edit/append in the topic file or new file), enforces H1 header + explicit trigger ("AO fazer X, leia isto") + prescriptive content + cross-references, ONE rule per file (never a monolith — org lesson from the 544-line rule), proposes the lazy index line in AGENTS.md under ask (personal-by-design — never edits without confirmation) and publishes via golmet pack publish with operator confirmation. The skill does NOT decide the rule — content is an operator/org decision (IMP of origin); it guarantees format and flow. Never overwrites an existing rule without confirmation; error mode continue. Use when the operator asks for "criar/editar norma da org", "nova regra para o pack" or "documentar como a organização faz X".
 requires: [file, write, edit, glob, grep, shell, ask]
 degrades: [webfetch]
 ---
@@ -10,7 +10,7 @@ degrades: [webfetch]
 # gm-rule-keeper — Pack Rule Keeper (T3 — rules/)
 
 Creates and edits **organization rules** in `packs/<active-pack>/rules/` with the
-canonical FORMAT and the safe write-and-publish flow. It is the writer
+canonical METHODOLOGY and the safe write-and-publish flow. It is the writer
 skill of the T3 store (the destination `gm-knowledge-route` points to when the
 content is a rule that changes behavior).
 
@@ -24,7 +24,7 @@ content is a rule that changes behavior).
 
 The **content** of the rule is an operator/org decision (the IMP or the origin decision
 belongs to its own process — `gm-decision-log` when formalizing): this
-skill **guarantees the FORMAT and the safe flow** — topic
+skill **guarantees the METHODOLOGY and the safe flow** — topic
 classification, structure with trigger, lazy index and publication. A rule without a clear origin decision
 → ask who decides before writing (a rule is mandatory org
 behavior, not a note).
@@ -83,7 +83,7 @@ Glob `packs/<active-pack>/rules/*.md` and decide:
   "fits" into an existing file only for convenience, prefer a new file
   with its own trigger.
 
-### Step 2 — Write in the canonical FORMAT
+### Step 2 — Write in the canonical METHODOLOGY
 
 ```markdown
 # <subject> — <what the rule governs>

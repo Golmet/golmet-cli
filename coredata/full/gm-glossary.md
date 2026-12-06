@@ -6,11 +6,11 @@ audience. Performs incremental merge with existing terms.
 
 ## References
 
-- Workspace layout (`glossaries/` folder): FORMAT §2
+- Workspace layout (`glossaries/` folder): METHODOLOGY §2
 
 ## Path resolution
 
-Workspace artifacts follow the FORMAT §2 layout:
+Workspace artifacts follow the METHODOLOGY §2 layout:
 
 - **Workspace root:** PROJECT_CHARTER.md, REQUIREMENTS.md, DECISIONS.md, CHANGE_REQUESTS.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, COMPLIANCE.md
@@ -141,9 +141,9 @@ compatibility: multi-engine
 
 > **Checkpoint degradation:** this skill declares no kit checkpoints — it works fully without the kit present.
 
-## Convergence with the BASE twin (FULL)
+## Convergence with the minimum twin (FULL)
 
-The BASE twin `gm-glossary` published in the kit covers the essential flow (the legacy
+The minimum twin `gm-glossary` published in the kit covers the essential flow (the legacy
 path fallback rule preserved inline). This FULL edition adds the
 explicit path resolution section (module folder map) and
-keeps ALL the BASE content with no removals.
+keeps ALL the minimum content with no removals.

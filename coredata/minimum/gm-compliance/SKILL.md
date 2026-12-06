@@ -22,7 +22,7 @@ the structure of the 10 axes holds for any regime.
 
 - LGPD (Lei 13.709/2018) — legal basis articles (Art. 7), sensitive (Art. 11),
   data subject rights (Art. 18), security (Art. 46), impact report (Art. 38)
-- Optional `compliance` charter field (trigger): FORMAT §7.1
+- Optional `compliance` charter field (trigger): METHODOLOGY §7.1
 
 ## Path resolution
 

@@ -4,7 +4,7 @@
 Keeps the packs installed in the engine in sync with the remotes. The **pin**
 rules: reapplying reinstalls from the state synchronized in the
 `~/.golmet/packs/` cache; moving the pin (actually updating the version) is always
-an explicit operator decision. `pack.yaml` contract in FORMAT §3.1;
+an explicit operator decision. `pack.yaml` contract in METHODOLOGY §3.1;
 compatibility in `BREAKING-CHANGES.md`.
 
 ## Reads (upstream)

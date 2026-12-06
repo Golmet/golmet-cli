@@ -1,4 +1,4 @@
-# Catálogo i18n - domínio evidence (gramática do FORMAT §5).
+# Catálogo i18n - domínio evidence (gramática do METHODOLOGY §5).
 # SEM strings user-facing: o Scan devolve []Finding e não produz prosa de
 # erro ou status. As regexes da gramática casam sintaxe de artefato
 # neutra de idioma ([caminho:linha @hash]) - nada a catalogar. Os

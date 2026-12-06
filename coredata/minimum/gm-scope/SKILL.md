@@ -13,12 +13,12 @@ the technical team and the client.
 
 ## References
 
-- RN/CR/PEND entities (content source): FORMAT §7.2/§7.4/§7.3
-- Workspace layout (`delivery/` folder): FORMAT §2
+- RN/CR/PEND entities (content source): METHODOLOGY §7.2/§7.4/§7.3
+- Workspace layout (`delivery/` folder): METHODOLOGY §2
 
 ## Path resolution
 
-Workspace artifacts follow the FORMAT §2 layout — the output goes to
+Workspace artifacts follow the METHODOLOGY §2 layout — the output goes to
 `delivery/SCOPE_AGREEMENT.md`.
 
 **Fallback rule (transition):** when **READING** an artifact, check first

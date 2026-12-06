@@ -47,8 +47,8 @@ doctor.manifest.missing: ".golmet/manifest.json missing"
 doctor.manifest.missing_fix: "run 'golmet update' — reinstalls the kit zone"
 doctor.manifest.unreadable: "manifest unreadable (%s)"
 doctor.manifest.unreadable_fix: "run 'golmet update' — rewrites it preserving modified files"
-doctor.manifest.empty_ok: "empty kit zone (BASE subset not installed — valid)"
-doctor.manifest.empty_ok_fix: "run 'golmet update' to install the BASE"
+doctor.manifest.empty_ok: "empty kit zone (minimum subset not installed — valid)"
+doctor.manifest.empty_ok_fix: "run 'golmet update' to install the minimum"
 doctor.manifest.ok: "%d skill(s) conforming to the manifest"
 doctor.manifest.missing_disk: "in the manifest but missing on disk: %s"
 doctor.manifest.extra_disk: "on disk but missing from the manifest: %s"
@@ -61,7 +61,7 @@ doctor.caps.aggregated: "%d skill(s) use %s — missing in the detected engine (
 doctor.caps.aggregated_fix: "in CLI context the skills degrade as declared; for native %s, use an engine with the capability (§10)"
 doctor.caps.individual: "%s: requires %s — missing in the detected engine (no declared degradation)"
 doctor.caps.individual_fix: "declare 'degrades' in the front matter or use a FULL engine (§10)"
-doctor.caps.base_engine: "BASE engine (file+shell"
+doctor.caps.base_engine: "minimum engine (file+shell"
 doctor.caps.no_vendored: " — no vendored skills"
 
 # ---- machine checks: kit.jev (TYPESAFE_API_KEY + smoke) ----
@@ -84,7 +84,7 @@ doctor.git.ok: "git available"
 doctor.git.missing: "git unavailable — H7/S2 degrade"
 doctor.git.missing_fix: "install git on the PATH"
 
-# ---- container checklist (FORMAT §2) ----
+# ---- container checklist (METHODOLOGY §2) ----
 doctor.container.workzone_ok: ".golmet/ work zone recognized (meetings/, migrations/ — gitignored in the org)"
 doctor.container.workzone_missing: ".golmet/ work zone not created yet — created on demand (checkpoints → .golmet/meetings/, history → .golmet/migrations/)"
 doctor.container.products_missing: "product(s) declared in products: missing on disk — %s"

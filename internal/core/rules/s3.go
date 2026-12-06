@@ -8,7 +8,7 @@ import (
 )
 
 // S3 — requires de skill não satisfeitas pelo engine detectado
-// (FORMAT §10/§9). Capacidades kit.* ficam no S5.
+// (METHODOLOGY §10/§9). Capacidades kit.* ficam no S5.
 func S3(ctx *Context) []core.GolmetError {
 	skills := readSkills(ctx.Root)
 	if len(skills) == 0 {
@@ -42,7 +42,7 @@ func S3(ctx *Context) []core.GolmetError {
 }
 
 // capabilityVocab — vocabulário de capacidades (§10). `kit` é o metadado
-// declarado pelo subset BASE (ex.: gm-adopt) para skills que usam
+// declarado pelo subset minimum (ex.: gm-adopt) para skills que usam
 // checkpoints do kit — provida pelo próprio binário golmet (detectEngine).
 var capabilityVocab = map[string]bool{
 	"file": true, "shell": true, "mcp": true, "ask": true, "subagent": true,

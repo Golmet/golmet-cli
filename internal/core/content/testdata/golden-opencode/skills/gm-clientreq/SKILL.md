@@ -23,7 +23,7 @@ no internal changelog in either file.
 
 ## Path resolution
 
-Workspace artifacts follow the FORMAT §2 layout — the output goes to
+Workspace artifacts follow the METHODOLOGY §2 layout — the output goes to
 `delivery/CLIENT_REQUIREMENTS.md`.
 
 **Fallback rule (transition):** when **READING** an artifact, check first
@@ -160,9 +160,9 @@ compatibility: multi-engine
 
 > **Checkpoint degradation:** the `post-write: validate` checkpoint depends on the golmet kit being available. Without the kit, the skill keeps working — the checkpoint becomes "run `golmet validate` manually" after writing.
 
-## Convergence with the BASE twin (FULL)
+## Convergence with the minimum twin (FULL)
 
-The BASE twin `gm-clientreq` published in the kit covers the essential flow (legacy
+The minimum twin `gm-clientreq` published in the kit covers the essential flow (legacy
 path fallback rule preserved inline). This FULL edition adds the
 explicit path resolution section (module folder map) and
-keeps ALL the BASE content with no removals.
+keeps ALL the minimum content with no removals.

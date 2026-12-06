@@ -9,7 +9,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
-// H5 — Front matter obrigatório presente e parseável (FORMAT §9):
+// H5 — Front matter obrigatório presente e parseável (METHODOLOGY §9):
 // Charter e Feature. golmet.yaml é tratado no scan.Run (gate de config).
 
 var charterStates = map[string]bool{"draft": true, "confirmed": true}

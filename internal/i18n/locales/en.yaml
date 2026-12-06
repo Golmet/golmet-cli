@@ -3,7 +3,7 @@
 # Key ausente aqui = o T devolve o marcador visível ??<key>??.
 # Domínio lint.*: checks L1..L13 (Description/Fix dos findings) + render
 # Human() do Report. Os códigos L1..L13 e nomes canônicos (registry.yaml,
-# gm-*, FORMAT) são identificadores — nunca traduzidos.
+# gm-*, METHODOLOGY) são identificadores — nunca traduzidos.
 lint.workspace_missing: "workspace %q does not exist"
 
 lint.l1_dead_ref: "dead reference: `%s` does not exist in any known root"
@@ -35,7 +35,7 @@ lint.l7_coredata_file: "non-canonical file in coredata/ (canonical: registry.yam
 lint.l7_coredata_file_fix: "move the file to the canonical place or declare the exception in the lint (L7)"
 lint.l7_sources_subdir: "subdir in coredata/full/ — the source is FLAT (*.md and *.agent.md)"
 lint.l7_sources_subdir_fix: "move the content to the flat level or declare the exception in the lint (L7)"
-lint.l7_skill_no_skillmd: "BASE skill dir without SKILL.md"
+lint.l7_skill_no_skillmd: "minimum skill dir without SKILL.md"
 lint.l7_skill_no_skillmd_fix: "create the SKILL.md or remove the dir (minimum zone = coredata/minimum/gm-*/SKILL.md, 16 skills)"
 lint.l7_skills_count: "minimum zone with %d skills — the embed expects 16"
 lint.l7_skills_count_fix: "restore/remove skills in the minimum zone until 16 (the embedded subset is the contract of the essential profile)"
@@ -54,7 +54,7 @@ lint.l7_spec_broken_no_index_fix: "create the INDEX — see gm-datamodel Split (
 lint.l7_size_unitary: "unitary aggregate with %d lines (split threshold: %d) — loading the whole context on every RN stops paying off"
 lint.l7_size_unitary_fix: "consider splitting by micro-context (specs/data_model/ with INDEX.md + self-contained scopes) — see gm-datamodel Split"
 lint.l7_size_candidate: "aggregate candidate for splitting with %d lines (warning threshold: %d) — growing without a declared broken grammar"
-lint.l7_size_candidate_fix: "consider planning the micro-context split of this aggregate with the gm-doc — this artifact's broken grammar is not yet declared in the FORMAT (it will be defined when the volume justifies it)"
+lint.l7_size_candidate_fix: "consider planning the micro-context split of this aggregate with the gm-doc — this artifact's broken grammar is not yet declared in the METHODOLOGY (it will be defined when the volume justifies it)"
 
 lint.l8_template_missing: "environment error: template missing from the kit embed (%s)"
 lint.l8_template_missing_fix: "restore the template in the kit coredata — the L8 cannot validate without the reference"

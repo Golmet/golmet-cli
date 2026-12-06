@@ -14,12 +14,12 @@ with the architectural decisions and security analysis of the system.
 
 ## References
 
-- ADR (recorded architectural decisions): FORMAT §7.8
-- Workspace layout (`specs/` folder): FORMAT §2
+- ADR (recorded architectural decisions): METHODOLOGY §7.8
+- Workspace layout (`specs/` folder): METHODOLOGY §2
 
 ## Path resolution
 
-Workspace artifacts follow the FORMAT §2 layout — the output goes to
+Workspace artifacts follow the METHODOLOGY §2 layout — the output goes to
 `specs/ARCHITECTURE.md` and `specs/SECURITY.md`.
 
 **Fallback rule (transition):** when **READING** an artifact, check first the

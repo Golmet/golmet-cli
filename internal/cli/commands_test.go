@@ -273,7 +273,7 @@ func TestUpdateCmdInstallCheckAndDoctorGreen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("doctor: %v\n%s", err, out4)
 	}
-	if !strings.Contains(out4, `"item": "manifest"`) || strings.Contains(out4, "BASE subset not installed") {
+	if !strings.Contains(out4, `"item": "manifest"`) || strings.Contains(out4, "minimum subset not installed") {
 		t.Errorf("doctor deveria marcar manifest ok pós-update:\n%s", out4)
 	}
 }
@@ -312,7 +312,7 @@ func TestToolsCmdList(t *testing.T) {
 }
 
 func TestAdoptCmdDryRunJSONAndExclusives(t *testing.T) {
-	// workspace pré-FORMAT mínimo
+	// workspace pré-METHODOLOGY mínimo
 	base := inTempDir(t)
 	ws := filepath.Join(base, "ws")
 	os.MkdirAll(ws, 0o755)

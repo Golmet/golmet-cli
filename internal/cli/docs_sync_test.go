@@ -77,7 +77,7 @@ func TestDocsReferenceCoversAllMCPTools(t *testing.T) {
 
 // Cada doc público tem o par .pt-br.md e AMBOS carregam o badge de
 // alternância de idioma com os links cruzados (a convenção declarada no
-// FORMAT §2: o base é EN; a tradução PT usa o sufixo .pt-br.md).
+// METHODOLOGY §2: o base é EN; a tradução PT usa o sufixo .pt-br.md).
 func TestDocsBilingualTree(t *testing.T) {
 	dirs := []string{"concepts", "reference", "getting-started"}
 	for _, dir := range dirs {

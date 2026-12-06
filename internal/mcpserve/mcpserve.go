@@ -44,7 +44,7 @@ func NewServer() *mcp.Server {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_validate",
-		Description: "Valida o workspace contra o FORMAT v1 (H1–H10/S1–S5) — JSON com ok, erros/avisos §11 e counts do inventário",
+		Description: "Validates the workspace against METHODOLOGY v1 (H1–H10/S1–S5) — JSON with ok, §11 errors/warnings and inventory counts",
 	}, gmValidate)
 
 	mcp.AddTool(server, &mcp.Tool{

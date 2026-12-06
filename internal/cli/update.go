@@ -15,7 +15,7 @@ import (
 )
 
 // newUpdateCmd — golmet update [workspace] [--check] [--json]
-// Instala o subset BASE de skills na zona .golmet/ (DR-008) ou
+// Instala o subset minimum de skills na zona .golmet/ (DR-008) ou
 // compara embutido vs instalado com --check (consulta, sem escrita).
 func newUpdateCmd() *cobra.Command {
 	var check, jsonOut, full, force bool

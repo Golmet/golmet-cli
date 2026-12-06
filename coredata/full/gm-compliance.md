@@ -14,7 +14,7 @@ the structure of the 10 axes holds for any regime.
 
 - LGPD (Lei 13.709/2018) — legal basis articles (Art. 7), sensitive (Art. 11),
   data subject rights (Art. 18), security (Art. 46), impact report (Art. 38)
-- Optional `compliance` charter field (trigger): FORMAT §7.1
+- Optional `compliance` charter field (trigger): METHODOLOGY §7.1
 
 ## Path resolution
 
@@ -185,9 +185,9 @@ compatibility: multi-engine
 
 > **Checkpoint degradation:** the `post-write: validate` checkpoint depends on the golmet kit being available. Without the kit, the skill keeps working — the checkpoint becomes "run `golmet validate` manually" after writing.
 
-## Convergence with the BASE twin (FULL)
+## Convergence with the minimum twin (FULL)
 
-The BASE twin `gm-compliance` published in the kit covers the essential flow (legacy
+The minimum twin `gm-compliance` published in the kit covers the essential flow (legacy
 path fallback rule preserved inline). This FULL edition adds the
 explicit path resolution section (module folder map) and
-keeps ALL the BASE content without removals.
+keeps ALL the minimum content without removals.

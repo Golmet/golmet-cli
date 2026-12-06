@@ -12,11 +12,11 @@ audience. Performs incremental merge with existing terms.
 
 ## References
 
-- Workspace layout (`glossaries/` folder): FORMAT §2
+- Workspace layout (`glossaries/` folder): METHODOLOGY §2
 
 ## Path resolution
 
-Workspace artifacts follow the FORMAT §2 layout:
+Workspace artifacts follow the METHODOLOGY §2 layout:
 
 - **Workspace root:** PROJECT_CHARTER.md, REQUIREMENTS.md, DECISIONS.md, CHANGE_REQUESTS.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, COMPLIANCE.md

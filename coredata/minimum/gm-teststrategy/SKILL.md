@@ -12,8 +12,8 @@ with the test strategy and the definition of done for the workspace.
 
 ## References
 
-- Workspace layout (`quality/` folder): FORMAT §2
-- RNs (context source): FORMAT §7.2
+- Workspace layout (`quality/` folder): METHODOLOGY §2
+- RNs (context source): METHODOLOGY §7.2
 
 ## Reads (upstream)
 
@@ -112,7 +112,7 @@ docs: add test strategy and dod for <product>
 - [ ] Acceptance criteria validated
 - [ ] No critical security alerts
 - [ ] CHANGELOG.md updated
-- [ ] `golmet validate` green in the workspace (state consistent with the FORMAT)
+- [ ] `golmet validate` green in the workspace (state consistent with the METHODOLOGY)
 ```
 
 ## Edge Cases

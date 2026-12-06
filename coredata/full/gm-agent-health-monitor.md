@@ -29,7 +29,7 @@ Module artifacts follow the subfolder structure:
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
 - **`docs/`:** howto/*.md and auxiliary documents
-- **`meetings/`, `contracts/`:** checkpoints (the product workspace keeps `meetings/`; the organization container writes to the kit's working zone — `.golmet/meetings/`, FORMAT §2.3/M19)
+- **`meetings/`, `contracts/`:** checkpoints (the product workspace keeps `meetings/`; the organization container writes to the kit's working zone — `.golmet/meetings/`, METHODOLOGY §2.3/M19)
 
 **Fallback rule (transition):** when **READING** an artifact, check the
 new path first; if it does not exist, use the legacy path at the module
@@ -159,7 +159,7 @@ Use `glob` to find directories with `PROJECT_CHARTER.md`.
    other artifact (using `grep`).
 3. Artifacts referenced by no one are "orphans".
 4. **Temporary files in the container's `.golmet/` zone (escape valve —
-   FORMAT §2.3):** a file in `.golmet/` showing signs of earned function
+   METHODOLOGY §2.3):** a file in `.golmet/` showing signs of earned function
    (structured content, stable name, cited by other artifacts) →
    suggest to the operator its **promotion to canonical structure** via
    the corresponding canonical writer (`gm-datamodel` specs ·

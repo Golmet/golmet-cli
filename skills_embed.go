@@ -1,5 +1,5 @@
 // Package golmet expõe os assets do kit embutidos no binário — o subset
-// MINIMUM de skills (FORMAT §2: zona .golmet/ é vendored pelo `golmet
+// MINIMUM de skills (METHODOLOGY §2: zona .golmet/ é vendored pelo `golmet
 // update`). Package na raiz do módulo porque go:embed não sobe
 // diretórios: coredata/ inteiro (full + minimum + registry) vive na raiz
 // e é embutido UMA vez, em content_embed.go — este arquivo só re-enraíza

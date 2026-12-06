@@ -40,7 +40,7 @@ over this playbook).
 
 ## Tools
 
-- `kit.graph` capability (graph-first policy — FORMAT §10/DR-020): with the graph available and the index fresh, map the repo through structured navigation (`get_architecture`, `search_graph`, `trace_path`) BEFORE grep/glob; grep/glob are reserved for literals and for what the graph cannot resolve. Stale index → re-index before use. No graph → `grep-fallback` degradation declared in the report.
+- `kit.graph` capability (graph-first policy — METHODOLOGY §10/DR-020): with the graph available and the index fresh, map the repo through structured navigation (`get_architecture`, `search_graph`, `trace_path`) BEFORE grep/glob; grep/glob are reserved for literals and for what the graph cannot resolve. Stale index → re-index before use. No graph → `grep-fallback` degradation declared in the report.
 
 - `file`/`glob`/`grep` — inspect source code, `pom.xml` and configs (read-only)
 - `shell` — run `mvn verify`, `mvn test` and adjust `JAVA_HOME`

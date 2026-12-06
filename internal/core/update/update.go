@@ -1,5 +1,5 @@
-// Package update implementa o `golmet update` (FORMAT §2, DR-008):
-// instala o subset BASE de skills embutido no binário em
+// Package update implementa o `golmet update` (METHODOLOGY §2, DR-008):
+// instala o subset minimum de skills embutido no binário em
 // <workspace>/.golmet/skills/ e grava o manifest. A zona .golmet/ é
 // kit-gerida — o kit é o ÚNICO escritor dela; re-run sobrescreve
 // skills/manifest (preservando skills modificadas localmente) e NUNCA
@@ -35,7 +35,7 @@ type Entry struct {
 	Name   string `json:"name"`
 	File   string `json:"file"` // caminho relativo à zona .golmet/, separador '/'
 	SHA256 string `json:"sha256"`
-	Layer  string `json:"layer,omitempty"` // base (default) | core | local — modelo de camadas (DR-021)
+	Layer  string `json:"layer,omitempty"` // minimum (default; legado "base" segue lido — dual-read) | core | local — modelo de camadas (DR-021)
 }
 
 // LayerInfo registra a origem de uma camada instalada (modelo de camadas
@@ -72,7 +72,7 @@ func ParseManifest(root string) (*Manifest, error) {
 	return &m, nil
 }
 
-// EmbeddedSkill é uma skill do subset MINIMUM embutida no binário.
+// EmbeddedSkill é uma skill do subset minimum embutida no binário.
 type EmbeddedSkill struct {
 	Name    string // campo name do front matter
 	Dir     string // pasta skills/<dir> no engine alvo (zona vendored)
@@ -136,7 +136,7 @@ func EmbeddedSkills() ([]EmbeddedSkill, []SkillError, error) {
 }
 
 // validateFrontMatter valida o front matter §10 com o parser §6.1 real:
-// delimitadores ---, name escalar obrigatório (prefixo gm- no BASE) e
+// delimitadores ---, name escalar obrigatório (prefixo gm- no minimum) e
 // requires como array inline.
 func validateFrontMatter(rel string, data []byte) (string, *SkillError) {
 	doc, has, err := frontmatter.Extract(string(data))
@@ -165,7 +165,7 @@ type InstallReport struct {
 	KitVersion         string
 	Installed          int      // skills escritas (novas ou atualizadas)
 	Preserved          []string // modificadas localmente — preservadas (DR-008)
-	Total              int      // skills no subset BASE
+	Total              int      // skills no subset minimum
 	GitignoreException bool     // M29: org-repo — o .gitignore da org ganhou !.golmet/skills/
 }
 
@@ -181,7 +181,7 @@ type CheckReport struct {
 	VerConforme      bool     `json:"-"`
 }
 
-// Install instala o subset BASE no workspace. Modified-skill preservation:
+// Install instala o subset minimum no workspace. Modified-skill preservation:
 // skill cujo hash em disco diverge do manifest instalado é PRESERVADA
 // (DR-008) e listada no report; as demais são sobrescritas pelo embed.
 // O manifest é sempre reescrito (kit é o único escritor da zona).
@@ -246,8 +246,11 @@ func Install(root string) (*InstallReport, error) {
 	manifest := Manifest{
 		Version:     indexstate.KitVersion,
 		InstalledAt: time.Now().UTC().Format(time.RFC3339),
+		// Camada mínima gravada com o nome canônico "minimum" (o legado
+		// "base" de manifests antigos segue parseável — dual-read via
+		// content.NormalizeLayer).
 		Layers: map[string]LayerInfo{
-			"base": {Source: "embedded", KitVersion: indexstate.KitVersion},
+			content.LayerMinimum: {Source: "embedded", KitVersion: indexstate.KitVersion},
 		},
 	}
 	for _, sk := range skills {
@@ -255,7 +258,7 @@ func Install(root string) (*InstallReport, error) {
 			Name:   sk.Name,
 			File:   sk.File,
 			SHA256: sk.SHA256,
-			Layer:  "base",
+			Layer:  content.LayerMinimum,
 		})
 	}
 	if err := writeManifest(root, &manifest); err != nil {

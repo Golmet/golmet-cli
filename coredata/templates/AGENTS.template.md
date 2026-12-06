@@ -60,9 +60,9 @@ Questions "what to do now" / "next skill" → the `gm-next` skill (do not analyz
 The kit serves 13 MCP tools — **prefer them over filesystem exploration for kit state**:
 
 - **Evals**: `gm_eval` (runs a fixture and writes the report) · `gm_eval_reports` (**latest eval result** — use before hunting for EVAL_REPORT files in folders)
-- **Workspace state**: `gm_status` (RN/PEND/CR dashboard) · `gm_next` (next action) · `gm_index` (rebuilds the index) · `gm_validate` (FORMAT v1)
+- **Workspace state**: `gm_status` (RN/PEND/CR dashboard) · `gm_next` (next action) · `gm_index` (rebuilds the index) · `gm_validate` (METHODOLOGY v1)
 - **Diagnostics**: `gm_doctor` (health + non-reconstructible config state, `--engine`) · `gm_lint` (deterministic structural scan: dead refs, orphans, stale manifest, names, ghost components, canonical structure, Mermaid diagrams, encoding and broken text, PT-BR language anchors in docs) · `gm_jev_classify`
-- **Installation**: `gm_update` (BASE/FULL into the engine, `confirm`) · `gm_upgrade` (**kit binary self-update** — read-only check with `check=true`, apply with `confirm=true`; rollback: `<bin>.old`) · `gm_pack_update` / `gm_pack_list` (packs)
+- **Installation**: `gm_update` (minimum/FULL into the engine, `confirm`) · `gm_upgrade` (**kit binary self-update** — read-only check with `check=true`, apply with `confirm=true`; rollback: `<bin>.old`) · `gm_pack_update` / `gm_pack_list` (packs)
 
 ## OUTPUT STYLE: concise
 

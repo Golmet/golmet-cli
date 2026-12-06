@@ -13,8 +13,8 @@ derived from the business rules and use cases.
 
 ## References
 
-- RN entity (`## RN-NNN — <title>` sections): FORMAT §7.2
-- Workspace layout (`specs/` folder): FORMAT §2
+- RN entity (`## RN-NNN — <title>` sections): METHODOLOGY §7.2
+- Workspace layout (`specs/` folder): METHODOLOGY §2
 
 ## Reads (upstream)
 
@@ -176,8 +176,8 @@ docs: add ui spec for <product>
 compatibility: multi-engine
 
 > **Checkpoint degradation:** this skill declares no kit checkpoints — it works fully without the kit present.
-## Convergence with the BASE twin (FULL)
+## Convergence with the minimum twin (FULL)
 
-The BASE twin `gm-uispec` published in the kit covers the essential flow. This
-FULL edition preserves the twin INTEGRAL (no BASE step removed) and adds the
-FULL extras of the pipeline (sections marked "FULL" in this document). BASE and FULL sections coincide in this item — the BASE had already consolidated the FULL content from the source.
+The minimum twin `gm-uispec` published in the kit covers the essential flow. This
+FULL edition preserves the twin INTEGRAL (no minimum step removed) and adds the
+FULL extras of the pipeline (sections marked "FULL" in this document). Minimum and FULL sections coincide in this item — the minimum had already consolidated the FULL content from the source.

@@ -6,8 +6,8 @@ derived from the business rules in Given-When-Then (Gherkin) format.
 
 ## References
 
-- RN entity (sections `## RN-NNN — <title>`): FORMAT §7.2
-- RN-XXX IDs: FORMAT §4
+- RN entity (sections `## RN-NNN — <title>`): METHODOLOGY §7.2
+- RN-XXX IDs: METHODOLOGY §4
 
 ## Reads (upstream)
 
@@ -110,8 +110,8 @@ status: draft
 compatibility: multi-engine
 
 > **Checkpoint degradation:** this skill declares no kit checkpoints — it works fully without the kit present.
-## Convergence with the BASE twin (FULL)
+## Convergence with the minimum twin (FULL)
 
-The BASE twin `gm-criteria` published in the kit covers the essential flow. This FULL
-edition preserves the INTEGRAL twin (no BASE step removed) and adds the
-FULL pipeline extras (sections marked "FULL" in this document). BASE and FULL sections coincide in this item — the BASE already consolidated the FULL content of the source.
+The minimum twin `gm-criteria` published in the kit covers the essential flow. This FULL
+edition preserves the INTEGRAL twin (no minimum step removed) and adds the
+FULL pipeline extras (sections marked "FULL" in this document). Minimum and FULL sections coincide in this item — the minimum already consolidated the FULL content of the source.

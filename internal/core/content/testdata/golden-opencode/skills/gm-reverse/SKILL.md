@@ -14,8 +14,8 @@ documented as is** (live system/in production).
 
 ## References
 
-- Optional charter fields `legado` / `sistema_existente`: FORMAT §7.1
-- Workspace `reverse/` folder: FORMAT §2
+- Optional charter fields `legado` / `sistema_existente`: METHODOLOGY §7.1
+- Workspace `reverse/` folder: METHODOLOGY §2
 
 ## Reads (upstream)
 
@@ -35,7 +35,7 @@ documented as is** (live system/in production).
 
 - `file` — read the charter and write LEGACY_CONTEXT.md
 - `shell` — inspect source code, database schemas and existing APIs (grep/glob/searches)
-- `kit.graph` (graph-first policy — FORMAT §10/DR-020): with the graph available and a fresh index, structured navigation (architecture, symbols, call paths) is the FIRST resort — grep/glob stay for literals; stale index → re-index before use; **without kit.graph, use grep/glob on the legacy code** — `grep-fallback` degradation declared in the report and never blocking
+- `kit.graph` (graph-first policy — METHODOLOGY §10/DR-020): with the graph available and a fresh index, structured navigation (architecture, symbols, call paths) is the FIRST resort — grep/glob stay for literals; stale index → re-index before use; **without kit.graph, use grep/glob on the legacy code** — `grep-fallback` degradation declared in the report and never blocking
 - Ask the user in chat (or via `ask`, if available) about points not found in the analysis — never guess
 
 ## Error mode
@@ -131,9 +131,9 @@ compatibility: multi-engine
 
 > **Checkpoint degradation:** this skill declares no kit checkpoints — it works fully without the kit present. The `kit.graph` capability is optional: without the code graph, navigation degrades to grep/glob (`grep-fallback`) without blocking the analysis.
 
-## Convergence with the BASE twin (FULL)
+## Convergence with the minimum twin (FULL)
 
-The BASE twin `gm-reverse` published in the kit covers the essential flow (legacy
+The minimum twin `gm-reverse` published in the kit covers the essential flow (legacy
 path fallback rule preserved inline). This FULL edition adds the
 explicit path resolution section (module folder map) and
-keeps ALL the BASE content, with no removals.
+keeps ALL the minimum content, with no removals.

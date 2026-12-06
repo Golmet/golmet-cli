@@ -6,8 +6,8 @@ first conversation with the client.
 
 ## References
 
-- Charter contract (states, preconditions): FORMAT §7.1
-- Workspace layout: FORMAT §2
+- Charter contract (states, preconditions): METHODOLOGY §7.1
+- Workspace layout: METHODOLOGY §2
 
 ## Reads (upstream)
 
@@ -149,7 +149,7 @@ ask:
 - Client / contracting party (free text)
 - Project type (greenfield / migration / integration / documentation of an existing system)
 - **Demand recorded in an external tracker** (e.g.: `#123123`) — mandatory
-  if the profile uses a tracker (FULL feature; in the BASE profile record `—`)
+  if the profile uses a tracker (FULL feature; in the minimum profile record `—`)
 - **Does a project repository already exist?** — if yes, record name and URL
 - **Does the workspace document something that already exists?** — live
   system/in production, code already implemented (Yes / No — pure greenfield)
@@ -175,7 +175,7 @@ If the user informs an existing repository or that the workspace documents
 something already implemented (live system/in production):
 
 1. **Record ALL repositories in §1 of the charter** — table
-   `| Repo | Branch | HEAD |` (FORMAT §7.1: each product repo with path,
+   `| Repo | Branch | HEAD |` (METHODOLOGY §7.1: each product repo with path,
    branch and HEAD; the HEAD is frozen at charter confirmation)
 2. **Mark in §5** the option **Documentation of an existing system** (not
    pure greenfield)
@@ -240,7 +240,7 @@ Skill: creates MyApp/PROJECT_CHARTER.md with §1 listing MyApp-API and MyApp-FE
 ```yaml
 ---
 status: draft
-# optional fields depending on answers (FORMAT §7.1):
+# optional fields depending on answers (METHODOLOGY §7.1):
 # legado: true
 # sistema_existente: true
 # compliance: true
@@ -265,7 +265,7 @@ status: draft
 | Repositories | \`repo1\`, \`repo2\` — list all repos of the product |
 | Start date | DD/MM/YYYY |
 
-### §1.1 Repos (FORMAT §7.1 — HEAD frozen at `confirmed`)
+### §1.1 Repos (METHODOLOGY §7.1 — HEAD frozen at `confirmed`)
 
 | Repo | Branch | HEAD |
 |---|---|---|
@@ -390,7 +390,7 @@ ask:
 |---------|---------------------|
 | Directory is a products parent folder | `<products-folder>/<Product>/` |
 | Directory is a code repo (e.g.: `MyApp-API/`) | `<products-folder>/<Product>/` (unify with the other repos of the same product) |
-| Directory is already a product workspace (has `golmet.yaml`) | `<Product>/` (root — charter at the workspace root, FORMAT §2) |
+| Directory is already a product workspace (has `golmet.yaml`) | `<Product>/` (root — charter at the workspace root, METHODOLOGY §2) |
 | Directory is an organization container (`golmet.yaml` with `container: true`) | `<container>/<Product>/` — ask which product via `ask` (section below); a cross-cutting subject is NOT a charter |
 
 > **Reminder:** the unit is the **product**, not the layer. If the directory is `MyApp-API/` but `MyApp-FE` exists, create the `MyApp/` workspace.
@@ -398,11 +398,11 @@ ask:
 ### Container context (org)
 
 If the cwd is the root of an organization container (golmet.yaml with
-`container: true` — FORMAT §2), detect the context BEFORE writing:
+`container: true` — METHODOLOGY §2), detect the context BEFORE writing:
 
 - **(a) TRANSVERSAL org subject** (not a charter) →
   it is NOT a charter — record the cross-cutting checkpoint in the working
-  zone of the container's kit (FORMAT §2.3, M19):
+  zone of the container's kit (METHODOLOGY §2.3, M19):
   `<container>/.golmet/meetings/` (the canonical base territory
   CONSTITUTION.md/INDEX.md belongs to gm-governance/gm-init)
 - **(b) Subject belongs to a child workspace** → ask which one via `ask`
@@ -456,8 +456,8 @@ Skill runs: golmet validate (post-create checkpoint)
 compatibility: multi-engine
 
 > **Checkpoint degradation:** the `post-create: validate` checkpoint depends on the golmet kit being available in the workspace. Without the kit, the skill keeps working — the checkpoint becomes "run `golmet validate` manually" and the pending item is noted for the next step.
-## Convergence with the BASE twin (FULL)
+## Convergence with the minimum twin (FULL)
 
-The BASE twin `gm-charter` published in the kit covers the essential flow. This FULL
-edition preserves the INTEGRAL twin (no BASE step removed) and adds the
-FULL extras of the pipeline (sections marked "FULL" in this document). BASE and FULL sections coincide in this item — the BASE had already consolidated the FULL content of the source.
+The minimum twin `gm-charter` published in the kit covers the essential flow. This FULL
+edition preserves the INTEGRAL twin (no minimum step removed) and adds the
+FULL extras of the pipeline (sections marked "FULL" in this document). Minimum and FULL sections coincide in this item — the minimum had already consolidated the FULL content of the source.

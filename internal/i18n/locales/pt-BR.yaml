@@ -33,7 +33,7 @@ lint.l7_coredata_file: "arquivo não canônico em coredata/ (canônico: registry
 lint.l7_coredata_file_fix: "mova o arquivo para o lugar canônico ou declare a exceção no lint (L7)"
 lint.l7_sources_subdir: "subdir em coredata/full/ — a fonte é FLAT (*.md e *.agent.md)"
 lint.l7_sources_subdir_fix: "movimente o conteúdo para o nível flat ou declare a exceção no lint (L7)"
-lint.l7_skill_no_skillmd: "dir de skill BASE sem SKILL.md"
+lint.l7_skill_no_skillmd: "dir de skill minimum sem SKILL.md"
 lint.l7_skill_no_skillmd_fix: "crie o SKILL.md ou remova o dir (zona minimum = coredata/minimum/gm-*/SKILL.md, 16 skills)"
 lint.l7_skills_count: "zona minimum com %d skills — o embed espera 16"
 lint.l7_skills_count_fix: "restaure/remova skills da zona minimum até 16 (o subset embutido é o contrato do perfil essencial)"
@@ -52,7 +52,7 @@ lint.l7_spec_broken_no_index_fix: "crie o INDEX — veja gm-datamodel Split (pro
 lint.l7_size_unitary: "agregado unitário com %d linhas (limiar de quebra: %d) — contexto inteiro carregado a cada RN deixa de pagar o preço"
 lint.l7_size_unitary_fix: "considere quebrar por micro-contexto (specs/data_model/ com INDEX.md + escopos auto-contidos) — veja gm-datamodel Split"
 lint.l7_size_candidate: "agregado candidato à quebra com %d linhas (limiar de aviso: %d) — crescendo sem gramática quebrada declarada"
-lint.l7_size_candidate_fix: "considere planejar a quebra por micro-contexto deste agregado com o gm-doc — a gramática quebrada deste artefato ainda não está declarada no FORMAT (será definida quando o volume justificar)"
+lint.l7_size_candidate_fix: "considere planejar a quebra por micro-contexto deste agregado com o gm-doc — a gramática quebrada deste artefato ainda não está declarada no METHODOLOGY (será definida quando o volume justificar)"
 
 lint.l8_template_missing: "erro de ambiente: template ausente no embed do kit (%s)"
 lint.l8_template_missing_fix: "restaure o template no coredata do kit — o L8 não pode validar sem a referência"

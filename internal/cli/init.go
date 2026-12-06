@@ -15,7 +15,7 @@ import (
 // newInitCmd — golmet init [produto] [--org] [--into <container>] [--yes]
 // [--plain]. SEM flags e SEM arg (init bare): wizard interativo em TTY —
 // pergunta o que inicializar (Organização / workspace em Organização /
-// raiz livre) e confirma antes de criar (M22 — FORMAT §2); nunca mais
+// raiz livre) e confirma antes de criar (M22 — METHODOLOGY §2); nunca mais
 // cria no cwd silenciosamente. Sem TTY e sem --plain: fail-closed com o
 // comando a rodar (scripts/CI exigem --org ou --into + --yes).
 func newInitCmd() *cobra.Command {

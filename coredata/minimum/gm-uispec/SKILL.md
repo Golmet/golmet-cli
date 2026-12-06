@@ -12,8 +12,8 @@ derived from the business rules and use cases.
 
 ## References
 
-- RN entity (`## RN-NNN — <title>` sections): FORMAT §7.2
-- Workspace layout (`specs/` folder): FORMAT §2
+- RN entity (`## RN-NNN — <title>` sections): METHODOLOGY §7.2
+- Workspace layout (`specs/` folder): METHODOLOGY §2
 
 ## Reads (upstream)
 

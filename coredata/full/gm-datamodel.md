@@ -10,7 +10,7 @@ into `specs/data_model/` (INDEX.md + self-contained scopes; see its own section)
 
 ## Path resolution
 
-Workspace artifacts follow the FORMAT §2 layout (§7.7.1 for the
+Workspace artifacts follow the METHODOLOGY §2 layout (§7.7.1 for the
 `specs/` aggregates) — output goes to `specs/DATA_MODEL.md` (**unitary**
 format) or `specs/data_model/` (**split** format:
 mandatory `INDEX.md` + self-contained `<scope>.md` files); the legacy
@@ -86,7 +86,7 @@ docs: add data model for <produto>
 10. Write `specs/DATA_MODEL.md`
 11. **Split threshold (L7 warning):** if the unitary aggregate exceeds
     **800 lines** (the `DataModelSplitLines` constant declared in the lint —
-    FORMAT §7.7.1), propose the **micro-context split** to the owner
+    METHODOLOGY §7.7.1), propose the **micro-context split** to the owner
     (section below). In an **already split** workspace, write directly in the split
     format following the incremental merge (section below)
 12. Run `golmet validate` (post-write checkpoint) — or note the pending item if the kit is not available
@@ -97,7 +97,7 @@ docs: add data model for <produto>
 
 Aggregated artifacts grow indefinitely and whoever implements an RN carries
 the whole file when they need one scope — unnecessary context drags quality
-down. FORMAT §7.7.1 defines the **split** format: `specs/data_model/`
+down. METHODOLOGY §7.7.1 defines the **split** format: `specs/data_model/`
 with a MANDATORY `INDEX.md` + self-contained `<scope>.md` files. Triggers: the unitary
 passed the threshold of **800 lines** (lint warning — the constant
 `DataModelSplitLines`) **or** the owner requests the split.
@@ -279,8 +279,8 @@ The previous format mixed three levels - **table** (SDA_BLOQUEIO), **JPA entity*
 compatibility: multi-engine
 
 > **Checkpoint degradation:** the `post-write: validate` checkpoint depends on the golmet kit being available. Without the kit, the skill keeps working — the checkpoint becomes "run `golmet validate` manually" after writing.
-## Convergence with the BASE twin (FULL)
+## Convergence with the minimum twin (FULL)
 
-The BASE twin `gm-datamodel` published in the kit covers the essential flow. This edition
-FULL preserves the INTEGRAL twin (no BASE step removed) and adds the
+The minimum twin `gm-datamodel` published in the kit covers the essential flow. This edition
+FULL preserves the INTEGRAL twin (no minimum step removed) and adds the
 FULL pipeline extras (sections marked "FULL" in this document, with the "Differences from the previous template" section (FULL extra from the source)).

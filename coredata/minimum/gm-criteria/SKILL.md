@@ -12,8 +12,8 @@ derived from the business rules in Given-When-Then (Gherkin) format.
 
 ## References
 
-- RN entity (sections `## RN-NNN — <title>`): FORMAT §7.2
-- RN-XXX IDs: FORMAT §4
+- RN entity (sections `## RN-NNN — <title>`): METHODOLOGY §7.2
+- RN-XXX IDs: METHODOLOGY §4
 
 ## Reads (upstream)
 

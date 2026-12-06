@@ -8,7 +8,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
-// H10 — Referências cruzadas resolvem (FORMAT §9): todo RN/PEND/CR/ADR/
+// H10 — Referências cruzadas resolvem (METHODOLOGY §9): todo RN/PEND/CR/ADR/
 // CAND citado existe no workspace. IMP é namespace global do workflow
 // (§4) — não resolvível no escopo do workspace, fica fora do v0.
 

@@ -40,7 +40,7 @@ func dirExistsP(p string) bool {
 }
 
 // registry — ordem de exibição no wizard (opencode primeiro: é o engine
-// de referência do subset BASE).
+// de referência do subset minimum).
 func init() {
 	registerEngine(engineOpenCode{})
 	registerEngine(engineClaude{})

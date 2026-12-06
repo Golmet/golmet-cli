@@ -13,12 +13,12 @@ with the architectural decisions and security analysis of the system.
 
 ## References
 
-- ADR (recorded architectural decisions): FORMAT §7.8
-- Workspace layout (`specs/` folder): FORMAT §2
+- ADR (recorded architectural decisions): METHODOLOGY §7.8
+- Workspace layout (`specs/` folder): METHODOLOGY §2
 
 ## Path resolution
 
-Workspace artifacts follow the FORMAT §2 layout — the output goes to
+Workspace artifacts follow the METHODOLOGY §2 layout — the output goes to
 `specs/ARCHITECTURE.md` and `specs/SECURITY.md`.
 
 **Fallback rule (transition):** when **READING** an artifact, check first the
@@ -161,8 +161,8 @@ docs: add architecture and security for <product>
 compatibility: multi-engine
 
 > **Checkpoint degradation:** the `post-write: validate` checkpoint depends on the golmet kit being available. Without the kit, the skill keeps working — the checkpoint becomes "run `golmet validate` manually" after writing.
-## Convergence with the BASE twin (FULL)
+## Convergence with the minimum twin (FULL)
 
-The BASE twin `gm-arch` published in the kit covers the essential flow. This FULL
-edition preserves the INTEGRAL twin (no BASE step removed) and adds the
-FULL extras of the pipeline (sections marked "FULL" in this document). BASE and FULL sections coincide in this item — the BASE had already consolidated the FULL content of the source.
+The minimum twin `gm-arch` published in the kit covers the essential flow. This FULL
+edition preserves the INTEGRAL twin (no minimum step removed) and adds the
+FULL extras of the pipeline (sections marked "FULL" in this document). Minimum and FULL sections coincide in this item — the minimum had already consolidated the FULL content of the source.

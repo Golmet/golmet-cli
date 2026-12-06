@@ -22,7 +22,7 @@ no internal changelog in either file.
 
 ## Path resolution
 
-Workspace artifacts follow the FORMAT §2 layout — the output goes to
+Workspace artifacts follow the METHODOLOGY §2 layout — the output goes to
 `delivery/CLIENT_REQUIREMENTS.md`.
 
 **Fallback rule (transition):** when **READING** an artifact, check first

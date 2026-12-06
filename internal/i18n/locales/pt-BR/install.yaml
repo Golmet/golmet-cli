@@ -13,7 +13,7 @@ install.full_no_target: "engine %q não possui diretório de skills e nenhum wor
 install.engine_unsupported: "engine %q não suportado"
 install.full_embed_unreadable: "FULL embarcado ilegível: %w"
 install.full_registry_unreadable: "registry FULL ilegível: %w"
-install.base_embed_invalid: "BASE embutida inválida: %d erro(s)"
+install.base_embed_invalid: "minimum embutida inválida: %d erro(s)"
 install.no_home: "sem HOME para o install: %w"
 install.profile_invalid: "perfil %q não existe — válidos: essencial, completo (aliases aceitos: base, full)"
 install.engine_missing: "engine %q não existe — disponíveis: %s"
@@ -21,8 +21,8 @@ install.full_needs_native_skills: "o perfil completo exige engine com skills nat
 
 install.skills_done: "skills gm-* — %d escrita(s)"
 install.skills_done_preserved: "skills gm-* — %d escrita(s), %d preservada(s) (modificadas localmente)"
-install.base_subset_unreadable: "subset BASE embutido inválido: %w"
-install.base_subset_invalid: "subset BASE embutido inválido — não instalado (%d skill(es) com front matter ilegível)"
+install.base_subset_unreadable: "subset minimum embutido inválido: %w"
+install.base_subset_invalid: "subset minimum embutido inválido — não instalado (%d skill(es) com front matter ilegível)"
 install.self_exe_unresolved: "não resolvi o executável do kit: %w"
 
 install.param_missing: "parâmetro obrigatório ausente: %s"

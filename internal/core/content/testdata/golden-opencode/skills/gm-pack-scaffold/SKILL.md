@@ -1,7 +1,7 @@
 ---
 name: gm-pack-scaffold
 description: >-
-   Onboarding of a NEW organization into the pack ecosystem (L2) — creates the complete pack skeleton from ONLY the FORMAT §3.1 contract (pack.yaml, README, example components, empty accumulation), makes the first commit, creates the remote repo (`gh repo create <org>/<name> --private`), applies the `golmet-pack` topic on public packs (community discovery), registers in `golmet.yaml` and installs with `golmet pack add --engine <id>`. External-effect steps only with explicit operator confirmation.
+   Onboarding of a NEW organization into the pack ecosystem (L2) — creates the complete pack skeleton from ONLY the METHODOLOGY §3.1 contract (pack.yaml, README, example components, empty accumulation), makes the first commit, creates the remote repo (`gh repo create <org>/<name> --private`), applies the `golmet-pack` topic on public packs (community discovery), registers in `golmet.yaml` and installs with `golmet pack add --engine <id>`. External-effect steps only with explicit operator confirmation.
 requires: [file, write, glob, grep, shell, ask]
 degrades: [edit, webfetch]
 ---
@@ -10,14 +10,14 @@ degrades: [edit, webfetch]
 # gm-pack-scaffold — Organization pack scaffold
 
 Onboarding of a new organization into the pack ecosystem (L2 layer): from
-**only** the pack contract (FORMAT §3.1), creates the complete
+**only** the pack contract (METHODOLOGY §3.1), creates the complete
 pack skeleton — nothing in the template assumes a specific organization.
 External-effect steps (remote repo, `golmet.yaml` registration, engine
 installation) only happen with explicit operator confirmation.
 
 ## Reads (upstream)
 
-- `docs/FORMAT.md` §3.1 — minimum pack contract: `id`, `name`, `version`,
+- `docs/METHODOLOGY.md` §3.1 — minimum pack contract: `id`, `name`, `version`,
   `requires-core`, `no-override`, `provides` (`agents/` and `skills/` only)
 - `golmet.yaml` — already registered packs (`packs: [{id, repo, pin}]`)
 - Local registry + `BREAKING-CHANGES.md` — core version to derive the
@@ -27,7 +27,7 @@ installation) only happen with explicit operator confirmation.
 ## Generates (downstream)
 
 - Pack skeleton in `packs/<id>/` (NEW):
-  - `pack.yaml` (v0.1.0) — complete FORMAT §3.1 contract, derived from the
+  - `pack.yaml` (v0.1.0) — complete METHODOLOGY §3.1 contract, derived from the
     answers
   - Pack `README.md` — purpose, example installation, requirements
   - `agents/` and/or `skills/` — at least 1 example component

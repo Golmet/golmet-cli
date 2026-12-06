@@ -39,7 +39,7 @@ path at the module root (e.g. `DATA_MODEL.md`). When **WRITING/GENERATING**, use
 always the new path. Modules not yet migrated via `gm-restructure`
 remain readable during the transition.
 
-**Organization container (FORMAT §2):** the container does not run the RN
+**Organization container (METHODOLOGY §2):** the container does not run the RN
 pipeline — its navigation is the root `INDEX.md` (IMP-012); recommend actions
 per child workspace (`products:` from the container's golmet.yaml).
 

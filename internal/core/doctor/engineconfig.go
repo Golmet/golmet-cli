@@ -327,7 +327,8 @@ func analyzeEngineConfig(root string) (*EngineConfigSection, error) {
 }
 
 // layerCounts — geridos conforme, agregados por camada do manifest
-// (core/local/pack:<nome>); vazio = nenhum gerido conforme.
+// (minimum — legado "base" normalizado — core/local/pack:<nome>); vazio =
+// nenhum gerido conforme.
 func layerCounts(layers map[string]int) []DirCount {
 	if len(layers) == 0 {
 		return nil
@@ -412,7 +413,9 @@ func classifyDisk(root string, managed map[string]content.FileEntry, personal *P
 		}
 		if managedMatches(data, entry.SHA256) {
 			sec.ManagedOK++
-			layers[entry.Layer]++
+			// dual-read de camada: o legado "base" conta como "minimum"
+			// (manifests de versões antigas do kit classificam igual).
+			layers[content.NormalizeLayer(entry.Layer)]++
 		} else {
 			sec.Customized = append(sec.Customized, rel)
 		}

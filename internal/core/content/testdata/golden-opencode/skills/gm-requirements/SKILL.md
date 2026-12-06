@@ -329,10 +329,10 @@ git commit -m "docs: update requirements from meeting 2026-07-21
 - **RN with external relevance no longer applying** — mark `[removed]` with the reason instead of deleting.
 - **Promotion of PEND to RN** — a PEND resolution defines a requirement: create a NEW sequential RN with provenance `> Promoted from PEND-NNN on <date>` and mark the PEND in §11 (never reuse the PEND number; never edit the promoted RN without a CR). If the resolution changes an already confirmed RN, the destination is a CR (`gm-change-request`), not a new RN.
 
-## Convergence with the BASE twin
+## Convergence with the minimum twin
 
-The BASE twin `gm-requirements` (published in the kit) covers the essential
+The minimum twin `gm-requirements` (published in the kit) covers the essential
 flow (generation and merge). This FULL edition adds: promotion of PEND to RN with
 provenance, downstream coverage gate, second layer of
 calibrated classification (optional Jev), complete templates and edge
-cases. When converging, the FULL overrides the BASE without losing the BASE steps.
+cases. When converging, the FULL overrides the minimum without losing the minimum steps.

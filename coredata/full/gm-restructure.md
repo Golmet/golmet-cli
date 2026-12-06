@@ -260,7 +260,7 @@ For each group, confirm:
 1. Read the charter of each source folder
 2. Create a unified charter that:
    - Uses the **product** name (not the layer)
-   - Lists **all repos** in the `Repositórios` field (charter FORMAT field name, kept verbatim; EN gloss: Repositories)
+   - Lists **all repos** in the `Repositórios` field (charter METHODOLOGY field name, kept verbatim; EN gloss: Repositories)
    - Describes the scope of the **whole product** (all layers)
    - Marks greenfield if all origins are greenfield
 3. Write the unified charter to `<product>/PROJECT_CHARTER.md`

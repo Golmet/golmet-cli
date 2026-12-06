@@ -1,5 +1,5 @@
 # rules domain catalog - populated by the rules i18n batch (G2c).
-# EN canonical: Message/Fix of the FORMAT §9 checks (H1..H10 hard, S1..S5
+# EN canonical: Message/Fix of the METHODOLOGY §9 checks (H1..H10 hard, S1..S5
 # soft). Rule IDs, entity kinds and state vocabulary (draft/active/done…)
 # are identifiers - never translated. The "estado:" directive keyword cited
 # in FIX texts is the on-disk DSL (entities directiveRe) - kept literal in

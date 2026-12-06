@@ -16,8 +16,8 @@ with follow-up.
 
 ## References
 
-- RN/PEND entities (states and directives): FORMAT §7.2/§7.3
-- IDs RN-NNN, PEND-NNN: FORMAT §4
+- RN/PEND entities (states and directives): METHODOLOGY §7.2/§7.3
+- IDs RN-NNN, PEND-NNN: METHODOLOGY §4
 
 ## Reads (upstream)
 
@@ -150,7 +150,7 @@ the open state ONLY through one of these destinations:
 | Destination | When | How |
 |---|---|---|
 | **(a) Promote to RN** | The clarified resolution defines a new requirement (or a complement that does not alter a confirmed RN) | New sequential RN in REQUIREMENTS.md (never reuses the PEND number) with provenance note `> Promoted from PEND-NNN on <date>` + origin `requisito-mal-capturado` — mechanism in `gm-requirements`; the RN anchors the feature |
-| **(b) Become a CR** | The resolution, once worked on, turns out to be a **change to an already confirmed RN** | Record the CR in `CHANGE_REQUESTS.md` (section `## CR-NNN — <title>`, FORMAT §7.4). With score >= 70 the CR is born direct; with score < 70 it is born as a PEND and the cycle restarts |
+| **(b) Become a CR** | The resolution, once worked on, turns out to be a **change to an already confirmed RN** | Record the CR in `CHANGE_REQUESTS.md` (section `## CR-NNN — <title>`, METHODOLOGY §7.4). With score >= 70 the CR is born direct; with score < 70 it is born as a PEND and the cycle restarts |
 | **(c) Close as a decision** | The discussion closes the point without generating a requirement | Record an ADR in `DECISIONS.md` with `[confirmed] (date)` — without an RN or a CR |
 
 **Default guidance to the operator:** "promote the PEND to an RN first (new
@@ -275,11 +275,11 @@ all items was >= 70.
 ## Container context (org)
 
 The checkpoint writes to the workspace OF THE SUBJECT — never at the root
-of a container without context (FORMAT §2, scoping rule). If the cwd is the
+of a container without context (METHODOLOGY §2, scoping rule). If the cwd is the
 root of an organization container (golmet.yaml with `container: true`):
 
 - **(a) TRANSVERSAL org subject** (does not belong to a product) → write to the
-  kit working zone in the container (FORMAT §2.3, M19):
+  kit working zone in the container (METHODOLOGY §2.3, M19):
   `<container>/.golmet/meetings/YYYY-MM-DD-NN.md`
 - **(b) Subject belongs to a child workspace** → ask which one via `ask`
   with the container's `products:` list and write there
@@ -535,8 +535,8 @@ outcome metrics aggregation treats it as N/A, never invents.
 compatibility: multi-engine
 
 > **Checkpoint degradation:** this skill declares no kit checkpoints — it works fully without the kit present.
-## Convergence with the BASE twin (FULL)
+## Convergence with the minimum twin (FULL)
 
-The BASE twin `gm-clarify` published in the kit covers the essential flow. This FULL
-edition preserves the INTEGRAL twin (no BASE step removed) and adds the
-FULL extras of the pipeline (sections marked "FULL" in this document). BASE and FULL sections coincide in this item — the BASE had already consolidated the FULL content of the source.
+The minimum twin `gm-clarify` published in the kit covers the essential flow. This FULL
+edition preserves the INTEGRAL twin (no minimum step removed) and adds the
+FULL extras of the pipeline (sections marked "FULL" in this document). Minimum and FULL sections coincide in this item — the minimum had already consolidated the FULL content of the source.

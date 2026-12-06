@@ -13,12 +13,12 @@ from the data model and the business rules.
 
 ## References
 
-- RN entity (`## RN-NNN — <title>` sections): FORMAT §7.2
-- Workspace layout (`specs/` folder): FORMAT §2
+- RN entity (`## RN-NNN — <title>` sections): METHODOLOGY §7.2
+- Workspace layout (`specs/` folder): METHODOLOGY §2
 
 ## Path resolution
 
-Workspace artifacts follow the FORMAT §2 layout — output goes to
+Workspace artifacts follow the METHODOLOGY §2 layout — output goes to
 `specs/API_CONTRACTS.md` and `specs/ERROR_CATALOG.md`.
 
 **Fallback rule (transition):** when **READING** an artifact, check first
@@ -76,7 +76,7 @@ docs: add api contracts and error catalog for <produto>
 
 Before modeling endpoints, identify **which is the correct API project** where the endpoints will be implemented:
 
-1. Read `PROJECT_CHARTER.md` §1.1 — product repos with branch and HEAD (FORMAT §7.1)
+1. Read `PROJECT_CHARTER.md` §1.1 — product repos with branch and HEAD (METHODOLOGY §7.1)
 2. Search the filesystem for API projects related to the registered repos:
    - Search neighboring directories for the product's API repo (e.g., `<name>-API/`)
    - Search for stack markers (application configuration files, route definitions) to understand the URL pattern
@@ -416,8 +416,8 @@ GET /[path]
 compatibility: multi-engine
 
 > **Checkpoint degradation:** the `post-write: validate` checkpoint depends on the golmet kit being available. Without the kit, the skill keeps working — the checkpoint becomes "run `golmet validate` manually" after writing.
-## Convergence with the BASE twin (FULL)
+## Convergence with the minimum twin (FULL)
 
-The BASE twin `gm-apicontracts` published in the kit covers the essential flow. This edition
-FULL preserves the INTEGRAL twin (no BASE step removed) and adds the
-FULL pipeline extras (sections marked "FULL" in this document). BASE and FULL sections coincide in this item — the BASE had already consolidated the source's FULL content.
+The minimum twin `gm-apicontracts` published in the kit covers the essential flow. This edition
+FULL preserves the INTEGRAL twin (no minimum step removed) and adds the
+FULL pipeline extras (sections marked "FULL" in this document). Minimum and FULL sections coincide in this item — the minimum had already consolidated the source's FULL content.

@@ -57,10 +57,10 @@ items:
     graph: true     # optional structural guidance via the graph capability
     body: full/gm-dev-backend.md
 
-  # ---- 4. SKILL with BASE twin (FULL edition — converges with gm-requirements BASE) ----
+  # ---- 4. SKILL with minimum twin (FULL edition — converges with gm-requirements minimum) ----
   - id: gm-requirements
     kind: skill
-    twin: gm-requirements   # BASE twin already published in the kit — this is the FULL edition
+    twin: gm-requirements   # minimum twin already published in the kit — this is the FULL edition
     description: >-
       Generates or updates REQUIREMENTS.md from the business meeting
       transcript: initial creation and incremental merge, promotion of
@@ -188,7 +188,7 @@ items:
     degrades: []
     body: full/gm-observability.md
 
-  # ================= WAVE 2 (8 with-twin items: FULL = BASE + extras) =================
+  # ================= WAVE 2 (8 with-twin items: FULL = minimum + extras) =================
 
   - id: gm-clarify
     kind: skill
@@ -1201,7 +1201,7 @@ items:
     description: >-
       Keeper of pack rules (T3 — rules/) — creates and edits the
       organization's rules in packs/<active-pack>/rules/ with the
-      canonical FORMAT and the safe flow: classifies the subject
+      canonical METHODOLOGY and the safe flow: classifies the subject
       (edit/append in the topic file or new file), enforces H1 header +
       explicit trigger ("AO fazer X, leia isto") + prescriptive content +
       cross-references, ONE rule per file (never a monolith — org lesson
@@ -1374,7 +1374,7 @@ items:
     replaces: null          # new kit-native (no predecessor in the legacy namespace)
     description: >-
       Onboarding of a NEW organization into the pack ecosystem (L2) —
-      creates the complete pack skeleton from ONLY the FORMAT §3.1
+      creates the complete pack skeleton from ONLY the METHODOLOGY §3.1
       contract (pack.yaml, README, example components, empty
       accumulation), makes the first commit, creates the remote repo
       (`gh repo create <org>/<name> --private`), applies the `golmet-pack`

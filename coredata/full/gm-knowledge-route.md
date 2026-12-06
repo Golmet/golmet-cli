@@ -82,7 +82,7 @@ a route:
    org nuances → `accumulation/nuances/<domain>-nuances.md`.
 5. **ESCAPE VALVE — none of these?** (draft, ad-hoc report,
    analysis dump, artifact with no defined function) → route to
-   the container's `.golmet/` (working zone, temporary — FORMAT §2.3)
+   the container's `.golmet/` (working zone, temporary — METHODOLOGY §2.3)
    and ask the operator whether it deserves to become canonical structure (**promote**,
    via the corresponding canonical writer) or stay temporary. The
    temporary is born IN THE ZONE, never loose at the root — and dies ignored by

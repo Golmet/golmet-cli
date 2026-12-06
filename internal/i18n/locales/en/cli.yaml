@@ -13,7 +13,7 @@
 # — the answers, not the prompts, are locale-sensitive user input.
 
 # ---- root / shared ----
-cli.root.long: "golmet validates workspaces against FORMAT v1: requirements, specs and evidence congruent with the code."
+cli.root.long: "golmet validates workspaces against METHODOLOGY v1: requirements, specs and evidence congruent with the code."
 cli.root.flag_locale: "output locale (empty = auto: GOLMET_LOCALE > OS > en; en | pt-BR)"
 cli.err.exclusive_tolerant_strict: "golmet: flags --tolerant and --strict are mutually exclusive"
 cli.err.exclusive_dryrun_apply: "golmet: flags --dry-run and --apply are mutually exclusive (default is dry-run)"
@@ -21,7 +21,7 @@ cli.err.json_encode: "golmet: failed to encode JSON: %s"
 cli.err.engine_missing: "golmet: engine %q does not exist — available: %s"
 
 # ---- validate (root.go) ----
-cli.validate.short: "Validates the workspace against FORMAT v1 (H1–H10, S1–S5)"
+cli.validate.short: "Validates the workspace against METHODOLOGY v1 (H1–H10, S1–S5)"
 cli.validate.flag_json: "structured output §11 (array of errors)"
 cli.validate.flag_tolerant: "H4/H7 degrade to warning with worklist"
 cli.validate.flag_strict: "blocks H4/H7 (default; affirmative)"
@@ -30,7 +30,7 @@ cli.validate.index_updated: "index updated (golmet.index.json)"
 cli.human.context_fmt: "context: %s\n"
 cli.human.warn_prefix: "WARN "
 cli.human.container_ok: "ok — container declaration is sound"
-cli.human.workspace_ok: "ok — workspace conforms (FORMAT v1)"
+cli.human.workspace_ok: "ok — workspace conforms (METHODOLOGY v1)"
 cli.human.summary_fmt: "%d error(s), %d warning(s) — %d file(s), RN %d, PEND %d, CR %d, ADR %d, CAND %d, Feature %d, Task %d, Spec %d\n"
 
 # ---- status / next / mcp ----
@@ -70,7 +70,7 @@ cli.upgrade.flag_check: "read-only: reports local vs latest version without down
 cli.upgrade.flag_json: "structured check output (local version, latest, has_update)"
 
 # ---- update ----
-cli.update.short: "Installs the BASE subset of skills into the .golmet/ zone (DR-008)"
+cli.update.short: "Installs the minimum subset of skills into the .golmet/ zone (DR-008)"
 cli.update.check_full_unsupported: "--check --full is not supported yet; use 'golmet update --full --engine %s' to materialize"
 cli.update.full_needs_engine: "--full requires --engine (the completo profile requires native skills — compatible: opencode, claude-code)"
 cli.update.full_needs_native_skills: "the completo profile requires an engine with native skills — compatible: %s; for %s, use the essencial profile"
@@ -329,7 +329,7 @@ cli.uninstall.confirm_frame: "◆ Confirm the removal?"
 cli.uninstall.confirm_hint: "(s/y confirms · ENTER/n/esc cancels)"
 
 # ---- adopt ----
-cli.adopt.short: "Adopts FORMAT v1 into an existing workspace (dry-run → apply; gm-adopt skill)"
+cli.adopt.short: "Adopts METHODOLOGY v1 into an existing workspace (dry-run → apply; gm-adopt skill)"
 cli.adopt.flag_dry_run: "compliance report without writes (default)"
 cli.adopt.flag_apply: "runs the deterministic transform of the declared choices"
 cli.adopt.flag_charter_status: "charter status on apply: draft (default) | confirmed (§7.1)"

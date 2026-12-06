@@ -13,8 +13,8 @@ with the test strategy and the definition of done for the workspace.
 
 ## References
 
-- Workspace layout (`quality/` folder): FORMAT §2
-- RNs (context source): FORMAT §7.2
+- Workspace layout (`quality/` folder): METHODOLOGY §2
+- RNs (context source): METHODOLOGY §7.2
 
 ## Path resolution (FULL)
 
@@ -135,7 +135,7 @@ docs: add test strategy and dod for <product>
 - [ ] Acceptance criteria validated
 - [ ] No critical security alerts
 - [ ] CHANGELOG.md updated
-- [ ] `golmet validate` green in the workspace (state consistent with the FORMAT)
+- [ ] `golmet validate` green in the workspace (state consistent with the METHODOLOGY)
 ```
 
 ## Edge Cases
@@ -152,9 +152,9 @@ compatibility: multi-engine
 
 > **Checkpoint degradation:** this skill declares no kit checkpoints — it works fully without the kit present.
 
-## Convergence with the BASE twin (FULL)
+## Convergence with the minimum twin (FULL)
 
-The BASE twin `gm-teststrategy` published in the kit covers the essential flow (the legacy
+The minimum twin `gm-teststrategy` published in the kit covers the essential flow (the legacy
 path fallback rule preserved inline). This FULL edition adds the
 explicit path resolution section (module folder map) and
-keeps ALL the BASE content with no removals.
+keeps ALL the minimum content with no removals.

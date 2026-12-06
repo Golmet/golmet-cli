@@ -2,7 +2,7 @@
 # gm-rule-keeper — Pack Rule Keeper (T3 — rules/)
 
 Creates and edits **organization rules** in `packs/<active-pack>/rules/` with the
-canonical FORMAT and the safe write-and-publish flow. It is the writer
+canonical METHODOLOGY and the safe write-and-publish flow. It is the writer
 skill of the T3 store (the destination `gm-knowledge-route` points to when the
 content is a rule that changes behavior).
 
@@ -16,7 +16,7 @@ content is a rule that changes behavior).
 
 The **content** of the rule is an operator/org decision (the IMP or the origin decision
 belongs to its own process — `gm-decision-log` when formalizing): this
-skill **guarantees the FORMAT and the safe flow** — topic
+skill **guarantees the METHODOLOGY and the safe flow** — topic
 classification, structure with trigger, lazy index and publication. A rule without a clear origin decision
 → ask who decides before writing (a rule is mandatory org
 behavior, not a note).
@@ -75,7 +75,7 @@ Glob `packs/<active-pack>/rules/*.md` and decide:
   "fits" into an existing file only for convenience, prefer a new file
   with its own trigger.
 
-### Step 2 — Write in the canonical FORMAT
+### Step 2 — Write in the canonical METHODOLOGY
 
 ```markdown
 # <subject> — <what the rule governs>

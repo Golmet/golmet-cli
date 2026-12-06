@@ -29,7 +29,7 @@ Module artifacts follow the subfolder structure (IMP-011):
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** the 3 glossaries and variations
 - **`docs/`:** howto/*.md and auxiliary documents
-- **`meetings/`, `contracts/`:** checkpoints (product workspace keeps `meetings/`; organization container writes to the kit working zone — `.golmet/meetings/`, FORMAT §2.3/M19)
+- **`meetings/`, `contracts/`:** checkpoints (product workspace keeps `meetings/`; organization container writes to the kit working zone — `.golmet/meetings/`, METHODOLOGY §2.3/M19)
 
 **Fallback rule (transition):** when **READING** an artifact, check first
 the new path (e.g.: `specs/DATA_MODEL.md`); if it does not exist, use the

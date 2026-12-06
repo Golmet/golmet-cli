@@ -40,18 +40,18 @@ func TestRunCompletoWeakEngineErrors(t *testing.T) {
 	}
 }
 
-// (b) Coexistência BASE + FULL na MESMA zona .golmet/ do workspace —
+// (b) Coexistência minimum + FULL na MESMA zona .golmet/ do workspace —
 // NÍVEL DE LIB (a zona é comportamento interno do pipeline; os pontos de
-// entrada não mais a expõem): o manifest do BASE (manifest.json, schema
+// entrada não mais a expõem): o manifest do minimum (manifest.json, schema
 // update.Manifest) e o manifest de conteúdo (manifest-content.json, schema
 // ContentManifest) vivem lado a lado sem corromper um ao outro.
 func TestFullWorkspaceZoneCoexistsWithBaseManifest(t *testing.T) {
 	noEngineCLI(t)
 	home := newHome(t)
 	ws := t.TempDir()
-	// 1. BASE na zona (update.Install — escritor canônico do manifest.json)
+	// 1. minimum na zona (update.Install — escritor canônico do manifest.json)
 	if _, err := update.Install(ws); err != nil {
-		t.Fatalf("BASE install: %v", err)
+		t.Fatalf("minimum install: %v", err)
 	}
 	baseManifestPath := filepath.Join(ws, ".golmet", "manifest.json")
 	sentinel := readFileT(t, baseManifestPath)
@@ -59,18 +59,18 @@ func TestFullWorkspaceZoneCoexistsWithBaseManifest(t *testing.T) {
 	// 2. FULL na mesma zona (cursor — pipeline interno de zona)
 	res, _, err := MaterializeFullWithOptions(home, "cursor", ws, false, false)
 	if err != nil {
-		t.Fatalf("FULL após BASE: %v", err)
+		t.Fatalf("FULL após minimum: %v", err)
 	}
 	if res == nil || res.Total != 131 {
 		t.Fatalf("FULL na zona: total=%v", res)
 	}
-	// manifest BASE intocado pelo FULL
+	// manifest minimum intocado pelo FULL
 	if got := readFileT(t, baseManifestPath); got != sentinel {
-		t.Errorf("FULL sobrescreveu o manifest BASE (manifest.json)")
+		t.Errorf("FULL sobrescreveu o manifest minimum (manifest.json)")
 	}
 	mf, err := update.ParseManifest(ws)
 	if err != nil || mf == nil || len(mf.Skills) != 16 {
-		t.Fatalf("manifest BASE ilegível após FULL: %v (%+v)", err, mf)
+		t.Fatalf("manifest minimum ilegível após FULL: %v (%+v)", err, mf)
 	}
 	// manifest de conteúdo separado, schema próprio, 126 arquivos
 	var cm struct {
@@ -91,19 +91,19 @@ func TestFullWorkspaceZoneCoexistsWithBaseManifest(t *testing.T) {
 		t.Errorf("agents do FULL ausente da zona: %v", err)
 	}
 
-	// 3. BASE re-instala na zona (kit é o único escritor) — FULL sobrevive
+	// 3. minimum re-instala na zona (kit é o único escritor) — FULL sobrevive
 	if _, err := update.Install(ws); err != nil {
-		t.Fatalf("BASE re-install: %v", err)
+		t.Fatalf("minimum re-install: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(ws, ".golmet", "agents", "gm-dev.md")); err != nil {
-		t.Errorf("BASE apagou os agents do FULL: %v", err)
+		t.Errorf("minimum apagou os agents do FULL: %v", err)
 	}
 	if mf, err = update.ParseManifest(ws); err != nil || mf == nil || len(mf.Skills) != 16 {
-		t.Fatalf("manifest BASE corrompido pelo ciclo BASE→FULL→BASE: %v", err)
+		t.Fatalf("manifest minimum corrompido pelo ciclo minimum→FULL→minimum: %v", err)
 	}
 
 	// 4. FULL re-materializa — 3-way na zona: no máximo conflitos em skills/
-	// (BASE reescrito pode divergir do hash de conteúdo); agents nunca.
+	// (minimum reescrito pode divergir do hash de conteúdo); agents nunca.
 	res2, _, err := MaterializeFullWithOptions(home, "cursor", ws, false, false)
 	if err != nil {
 		t.Fatalf("FULL re-run: %v", err)

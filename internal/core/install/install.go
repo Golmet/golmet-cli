@@ -1,4 +1,5 @@
-// install.go — orquestração do `golmet install`: perfil BASE (único no
+// install.go — orquestração do `golmet install`: perfil BASE (o `base`,
+// alias interno do essencial — único no
 // 0.1), skills do embed no engine escolhido, MCPs do catálogo com env
 // resolvida (config quebrada nunca — env ausente = pendente), codegraph
 // com download verificado quando ausente, doctor final no workspace.
@@ -136,20 +137,20 @@ type StepEvent struct {
 // nativas recebem o FULL no config root do engine; engines sem sistema de
 // skills (copilot-cli, vscode-copilot, cursor, gemini-cli, codex) recebem o
 // FULL materializado na zona .golmet/ do workspace — mesmo modelo DR-008 do
-// BASE.
+// minimum.
 const (
 	FullZoneEngineConfig = "engine-config"  // config root do engine (skills nativas)
 	FullZoneWorkspace    = "workspace-zone" // zona .golmet/ do workspace (fallback DR-008)
 )
 
 // workspaceContentManifestName separa o manifest de conteúdo do manifest
-// BASE quando o FULL cai na zona do workspace: <ws>/.golmet/manifest.json é
+// minimum quando o FULL cai na zona do workspace: <ws>/.golmet/manifest.json é
 // do update.Install (schema Manifest/Skills) e o conteúdo usa nome próprio —
-// BASE e FULL coexistem na mesma zona sem corromper um ao outro.
+// minimum e FULL coexistem na mesma zona sem corromper um ao outro.
 const workspaceContentManifestName = "manifest-content.json"
 
 // FullPlacement descreve onde o FULL foi materializado (relatório JSON, UX e
-// provas de coexistência BASE/FULL na mesma zona).
+// provas de coexistência minimum/FULL na mesma zona).
 type FullPlacement struct {
 	Zone       string // FullZoneEngineConfig | FullZoneWorkspace
 	ConfigRoot string // raiz onde agents/ e skills/ foram escritos
@@ -291,8 +292,8 @@ func Run(opt Options) (*Result, error) {
 	}}
 
 	// passo 1 — perfil completo: materializa o registry canônico (L1)
-	// ANTES de qualquer passo BASE (o FULL é superconjunto no mesmo
-	// destino — rodar o BASE antes compararia formatos diferentes e
+	// ANTES de qualquer passo minimum (o FULL é superconjunto no mesmo
+	// destino — rodar o minimum antes compararia formatos diferentes e
 	// sinalizaria falsas "modificações locais"). Nativo no engine com
 	// skills; zona .golmet/ do workspace nos demais (DR-008).
 	if opt.Full {
@@ -301,9 +302,9 @@ func Run(opt Options) (*Result, error) {
 		}
 	}
 
-	// passo 2 — skills BASE do embed (somente perfil essencial: com FULL
+	// passo 2 — skills minimum do embed (somente perfil essencial: com FULL
 	// o passo é redundante — o FULL já materializou superconjunto no
-	// mesmo destino e o BASE sinalizaria falsas "modificações locais").
+	// mesmo destino e o minimum sinalizaria falsas "modificações locais").
 	skillsDir := adapter.SkillsDir(home)
 	if skillsDir == "" {
 		res.Report.SkillsSupported = false

@@ -6,7 +6,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
-// S4 — Evidência legada sem hash (FORMAT §5/§9) — AVISO permanente
+// S4 — Evidência legada sem hash (METHODOLOGY §5/§9) — AVISO permanente
 // até o refresh para a forma canônica [caminho:linha @hash].
 func S4(ctx *Context) []core.GolmetError {
 	var out []core.GolmetError

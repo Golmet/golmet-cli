@@ -14,7 +14,7 @@
 # a resposta, não o prompt, é input sensível a locale do usuário.
 
 # ---- raiz / compartilhados ----
-cli.root.long: "golmet valida workspaces contra o FORMAT v1: requisitos, specs e evidência congruentes com o código."
+cli.root.long: "golmet valida workspaces contra o METHODOLOGY v1: requisitos, specs e evidência congruentes com o código."
 cli.root.flag_locale: "locale de saída (vazio = auto: GOLMET_LOCALE > OS > en; en | pt-BR)"
 cli.err.exclusive_tolerant_strict: "golmet: flags --tolerant e --strict são exclusivas"
 cli.err.exclusive_dryrun_apply: "golmet: flags --dry-run e --apply são exclusivas (default é dry-run)"
@@ -22,7 +22,7 @@ cli.err.json_encode: "golmet: falha ao serializar JSON: %s"
 cli.err.engine_missing: "golmet: engine %q não existe — disponíveis: %s"
 
 # ---- validate (root.go) ----
-cli.validate.short: "Valida o workspace contra o FORMAT v1 (H1–H10, S1–S5)"
+cli.validate.short: "Valida o workspace contra o METHODOLOGY v1 (H1–H10, S1–S5)"
 cli.validate.flag_json: "saída estruturada §11 (array de erros)"
 cli.validate.flag_tolerant: "H4/H7 degradam para aviso com worklist"
 cli.validate.flag_strict: "bloqueia H4/H7 (default; affirmativo)"
@@ -31,7 +31,7 @@ cli.validate.index_updated: "índice atualizado (golmet.index.json)"
 cli.human.context_fmt: "contexto: %s\n"
 cli.human.warn_prefix: "AVISO "
 cli.human.container_ok: "ok — declaração do container íntegra"
-cli.human.workspace_ok: "ok — workspace conforme (FORMAT v1)"
+cli.human.workspace_ok: "ok — workspace conforme (METHODOLOGY v1)"
 cli.human.summary_fmt: "%d erro(s), %d aviso(s) — %d arquivo(s), RN %d, PEND %d, CR %d, ADR %d, CAND %d, Feature %d, Task %d, Spec %d\n"
 
 # ---- status / next / mcp ----
@@ -71,7 +71,7 @@ cli.upgrade.flag_check: "read-only: reporta versão local vs latest sem baixar n
 cli.upgrade.flag_json: "saída estruturada do check (versão local, latest, has_update)"
 
 # ---- update ----
-cli.update.short: "Instala o subset BASE de skills na zona .golmet/ (DR-008)"
+cli.update.short: "Instala o subset minimum de skills na zona .golmet/ (DR-008)"
 cli.update.check_full_unsupported: "--check --full ainda não é suportado; use 'golmet update --full --engine %s' para materializar"
 cli.update.full_needs_engine: "--full exige --engine (o perfil completo exige skills nativas — compatíveis: opencode, claude-code)"
 cli.update.full_needs_native_skills: "o perfil completo exige engine com skills nativas — compatíveis: %s; para %s, use o perfil essencial"
@@ -330,7 +330,7 @@ cli.uninstall.confirm_frame: "◆ Confirmar a remoção?"
 cli.uninstall.confirm_hint: "(s confirma · ENTER/n/esc cancelam)"
 
 # ---- adopt ----
-cli.adopt.short: "Adota o FORMAT v1 num workspace existente (dry-run → apply; skill gm-adopt)"
+cli.adopt.short: "Adota o METHODOLOGY v1 num workspace existente (dry-run → apply; skill gm-adopt)"
 cli.adopt.flag_dry_run: "relatório de conformidade sem escrita (default)"
 cli.adopt.flag_apply: "executa o transform determinístico das escolhas declaradas"
 cli.adopt.flag_charter_status: "status do charter no apply: draft (default) | confirmed (§7.1)"

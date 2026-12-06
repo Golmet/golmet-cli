@@ -10,17 +10,17 @@ kit:
 # gm-adopt — GOLMET format adoption for an existing workspace
 
 Leads the migration of an existing product workspace (prior documentation in
-any arrangement) to the GOLMET FORMAT, using the kit handshake. The central
+any arrangement) to the GOLMET METHODOLOGY, using the kit handshake. The central
 rule: **agent leads, kit executes** — the agent investigates, proposes and
 asks gates (judgment); the kit executes the deterministic transforms and
 validates (sole writer of the index and the scaffold).
 
 ## References
 
-- States and transitions of each entity: FORMAT §7 (§7.1 Charter — §7.9 Candidate)
-- Evidence grammar: FORMAT §5
-- Structured errors with `fix:`: FORMAT §11
-- Two-level enforcement (H/S): FORMAT §9
+- States and transitions of each entity: METHODOLOGY §7 (§7.1 Charter — §7.9 Candidate)
+- Evidence grammar: METHODOLOGY §5
+- Structured errors with `fix:`: METHODOLOGY §11
+- Two-level enforcement (H/S): METHODOLOGY §9
 
 ## Reads (upstream)
 
@@ -104,7 +104,7 @@ With the report in hand, steer the prioritization:
 Confirm via `ask` (no native ask: ask in the chat and STOP — never guess)
 — group ALL pending gates into a single question block:
 
-- May the charter be born `confirmed`? (FORMAT §7.1 precondition: §1
+- May the charter be born `confirmed`? (METHODOLOGY §7.1 precondition: §1
   registers each repo with path + branch + frozen HEAD)
 - RNs out of force: `dropped` (with reason in the body) or `superseded`
   (citing the successor)? `dropped` never reverts.

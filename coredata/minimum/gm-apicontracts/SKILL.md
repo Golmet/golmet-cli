@@ -14,12 +14,12 @@ from the data model and the business rules.
 
 ## References
 
-- RN entity (`## RN-NNN — <title>` sections): FORMAT §7.2
-- Workspace layout (`specs/` folder): FORMAT §2
+- RN entity (`## RN-NNN — <title>` sections): METHODOLOGY §7.2
+- Workspace layout (`specs/` folder): METHODOLOGY §2
 
 ## Path resolution
 
-Workspace artifacts follow the FORMAT §2 layout — output goes to
+Workspace artifacts follow the METHODOLOGY §2 layout — output goes to
 `specs/API_CONTRACTS.md` and `specs/ERROR_CATALOG.md`.
 
 **Fallback rule (transition):** when **READING** an artifact, check first
@@ -77,7 +77,7 @@ docs: add api contracts and error catalog for <produto>
 
 Before modeling endpoints, identify **which is the correct API project** where the endpoints will be implemented:
 
-1. Read `PROJECT_CHARTER.md` §1.1 — product repos with branch and HEAD (FORMAT §7.1)
+1. Read `PROJECT_CHARTER.md` §1.1 — product repos with branch and HEAD (METHODOLOGY §7.1)
 2. Search the filesystem for API projects related to the registered repos:
    - Search neighboring directories for the product's API repo (e.g., `<name>-API/`)
    - Search for stack markers (application configuration files, route definitions) to understand the URL pattern

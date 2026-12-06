@@ -1,6 +1,6 @@
-# i18n catalog - entities domain (FORMAT §7 parsers).
+# i18n catalog - entities domain (METHODOLOGY §7 parsers).
 # NO user-facing strings: the package returns structs/nil only (no error
 # prose is produced). Its regexes match ON-DISK artifact grammar - the
 # pt "> estado:" directive (§6) is parse-sensitive content defined by the
-# FORMAT, KEPT pt by the dual-pattern rule; never catalog it. Comments in
+# METHODOLOGY, KEPT pt by the dual-pattern rule; never catalog it. Comments in
 # the package are internal docs, not output.

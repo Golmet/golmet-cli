@@ -1,5 +1,5 @@
 // Package next implementa o `golmet next` — recomendação determinística
-// da próxima ação sobre o workspace (FORMAT §7/§8/§9). Consulta pura:
+// da próxima ação sobre o workspace (METHODOLOGY §7/§8/§9). Consulta pura:
 // lê prosa + índice + manifest e produz lista ORDENADA por prioridade
 // (p1 = mais urgente); nunca escreve.
 package next
@@ -39,7 +39,7 @@ type Report struct {
 const (
 	PValidationError = 1  // erros hard de validate bloqueiam
 	PCharter         = 2  // charter ausente — nada parte sem ele
-	PUpdate          = 3  // subset BASE não instalado (gm-*)
+	PUpdate          = 3  // subset minimum não instalado (gm-*)
 	PIndexStale      = 4  // prosa mudou após a última validação boa
 	PPendOpen        = 5  // PENDs abertas esperam decisão/promoção
 	PCRNotDone       = 6  // CRs pending/approved aguardam propagação
@@ -85,7 +85,7 @@ func Run(dir string) (*Report, error) {
 		})
 	}
 
-	// p3 — subset BASE não instalado
+	// p3 — subset minimum não instalado
 	mf, merr := update.ParseManifest(root)
 	if merr != nil || mf == nil || len(mf.Skills) == 0 {
 		rep.Recommendations = append(rep.Recommendations, Recommendation{
