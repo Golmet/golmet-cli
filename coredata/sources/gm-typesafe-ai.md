@@ -1,10 +1,10 @@
 # gm-typesafe-ai — Build AI-powered Software with TypeSafe
 
-**Transporte Jev no workflow = o kit (DR-015):** as chamadas concretas ao
-Jev (System One) neste workflow são feitas via `gm_jev_classify` do kit
-golmet mcp — o plugin legado jev-tool.js foi **substituído pelo kit
-`golmet mcp`**. Esta skill é a camada de DESIGN: quando e como compor
-judgments tipados (Choice, Noul, Score) em features.
+**Jev transport in the workflow = the kit (DR-015):** the concrete calls to
+Jev (System One) in this workflow are made via `gm_jev_classify` from the golmet
+kit mcp — the legacy plugin jev-tool.js was **replaced by the kit's
+`golmet mcp`**. This skill is the DESIGN layer: when and how to compose
+typed judgments (Choice, Noul, Score) into features.
 
 TypeSafe makes units of AI intelligence usable like programming primitives: small
 judgments you can compose into larger capabilities. Its **System One models** return
@@ -14,25 +14,25 @@ typed answers and probabilities rather
 than generating text or reasoning explanations. Code owns the workflow; the model
 supplies programmable common sense where ordinary code needs semantic understanding.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- Docs vivas e cookbooks TypeSafe (`https://docs.typesafe.ai`) quando disponíveis — fonte de verdade.
-- Docs do módulo (REQUIREMENTS.md etc.) quando o pedido for contextualizado em um produto.
+- TypeSafe live docs and cookbooks (`https://docs.typesafe.ai`) when available — source of truth.
+- Module docs (REQUIREMENTS.md etc.) when the request is contextualized to a product.
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Orientação e designs tipados (judgments/System One: Choice, Noul, Score) NA CONVERSA.
-- Não persiste artefato por padrão — output consultivo.
+- Typed guidance and designs (judgments/System One: Choice, Noul, Score) IN THE CONVERSATION.
+- Does not persist an artifact by default — advisory output.
 
-## Nunca edita
+## Never edits
 
-- Nenhum arquivo por padrão — skill advisory/read-only.
-- Só escreve arquivos sob pedido explícito do operador.
+- No files by default — advisory/read-only skill.
+- Only writes files under an explicit operator request.
 
-## Modo de erro
+## Error mode
 
-- Docs externas indisponíveis → responde do conhecimento base e declara o aviso explicitamente (sem inventar detalhes dependentes de versão).
-- Pedido fora do domínio TypeSafe → sugere a skill certa e encerra.
+- External docs unavailable → answer from base knowledge and state the warning explicitly (no inventing version-dependent details).
+- Request outside the TypeSafe domain → suggest the right skill and stop.
 
 ## Read the live docs
 

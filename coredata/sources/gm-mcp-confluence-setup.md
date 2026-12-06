@@ -1,219 +1,219 @@
 
-# gm-mcp-confluence-setup — Wizard de configuração do MCP oficial da Atlassian
+# gm-mcp-confluence-setup — Setup wizard for the official Atlassian MCP
 
-Integra o MCP **remoto oficial da Atlassian** (`https://mcp.atlassian.com/v2/mcp`,
-Streamable HTTP) ao OpenCode com **OAuth 2.1 browser** — zero segredo
-gerenciado pelo usuário. Dá ao workflow acesso de leitura/escrita ao
-Confluence e ao Jira conforme as permissões do usuário autorizado.
-Consumidor natural no workflow: `gm-confluence-import` (import READ-ONLY de
-páginas como snapshots — IMP-007).
+Integrates the **official remote Atlassian MCP** (`https://mcp.atlassian.com/v2/mcp`,
+Streamable HTTP) into OpenCode with **OAuth 2.1 browser** — zero user-managed
+secrets. Gives the workflow read/write access to the
+Confluence and the Jira according to the authorized user's permissions.
+Natural consumer in the workflow: `gm-confluence-import` (READ-ONLY import of
+pages as snapshots — IMP-007).
 
-Fundação knowledge-first:
-`packs/<org>/domains/mcp-atlassian/KNOWLEDGE.md` (v1.0.0) — leia antes
-de operar; contém os princípios (P-01..P-06), armadilhas e o modelo de
-dados da Confluence Cloud (pesquisado em 2026-11-17).
+Knowledge-first foundation:
+`packs/<org>/domains/mcp-atlassian/KNOWLEDGE.md` (v1.0.0) — read before
+operating; contains the principles (P-01..P-06), pitfalls and the data
+model of Confluence Cloud (researched on 2026-11-17).
 
-- Idempotente: pode ser reexecutado a qualquer momento — passos já
-  satisfeitos são apenas confirmados.
-- Escopo padrão: **GLOBAL** (`~/.config/opencode`), convenção das skills
-  irmãs de MCP setup. Escopo projeto só sob pedido explícito.
+- Idempotent: can be re-run at any time — already-satisfied steps
+  are merely confirmed.
+- Default scope: **GLOBAL** (`~/.config/opencode`), convention of the
+  sister MCP setup skills. Project scope only under an explicit request.
 
-## Por que remote OAuth (e não API token)
+## Why remote OAuth (and not API token)
 
-| Opção | Veredito | Motivo |
+| Option | Verdict | Reason |
 |-------|----------|--------|
-| Remote `https://mcp.atlassian.com/v2/mcp` + OAuth 2.1 browser | ✅ **padrão** | Server oficial v2 (mais tools/produtos); tokens fora da config, refresh gerenciado pelo cliente MCP; ações respeitam os access controls do usuário |
-| Bearer token OAuth 2.1 via header (cliente manual) | ❌ não padrão no OpenCode | Modo documentado para clientes manuais FORA do OpenCode; no OpenCode a auth é pelo /mcps — bearer exigiria segredo em config |
-| API token Atlassian (email + token, Basic auth na REST API) | ❌ nunca | Segredo em disco/chat; viola P-01 da fundação mcp-atlassian |
+| Remote `https://mcp.atlassian.com/v2/mcp` + OAuth 2.1 browser | ✅ **default** | Official v2 server (more tools/products); tokens outside the config, refresh managed by the MCP client; actions respect the user's access controls |
+| Bearer OAuth 2.1 token via header (manual client) | ❌ not standard in OpenCode | Documented mode for manual clients OUTSIDE OpenCode; in OpenCode auth goes through /mcps — bearer would require a secret in config |
+| Atlassian API token (email + token, Basic auth on the REST API) | ❌ never | Secret on disk/chat; violates P-01 of the mcp-atlassian foundation |
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `packs/<org>/domains/mcp-atlassian/KNOWLEDGE.md` — base do domínio
-  (versão >= 1.0.0)
-- Saída de `opencode mcp list` — server `atlassian` já existe? Autenticado?
-- `~/.config/opencode/opencode.jsonc` — entrada `mcp.servers.atlassian`
-  (V2) e eventuais entradas legadas V1 flat (`mcp.<nome>`) para checar
-  duplicidade
+- `packs/<org>/domains/mcp-atlassian/KNOWLEDGE.md` — domain
+  base (version >= 1.0.0)
+- Output of `opencode mcp list` — does the server `atlassian` already exist? Authenticated?
+- `~/.config/opencode/opencode.jsonc` — `mcp.servers.atlassian` entry
+  (V2) and any legacy flat V1 entries (`mcp.<name>`) to check
+  duplication
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Entrada `mcp.servers.atlassian` no opencode.jsonc global (via CLI
-  `opencode mcp add` — preserva config existente)
-- Credenciais OAuth gerenciadas pelo OpenCode (fora da config, sem arquivo
-  escrito por esta skill)
-- Seção `<!-- atlassian-mcp -->` no `AGENTS.md` do projeto (opcional —
-  quando o projeto consome páginas do Confluence e quer documentar as
-  tools de leitura)
+- `mcp.servers.atlassian` entry in the global opencode.jsonc (via the CLI
+  `opencode mcp add` — preserves the existing config)
+- OAuth credentials managed by OpenCode (outside the config, no file
+  written by this skill)
+- `<!-- atlassian-mcp -->` section in the project's `AGENTS.md`
+  (optional — when the project consumes Confluence pages and wants to
+  document the read tools)
 
-## Nunca edita
+## Never edits
 
-- Código de aplicações
-- Entradas `mcp` de outros servers (azure-devops, playwright, figma,
+- Application code
+- `mcp` entries of other servers (azure-devops, playwright, figma,
   postgres, sqlite, codebase-memory-mcp, hostinger, cloudflare) —
-  adiciona/ajusta SOMENTE o bloco `atlassian`
-- **NENHUM arquivo com token/credencial** — proibido escrever API token
-  Atlassian ou credenciais OAuth em opencode.json(c), .env, docs, scripts,
-  git. No modo remote não há token em disco; nunca imprimir, logar ou
-  comitar credencial
-- Config do OpenCode escrita à mão quando o CLI resolve — usar
-  `opencode mcp add`, não editar `mcp.servers` manualmente
+  adds/adjusts ONLY the `atlassian` block
+- **NO file with token/credential** — writing an Atlassian API token
+  or OAuth credentials into opencode.json(c), .env, docs, scripts,
+  git is forbidden. In remote mode there is no token on disk; never print, log or
+  commit a credential
+- OpenCode config hand-written when the CLI resolves it — use
+  `opencode mcp add`, do not edit `mcp.servers` manually
 
-## 1. Pré-requisitos
+## 1. Prerequisites
 
-- **OpenCode V2** (CLI `opencode mcp` disponível)
-- **Conta Atlassian Cloud** com acesso ao site que hospeda o Confluence
-  (o login OAuth é feito no browser — id.atlassian.com)
-- **Rede** para `https://mcp.atlassian.com` e para o fluxo OAuth
-- **Reinício do OpenCode** após instalar o server — config não é
+- **OpenCode V2** (CLI `opencode mcp` available)
+- **Atlassian Cloud account** with access to the site hosting the Confluence
+  (the OAuth login happens in the browser — id.atlassian.com)
+- **Network** to `https://mcp.atlassian.com` and to the OAuth flow
+- **OpenCode restart** after installing the server — config is not
   hot-reloaded
 
-## 2. Verificar estado atual (idempotência)
+## 2. Check current state (idempotency)
 
 ```powershell
 opencode mcp list
 ```
 
-Interprete o estado:
+Interpret the state:
 
-| Estado | Ação |
+| State | Action |
 |--------|------|
-| `atlassian` não aparece | Instalar (Passo 3) |
-| `⚠ atlassian  needs authentication` | Server instalado — pular para o Passo 4 (sign-in) |
-| `✓ atlassian  connected` | Tudo pronto — rodar só o smoke test (Passo 5) para confirmar |
+| `atlassian` doesn't appear | Install (Step 3) |
+| `⚠ atlassian  needs authentication` | Server installed — jump to Step 4 (sign-in) |
+| `✓ atlassian  connected` | All set — run only the smoke test (Step 5) to confirm |
 
-Checagem de duplicidade (V2 vs legado V1 no mesmo arquivo): se existir
-`mcp.servers.atlassian` **E** `mcp.atlassian` no
-`~/.config/opencode/opencode.jsonc`, manter UMA só (preferir a V2 do CLI) —
-server duplicado deixa o estado ambíguo no `/mcps`.
+Duplication check (V2 vs legacy V1 in the same file): if
+`mcp.servers.atlassian` **AND** `mcp.atlassian` exist in the
+`~/.config/opencode/opencode.jsonc`, keep only ONE (prefer the CLI's V2) —
+a duplicated server leaves the state ambiguous in `/mcps`.
 
-## 3. Instalar o server (global — padrão)
+## 3. Install the server (global — default)
 
 ```powershell
 opencode mcp add atlassian --global --url https://mcp.atlassian.com/v2/mcp
 ```
 
-- **v2 é a URL recomendada oficialmente para novos setups** — não usar
-  `/v1/sse` em setup novo (P-01/AP-02 da fundação).
-- Grava `mcp.servers.atlassian` no opencode.jsonc global (formato V2) e
-  coexiste com entradas legadas V1 flat sem conflito.
-- Timeout no add → verificar conectividade com `https://mcp.atlassian.com`
-  antes de insistir.
-- Escopo project-local (mesmo comando sem `--global`, na raiz do projeto)
-  só se o operador pedir explicitamente.
+- **v2 is the officially recommended URL for new setups** — do not use
+  `/v1/sse` in a new setup (P-01/AP-02 of the foundation).
+- Writes `mcp.servers.atlassian` to the global opencode.jsonc (V2
+  format) and coexists with legacy flat V1 entries without conflict.
+- Timeout on add → check connectivity to `https://mcp.atlassian.com`
+  before retrying.
+- Project-local scope (same command without `--global`, at the project
+  root) only if the operator explicitly requests it.
 
-## 4. Autenticação OAuth (sem token — nunca no chat)
+## 4. OAuth authentication (no token — never in chat)
 
-1. **Confirme o estado esperado pós-add**: `opencode mcp list` mostra
-   `⚠ atlassian  needs authentication` — normal, não é erro.
-2. **Sign-in pelo TUI (interativo, na sessão do operador):**
-   `/mcps` → selecionar `atlassian` → autorizar no browser (login
-   id.atlassian.com; consent OAuth 2.1 da Atlassian).
-3. **Estado final esperado**: `✓ atlassian  connected` no `/mcps` e no
+1. **Confirm the expected post-add state**: `opencode mcp list` shows
+   `⚠ atlassian  needs authentication` — normal, not an error.
+2. **Sign-in via the TUI (interactive, in the operator's session):**
+   `/mcps` → select `atlassian` → authorize in the browser (login
+   id.atlassian.com; Atlassian OAuth 2.1 consent).
+3. **Expected final state**: `✓ atlassian  connected` in `/mcps` and in
    `opencode mcp list`.
 
-> ⚠️ **NUNCA rodar `opencode mcp auth atlassian` via shell tool** — o link
-> de autorização pode ficar oculto em output de background process e o
-> fluxo OAuth não completa. Sempre instruir o `/mcps` interativo do TUI.
+> ⚠️ **NEVER run `opencode mcp auth atlassian` via the shell tool** — the
+> authorization link may end up hidden in background process output and the
+> OAuth flow doesn't complete. Always instruct the TUI's interactive `/mcps`.
 
-- Tokens ficam fora da config: o OpenCode armazena as credenciais e faz o
-  refresh. Zero segredo em disco gerenciado pelo usuário.
-- As ações do MCP respeitam os access controls do usuário autorizado —
-  autorize com a conta que tem acesso ao Confluence alvo.
-- Refazer login/trocar de conta: `opencode mcp logout atlassian` e repetir
-  o sign-in pelo `/mcps`.
+- Tokens stay outside the config: OpenCode stores the credentials and handles the
+  refresh. Zero user-managed secrets on disk.
+- The MCP actions respect the authorized user's access controls —
+  authorize with the account that has access to the target Confluence.
+- Re-login/switch account: `opencode mcp logout atlassian` and repeat
+  the sign-in via `/mcps`.
 
-## 5. Smoke test (validação final — READ-ONLY)
+## 5. Smoke test (final validation — READ-ONLY)
 
-Após **reiniciar o OpenCode** (tools `read_confluence`/`search_confluence`
-no catálogo da sessão), UMA chamada de leitura — só reportar sucesso com:
+After **restarting OpenCode** (`read_confluence`/`search_confluence`
+tools in the session catalog), ONE read call — only report success with:
 
-- `search_confluence` com CQL simples e limit baixo:
+- `search_confluence` with simple CQL and a low limit:
 
   ```json
-  { "cloudId": "<cloudId do site>", "query": "space = \"<SPACEKEY>\" order by lastmodified", "limit": 5 }
+  { "cloudId": "<site cloudId>", "query": "space = \"<SPACEKEY>\" order by lastmodified", "limit": 5 }
   ```
 
-  **OU** `read_confluence` de uma página conhecida (page id do site).
-  Esperado: conteúdo/resultado retornado = integração OK.
+  **OR** `read_confluence` of a known page (page id of the site).
+  Expected: content/result returned = integration OK.
 
-- O schema das tools na sessão é AUTORITATIVO — confira os parâmetros
-  (`cloudId`, `query`, `limit`) no inputSchema antes de chamar (P-02 da
-  fundação); a v2 pode expor mais tools que a v1.
+- The tools' schema in the session is AUTHORITATIVE — check the
+  parameters (`cloudId`, `query`, `limit`) in the inputSchema before
+  calling (P-02 of the foundation); v2 may expose more tools than v1.
 
-Nunca usar tool de escrita (`write_confluence`, `manage_jira`,
-`delete_jira`) no smoke test (P-05).
+Never use a write tool (`write_confluence`, `manage_jira`,
+`delete_jira`) in the smoke test (P-05).
 
-## 6. Relatar estado final
+## 6. Report final state
 
-Checklist de fechamento do wizard:
+Wizard closing checklist:
 
-- [ ] `mcp.servers.atlassian` no opencode.jsonc global — demais servers intactos
-- [ ] Sem duplicidade V1/V2 do server `atlassian`
+- [ ] `mcp.servers.atlassian` in the global opencode.jsonc — other servers intact
+- [ ] No V1/V2 duplication of the `atlassian` server
 - [ ] `✓ atlassian  connected` (OAuth via /mcps)
-- [ ] Smoke test read-only OK (search_confluence OU read_confluence)
-- [ ] **Reinício do OpenCode pendente?** — config não é hot-reloaded
-- [ ] (Opcional) seção `<!-- atlassian-mcp -->` no AGENTS.md do projeto que
-      consome páginas do Confluence, listando as tools de leitura
+- [ ] Read-only smoke test OK (search_confluence OR read_confluence)
+- [ ] **OpenCode restart pending?** — config is not hot-reloaded
+- [ ] (Optional) `<!-- atlassian-mcp -->` section in the AGENTS.md of the project
+      that consumes Confluence pages, listing the read tools
 
-## Tools disponíveis
+## Available tools
 
-| Ferramenta | Leitura | Uso |
+| Tool | Read | Use |
 |------------|---------|-----|
-| `read_confluence` | ✅ | Lê página/space do Confluence — base do import read-only (gm-confluence-import) |
-| `search_confluence` | ✅ | Busca CQL (query + limit) — resolução de lote por space |
-| `write_confluence` | ❌ no workflow | Escrita — NÃO pertence ao fluxo de import (P-05) |
+| `read_confluence` | ✅ | Reads a Confluence page/space — basis of the read-only import (gm-confluence-import) |
+| `search_confluence` | ✅ | CQL search (query + limit) — batch resolution by space |
+| `write_confluence` | ❌ in the workflow | Write — does NOT belong to the import flow (P-05) |
 
-- Todas as tools exigem **cloudId**; spaces são referenciados por
-  **spaceId numérico** (CQL aceita space key).
-- O schema retornado pelo server é autoritativo — as shapes vêm daqui,
-  nunca de memória. Ferramenta indisponível na sessão → caminho alternativo
-  é completar o setup (Passo 3-4) e reiniciar; nunca chamar tool fora do
-  catálogo.
+- All tools require **cloudId**; spaces are referenced by
+  **numeric spaceId** (CQL accepts the space key).
+- The schema returned by the server is authoritative — the shapes come
+  from it, never from memory. Tool unavailable in the session → the
+  alternative path is completing the setup (Step 3-4) and restarting; never
+  call a tool outside the catalog.
 
 ## Troubleshooting
 
-| Erro | Causa | Solução |
+| Error | Cause | Solution |
 |------|-------|---------|
-| `needs authentication` persistente | Fluxo OAuth não completado | Refazer sign-in via `/mcps`; se falhar, `opencode mcp logout atlassian` e logar de novo |
-| Server duplicado/ambíguo no /mcps | Entrada V2 (`mcp.servers.atlassian`) E V1 flat (`mcp.atlassian`) no mesmo arquivo | Manter UMA só (preferir a V2) |
-| Timeout no `mcp add` | Sem rota para o server | Verificar conectividade com `https://mcp.atlassian.com` (proxy corporativo → `HTTPS_PROXY`) |
-| Tools `*_confluence` não aparecem | Sem reinício do OpenCode ou server desabilitado | Reiniciar o OpenCode; conferir `mcp.servers.atlassian` |
-| 401/403 nas tools | Sessão OAuth expirada OU usuário sem acesso ao espaço/página (P-06 — estado legítimo) | Logout + sign-in; se persistir, a permissão é do usuário/space — não é falha de setup |
-| Ferramenta retorna 404 de página | page id de outro site/cloudId | Conferir o cloudId do site alvo (múltiplos sites = múltiplos cloudIds) |
+| Persistent `needs authentication` | OAuth flow not completed | Redo the sign-in via `/mcps`; if it fails, `opencode mcp logout atlassian` and log in again |
+| Duplicated/ambiguous server in /mcps | V2 entry (`mcp.servers.atlassian`) AND flat V1 (`mcp.atlassian`) in the same file | Keep only ONE (prefer V2) |
+| Timeout on `mcp add` | No route to the server | Check connectivity to `https://mcp.atlassian.com` (corporate proxy → `HTTPS_PROXY`) |
+| `*_confluence` tools don't appear | OpenCode not restarted or server disabled | Restart OpenCode; check `mcp.servers.atlassian` |
+| 401/403 on the tools | OAuth session expired OR user without access to the space/page (P-06 — legitimate state) | Logout + sign-in; if it persists, the permission belongs to the user/space — not a setup failure |
+| Tool returns a page 404 | page id from another site/cloudId | Check the target site's cloudId (multiple sites = multiple cloudIds) |
 
-## Modo de erro
+## Error mode
 
-- **OAuth não completa (browser falha): ABORTAR e reportar** — nunca pedir
-  para o operador COLAR token no chat com workaround; orientar logout +
-  novo sign-in.
-- **Operador tenta colar API token no chat/arquivo: recusar e orientar** —
-  no modo remote não existe token a colar (P-01; AP-01 da fundação).
-- **Server `atlassian` já existente:** idempotente — apenas validar estado
-  (autenticação + smoke test); nunca duplicar a entrada.
-- **opencode.jsonc corrompido (JSON inválido): abortar e reportar** — nunca
-  reescrever o config por conta própria; pedir correção ao operador.
-- Falha no smoke test: seguir a tabela de Troubleshooting; se persistir,
-  reportar o erro exato (mensagem da tool).
+- **OAuth doesn't complete (browser fails): ABORT and report** — never ask
+  the operator to PASTE a token in chat as a workaround; direct to logout +
+  new sign-in.
+- **Operator tries to paste an API token into chat/file: refuse and direct** —
+  in remote mode there is no token to paste (P-01; AP-01 of the foundation).
+- **`atlassian` server already exists:** idempotent — just validate the
+  state (authentication + smoke test); never duplicate the entry.
+- **Corrupted opencode.jsonc (invalid JSON): abort and report** — never
+  rewrite the config on your own; ask the operator to fix it.
+- Smoke test failure: follow the Troubleshooting table; if it persists,
+  report the exact error (tool message).
 
-## Casos de borda
+## Edge cases
 
-- **Legado v1 (`/v1/sse`):** só em compatibilidade com cliente que não
-  suporta v2 — setups novos usam `/v2/mcp` (recomendação oficial).
-  Conexões v1 existentes passam a expor tools v2 automaticamente.
-- **Bearer OAuth 2.1 (cliente manual):** modo documentado pela Atlassian
-  para clientes FORA do OpenCode (header `Authorization`) — fora do escopo
-  deste wizard; nunca introduzir bearer/token no opencode.jsonc.
-- **Troca de conta/site Atlassian:** `opencode mcp logout atlassian` +
-  novo sign-in com a conta do site alvo — não criar segunda entrada MCP;
-  múltiplos sites = cloudIds distintos na mesma conexão.
-- **Proxy corporativo:** o transporte remoto respeita `HTTPS_PROXY`;
-  configurar env var de usuário se a rede exigir.
-- **CI/automação sem browser:** fora de escopo deste wizard (OAuth precisa
-  de browser).
-- **MFA/política da org:** o consent pode exigir MFA/SSO da organização —
-  passo do operador no browser; a skill apenas aguarda o estado
-  `connected`.
+- **Legacy v1 (`/v1/sse`):** only for compatibility with a client that
+  doesn't support v2 — new setups use `/v2/mcp` (official recommendation).
+  Existing v1 connections automatically start exposing v2 tools.
+- **Bearer OAuth 2.1 (manual client):** mode documented by Atlassian
+  for clients OUTSIDE OpenCode (`Authorization` header) — out of scope
+  for this wizard; never introduce a bearer/token into the opencode.jsonc.
+- **Atlassian account/site switch:** `opencode mcp logout atlassian` +
+  new sign-in with the target site's account — do not create a second MCP
+  entry; multiple sites = distinct cloudIds on the same connection.
+- **Corporate proxy:** the remote transport respects `HTTPS_PROXY`;
+  configure the user env var if the network requires it.
+- **CI/automation without browser:** out of scope for this wizard (OAuth needs
+  a browser).
+- **MFA/org policy:** the consent may require the organization's
+  MFA/SSO — operator step in the browser; the skill only waits for the
+  `connected` state.
 
-## Formato de commit sugerido
+## Suggested commit format
 
 `feat(skills): add gm-mcp-confluence-setup (MCP Atlassian remote OAuth 2.1)`
