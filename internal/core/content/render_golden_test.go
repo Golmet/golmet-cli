@@ -46,7 +46,7 @@ func TestRenderGoldenOpencodeByteEquality(t *testing.T) {
 	goldenRoot := filepath.Join("testdata", "golden-opencode")
 
 	// Regeneração de goldens: GOLMET_UPDATE_GOLDEN=1 sobrescreve os goldens
-	// com o render corrente (use após editar coredata/sources e rever o diff).
+	// com o render corrente (use após editar coredata/full e rever o diff).
 	if os.Getenv("GOLMET_UPDATE_GOLDEN") == "1" {
 		for _, r := range rendered {
 			dst := filepath.Join(goldenRoot, filepath.FromSlash(r.Rel))

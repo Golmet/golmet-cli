@@ -1,6 +1,6 @@
 # F3_PILOTO — sample registry of the FULL batch (5 of 61 skills + 29 agents)
 # Pilot source of truth: metadata + pointer to the canonical body
-# (sources/<id>.md) in CAPABILITY language (ask/subagent/parallel —
+# (full/<id>.md) in CAPABILITY language (ask/subagent/parallel —
 # no engine tool names). The emitter (render-agents.mjs) projects
 # this registry + body into each engine's format.
 version: pilot-1
@@ -24,7 +24,7 @@ items:
     requires: [file, edit, glob, grep, shell, ask, subagent, skill, tracker, websearch]
     degrades: [webfetch, lsp, graph]
     tracker: true   # github/azure tracker content kept with a capability note
-    body: sources/gm-req.md
+    body: full/gm-req.md
 
   # ---- 2. Orchestrator SUBAGENT (static map of the phase) ----
   - id: gm-requirements-orchestrator
@@ -38,7 +38,7 @@ items:
     invokes: [gm-clarify, gm-requirements, gm-change-request, gm-scope, gm-clientreq, gm-client-report, gm-decision-log, gm-decision-audit]
     requires: [file, glob, grep, ask, skill]
     degrades: [edit]
-    body: sources/gm-requirements-orchestrator.md
+    body: full/gm-requirements-orchestrator.md
 
   # ---- 3. Backend executor SUBAGENT ----
   - id: gm-dev-backend
@@ -55,7 +55,7 @@ items:
     requires: [file, edit, glob, grep, skill, graph, shell]
     degrades: [webfetch]
     graph: true     # optional structural guidance via the graph capability
-    body: sources/gm-dev-backend.md
+    body: full/gm-dev-backend.md
 
   # ---- 4. SKILL with BASE twin (FULL edition — converges with gm-requirements BASE) ----
   - id: gm-requirements
@@ -68,7 +68,7 @@ items:
       DECISIONS.md and CHANGELOG.md as a side effect.
     requires: [file, edit, ask, tracker]
     degrades: []
-    body: sources/gm-requirements.md
+    body: full/gm-requirements.md
 
   # ---- 5. Reviewer AGENT (no twin — spec divergence: it was listed as a
   #         skill in the request; in the real tree it is an agent. Identical pipeline.) ----
@@ -84,7 +84,7 @@ items:
     invokes: [gm-quality-gates, gm-security-audit]
     requires: [file, glob, grep, skill, shell-readonly]
     degrades: [edit, write, webfetch]
-    body: sources/gm-dev-reviewer.md
+    body: full/gm-dev-reviewer.md
 
   # ================= WAVE 1 (8 no-twin items) =================
 
@@ -100,7 +100,7 @@ items:
     requires: [file, glob, grep, shell, tracking, ask]
     degrades: [edit, write]
     evals: [fixture-001]
-    body: sources/gm-dev-orchestrator.md
+    body: full/gm-dev-orchestrator.md
 
   - id: gm-dev-qa
     kind: subagent
@@ -113,7 +113,7 @@ items:
     invokes: [gm-stack-java-quarkus, gm-stack-dotnet-csharp, gm-stack-rust, gm-stack-angular]
     requires: [file, glob, grep, skill, shell]
     degrades: [edit, write, webfetch]
-    body: sources/gm-dev-qa.md
+    body: full/gm-dev-qa.md
 
   - id: gm-devops-orchestrator
     kind: subagent
@@ -127,7 +127,7 @@ items:
     requires: [file, glob, grep, shell, skill, ask, tracking]
     degrades: [edit, write]
     evals: [fixture-001]
-    body: sources/gm-devops-orchestrator.md
+    body: full/gm-devops-orchestrator.md
 
   - id: gm-quality-orchestrator
     kind: subagent
@@ -140,7 +140,7 @@ items:
     invokes: [gm-teststrategy, gm-traceability, gm-validate, gm-wiki-lint]
     requires: [file, glob, grep, skill, ask]
     degrades: [edit, write]
-    body: sources/gm-quality-orchestrator.md
+    body: full/gm-quality-orchestrator.md
 
   - id: gm-vps-setup
     kind: skill
@@ -152,7 +152,7 @@ items:
     requires: [file, glob, grep, ask, shell, ssh]
     degrades: [edit, write]
     evals: [fixture-001]
-    body: sources/gm-vps-setup.md
+    body: full/gm-vps-setup.md
 
   - id: gm-vps-troubleshoot
     kind: skill
@@ -164,7 +164,7 @@ items:
     requires: [file, glob, grep, ask, shell, ssh]
     degrades: [edit, write]
     evals: [fixture-001]
-    body: sources/gm-vps-troubleshoot.md
+    body: full/gm-vps-troubleshoot.md
 
   - id: gm-cicd-workflow
     kind: skill
@@ -175,7 +175,7 @@ items:
     requires: [file, glob, grep, write, edit, shell, ask, websearch, webfetch]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-cicd-workflow.md
+    body: full/gm-cicd-workflow.md
 
   - id: gm-observability
     kind: skill
@@ -186,7 +186,7 @@ items:
       metrics stack without validated demand.
     requires: [file, glob, grep, write, edit, shell, ask]
     degrades: []
-    body: sources/gm-observability.md
+    body: full/gm-observability.md
 
   # ================= WAVE 2 (8 with-twin items: FULL = BASE + extras) =================
 
@@ -202,7 +202,7 @@ items:
     degrades:
       ask: chat-stop
     evals: [fixture-001, fixture-002, fixture-003]
-    body: sources/gm-clarify.md
+    body: full/gm-clarify.md
 
   - id: gm-charter
     kind: skill
@@ -215,7 +215,7 @@ items:
     requires: [file, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-charter.md
+    body: full/gm-charter.md
 
   - id: gm-taskspec
     kind: skill
@@ -228,7 +228,7 @@ items:
     requires: [file, edit, write, ask]
     degrades: []
     evals: [fixture-001, fixture-002, fixture-003]
-    body: sources/gm-taskspec.md
+    body: full/gm-taskspec.md
 
   - id: gm-uispec
     kind: skill
@@ -240,7 +240,7 @@ items:
     requires: [file, edit, write]
     degrades: []
     evals: [fixture-001, fixture-002]
-    body: sources/gm-uispec.md
+    body: full/gm-uispec.md
 
   - id: gm-datamodel
     kind: skill
@@ -252,7 +252,7 @@ items:
     requires: [file, edit, write, ask]
     degrades: []
     evals: [fixture-001, fixture-002]
-    body: sources/gm-datamodel.md
+    body: full/gm-datamodel.md
 
   - id: gm-apicontracts
     kind: skill
@@ -264,7 +264,7 @@ items:
     requires: [file, edit, write]
     degrades: []
     evals: [fixture-001, fixture-002]
-    body: sources/gm-apicontracts.md
+    body: full/gm-apicontracts.md
 
   - id: gm-criteria
     kind: skill
@@ -275,7 +275,7 @@ items:
     requires: [file, edit, write]
     degrades: []
     evals: [fixture-001, fixture-002]
-    body: sources/gm-criteria.md
+    body: full/gm-criteria.md
 
   - id: gm-arch
     kind: skill
@@ -288,7 +288,7 @@ items:
     requires: [file, edit, write]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-arch.md
+    body: full/gm-arch.md
 
   # ================= WAVE 3 (6 with-twin items — CLOSES the class) =================
 
@@ -302,7 +302,7 @@ items:
     requires: [file, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-glossary.md
+    body: full/gm-glossary.md
 
   - id: gm-clientreq
     kind: skill
@@ -314,7 +314,7 @@ items:
     requires: [file, glob, grep, write, edit, shell]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-clientreq.md
+    body: full/gm-clientreq.md
 
   - id: gm-scope
     kind: skill
@@ -326,7 +326,7 @@ items:
     requires: [file, write, grep]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-scope.md
+    body: full/gm-scope.md
 
   - id: gm-teststrategy
     kind: skill
@@ -338,7 +338,7 @@ items:
     requires: [file, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-teststrategy.md
+    body: full/gm-teststrategy.md
 
   - id: gm-compliance
     kind: skill
@@ -351,7 +351,7 @@ items:
     requires: [file, glob, grep, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-compliance.md
+    body: full/gm-compliance.md
 
   - id: gm-reverse
     kind: skill
@@ -364,7 +364,7 @@ items:
     requires: [file, grep, glob, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-reverse.md
+    body: full/gm-reverse.md
 
   # ================= WAVE 4 (8 no-twin items — support/lifecycle) =================
   # Skills ABSORBED by the kit (validate, next, progress, tasks-pending,
@@ -380,7 +380,7 @@ items:
     requires: [file, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-known-error.md
+    body: full/gm-known-error.md
 
   - id: gm-incident-postmortem
     kind: skill
@@ -391,7 +391,7 @@ items:
     requires: [file, glob, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-incident-postmortem.md
+    body: full/gm-incident-postmortem.md
 
   - id: gm-migration
     kind: skill
@@ -402,7 +402,7 @@ items:
     requires: [file, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-migration.md
+    body: full/gm-migration.md
 
   - id: gm-howto
     kind: skill
@@ -413,7 +413,7 @@ items:
     requires: [file, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-howto.md
+    body: full/gm-howto.md
 
   - id: gm-handover
     kind: skill
@@ -424,7 +424,7 @@ items:
     requires: [file, glob, grep, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-handover.md
+    body: full/gm-handover.md
 
   - id: gm-decision-log
     kind: skill
@@ -434,7 +434,7 @@ items:
       legacy DEC-XXX entries. Strict mode.
     requires: [file, write, grep, glob, ask]
     degrades: []
-    body: sources/gm-decision-log.md
+    body: full/gm-decision-log.md
 
   - id: gm-drift-detector
     kind: skill
@@ -445,7 +445,7 @@ items:
     requires: [file, glob, grep, write]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-drift-detector.md
+    body: full/gm-drift-detector.md
 
   - id: gm-agent-health-monitor
     kind: skill
@@ -457,7 +457,7 @@ items:
     requires: [file, glob, grep, ask, shell]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-agent-health-monitor.md
+    body: full/gm-agent-health-monitor.md
 
   # ================= WAVE 5 (3 primaries + 3 tracker orchestrators — closes the primaries layer) =================
 
@@ -474,7 +474,7 @@ items:
     invokes: [gm-detect-onboarding, gm-prompt-gate, gm-security-audit, gm-agents-md-sync, gm-mcp-playwright-setup, gm-ui-capture, gm-validate, gm-legacy-guide]
     requires: [file, edit, glob, grep, shell, ask, subagent, skill, websearch]
     degrades: [webfetch, lsp, graph]
-    body: sources/gm-doc.md
+    body: full/gm-doc.md
 
   - id: gm-dev
     kind: primary
@@ -489,7 +489,7 @@ items:
     invokes: [gm-detect-onboarding, gm-prompt-gate, gm-mcp-playwright-setup, gm-project-retrospective]
     requires: [file, edit, glob, grep, shell, ask, subagent, skill, websearch]
     degrades: [webfetch, lsp, graph]
-    body: sources/gm-dev.md
+    body: full/gm-dev.md
 
   - id: gm-devops
     kind: primary
@@ -504,7 +504,7 @@ items:
     invokes: [gm-detect-onboarding, gm-prompt-gate, gm-vps-setup, gm-vps-troubleshoot, gm-cicd-workflow, gm-observability, gm-known-error]
     requires: [file, glob, grep, shell, ask, skill, websearch]
     degrades: [edit, write, webfetch, lsp, graph]
-    body: sources/gm-devops.md
+    body: full/gm-devops.md
 
   - id: gm-github-orchestrator
     kind: subagent
@@ -518,7 +518,7 @@ items:
     requires: [file, glob, grep, shell, ask, skill, tracker]
     degrades: [edit, write]
     tracker: true
-    body: sources/gm-github-orchestrator.md
+    body: full/gm-github-orchestrator.md
 
   - id: gm-azure-orchestrator
     kind: subagent
@@ -532,7 +532,7 @@ items:
     requires: [file, glob, grep, shell, ask, skill, tracker]
     degrades: [edit, write]
     tracker: true
-    body: sources/gm-azure-orchestrator.md
+    body: full/gm-azure-orchestrator.md
 
   - id: gm-intake-orchestrator
     kind: subagent
@@ -546,7 +546,7 @@ items:
     invokes: [gm-charter, gm-init]
     requires: [file, glob, grep, ask, skill]
     degrades: [edit, write]
-    body: sources/gm-intake-orchestrator.md
+    body: full/gm-intake-orchestrator.md
 
   # ================= WAVE 6 (11 remaining subagents — closes the runtime agents path) =================
 
@@ -562,7 +562,7 @@ items:
     invokes: [gm-compliance]
     requires: [file, glob, grep, ask, skill]
     degrades: [edit, write]
-    body: sources/gm-compliance-orchestrator.md
+    body: full/gm-compliance-orchestrator.md
 
   - id: gm-dev-frontend
     kind: subagent
@@ -578,7 +578,7 @@ items:
     invokes: [gm-stack-angular, gm-stack-react, gm-quality-gates]
     requires: [file, edit, glob, grep, shell, ask, skill]
     degrades: [graph, webfetch]
-    body: sources/gm-dev-frontend.md
+    body: full/gm-dev-frontend.md
 
   - id: gm-figma-orchestrator
     kind: subagent
@@ -592,7 +592,7 @@ items:
     invokes: [gm-figma-prompt, gm-design-brief, gm-figma-tasks, gm-mcp-figma-setup, gm-taskspec]
     requires: [file, glob, grep, ask]
     degrades: [edit, write, shell]
-    body: sources/gm-figma-orchestrator.md
+    body: full/gm-figma-orchestrator.md
 
   - id: gm-governance-orchestrator
     kind: subagent
@@ -605,7 +605,7 @@ items:
     invokes: [gm-restructure, gm-governance]
     requires: [file, glob, grep, ask, skill, shell]
     degrades: [edit, write]
-    body: sources/gm-governance-orchestrator.md
+    body: full/gm-governance-orchestrator.md
 
   - id: gm-onboarding-orchestrator
     kind: subagent
@@ -620,7 +620,7 @@ items:
     invokes: [gm-setup, gm-handover]
     requires: [file, glob, grep, ask, skill, shell]
     degrades: [edit, write]
-    body: sources/gm-onboarding-orchestrator.md
+    body: full/gm-onboarding-orchestrator.md
 
   - id: gm-reverse-orchestrator
     kind: subagent
@@ -636,7 +636,7 @@ items:
     invokes: [gm-ui-capture, gm-security-audit]
     requires: [file, glob, grep, skill, graph, shell, write]
     degrades: [edit, webfetch]
-    body: sources/gm-reverse-orchestrator.md
+    body: full/gm-reverse-orchestrator.md
 
   - id: gm-support-orchestrator
     kind: subagent
@@ -650,7 +650,7 @@ items:
     invokes: [gm-known-error, gm-migration, gm-incident-postmortem]
     requires: [file, glob, grep, ask, skill]
     degrades: [edit, write]
-    body: sources/gm-support-orchestrator.md
+    body: full/gm-support-orchestrator.md
 
   - id: gm-translation-orchestrator
     kind: subagent
@@ -664,7 +664,7 @@ items:
     invokes: [gm-datamodel, gm-apicontracts, gm-uispec, gm-arch, gm-glossary, gm-criteria, gm-taskspec]
     requires: [file, glob, grep, ask, skill]
     degrades: [edit, write]
-    body: sources/gm-translation-orchestrator.md
+    body: full/gm-translation-orchestrator.md
 
   - id: gm-workflow-builder
     kind: subagent
@@ -680,7 +680,7 @@ items:
     invokes: [gm-subagent-creator, gm-primary-agent-creator, gm-skill-creator, gm-domain-research, gm-registry-render]
     requires: [file, edit, glob, grep, shell, ask, skill, websearch]
     degrades: [webfetch]
-    body: sources/gm-workflow-builder.md
+    body: full/gm-workflow-builder.md
 
   - id: gm-workflow-improver
     kind: subagent
@@ -695,7 +695,7 @@ items:
     invokes: [gm-registry-render, gm-agent-health-monitor]
     requires: [file, edit, glob, grep, shell, ask, skill]
     degrades: [webfetch]
-    body: sources/gm-workflow-improver.md
+    body: full/gm-workflow-improver.md
 
   # ================= WAVE 7 (7 skills — closes the component creation path; dependencies of gm-workflow-builder) =================
 
@@ -711,7 +711,7 @@ items:
     invokes: []
     requires: [file, edit, glob, grep, ask]
     degrades: [webfetch]
-    body: sources/gm-registry-render.md
+    body: full/gm-registry-render.md
 
   - id: gm-skill-creator
     kind: skill
@@ -726,7 +726,7 @@ items:
     invokes: []
     requires: [file, write, glob, grep, ask, skill]
     degrades: [webfetch]
-    body: sources/gm-skill-creator.md
+    body: full/gm-skill-creator.md
 
   - id: gm-subagent-creator
     kind: skill
@@ -740,7 +740,7 @@ items:
     invokes: []
     requires: [file, write, glob, grep, ask, skill]
     degrades: [webfetch]
-    body: sources/gm-subagent-creator.md
+    body: full/gm-subagent-creator.md
 
   - id: gm-primary-agent-creator
     kind: skill
@@ -754,7 +754,7 @@ items:
     invokes: []
     requires: [file, write, glob, grep, ask, skill]
     degrades: [webfetch]
-    body: sources/gm-primary-agent-creator.md
+    body: full/gm-primary-agent-creator.md
 
   - id: gm-domain-research
     kind: skill
@@ -769,7 +769,7 @@ items:
     invokes: []
     requires: [file, write, glob, grep, shell, ask, websearch]
     degrades: [edit]
-    body: sources/gm-domain-research.md
+    body: full/gm-domain-research.md
 
   - id: gm-skill-evolution
     kind: skill
@@ -783,7 +783,7 @@ items:
     invokes: [gm-project-retrospective, gm-metrics-collector]
     requires: [file, edit, glob, grep, ask, skill]
     degrades: [webfetch]
-    body: sources/gm-skill-evolution.md
+    body: full/gm-skill-evolution.md
 
   - id: gm-traceability
     kind: skill
@@ -797,7 +797,7 @@ items:
     invokes: []
     requires: [file, grep, write, glob]
     degrades: [edit, webfetch]
-    body: sources/gm-traceability.md
+    body: full/gm-traceability.md
 
   # ================= WAVE 8 (5 stack playbooks + 3 quality — the densest remaining ones) =================
 
@@ -814,7 +814,7 @@ items:
     invokes: [gm-stack-boilerplate]
     requires: [file, glob, grep, shell]
     degrades: [edit, write, webfetch]
-    body: sources/gm-stack-dotnet-csharp.md
+    body: full/gm-stack-dotnet-csharp.md
 
   - id: gm-stack-angular
     kind: skill
@@ -828,7 +828,7 @@ items:
     invokes: []
     requires: [file, glob, grep, shell]
     degrades: [edit, write, webfetch]
-    body: sources/gm-stack-angular.md
+    body: full/gm-stack-angular.md
 
   - id: gm-stack-rust
     kind: skill
@@ -842,7 +842,7 @@ items:
     invokes: []
     requires: [file, glob, grep, shell]
     degrades: [edit, write, webfetch]
-    body: sources/gm-stack-rust.md
+    body: full/gm-stack-rust.md
 
   - id: gm-stack-java-quarkus
     kind: skill
@@ -858,7 +858,7 @@ items:
     invokes: []
     requires: [file, glob, grep, shell]
     degrades: [edit, write, webfetch]
-    body: sources/gm-stack-java-quarkus.md
+    body: full/gm-stack-java-quarkus.md
 
   - id: gm-stack-boilerplate
     kind: skill
@@ -873,7 +873,7 @@ items:
     invokes: []
     requires: [file, glob, shell, ask]
     degrades: [edit, write, webfetch]
-    body: sources/gm-stack-boilerplate.md
+    body: full/gm-stack-boilerplate.md
 
   - id: gm-quality-gates
     kind: skill
@@ -888,7 +888,7 @@ items:
     invokes: []
     requires: [file, glob, grep, shell]
     degrades: [edit, write, webfetch]
-    body: sources/gm-quality-gates.md
+    body: full/gm-quality-gates.md
 
   - id: gm-security-audit
     kind: skill
@@ -904,7 +904,7 @@ items:
     invokes: [gm-domain-research]
     requires: [file, glob, grep, shell, write, ask]
     degrades: [edit, webfetch]
-    body: sources/gm-security-audit.md
+    body: full/gm-security-audit.md
 
   - id: gm-agents-md-sync
     kind: skill
@@ -918,7 +918,7 @@ items:
     invokes: []
     requires: [file, edit, glob, grep, ask, write]
     degrades: [webfetch]
-    body: sources/gm-agents-md-sync.md
+    body: full/gm-agents-md-sync.md
 
   # ================= WAVE 9 (12 items — tracker + figma/reverse + docs/requirements) =================
 
@@ -935,7 +935,7 @@ items:
     requires: [file, write, glob, shell, ask, tracker]
     degrades: [edit]
     tracker: true
-    body: sources/gm-gh-issue-creator.md
+    body: full/gm-gh-issue-creator.md
 
   - id: gm-gh-pr-creator
     kind: skill
@@ -950,7 +950,7 @@ items:
     requires: [file, shell, ask, tracker]
     degrades: [edit, write]
     tracker: true
-    body: sources/gm-gh-pr-creator.md
+    body: full/gm-gh-pr-creator.md
 
   - id: gm-azure-workitem-creator
     kind: skill
@@ -966,7 +966,7 @@ items:
     requires: [file, write, glob, ask, tracker]
     degrades: [edit, shell]
     tracker: true
-    body: sources/gm-azure-workitem-creator.md
+    body: full/gm-azure-workitem-creator.md
 
   - id: gm-figma-prompt
     kind: skill
@@ -979,7 +979,7 @@ items:
     invokes: []
     requires: [file, glob, shell, ask]
     degrades: [edit, write]
-    body: sources/gm-figma-prompt.md
+    body: full/gm-figma-prompt.md
 
   - id: gm-figma-tasks
     kind: skill
@@ -994,7 +994,7 @@ items:
     invokes: [gm-taskspec]
     requires: [file, edit, write, glob, grep, ask]
     degrades: [shell, webfetch]
-    body: sources/gm-figma-tasks.md
+    body: full/gm-figma-tasks.md
 
   - id: gm-ui-capture
     kind: skill
@@ -1009,7 +1009,7 @@ items:
     invokes: []
     requires: [file, write, glob, grep]
     degrades: [edit, shell, webfetch]
-    body: sources/gm-ui-capture.md
+    body: full/gm-ui-capture.md
 
   - id: gm-design-brief
     kind: skill
@@ -1023,7 +1023,7 @@ items:
     invokes: [gm-figma-prompt]
     requires: [file, edit, write, glob, grep, ask]
     degrades: [shell, webfetch]
-    body: sources/gm-design-brief.md
+    body: full/gm-design-brief.md
 
   - id: gm-init
     kind: skill
@@ -1038,7 +1038,7 @@ items:
     invokes: [gm-restructure]
     requires: [file, write, edit, glob]
     degrades: [shell, webfetch]
-    body: sources/gm-init.md
+    body: full/gm-init.md
 
   - id: gm-change-request
     kind: skill
@@ -1053,7 +1053,7 @@ items:
     invokes: [gm-figma-prompt, gm-figma-tasks, gm-datamodel, gm-apicontracts, gm-uispec]
     requires: [file, write, ask]
     degrades: [edit, shell, webfetch]
-    body: sources/gm-change-request.md
+    body: full/gm-change-request.md
 
   - id: gm-client-report
     kind: skill
@@ -1067,7 +1067,7 @@ items:
     invokes: []
     requires: [file, write, glob, grep, ask]
     degrades: [edit, shell, webfetch]
-    body: sources/gm-client-report.md
+    body: full/gm-client-report.md
 
   - id: gm-detect-onboarding
     kind: skill
@@ -1081,7 +1081,7 @@ items:
     invokes: []
     requires: [file, glob]
     degrades: [shell]
-    body: sources/gm-detect-onboarding.md
+    body: full/gm-detect-onboarding.md
 
   - id: gm-restructure
     kind: skill
@@ -1097,7 +1097,7 @@ items:
     invokes: [gm-taskspec]
     requires: [file, write, edit, glob, grep, ask]
     degrades: [shell, webfetch]
-    body: sources/gm-restructure.md
+    body: full/gm-restructure.md
 
   # ================= WAVE 10 (9 meta/workflow items — CLOSES THE BATCH; GSD sync skill EXCLUDED by primary decision — runtime-layer, DR of external integrations) =================
 
@@ -1114,7 +1114,7 @@ items:
     invokes: []
     requires: [file, ask]
     degrades: [edit, write, shell, webfetch]
-    body: sources/gm-prompt-gate.md
+    body: full/gm-prompt-gate.md
 
   - id: gm-knowledge-auditor
     kind: skill
@@ -1130,7 +1130,7 @@ items:
     invokes: [gm-perf-auditor]
     requires: [file, glob, shell, ask, skill]
     degrades: [edit, write, webfetch]
-    body: sources/gm-knowledge-auditor.md
+    body: full/gm-knowledge-auditor.md
 
   - id: gm-knowledge-graph
     kind: skill
@@ -1146,7 +1146,7 @@ items:
     invokes: [gm-domain-research, gm-workflow-improver]
     requires: [file, glob, shell, ask]
     degrades: [edit, write, webfetch]
-    body: sources/gm-knowledge-graph.md
+    body: full/gm-knowledge-graph.md
 
   - id: gm-knowledge-route
     kind: skill
@@ -1173,7 +1173,7 @@ items:
     domain: meta
     requires: [file, glob, grep, ask, skill]
     degrades: [edit, write, webfetch]
-    body: sources/gm-knowledge-route.md
+    body: full/gm-knowledge-route.md
 
   - id: gm-knowledge-router
     kind: subagent
@@ -1194,7 +1194,7 @@ items:
     invokes: [gm-domain-research, gm-metrics-collector, gm-pattern-extractor, gm-skill-creator]
     requires: [file, glob, grep, ask, skill]
     degrades: [edit, write]
-    body: sources/gm-knowledge-router.agent.md
+    body: full/gm-knowledge-router.agent.md
 
   - id: gm-rule-keeper
     kind: skill
@@ -1216,7 +1216,7 @@ items:
       faz X".
     requires: [file, write, edit, glob, grep, shell, ask]
     degrades: [webfetch]
-    body: sources/gm-rule-keeper.md
+    body: full/gm-rule-keeper.md
 
   - id: gm-pattern-extractor
     kind: skill
@@ -1232,7 +1232,7 @@ items:
     invokes: []
     requires: [file, write, glob, grep, ask]
     degrades: [edit, shell, webfetch]
-    body: sources/gm-pattern-extractor.md
+    body: full/gm-pattern-extractor.md
 
   - id: gm-project-retrospective
     kind: skill
@@ -1246,7 +1246,7 @@ items:
     invokes: [gm-pattern-extractor, gm-metrics-collector]
     requires: [file, write, glob, grep, ask, skill]
     degrades: [edit, shell, webfetch]
-    body: sources/gm-project-retrospective.md
+    body: full/gm-project-retrospective.md
 
   - id: gm-metrics-collector
     kind: skill
@@ -1262,7 +1262,7 @@ items:
     invokes: []
     requires: [file, write, glob, grep, ask]
     degrades: [edit, shell, webfetch]
-    body: sources/gm-metrics-collector.md
+    body: full/gm-metrics-collector.md
 
   - id: gm-nuance-collector
     kind: skill
@@ -1287,7 +1287,7 @@ items:
     invokes: []
     requires: [file, write, edit, glob, grep, ask]
     degrades: [shell, webfetch]
-    body: sources/gm-nuance-collector.md
+    body: full/gm-nuance-collector.md
 
   - id: gm-perf-auditor
     kind: skill
@@ -1304,7 +1304,7 @@ items:
     invokes: [gm-metrics-collector]
     requires: [file, write, shell, ask, skill]
     degrades: [edit, glob, webfetch]
-    body: sources/gm-perf-auditor.md
+    body: full/gm-perf-auditor.md
 
   - id: gm-typesafe-ai
     kind: skill
@@ -1318,7 +1318,7 @@ items:
     invokes: []
     requires: [file]
     degrades: [edit, write, shell, webfetch]
-    body: sources/gm-typesafe-ai.md
+    body: full/gm-typesafe-ai.md
 
   - id: gm-split-commits-by-diff
     kind: skill
@@ -1332,7 +1332,7 @@ items:
     invokes: []
     requires: [file, shell]
     degrades: [edit, write, webfetch]
-    body: sources/gm-split-commits-by-diff.md
+    body: full/gm-split-commits-by-diff.md
   - id: gm-legacy-guide
     kind: skill
     replaces: null
@@ -1349,7 +1349,7 @@ items:
       traces to reverse, DECISIONS or code with path.
     requires: [file, shell]
     degrades: []
-    body: sources/gm-legacy-guide.md
+    body: full/gm-legacy-guide.md
   - id: gm-dba
     kind: skill
     replaces: null        # new kit-native (like gm-adopt/gm-legacy-guide)
@@ -1365,7 +1365,7 @@ items:
     requires: [file, shell, mcp]
     degrades:
       mcp: shell
-    body: sources/gm-dba.md
+    body: full/gm-dba.md
 
   # ================= WAVE 11 (4 pack components — embedded L2 authoring layer: closes the batch at 93 items = 68 skills + 4 primary + 21 subagents) =================
 
@@ -1386,7 +1386,7 @@ items:
     requires: [file, write, glob, grep, shell, ask]
     degrades: [edit, webfetch]
     evals: [fixture-001]
-    body: sources/gm-pack-scaffold.md
+    body: full/gm-pack-scaffold.md
 
   - id: gm-pack-publish
     kind: skill
@@ -1404,7 +1404,7 @@ items:
     requires: [file, glob, grep, shell, ask]
     degrades: [edit, write, webfetch]
     evals: [fixture-001]
-    body: sources/gm-pack-publish.md
+    body: full/gm-pack-publish.md
 
   - id: gm-pack-update
     kind: skill
@@ -1421,7 +1421,7 @@ items:
     requires: [file, glob, grep, shell, ask]
     degrades: [edit, write, webfetch]
     evals: [fixture-001]
-    body: sources/gm-pack-update.md
+    body: full/gm-pack-update.md
 
   - id: gm-pack-orchestrator
     kind: subagent
@@ -1437,12 +1437,12 @@ items:
     invokes: [gm-pack-scaffold, gm-pack-publish, gm-pack-update]
     requires: [file, glob, grep, shell, ask, skill]
     degrades: [edit, write]
-    body: sources/gm-pack-orchestrator.md
+    body: full/gm-pack-orchestrator.md
 
   # ---- G2: embedded personal components (wave M3 "config dies for good") ----
   # sources: runtime config (~/.config/opencode) - 21 skills + 5 agents;
   # coexisting skill+agent ids point to distinct bodies
-  # (sources/<id>.md vs sources/<id>.agent.md)
+  # (full/<id>.md vs full/<id>.agent.md)
 
   - id: gm-setup
     kind: skill
@@ -1469,7 +1469,7 @@ items:
       do workflow" or when migrating machines.
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-aws-setup, gm-azure-setup, gm-clarify, gm-decision-audit, gm-decision-log, gm-dev-backend, gm-dev-frontend, gm-gh-issue-creator, gm-gh-pr-creator, gm-gh-setup, gm-jev-classifier, gm-jev-setup, gm-mcp-context7-setup, gm-next, gm-onboarding-orchestrator, gm-prompt-gate, gm-quality-gates, gm-upgrade]
-    body: sources/gm-setup.md
+    body: full/gm-setup.md
 
   - id: gm-aws-setup
     kind: skill
@@ -1492,7 +1492,7 @@ items:
       "perfil aws" or "onboarding aws".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-gh-setup, gm-setup]
-    body: sources/gm-aws-setup.md
+    body: full/gm-aws-setup.md
 
   - id: gm-azure-setup
     kind: skill
@@ -1509,7 +1509,7 @@ items:
       boards ao opencode" or "onboarding azure".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-azure-orchestrator, gm-azure-workitem-creator, gm-gh-setup, gm-setup]
-    body: sources/gm-azure-setup.md
+    body: full/gm-azure-setup.md
 
   - id: gm-gh-setup
     kind: skill
@@ -1523,7 +1523,7 @@ items:
       "instalar gh" or "onboarding github".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-gh-issue-creator, gm-gh-pr-creator, gm-github-orchestrator, gm-setup]
-    body: sources/gm-gh-setup.md
+    body: full/gm-gh-setup.md
 
   - id: gm-jev-setup
     kind: skill
@@ -1543,7 +1543,7 @@ items:
       "setup jev", "verificar o jev" or reports "jev_classify ausente".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-aws-setup, gm-decision-audit, gm-jev-classifier, gm-prompt-gate, gm-quality-gates, gm-setup, gm-typesafe-ai]
-    body: sources/gm-jev-setup.md
+    body: full/gm-jev-setup.md
 
   - id: gm-mcp-codegraph-setup
     kind: skill
@@ -1562,7 +1562,7 @@ items:
       "codebase-memory-mcp".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-gh-setup, gm-reverse-orchestrator]
-    body: sources/gm-mcp-codegraph-setup.md
+    body: full/gm-mcp-codegraph-setup.md
 
   - id: gm-mcp-context7-setup
     kind: skill
@@ -1584,7 +1584,7 @@ items:
       context7", "conectar context7 ao opencode" or "docs de libs no
       agente".
     requires: [file, edit, glob, grep, shell, ask]
-    body: sources/gm-mcp-context7-setup.md
+    body: full/gm-mcp-context7-setup.md
 
   - id: gm-mcp-figma-setup
     kind: skill
@@ -1600,7 +1600,7 @@ items:
       figma developer mcp".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-figma-tasks]
-    body: sources/gm-mcp-figma-setup.md
+    body: full/gm-mcp-figma-setup.md
 
   - id: gm-mcp-hostinger-setup
     kind: skill
@@ -1619,7 +1619,7 @@ items:
       opencode" or "conectar hostinger".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-vps-setup, gm-vps-troubleshoot]
-    body: sources/gm-mcp-hostinger-setup.md
+    body: full/gm-mcp-hostinger-setup.md
 
   - id: gm-mcp-playwright-setup
     kind: skill
@@ -1631,7 +1631,7 @@ items:
       "conectar playwright ao opencode", "criar profile de conexão
       playwright".
     requires: [file, edit, glob, grep, shell, ask]
-    body: sources/gm-mcp-playwright-setup.md
+    body: full/gm-mcp-playwright-setup.md
 
   - id: gm-mcp-postgres-setup
     kind: skill
@@ -1643,7 +1643,7 @@ items:
       banco", "conectar postgres ao opencode", "criar profile de conexão
       postgres".
     requires: [file, edit, glob, grep, shell, ask]
-    body: sources/gm-mcp-postgres-setup.md
+    body: full/gm-mcp-postgres-setup.md
 
   - id: gm-mcp-sqlite-setup
     kind: skill
@@ -1660,7 +1660,7 @@ items:
       "configurar MCP SQLite", "setup sqlite mcp", "conectar sqlite ao
       opencode" or "mcp de banco sqlite".
     requires: [file, edit, glob, grep, shell, ask]
-    body: sources/gm-mcp-sqlite-setup.md
+    body: full/gm-mcp-sqlite-setup.md
 
   - id: gm-skill-eval
     kind: skill
@@ -1676,7 +1676,7 @@ items:
       after skill edits.
     requires: [file, glob, grep, shell]
     invokes: [gm-datamodel, gm-gh-issue-creator, gm-taskspec]
-    body: sources/gm-skill-eval.md
+    body: full/gm-skill-eval.md
 
   - id: gm-next
     kind: skill
@@ -1690,7 +1690,7 @@ items:
       or "auto-routing".
     requires: [file, glob, grep, shell]
     invokes: [gm-apicontracts, gm-arch, gm-change-request, gm-charter, gm-clarify, gm-clientreq, gm-criteria, gm-cr-propagation-guard, gm-datamodel, gm-figma-prompt, gm-glossary, gm-howto, gm-init, gm-known-error, gm-migration, gm-progress, gm-requirements, gm-restructure, gm-reverse, gm-scope, gm-taskspec, gm-teststrategy, gm-traceability, gm-uispec, gm-validate]
-    body: sources/gm-next.md
+    body: full/gm-next.md
 
   - id: gm-progress
     kind: skill
@@ -1703,7 +1703,7 @@ items:
       "onde estamos" or "relatório para reunião".
     requires: [file, glob, grep, shell]
     invokes: [gm-charter, gm-clarify, gm-cr-propagation-guard, gm-next, gm-requirements, gm-restructure, gm-traceability, gm-validate]
-    body: sources/gm-progress.md
+    body: full/gm-progress.md
 
   - id: gm-tasks-pending
     kind: skill
@@ -1727,7 +1727,7 @@ items:
       "tasks pendentes do <sistema>".
     requires: [file, glob, grep, shell]
     invokes: [gm-charter, gm-dev, gm-gh-issue-creator, gm-github-orchestrator, gm-next, gm-progress, gm-quality-orchestrator, gm-taskspec, gm-validate]
-    body: sources/gm-tasks-pending.md
+    body: full/gm-tasks-pending.md
 
   - id: gm-cr-propagation-guard
     kind: skill
@@ -1740,7 +1740,7 @@ items:
       staleness" or "atualizar PROPAGATION_STATUS".
     requires: [file, glob, grep, shell]
     invokes: [gm-restructure, gm-validate]
-    body: sources/gm-cr-propagation-guard.md
+    body: full/gm-cr-propagation-guard.md
 
   - id: gm-decision-audit
     kind: skill
@@ -1756,7 +1756,7 @@ items:
       audit).
     requires: [file, glob, grep, shell]
     invokes: [gm-decision-log, gm-jev-classifier, gm-restructure, gm-skill-eval, gm-validate]
-    body: sources/gm-decision-audit.md
+    body: full/gm-decision-audit.md
 
   - id: gm-governance
     kind: skill
@@ -1767,7 +1767,7 @@ items:
       "revisar CONSTITUTION", "atualizar princípios do produto",
       "governança do workflow" or "revisar PRODUCT_GOAL".
     requires: [file, edit, glob, grep, ask]
-    body: sources/gm-governance.md
+    body: full/gm-governance.md
 
   - id: gm-adopt
     kind: skill
@@ -1777,7 +1777,7 @@ items:
       apply → validate tolerant → correction → strict), agent conducts
       and kit executes.
     requires: [file, edit, glob, grep, shell, ask]
-    body: sources/gm-adopt.md
+    body: full/gm-adopt.md
 
   - id: gm-validate
     kind: skill
@@ -1790,7 +1790,7 @@ items:
       "validação do módulo".
     requires: [file, glob, grep, shell]
     invokes: [gm-apicontracts, gm-compliance, gm-compliance-orchestrator, gm-datamodel, gm-doc, gm-drift-detector, gm-jev-classifier, gm-requirements, gm-restructure]
-    body: sources/gm-validate.md
+    body: full/gm-validate.md
 
   - id: gm-wiki-lint
     kind: skill
@@ -1805,7 +1805,7 @@ items:
       lint", "contradições nos docs" or "validar estrutura".
     requires: [file, glob, grep, shell]
     invokes: [gm-decision-audit, gm-drift-detector, gm-registry-render, gm-restructure, gm-validate]
-    body: sources/gm-wiki-lint.md
+    body: full/gm-wiki-lint.md
 
   - id: gm-next
     kind: subagent
@@ -1819,7 +1819,7 @@ items:
     temperature: 0.1
     requires: [file, glob, grep, shell]
     invokes: [gm-apicontracts, gm-charter, gm-clarify, gm-datamodel, gm-init, gm-requirements, gm-teststrategy, gm-traceability, gm-validate]
-    body: sources/gm-next.agent.md
+    body: full/gm-next.agent.md
 
   - id: gm-progress
     kind: subagent
@@ -1834,7 +1834,7 @@ items:
     temperature: 0.1
     requires: [file, glob, grep, shell]
     invokes: [gm-clarify, gm-cr-propagation-guard, gm-next, gm-traceability]
-    body: sources/gm-progress.agent.md
+    body: full/gm-progress.agent.md
 
   - id: gm-tasks-pending
     kind: subagent
@@ -1853,7 +1853,7 @@ items:
     temperature: 0.1
     requires: [file, glob, grep, shell]
     invokes: [gm-charter, gm-taskspec]
-    body: sources/gm-tasks-pending.agent.md
+    body: full/gm-tasks-pending.agent.md
 
   - id: gm-cr-propagation-guard
     kind: subagent
@@ -1868,7 +1868,7 @@ items:
     temperature: 0.1
     requires: [file, glob, grep, shell]
     invokes: [gm-apicontracts, gm-arch, gm-criteria, gm-datamodel, gm-glossary, gm-requirements, gm-uispec]
-    body: sources/gm-cr-propagation-guard.agent.md
+    body: full/gm-cr-propagation-guard.agent.md
 
   - id: gm-jev-classifier
     kind: subagent
@@ -1885,7 +1885,7 @@ items:
     requires: []
     degrades: []
     invokes: [gm-decision-audit, gm-quality-gates]
-    body: sources/gm-jev-classifier.agent.md
+    body: full/gm-jev-classifier.agent.md
 
   # ================= WAVE 12 (IMP-007 — TEMPORARY Confluence → docs-in-repo bridge; EXPLICIT operator trigger, NO invocation edge from agents; candidates for removal when the migration completes) =================
 
@@ -1908,7 +1908,7 @@ items:
       confluence ao opencode" or "configurar atlassian mcp".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-confluence-import]
-    body: sources/gm-mcp-confluence-setup.md
+    body: full/gm-mcp-confluence-setup.md
 
   - id: gm-confluence-import
     kind: skill
@@ -1932,5 +1932,5 @@ items:
     requires: [file, write, glob, grep, ask, mcp]
     degrades: [edit, shell]
     evals: [fixture-001]
-    body: sources/gm-confluence-import.md
+    body: full/gm-confluence-import.md
 

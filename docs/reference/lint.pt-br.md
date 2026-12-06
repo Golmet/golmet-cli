@@ -84,7 +84,7 @@ Testes: `TestL5NamesPTAndNonKebab`.
 ## L6 — componentes fantasmas (error em sources / warning em docs)
 
 Uma menção `gm-*` que não está no registry. **Error** em
-`coredata/sources` (o contrato vivo), **warning** em docs (prosa
+`coredata/full` (o contrato vivo), **warning** em docs (prosa
 histórica). A primeira execução real pegou dez nomes de componentes
 mal-escritos nas sources do kit (ex.: `gm-task-spec` → `gm-taskspec`) mais
 `invokes` quebrados do registry.

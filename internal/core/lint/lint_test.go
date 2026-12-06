@@ -21,13 +21,13 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// kitFixture monta um sandbox kit mínimo: registry + sources/rules/docs.
+// kitFixture monta um sandbox kit mínimo: registry + full/rules/docs.
 func kitFixture(t *testing.T) string {
 	t.Helper()
 	ws := t.TempDir()
-	os.MkdirAll(filepath.Join(ws, "coredata", "sources"), 0o755)
+	os.MkdirAll(filepath.Join(ws, "coredata", "full"), 0o755)
 	os.WriteFile(filepath.Join(ws, "coredata", "registry.yaml"), []byte(
-		"version: pilot-1\nitems:\n  - id: gm-a\n    kind: skill\n    body: sources/gm-a.md\n"), 0o644)
+		"version: pilot-1\nitems:\n  - id: gm-a\n    kind: skill\n    body: full/gm-a.md\n"), 0o644)
 	return ws
 }
 
@@ -54,7 +54,7 @@ func runLint(t *testing.T, ws, home string) *Report {
 
 func TestL1DeadRefsAndFalsePositives(t *testing.T) {
 	ws := kitFixture(t)
-	src := filepath.Join(ws, "coredata", "sources", "gm-a.md")
+	src := filepath.Join(ws, "coredata", "full", "gm-a.md")
 	os.WriteFile(src, []byte(strings.Join([]string{
 		"- [ok](README.md) e `FORMAT.md` — existem na raiz do kit",
 		"- `docs/guia.md` — existe em docs/",
@@ -227,7 +227,7 @@ func TestL5NamesPTAndNonKebab(t *testing.T) {
 
 func TestL6GhostsByContext(t *testing.T) {
 	ws := kitFixture(t)
-	os.WriteFile(filepath.Join(ws, "coredata", "sources", "gm-a.md"), []byte("usa `gm-fantasma` e `gm-a` ok\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "coredata", "full", "gm-a.md"), []byte("usa `gm-fantasma` e `gm-a` ok\n"), 0o644)
 	os.MkdirAll(filepath.Join(ws, "docs"), 0o755)
 	os.WriteFile(filepath.Join(ws, "docs", "historia.md"), []byte("no passado o `gm-antigo` existia\n"), 0o644)
 
@@ -237,7 +237,7 @@ func TestL6GhostsByContext(t *testing.T) {
 		t.Fatalf("L6 = %+v, want 2 (gm-fantasma error em source, gm-antigo warning em docs)", l6)
 	}
 	for _, f := range l6 {
-		if f.File == "coredata/sources/gm-a.md" && f.Severity != "error" {
+		if f.File == "coredata/full/gm-a.md" && f.Severity != "error" {
 			t.Errorf("fantasma em source deveria ser error: %+v", f)
 		}
 		if f.File == "docs/historia.md" && f.Severity != "warning" {
@@ -271,20 +271,20 @@ func TestL7CanonicalStructure(t *testing.T) {
 		t.Fatalf("L7 = %+v, want 2 error (uploads, downloads)", l7)
 	}
 
-	// kit: coredata com dir extra + sources com subdir + skills != 16
+	// kit: coredata com dir extra + full com subdir + minimum != 16
 	ws := kitFixture(t)
 	os.MkdirAll(filepath.Join(ws, "coredata", "extra"), 0o755)
-	os.MkdirAll(filepath.Join(ws, "coredata", "sources", "aninhado"), 0o755)
-	os.MkdirAll(filepath.Join(ws, "skills"), 0o755)
+	os.MkdirAll(filepath.Join(ws, "coredata", "full", "aninhado"), 0o755)
+	os.MkdirAll(filepath.Join(ws, "coredata", "minimum"), 0o755)
 	for i := 0; i < 15; i++ {
-		d := filepath.Join(ws, "skills", "gm-"+string(rune('a'+i)))
+		d := filepath.Join(ws, "coredata", "minimum", "gm-"+string(rune('a'+i)))
 		os.MkdirAll(d, 0o755)
 		os.WriteFile(filepath.Join(d, "SKILL.md"), []byte("---\nname: x\n---\n"), 0o644)
 	}
 	rep2 := runLint(t, ws, t.TempDir())
 	l7kit := findingsOf(rep2, "L7")
 	if len(l7kit) != 3 {
-		t.Fatalf("L7 kit = %+v, want 3 (coredata/extra, sources/aninhado, skills != 16)", l7kit)
+		t.Fatalf("L7 kit = %+v, want 3 (coredata/extra, full/aninhado, minimum != 16)", l7kit)
 	}
 }
 
@@ -292,7 +292,7 @@ func TestL7CanonicalStructure(t *testing.T) {
 
 func TestLintCleanSandboxAndInvalidWorkspace(t *testing.T) {
 	ws := kitFixture(t)
-	os.WriteFile(filepath.Join(ws, "coredata", "sources", "gm-a.md"), []byte("- `gm-a.md` no registry e `FORMAT.md` na raiz\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "coredata", "full", "gm-a.md"), []byte("- `gm-a.md` no registry e `FORMAT.md` na raiz\n"), 0o644)
 	os.WriteFile(filepath.Join(ws, "FORMAT.md"), []byte("formato\n"), 0o644)
 	rep := runLint(t, ws, t.TempDir())
 	if rep.Errors != 0 || rep.Warnings != 0 {

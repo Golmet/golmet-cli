@@ -291,7 +291,7 @@ func Run(opt Options) (*Report, error) {
 	// ---- alvos de scan ----
 	var kitMDs []string // rel ao ws
 	if kitMode {
-		kitMDs = append(kitMDs, mdFilesUnder(ws, "coredata/sources")...)
+		kitMDs = append(kitMDs, mdFilesUnder(ws, "coredata/full")...)
 		kitMDs = append(kitMDs, mdFilesUnder(ws, "coredata/rules")...)
 		kitMDs = append(kitMDs, mdFilesUnder(ws, "docs")...)
 		kitMDs = append(kitMDs, mdFilesUnder(ws, "")...)
@@ -708,8 +708,8 @@ func lintL5(rep *Report, ws string, kitMode bool, configRoot string) {
 	if !kitMode {
 		return
 	}
-	// kit: coredata/sources flat — base sans extensão em kebab
-	if entries, err := os.ReadDir(filepath.Join(ws, "coredata", "sources")); err == nil {
+	// kit: coredata/full flat — base sans extensão em kebab
+	if entries, err := os.ReadDir(filepath.Join(ws, "coredata", "full")); err == nil {
 		for _, e := range entries {
 			if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") {
 				continue
@@ -717,15 +717,15 @@ func lintL5(rep *Report, ws string, kitMode bool, configRoot string) {
 			base := strings.TrimSuffix(e.Name(), ".agent.md")
 			base = strings.TrimSuffix(base, ".md")
 			if !kebabOK(base) {
-				flag("coredata/sources/"+e.Name(), e.Name(), kebabFix)
+				flag("coredata/full/"+e.Name(), e.Name(), kebabFix)
 			}
 		}
 	}
-	// kit: skills/ raiz — dirs em kebab
-	if entries, err := os.ReadDir(filepath.Join(ws, "skills")); err == nil {
+	// kit: coredata/minimum — dirs em kebab
+	if entries, err := os.ReadDir(filepath.Join(ws, "coredata", "minimum")); err == nil {
 		for _, e := range entries {
 			if e.IsDir() && !kebabOK(e.Name()) {
-				flag("skills/"+e.Name(), e.Name(), kebabFix)
+				flag("coredata/minimum/"+e.Name(), e.Name(), kebabFix)
 			}
 		}
 	}
@@ -839,7 +839,7 @@ func lintL6(rep *Report, ws string, kitMode bool, configRoot string, kitMDs []st
 				continue
 			}
 			sev := "warning"
-			if strings.HasPrefix(rel, "coredata/sources/") || strings.HasPrefix(rel, "coredata/rules/") {
+			if strings.HasPrefix(rel, "coredata/full/") || strings.HasPrefix(rel, "coredata/rules/") {
 				sev = "error"
 			}
 			scan(rel, filepath.Join(ws, filepath.FromSlash(rel)), sev)
@@ -868,7 +868,7 @@ func lintL7(rep *Report, ws string, kitMode bool, configRoot string) {
 	if kitMode {
 		if entries, err := os.ReadDir(filepath.Join(ws, "coredata")); err == nil {
 			for _, e := range entries {
-				if e.IsDir() && !containsStr([]string{"sources", "rules", "templates"}, e.Name()) {
+				if e.IsDir() && !containsStr([]string{"full", "minimum", "rules", "templates"}, e.Name()) {
 					structErr("coredata/"+e.Name(), i18n.T("lint.l7_coredata_dir"),
 						i18n.T("lint.l7_coredata_dir_fix"))
 				}
@@ -878,28 +878,28 @@ func lintL7(rep *Report, ws string, kitMode bool, configRoot string) {
 				}
 			}
 		}
-		if entries, err := os.ReadDir(filepath.Join(ws, "coredata", "sources")); err == nil {
+		if entries, err := os.ReadDir(filepath.Join(ws, "coredata", "full")); err == nil {
 			for _, e := range entries {
 				if e.IsDir() {
-					structErr("coredata/sources/"+e.Name(), i18n.T("lint.l7_sources_subdir"),
+					structErr("coredata/full/"+e.Name(), i18n.T("lint.l7_sources_subdir"),
 						i18n.T("lint.l7_sources_subdir_fix"))
 				}
 			}
 		}
-		if entries, err := os.ReadDir(filepath.Join(ws, "skills")); err == nil {
+		if entries, err := os.ReadDir(filepath.Join(ws, "coredata", "minimum")); err == nil {
 			n := 0
 			for _, e := range entries {
 				if !e.IsDir() {
 					continue
 				}
 				n++
-				if !fileExists(filepath.Join(ws, "skills", e.Name(), "SKILL.md")) {
-					structErr("skills/"+e.Name(), i18n.T("lint.l7_skill_no_skillmd"),
+				if !fileExists(filepath.Join(ws, "coredata", "minimum", e.Name(), "SKILL.md")) {
+					structErr("coredata/minimum/"+e.Name(), i18n.T("lint.l7_skill_no_skillmd"),
 						i18n.T("lint.l7_skill_no_skillmd_fix"))
 				}
 			}
 			if n != 16 {
-				structErr("skills/", i18n.T("lint.l7_skills_count", n),
+				structErr("coredata/minimum/", i18n.T("lint.l7_skills_count", n),
 					i18n.T("lint.l7_skills_count_fix"))
 			}
 		}
@@ -1508,7 +1508,7 @@ func lintL12Encoding(rep *Report, ws string, kitMode bool, configRoot string) {
 	}
 	if kitMode {
 		// docs vivos do kit — evals fora (fixtures com conteúdo proposital)
-		for _, sub := range []string{"coredata/sources", "coredata/rules", "coredata/templates", "docs"} {
+		for _, sub := range []string{"coredata/full", "coredata/minimum", "coredata/rules", "coredata/templates", "docs"} {
 			for _, p := range mdFilesUnder(ws, sub) {
 				add(p, filepath.Join(ws, filepath.FromSlash(p)))
 			}

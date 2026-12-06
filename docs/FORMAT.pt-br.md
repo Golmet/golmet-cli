@@ -648,7 +648,7 @@ Sem check de vocabulário legado (L2 fora do escopo por decisão do operador).
 | L3 | warning | Órfão: arquivo do config sem proveniência no manifest, sem designação pessoal, fora de state pack, fora da allowlist e não citado |
 | L4 | error | Entrada stale no manifest de conteúdo (arquivo não existe no disco) |
 | L5 | warning | Nome estrutural fora de kebab-case ASCII (dirs/temas canônicos; nomes com extensão isentos) |
-| L6 | error/warning | Componente fantasma: `gm-*` citado que não existe no registry — **error** em `coredata/sources` (contrato vivo), **warning** em docs/AGENTS.md (histórico) |
+| L6 | error/warning | Componente fantasma: `gm-*` citado que não existe no registry — **error** em `coredata/full` (contrato vivo), **warning** em docs/AGENTS.md (histórico) |
 | L7 | error | Estrutura fora do padrão canônico (declarado abaixo) |
 | L7-size | warning | Aviso de tamanho de agregado unitário do workspace: DATA_MODEL acima do limiar de quebra (gramática §7.7.1 declarada — split do gm-datamodel) e os 4 candidatos precoces (DECISIONS 800 · ERROR_CATALOG 600 · KNOWN_ERRORS 400 · GLOSSARY 300 linhas) acima do limiar de aviso — **detecção sem gramática**: o aviso só recomenda planejar a quebra com o gm-doc; a gramática quebrada de cada artefato será declarada no FORMAT quando o volume justificar |
 | L8 | warning | Conformidade estrutural definitivo ↔ template: o definitivo (AGENTS.md, perfis) perdeu o MÍNIMO estrutural declarado (blocos marcadores/seções/campos). Conteúdo extra = OK (evolução); definitivo ausente = skip; template depositado no config = L7 warning |
@@ -683,11 +683,11 @@ obriga); só a PERDA/ausência do mínimo declarado flaga.
   operator; o DONO está no manifest/personal.json); as normas da ORG
   permanecem IN-PLACE no pack (`packs/<id>/rules/`, uma por arquivo com
   gatilho). T3 = "config: `profile/*` · pack: `packs/<id>/rules/*`".
-- **Kit repo**: `coredata/{sources/, rules/, templates/, registry.yaml}` com sources
+- **Kit repo**: `coredata/{full/, minimum/, rules/, templates/, registry.yaml}` com full
   FLAT (`*.md` + `*.agent.md`); rules canônicas do kit = `rules/*.md` +
   `rules/*.yaml` (context7, templates de perfil client/operator — IMP-103/136,
-  registry de boilerplates stack-templates.yaml — M14); `skills/` raiz = exatamente 16
-  skills (`skills/<gm-x>/SKILL.md`); golden `testdata/golden-opencode/` espelha o
+  registry de boilerplates stack-templates.yaml — M14); `coredata/minimum/` = exatamente 16
+  skills (`coredata/minimum/<gm-x>/SKILL.md`); golden `testdata/golden-opencode/` espelha o
   render ({agents, skills, profile} + AGENTS.template.md — destino `profile/` desde o M13).
 - **Workspace de produto — agregados de specs (§7.7.1):** `specs/` aceita o
   agregado unitário (`specs/DATA_MODEL.md`) ou quebrado (`specs/data_model/`

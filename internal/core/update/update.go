@@ -72,11 +72,11 @@ func ParseManifest(root string) (*Manifest, error) {
 	return &m, nil
 }
 
-// EmbeddedSkill é uma skill do subset BASE embutida no binário.
+// EmbeddedSkill é uma skill do subset MINIMUM embutida no binário.
 type EmbeddedSkill struct {
 	Name    string // campo name do front matter
-	Dir     string // pasta skills/<dir>
-	File    string // caminho no FS embutido, separador '/'
+	Dir     string // pasta skills/<dir> no engine alvo (zona vendored)
+	File    string // caminho de saída no engine, separador '/' ("skills/<dir>/SKILL.md")
 	Content []byte
 	SHA256  string
 }
@@ -94,7 +94,11 @@ func (e SkillError) Error() string { return "[" + e.File + "] " + e.Problem }
 // skills corrompidas.
 func EmbeddedSkills() ([]EmbeddedSkill, []SkillError, error) {
 	var out []EmbeddedSkill
-	entries, err := fs.ReadDir(golmet.SkillsFS(), "skills")
+	// FS embutido re-enraizado em coredata/minimum (SkillsFS): os paths
+	// internos são <dir>/SKILL.md. `rel` abaixo é o caminho de SAÍDA no
+	// engine (zona vendored <ws>/.golmet/skills — layout contratual do
+	// manifest, do gitignore e do L3), não um path do FS embutido.
+	entries, err := fs.ReadDir(golmet.SkillsFS(), ".")
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %w", i18n.T("update.embedded_unreadable"), err)
 	}
@@ -104,7 +108,7 @@ func EmbeddedSkills() ([]EmbeddedSkill, []SkillError, error) {
 			continue
 		}
 		rel := "skills/" + e.Name() + "/SKILL.md"
-		data, rerr := fs.ReadFile(golmet.SkillsFS(), rel)
+		data, rerr := fs.ReadFile(golmet.SkillsFS(), e.Name()+"/SKILL.md")
 		if rerr != nil {
 			skillErrs = append(skillErrs, SkillError{File: rel,
 				Problem: i18n.T("update.skill_md_missing")})

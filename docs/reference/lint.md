@@ -85,7 +85,7 @@ Tests: `TestL5NamesPTAndNonKebab`.
 ## L6 — ghost components (error in sources / warning in docs)
 
 A `gm-*` mention that is not in the registry. **Error** in
-`coredata/sources` (the live contract), **warning** in docs (historical
+`coredata/full` (the live contract), **warning** in docs (historical
 prose). The first real run caught ten misspelled component names across the
 kit sources (e.g. `gm-task-spec` → `gm-taskspec`) plus broken registry
 `invokes`.
