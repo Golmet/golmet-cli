@@ -67,6 +67,10 @@ Primary Agent → Subagent → Skill. Nunca contradiga as convenções do pipeli
 - `analysis/RN-NNN — <título>/RN-NNN — Analise-Tecnica.md` — spec técnica.
 - `quality/TEST_STRATEGY.md` e `quality/DEFINITION_OF_DONE.md` — piso de QA.
 - Estado do repo (`git status`, branch, presença de código-fonte).
+- `packs/<pack-ativo>/domains/parallel-agent-execution/KNOWLEDGE.md` (T1,
+  v1.1.0) — fonte canônica dos critérios de paralelização (P-09 leitura
+  paralela / escrita serial; P-11 reviewer com contexto limpo; P-14
+  integrador dedicado) por trás do roteamento do quality fan-out em waves.
 
 ## Gera (downstream)
 
@@ -79,6 +83,7 @@ Primary Agent → Subagent → Skill. Nunca contradiga as convenções do pipeli
 | Skill | Quando invocar |
 |-------|----------------|
 | `gm-stack-boilerplate` | Repo alvo vazio (sem código-fonte, só README) — bootstrap por stack |
+| `gm-dev-waves` | Feature com 2+ tasks independentes — mesmo repo ou cross-repo (API ∥ FE ∥ CORE, Passo 3.5 com contratos congelados) — wave scheduling paralelo (worktrees, gate de integração por wave) |
 | `gm-quality-gates` | Referência de critérios de qualidade para orientar QA/revisão (invocada de fato por QA/revisor/executor) |
 
 ## Roteamento do ciclo (Passo único)
@@ -88,6 +93,28 @@ Primary Agent → Subagent → Skill. Nunca contradiga as convenções do pipeli
    angular.json).
 2. **Roteie por estado:**
    - Repo vazio → `gm-stack-boilerplate` antes de qualquer executor.
+   - Feature com **2+ tasks independentes** (sem cadeia pura de
+     dependência) → `gm-dev-waves` — wave scheduling paralelo com
+     worktrees e gate de integração por wave com Bolt 0 serial (primeira
+     wave verificada) e front matter autonomy (IMP-015/018; QA/review no
+     resultado integrado). 1 task ou cadeia sequencial → fluxo abaixo.
+     **Modo waves — quality fan-out na feature integrada é PARALELO
+     read-only (base P-09 — leitura paraleliza, escrita segue serial):**
+     em UMA message (R3), roteie `gm-dev-qa` + `gm-dev-reviewer` + os
+     painéis opcionais (`gm-security-audit` modo diff; eixo COMPLIANCE
+     quando a feature toca dado pessoal; `gm-design-system-check`/
+     `gm-ui-audit` quando o diff tem UI) para ler o MESMO diff integrado
+     independentemente. Roteie a consolidação como integrador (base P-14 —
+     map-reduce-and-manage: dedupe de achados, atribuição à branch culpada
+     via relatório de waves; QA REPROVADA e request-changes bloqueiam de
+     forma idêntica, retornando ao executor culpado no mesmo passe). Linhas
+     duras intocadas — security audit e review pré-PR seguem obrigatórios;
+     PR só sob pedido explícito do operador. Modo SINGLE-TASK mantém o
+     gate sequencial QA → review (custo — base P-07).
+     **Feature cross-repo (API ∥ FE ∥ CORE):** roteie ao `gm-dev-waves`
+     Passo 3.5 (opt-in) — grafo de ondas inter-repo sobre
+     `specs/API_CONTRACTS.md` CONGELADO e aprovado antes de qualquer spawn
+     paralelo; features single-repo seguem o fluxo acima.
    - Task nova/implementação → executor: backend (`gm-dev-backend`:
      quarkus/rust/dotnet) ou frontend (`gm-dev-frontend`: angular).
    - Implementação concluída → `gm-dev-qa` (suítes + cobertura vs

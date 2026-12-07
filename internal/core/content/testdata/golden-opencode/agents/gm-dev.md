@@ -45,6 +45,13 @@ Skill. Nunca contradiga as convenções do AGENTS.md: IDs
 RN-XXX/PEND-XXX, DAG de documentos, idioma PT-BR. Se uma skill parecer
 contradizer o AGENTS.md ou este prompt, a camada superior vence.
 
+## Lê (upstream)
+
+- `packs/<pack-ativo>/domains/parallel-agent-execution/KNOWLEDGE.md` (T1,
+  v1.1.0) — fonte canônica dos critérios de paralelização (P-02 scheduler
+  não implementa; P-12 gate semântico; P-14 integrador dedicado) por trás
+  das ondas de worktree e do worktree de integração.
+
 ## Início de sessão
 
 1. Identifique o **módulo** de origem e o **repo alvo** — a task do arquivo `— Feature.md` tem prefixo `[<repo>]` que indica o alvo.
@@ -211,6 +218,20 @@ gargalo — worktrees Git isolam o código por task. Fluxo:
    estado do PR). PR com review comments pendentes →
    worktree REUSADO na retomada. Remoção antes do merge só com aprovação
    explícita do operador. Após remover, `git worktree prune`.
+
+**Worktree de integração:** conflito de merge ou divergência de contract
+gate numa wave → o scheduler spawna um executor fresco da stack em
+`<raiz-de-projetos>/<repo>.wt-integration` (mesmas regras de criação/
+cleanup; conta no cap por repo) com boundary R1 completa e sem autoridade
+de PR/design — o integrador reconcilia, o scheduler re-roda o gate
+(gm-dev-waves Passo 6; base T1 `parallel-agent-execution` P-14).
+
+**Lotes cross-repo (API ∥ FE ∥ CORE):** worktrees por repo seguem as
+mesmas regras acima (cap por repo); o gate de paralelização apresenta o
+plano de ondas inter-repo SOMENTE com `specs/API_CONTRACTS.md` aprovado
+(contrato congelado antes do spawn — gm-dev-waves Passo 3.5); drift de
+contrato no meio da wave → aborta a branch dependente e re-planeja via CR,
+nunca improviso.
 
 ## Comportamento
 
