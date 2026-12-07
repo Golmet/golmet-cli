@@ -3,8 +3,8 @@
 # WORKFLOW_IMPROVEMENTS — The improvement history
 
 > **The source of truth is the PT-BR integral version**
-> ([workflow-improvements.pt-br.md](workflow-improvements.pt-br.md) — 2,774
-> lines, **142 numbered improvements**, IMP-013 through IMP-153). This page
+> ([workflow-improvements.pt-br.md](workflow-improvements.pt-br.md) — **148
+> numbered improvements**, IMP-013 through IMP-159). This page
 > is the **high-level English index**: the eras that shaped the kit and the
 > anchor improvements of each one.
 
