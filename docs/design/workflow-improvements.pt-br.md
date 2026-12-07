@@ -3,7 +3,7 @@
 # WORKFLOW_IMPROVEMENTS.md
 
 > Registro de melhorias aplicadas no workflow Golmet.
-> Última atualização: 05/11/2026
+> Última atualização: 06/12/2026
 
 ## Formato da entrada (IMP-XXX)
 
@@ -2772,3 +2772,69 @@ Template incompleto + instrução ausente: o template §9 do Formato de Saída n
 - **Arquivos:** skills/gm-core-publish/SKILL.md (Passo 3.7, Modo de erro, Casos de Borda, Workflow item 6); evals/gm-core-publish/fixture-001/criteria.yaml (+2 checks, 8 → 10); evals/reports/EVAL_REPORT_agentico_skill-gm-core-publish_2026-11-07-*.md; evals/trends/trends.json (entrada 07/11 — Golden Set fresco para a próxima publicação).
 - **Evals:** 13/13 PASS (modo agêntico — fixtures 001/002 são `$mode: manual`; fixture-001 10/10 checks, fixture-002 3/3 contra output-expected intocado).
 - **Status:** aplicada — requer reiniciar o OpenCode. Nada commitado/pushado: a publicação do IMP-153 é decisão do operador via `$gm-core-publish`.
+
+## IMP-154 — Instrumentação do waves report: concorrência × custo (METR — correlação declarada, nunca causalidade)
+
+- **Data:** 06/12/2026
+- **Autor:** `victor-souza-dev` (arquiteto — via @gm-workflow-improver, sessão gm-doc)
+- **Origem:** Tier 2 de paralelização do workflow (base T1 `parallel-agent-execution` v1.1.0 como régua; P-17 — plano de orquestração explícito e auditável; P-07 — medir antes de aumentar). Primeiro registro NO log do kit: o lote foi aplicado no engine config em 06/12/2026 exatamente na janela da extinção do log de config (decisão do operador no mesmo dia) — a numeração 032..037 desenhada no plano virou 154..159 aqui, e as citações nos componentes foram atualizadas para os números do kit.
+- **Problema:** o waves report da `gm-dev-waves` não registra concorrência × custo/throughput — o `max-parallel` é fixo em 3 por convenção, sem dado para calibração.
+- **Correção:** linha nova `concurrency × cost:` no relatório (tokens + wall-clock por nível de concorrência, método METR — CORRELAÇÃO declarada, NUNCA causalidade) + nota de instrumentação (fonte: dados de custo do runtime pelo contrato do perf-auditor; indisponível → `N/A` declarado, nunca falsificado — IMP-099 do log extinto). Base para ajuste futuro de `max-parallel` com dado.
+- **Arquivos:** skills/gm-dev-waves/SKILL.md (Step 8 — linha + nota).
+- **Evidência:** metr.org/notes/2026-02-17-exploratory-transcript-analysis-for-estimating-time-savings-from-coding-agents/ (concorrência associada a maior time savings; causalidade não estabelecida).
+- **Status:** ✅ aplicada (06/12/2026 — vale após reinício do engine). Pendência: mudança engine-side; contribuição upstream ao kit (coredata/fontes) pendente de release — customização gerida (doctor sinaliza; operador ciente).
+
+## IMP-155 — Contract gate pós-merge: gate semântico determinístico ao lado do build/test (P-12)
+
+- **Data:** 06/12/2026
+- **Autor:** `victor-souza-dev` (arquiteto — via @gm-workflow-improver, sessão gm-doc)
+- **Origem:** Tier 2 (idem IMP-154) — merge textual limpo não implica compatibilidade semântica: interferência construída em 97% das runs do benchmark stale = prova de EXISTÊNCIA, não frequência (autores declaram não-frequência: 1/417 pares reais minerados, já filtrados por revisão humana); 53% das falhas complementares do ParallACT mergeam limpo divergindo em nome/assinatura/data shape (gold tests não fecham a lacuna: 98% oracle vs 38% paralelo).
+- **Problema:** o gate da wave só roda build/test do conjunto — divergência semântica (rota/DTO/assinatura alterada por A e consumida por B; superfície exportada ≠ API_CONTRACTS.md) só aparece tarde (QA da feature ou produção — anti-padrão AP-07 da base).
+- **Correção:** item 3 do Step 6 da `gm-dev-waves` — extrair a superfície exportada da árvore mergeada com comando do playbook (backend: rotas/DTOs/assinaturas públicas; Angular: endpoints consumidos dos HTTP services), (a) diff vs `specs/API_CONTRACTS.md`; (b) checagem cruzada intra-wave (A,B) onde B consome símbolo que A alterou — grep-level, lista fechada, determinístico (R4), ZERO tokens LLM. Divergência não-declarada = RED (bloqueia como falha de build); evolução deliberada de contrato = rota de CR (gm-req). Cada stack playbook ganhou a seção "Contract gate (waves integration)" com comandos de extração + allowlist de ruído conhecido (migrations versionadas, gerados, artefatos de build, environment/base URL); playbook sem comando → gate roda só build/test com degradação declarada.
+- **Arquivos:** skills/gm-dev-waves/SKILL.md (Step 6); skills/gm-stack-dotnet-csharp/SKILL.md, gm-stack-java-quarkus, gm-stack-rust, gm-stack-angular (seção nova + listing da base T1 no Reads).
+- **Evidência:** arxiv.org/abs/2609.25396 (benchmark stale) · arxiv.org/abs/2611.00314 (ParallACT) · base T1 v1.1.0 (P-12, AP-07).
+- **Status:** ✅ aplicada (06/12/2026 — vale após reinício do engine). Pendência: idem IMP-154.
+
+## IMP-156 — Agente integrador dedicado para conflito de merge e divergência semântica (P-14; scheduler segue P-02)
+
+- **Data:** 06/12/2026
+- **Autor:** `victor-souza-dev` (arquiteto — via @gm-workflow-improver, sessão gm-doc)
+- **Origem:** Tier 2 (idem IMP-154) — Potapov.dev: paralelo+integrador 17/24 vs sequencial 16/24 vs ingênuo 9/24 (n=24 por política, 4 blocos de 3 tasks) com 1 chamada extra por bloco, vencendo o sequencial em 2/3 blocos pareados; padrão map-reduce-and-manage (Cognition, "Multi-Agents: What's Actually Working", 2026-04-22).
+- **Problema:** conflito de merge era resolvido por resolução ad-hoc "routed resolution (`ask`)" — o scheduler resolvendo por conta própria viola P-02 (scheduler não implementa) e reproduz a política de pior resultado medido quando integrador não existe.
+- **Correção:** Step 6 da `gm-dev-waves` — conflito de merge OU divergência do contract gate → spawn de INTEGRADOR (executor FRESCO da stack, mesmo playbook) em worktree dedicado `<repo>.wt-integration` (regras IMP-083 + cap por repo), boundary R1 completa (branches conflitantes ordenadas — migrations primeiro; excerpt de specs/RNs; API_CONTRACTS.md; regra de decisão por classe: semântica da spec > contrato > preferência local) e proibições duras (nunca tocar branches de outras waves; nunca abrir PR — rota canônica operator-gated; nunca redesenhar — redesign → abort e `ask`). Integrador comita `chore(integration)`; o scheduler RE-RODA o gate (build/test + contract gate) sobre o resultado. Item RED agora distingue: falha build/test → executor culpado; conflito/divergência semântica → integrador. Integrador é executor DELEGADO — P-02 preservado. Cleanup igual ao das tasks; worktree de integração conta no cap. Nota no `gm-dev` (seção worktrees) + seção "Reads (upstream)" nova com a base T1.
+- **Arquivos:** skills/gm-dev-waves/SKILL.md (Step 6 — itens 1 e 4 + parágrafo "Integrator spawn"); agents/gm-dev.md (2 edições).
+- **Evidência:** potapov.dev/blog/more-agents-slower-team · cognition.com/blog/multi-agents-working · base T1 v1.1.0 (P-14, P-02).
+- **Status:** ✅ aplicada (06/12/2026 — vale após reinício do engine). Pendência: idem IMP-154.
+
+## IMP-157 — Best-of-N opt-in para task difícil: gate triplo + seleção determinística (P-10; AP-08/09)
+
+- **Data:** 06/12/2026
+- **Autor:** `victor-souza-dev` (arquiteto — via @gm-workflow-improver, sessão gm-doc)
+- **Origem:** Tier 2 (idem IMP-154) — Large Language Monkeys (cobertura escala log-linearmente com amostras; a LIMITAÇÃO é a seleção), CodeMonkeys (votação strict/relaxed + execução como verificador), OpenDeepThink (agregação Bradley-Terry sem ground truth), 2611.09798 (best-of-N puro sata; híbridos com seleção entre times escalam melhor).
+- **Problema:** task difícil só tinha o ciclo de correction wave (1 tentativa por ciclo) — sem variante de tentativas paralelas com verificador determinístico para seleção (breadth sem verificador = AP-08, o failure mode documentado).
+- **Correção:** subseção nova "Step 4.5 — Best-of-N for ONE hard task" na `gm-dev-waves`, OPT-IN com gate TRIPLA (todas TRUE, senão fluxo normal): (a) task marcada `hard` no Feature.md OU ≥2 ciclos de correction wave; (b) verificador DETERMINÍSTICO cobre o aceite (suíte da stack roda por branch e decide); (c) operador aprova o custo explícito N× tokens (P-07). Fluxo: N worktrees (≤ `max-parallel`), MESMA boundary (P-03), tentativas independentes → seleção determinística: suíte por branch; mais de uma passa → desempate strict/relaxed (CodeMonkeys) ou agregação (OpenDeepThink) ou menor-diff (KISS) — NUNCA seleção por gosto de LLM sem ground truth (P-10; AP-08/AP-09). Vencedor mescla VIA INTEGRADOR (Step 6); perdedores: `worktree remove`; waves report registra N + critério + evidência.
+- **Arquivos:** skills/gm-dev-waves/SKILL.md (Step 4.5).
+- **Evidência:** arxiv.org/abs/2407.21787 · arxiv.org/abs/2501.14723 · arxiv.org/abs/2605.15177 · arxiv.org/abs/2611.09798 · base T1 v1.1.0 (P-10, P-03, AP-08, AP-09).
+- **Status:** ✅ aplicada (06/12/2026 — vale após reinício do engine). Pendência: idem IMP-154.
+
+## IMP-158 — Dev cross-repo paralelo (API ∥ FE ∥ CORE): ondas inter-repo sobre contrato congelado
+
+- **Data:** 06/12/2026
+- **Autor:** `victor-souza-dev` (arquiteto — via @gm-workflow-improver, sessão gm-doc)
+- **Origem:** Tier 2 (idem IMP-154) — Anthropic decision framework jan/2026: clean interfaces com contrato DEFINIDO antes = fronteira de paralelismo válida para FE∥API; forma forte do aprendizado do benchmark stale (a mensagem que descrevia a mudança concorrente recuperou 82% dos pares quebrados — mas só porque descrevia uma mudança ACORDADA; o contrato congelado é essa mensagem escrita ANTES).
+- **Problema:** waves limitadas ao mesmo repo ("one skill per repo/feature at a time"); o padrão de repos da org (`<Projeto>-API/-FE/-CORE`) tem dependência ENTRE repos via contratos que o fluxo não paralelizava.
+- **Correção:** subseção nova "Step 3.5 — Cross-repo waves" na `gm-dev-waves`, opt-in — PRÉ-CONDIÇÃO dura: `specs/API_CONTRACTS.md` APROVADA antes de qualquer spawn paralelo; ondas topológicas ENTRE repos (API ∥ CORE na onda 1; FE encadeada na onda 2 consumindo contratos JÁ MERGEADOS); cada repo mantém seus worktrees/regras/cap (IMP-083 intocado); contract gate cross-repo na mesma máquina do item 3 do Step 6 (consumido da FE vs exportado da API, contra o contrato congelado); drift de contrato no meio da wave → branch dependente ABORTA e re-planeja via CR (gm-req) — NUNCA ajuste improvisado (P-16: contrato antes de comunicação); features single-repo seguem no fluxo atual. Edge case esclarecido (uma skill por FEATURE; cross-repo dentro de UMA feature = Step 3.5). Routing do `gm-dev-orchestrator` (bullet cross-repo + célula da tabela Domain skills) e nota "Cross-repo batches" no `gm-dev` atualizados.
+- **Arquivos:** skills/gm-dev-waves/SKILL.md (2 edições); agents/gm-dev-orchestrator.md (2 edições); agents/gm-dev.md (1 edição).
+- **Evidência:** claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them (jan/2026) · arxiv.org/abs/2609.25396 · base T1 v1.1.0 (P-16, P-12, P-01).
+- **Status:** ✅ aplicada (06/12/2026 — vale após reinício do engine). Pendência: idem IMP-154.
+
+## IMP-159 — PR por task dentro da wave (`pr-mode: per-task | per-feature`, opt-in; default per-feature = comportamento atual intocado)
+
+- **Data:** 06/12/2026
+- **Autor:** `victor-souza-dev` (arquiteto — via @gm-workflow-improver, sessão gm-doc)
+- **Origem:** Tier 2 (idem IMP-154) — padrão `/batch` do Claude Code (PR por agente com suíte própria — prática de mercado, sem URL canônica no brief); rota canônica de PR (gm-gh-pr-creator, review antes de PR) PRESERVADA como executor; compatibilidade com a norma da org verificada (org.md lido, NÃO editado).
+- **Problema:** a wave só produz UM PR no fim (feature integrada) — tasks independentes e GREEN no gate poderiam abrir PR próprio (review menor por branch, merge na ordem do gate), mas não havia switch declarado por feature.
+- **Correção:** front matter do Feature.md ganha `pr-mode:` (opcional) na estrutura canônica (gm-taskspec) — `per-feature` (DEFAULT: UM PR para a feature integrada; comportamento atual intocado) | `per-task` (opt-in: branch GREEN no gate → PR via rota CANÔNICA `gm-gh-pr-creator`; review POR BRANCH com contexto limpo (P-11 — mesma regra, escopo menor); merges na ordem do Step 6 (migrations primeiro); conflito entre PRs abertos → integrador (IMP-156)). A chave no Feature.md revisado pelo operador É o pedido explícito de PR registrado — o scheduler nunca abre PR por inferência (linha dura preservada). Worktree com PR ainda aberto é REUSADO no resume, nunca removido antes do merge. Kit checkpoint H5 do gm-taskspec atualizado (+ `pr-mode` opcional, revalidar `golmet validate` antes do primeiro uso real); branch protection (IMP-022 deste log: governance-gate + dismiss stale reviews) aplica-se a cada PR per-task.
+- **Arquivos:** skills/gm-taskspec/SKILL.md (4 edições); skills/gm-dev-waves/SKILL.md (Step 6 item 5); agents/gm-dev-reviewer.md (bullet do diff no Reads).
+- **Evidência:** base T1 `parallel-agent-execution` v1.1.0 (P-11) · padrão `/batch` do Claude Code (URL não fornecida no brief) · packs/techminds/rules/org.md (compatibilidade, leitura).
+- **Status:** ✅ aplicada (06/12/2026 — vale após reinício do engine). Pendências: contribuição upstream ao kit (coredata/fontes) pendente de release (idem IMP-154) · pré-requisito de trilho-kit declarado: FORMAT §7.5 (H5) pode reprovar a chave nova — validar `golmet validate` verde em fixture isolada ANTES do primeiro uso real (se reprovar, a chave vai para o trilho do kit).
