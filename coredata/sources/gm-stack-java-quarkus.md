@@ -19,7 +19,8 @@ sobre este playbook).
 - `AGENTS.md` do repo alvo — convenções específicas do repo (precedência sobre este playbook)
 - Código-fonte do repo (read-only) — `pom.xml`, `application.properties`, `src/main/java/**`, `src/main/resources/` (incl. `db/migration/`), testes existentes
 - Artefatos de spec do módulo referenciados pela task: TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, REQUIREMENTS.md
-- Docs correntes das libs do playbook (sintaxe/API/config) — MCP context7 (`resolve-library-id` + `query-docs`) quando disponível; este playbook define o padrão da casa, não a sintaxe corrente
+- Docs correntes das libs do playbook (sintaxe/API/config) - MCP context7 (`resolve-library-id` + `query-docs`) quando disponível; este playbook define o padrão da casa, não a sintaxe corrente
+- `packs/<pack-ativo>/domains/parallel-agent-execution/KNOWLEDGE.md` (T1, v1.1.0) — P-12 (gate semântico além do merge textual) — fonte dos critérios do contract gate
 
 ## Gera (downstream)
 
@@ -150,6 +151,22 @@ src/test/java/...                # testes espelhando a estrutura main
 | Parâmetros | ≤ 4 | warning |
 | Complexidade ciclomática | ≤ 10 | warning |
 | Dependências por classe | ≤ 7 | warning |
+
+## Contract gate (integração de waves — consumido pelo `gm-dev-waves` Passo 6)
+
+Extração determinística de superfície para o gate semântico de contrato
+(base P-12 — lista fechada grep-level, zero tokens LLM; diff vs
+`specs/API_CONTRACTS.md` + checagem cruzada intra-wave):
+
+| Superfície | Comando |
+|-----------|---------|
+| Endpoints REST | `grep -rnE "@(Path|GET|POST|PUT|DELETE|PATCH)" --include="*.java" <tree>/src/main/java` |
+| Clients consumidos | `grep -rnE "@RegisterRestClient" --include="*.java" <tree>/src/main/java` |
+| DTOs públicos (`@Schema`) | `grep -rnE "@Schema" --include="*.java" <tree>/src/main/java` |
+
+**Allowlist (ruído conhecido — NÃO é divergência):** `db/migration/`
+(Flyway — versionado por design), `target/`, `import.sql` (seed H2),
+artefatos OpenAPI gerados.
 
 ## Algoritmo
 

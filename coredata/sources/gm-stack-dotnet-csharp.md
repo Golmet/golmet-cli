@@ -19,7 +19,8 @@ sobre este playbook).
 - `AGENTS.md` do repo alvo — convenções específicas do repo (precedência sobre este playbook)
 - Código-fonte do repo (read-only) — `*.csproj`, `*.sln`, `Program.cs`, `appsettings.json`, `Directory.Build.props`, source code, testes existentes
 - Artefatos de spec do módulo referenciados pela task: TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, REQUIREMENTS.md
-- Docs correntes das libs do playbook (sintaxe/API/config) — MCP context7 (`resolve-library-id` + `query-docs`) quando disponível; este playbook define o padrão da casa, não a sintaxe corrente
+- Docs correntes das libs do playbook (sintaxe/API/config) - MCP context7 (`resolve-library-id` + `query-docs`) quando disponível; este playbook define o padrão da casa, não a sintaxe corrente
+- `packs/<pack-ativo>/domains/parallel-agent-execution/KNOWLEDGE.md` (T1, v1.1.0) — P-12 (gate semântico além do merge textual) — fonte dos critérios do contract gate
 
 ## Gera (downstream)
 
@@ -187,6 +188,22 @@ sobre este playbook).
 | Parâmetros | ≤ 4 | warning |
 | Complexidade ciclomática | ≤ 10 | warning |
 | Dependências por classe | ≤ 7 | warning |
+
+## Contract gate (integração de waves — consumido pelo `gm-dev-waves` Passo 6)
+
+Extração determinística de superfície para o gate semântico de contrato
+(base P-12 — lista fechada grep-level, zero tokens LLM; diff vs
+`specs/API_CONTRACTS.md` + checagem cruzada intra-wave):
+
+| Superfície | Comando |
+|-----------|---------|
+| Rotas (controllers) | `grep -rnE "\[(Route|HttpGet|HttpPost|HttpPut|HttpDelete|HttpPatch)" --include="*.cs" <tree>` |
+| DTOs/assinaturas públicas | `grep -rnE "public (record|interface|enum) " --include="*.cs" <tree>` |
+
+**Allowlist (ruído conhecido — NÃO é divergência):** `Migrations/` +
+`*ModelSnapshot.cs` (EF — versionado por design), `obj/` + `bin/`,
+`*.g.cs`/`*.Designer.cs` gerados, controllers superados por um
+`[ApiVersion]` mais novo (declarado no API_CONTRACTS.md).
 
 ## Algoritmo
 
