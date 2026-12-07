@@ -247,8 +247,33 @@ var latinCloseLocales = map[string]bool{
 // ASCII-only e trata ñ/í/ã como não-palavra, o que produzia falso
 // positivo em palavras do próprio es/it ("diseños", "vacíos" casavam o
 // marcador "os"/"as"). Com a borda Unicode, só vazamento real casa.
+// Grupos de captura: 1 = char pré (não participa no ^), 2 = char pós
+// (span vazio no $) — o guarda-hífen do countMarkerMatches lê os dois.
 func noLeakRe(marker string) *regexp.Regexp {
-	return regexp.MustCompile(`(?:^|[^\p{L}])` + regexp.QuoteMeta(marker) + `(?:[^\p{L}]|$)`)
+	return regexp.MustCompile(`(?:^|([^\p{L}]))` + regexp.QuoteMeta(marker) + `([^\p{L}]|$)`)
+}
+
+// countMarkerMatches conta as ocorrências ACEITAS do marcador (regex re)
+// em txt. Guarda-hífen PÓS-casamento (RE2 não tem lookaround): um
+// casamento cujo caractere IMEDIATAMENTE antes ou depois do marcador é
+// '-' é descartado — hífen adjacente indica composto de IDENTIFICADOR de
+// máquina (ex.: o CSV de layer-IDs do uninstall "nao-geridos"), não
+// prosa, e o seed EN desses IDs viaja verbatim para todo locale
+// scaffoldado. O guarda lê o MESMO texto em que o regex rodou (o valor
+// já com invisíveis removidos): stripInvisibles muda offsets, então
+// indexar o texto original viraria drift.
+func countMarkerMatches(re *regexp.Regexp, txt string) int {
+	n := 0
+	for _, m := range re.FindAllStringSubmatchIndex(txt, -1) {
+		if m[2] >= 0 && txt[m[2]] == '-' { // grupo 1: char pré (sempre 1 rune se participou)
+			continue
+		}
+		if m[5] > m[4] && txt[m[4]] == '-' { // grupo 2: char pós (span vazio no $)
+			continue
+		}
+		n++
+	}
+	return n
 }
 
 // stripInvisibles — remove marcas de combinação (Mn) e zero-width
@@ -333,11 +358,12 @@ func emitNoLeak(rep *Report, lp *LocalePack, st *LocaleStat) {
 		for k, v := range lp.Catalog {
 			// valor SEM marcas de combinação/zero-width (§8b): o NFD e o
 			// zero-width não evadem — casa o marcador original (forma NFC
-			// preservada no valor) OU a forma stripped ("nao").
+			// preservada no valor) OU a forma stripped ("nao"); ambos os
+			// caminhos passam pelo guarda-hífen (countMarkerMatches).
 			nv := stripInvisibles(v)
-			n := len(re.FindAllString(nv, -1))
+			n := countMarkerMatches(re, nv)
 			if mk.stripped != mk.marker {
-				n += len(reStripped.FindAllString(nv, -1))
+				n += countMarkerMatches(reStripped, nv)
 			}
 			if n > 0 {
 				count += n
