@@ -115,6 +115,21 @@ items:
     degrades: [edit, write, webfetch]
     body: sources/gm-dev-qa.md
 
+  - id: gm-dev-waves
+    kind: skill
+    description: >-
+      Executa features multi-task em waves paralelas: análise de dependência
+      (arquivo/contrato/migration), agrupamento em waves independentes, um
+      worktree por task, spawn de executores em paralelo (limite configurável),
+      gate de integração por wave com Bolt 0 serial (primeira wave verificada
+      end-to-end — IMP-015) e QA/review no integrado. Use quando o
+      gm-dev-orchestrator rotear feature com 2+ tasks independentes, ou quando
+      o operador pedir "waves", "paralelo", "executar tasks em paralelo" ou
+      "paralelizar a feature".
+    requires: [file, glob, grep, shell, subagent, ask]
+    degrades: [graph]
+    body: sources/gm-dev-waves.md
+
   - id: gm-devops-orchestrator
     kind: subagent
     description: >-
