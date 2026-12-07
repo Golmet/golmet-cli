@@ -580,13 +580,13 @@ type packPublishOut struct {
 // packPublishPreview — o estado da subida proposta, mostrado ANTES do
 // confirm (o origin vem redigido).
 type packPublishPreview struct {
-	Dir         string   `json:"working_copy"`
-	Branch      string   `json:"branch"`
-	Origin      string   `json:"origin"`
-	Commit      string   `json:"commit"`
-	Push        string   `json:"push"`
-	WIPFiles    []string `json:"wip_files"`
-	WIPNote     string   `json:"wip_note,omitempty"` // preenchido quando o working copy está limpo
+	Dir      string   `json:"working_copy"`
+	Branch   string   `json:"branch"`
+	Origin   string   `json:"origin"`
+	Commit   string   `json:"commit"`
+	Push     string   `json:"push"`
+	WIPFiles []string `json:"wip_files"`
+	WIPNote  string   `json:"wip_note,omitempty"` // preenchido quando o working copy está limpo
 }
 
 // packRootsForEnginesMCP — as raízes packs/ de cada engine com config
