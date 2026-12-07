@@ -3,6 +3,7 @@ package mcpserve
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -410,4 +411,162 @@ func TestGmEvalReportAndReportsList(t *testing.T) {
 func extractJSON(text string, v any) error {
 	dec := json.NewDecoder(strings.NewReader(text))
 	return dec.Decode(v)
+}
+
+// A1 (P-08/T1): TODA tool declara annotations honestas — o teste itera as
+// tools anunciadas e falha se alguma vier SEM annotations ou divergir dos
+// hints esperados. Hints são descrição de comportamento para o client;
+// nunca autorização (untrusted por spec).
+func TestToolsHaveAnnotations(t *testing.T) {
+	cs := session(t, context.Background())
+	lt, err := cs.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("ListTools: %v", err)
+	}
+	deref := func(b *bool) bool {
+		if b == nil {
+			return true // nil = omitido = default da spec (true)
+		}
+		return *b
+	}
+	equalPtr := func(a, b *bool) bool {
+		if a == nil || b == nil {
+			return a == b
+		}
+		return *a == *b
+	}
+	expect := map[string]*mcp.ToolAnnotations{
+		"gm_validate":     {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_doctor":       {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_next":         {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_jev_classify": {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(true)}, // rede
+		"gm_status":       {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_index":        {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_eval":         {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_eval_reports": {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_update":       {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_pack_update":  {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // fonte Git
+		"gm_pack_list":    {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_pack_publish": {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // push
+		"gm_upgrade":      {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // release do GitHub
+		"gm_lint":         {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_graph":        {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+	}
+	if len(lt.Tools) != len(expect) {
+		t.Errorf("tools anunciadas = %d, want %d — tool nova exige annotations aqui", len(lt.Tools), len(expect))
+	}
+	for _, tl := range lt.Tools {
+		want, ok := expect[tl.Name]
+		if !ok {
+			t.Errorf("tool %s sem expectativa de annotations — atualize TestToolsHaveAnnotations", tl.Name)
+			continue
+		}
+		if tl.Annotations == nil {
+			t.Errorf("tool %s SEM annotations", tl.Name)
+			continue
+		}
+		got := tl.Annotations
+		if got.ReadOnlyHint != want.ReadOnlyHint || got.IdempotentHint != want.IdempotentHint ||
+			!equalPtr(got.DestructiveHint, want.DestructiveHint) || !equalPtr(got.OpenWorldHint, want.OpenWorldHint) {
+			t.Errorf("annotations de %s divergem: got {ro=%v destr=%v idem=%v open=%v} want {ro=%v destr=%v idem=%v open=%v}",
+				tl.Name, got.ReadOnlyHint, deref(got.DestructiveHint), got.IdempotentHint, deref(got.OpenWorldHint),
+				want.ReadOnlyHint, deref(want.DestructiveHint), want.IdempotentHint, deref(want.OpenWorldHint))
+		}
+	}
+}
+
+// A2: gates de validação do gm_pack_update viram tool-error (isError) com
+// texto acionável — nunca erro de protocolo (o model se auto-corrige).
+// Args required AUSENTES nem chegam ao handler: o schema do SDK rejeita
+// antes, também como isError — as duas camadas são tool-error.
+func TestGmPackUpdateGatesAreToolErrors(t *testing.T) {
+	cs := session(t, context.Background())
+	for _, tc := range []struct {
+		name string
+		args map[string]any
+		want string
+	}{
+		{"confirm=false", map[string]any{"home": t.TempDir(), "engine": "opencode", "source": "x", "confirm": false}, "exige confirm=true"},
+		{"source vazio", map[string]any{"home": t.TempDir(), "engine": "opencode", "source": "", "confirm": true}, "exige source"},
+		{"engine vazio", map[string]any{"home": t.TempDir(), "source": "x", "confirm": true, "engine": ""}, "exige engine"},
+		{"arg required ausente (schema do SDK)", map[string]any{"confirm": true}, "validating"},
+	} {
+		res, out := callTool(t, cs, "gm_pack_update", tc.args)
+		if !res.IsError || !strings.Contains(out, tc.want) {
+			t.Errorf("%s: esperava isError com %q — isError=%v out=%s", tc.name, tc.want, res.IsError, out)
+		}
+	}
+}
+
+// A2: a resolução de state pack (0/N instalados, não encontrado) é
+// tool-error com a lista de id's — não erro de protocolo.
+func TestGmPackPublishResolveIsToolError(t *testing.T) {
+	home := t.TempDir()
+	cs := session(t, context.Background())
+	// 0 packs instalados
+	res, out := callTool(t, cs, "gm_pack_publish", map[string]any{"home": home})
+	if !res.IsError || !strings.Contains(out, "nenhum state pack instalado") {
+		t.Errorf("0 packs: esperava isError acionável — isError=%v out=%s", res.IsError, out)
+	}
+}
+
+// A3 (P-06/T1): caps de payload — gm_lint trunca findings no cap 200 com
+// findings_total preservado e truncated declarada.
+func TestGmLintPayloadCaps(t *testing.T) {
+	cs := session(t, context.Background())
+
+	ws := t.TempDir()
+	os.MkdirAll(filepath.Join(ws, "coredata", "sources"), 0o755)
+	os.WriteFile(filepath.Join(ws, "coredata", "registry.yaml"),
+		[]byte("version: pilot-1\nitems:\n  - id: gm-a\n    kind: skill\n    body: sources/gm-a.md\n"), 0o644)
+	var refs strings.Builder
+	for i := 0; i < 210; i++ {
+		fmt.Fprintf(&refs, "- [morto](sub/morta-%03d.md) — ref morta L1\n", i)
+	}
+	os.WriteFile(filepath.Join(ws, "coredata", "sources", "gm-a.md"), []byte(refs.String()), 0o644)
+
+	_, out := callTool(t, cs, "gm_lint", map[string]any{"workspace": ws, "home": t.TempDir()})
+	var rep struct {
+		FindingsTotal int        `json:"findings_total"`
+		Truncated     bool       `json:"truncated"`
+		Findings      []struct{} `json:"findings"`
+	}
+	if err := extractJSON(out, &rep); err != nil {
+		t.Fatalf("payload gm_lint ilegível: %v — %s", err, out)
+	}
+	if rep.FindingsTotal < 210 || !rep.Truncated || len(rep.Findings) != 200 {
+		t.Errorf("cap do lint: total=%d truncated=%v len=%d (want >=210/true/200)", rep.FindingsTotal, rep.Truncated, len(rep.Findings))
+	}
+}
+
+// A3 (P-06/T1): gm_validate trunca errors/warnings no cap 100 com totais
+// preservados e truncated declarada.
+func TestGmValidatePayloadCaps(t *testing.T) {
+	cs := session(t, context.Background())
+	bad := filepath.Join(t.TempDir(), "bad")
+	os.MkdirAll(bad, 0o755)
+	os.WriteFile(filepath.Join(bad, "golmet.yaml"), []byte("format: 1\n"), 0o644)
+	var sb strings.Builder
+	sb.WriteString("# R\n")
+	for i := 1; i <= 120; i++ {
+		fmt.Fprintf(&sb, "## RN-%03d — Título %03d\n> estado: active\n", i, i)
+	}
+	os.WriteFile(filepath.Join(bad, "REQUIREMENTS.md"), []byte(sb.String()), 0o644)
+
+	_, out := callTool(t, cs, "gm_validate", map[string]any{"workspace": bad})
+	var rep struct {
+		OK            bool       `json:"ok"`
+		ErrorsTotal   int        `json:"errors_total"`
+		WarningsTotal int        `json:"warnings_total"`
+		Truncated     bool       `json:"truncated"`
+		Errors        []struct{} `json:"errors"`
+		Warnings      []struct{} `json:"warnings"`
+	}
+	if err := extractJSON(out, &rep); err != nil {
+		t.Fatalf("payload gm_validate ilegível: %v — %s", err, out)
+	}
+	if rep.OK || rep.ErrorsTotal < 101 || !rep.Truncated || len(rep.Errors) != 100 {
+		t.Errorf("cap do validate: ok=%v errors_total=%d truncated=%v len(errors)=%d (want false/>=101/true/100)",
+			rep.OK, rep.ErrorsTotal, rep.Truncated, len(rep.Errors))
+	}
 }
