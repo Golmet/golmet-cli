@@ -36,8 +36,38 @@ import (
 // ServerName identifica o servidor MCP.
 const ServerName = "golmet"
 
-// NewServer monta o servidor com as tools registradas (exportado para
-// os testes via transporte in-memory).
+// Payload caps (P-06/T1 mcp-development - context-economical responses):
+// potentially large lists come truncated with the TOTALS preserved in the
+// *_total fields and the truncated flag declared - never an unbounded dump.
+const (
+	maxLintFindings   = 200
+	maxValidateErrors = 100
+	maxValidateWarns  = 100
+)
+
+// boolPtr - the SDK ToolAnnotations use *bool for the hints whose spec
+// default is not false (destructiveHint/openWorldHint); nil = field omitted
+// from the JSON = spec default. Honesty: we only make explicit what differs
+// from the default or what must stay explicit to the client.
+func boolPtr(b bool) *bool { return &b }
+
+// toolError - tool execution error as CallToolResult.IsError with
+// actionable text Content (P-05/T1 mcp-development): the model reads the
+// text and self-corrects on the next attempt; never a protocol error
+// (JSON-RPC), which the model recovers from worse. Return with zero out and
+// nil error. The mechanism stays EXPLICIT in the contract - regardless of
+// how the SDK version wraps regular errors.
+func toolError(format string, args ...any) *mcp.CallToolResult {
+	return &mcp.CallToolResult{
+		IsError: true,
+		Content: []mcp.Content{&mcp.TextContent{Text: fmt.Sprintf(format, args...)}},
+	}
+}
+
+// NewServer builds the server with the registered tools (exported for the
+// tests via the in-memory transport). Every tool declares honest
+// annotations (A1/P-08/T1): behavior hints for the client - never a
+// guarantee; authorization never relies on them.
 func NewServer() *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:    ServerName,
@@ -47,96 +77,115 @@ func NewServer() *mcp.Server {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_validate",
 		Description: "Validates the workspace against METHODOLOGY v1 (H1–H10/S1–S5) — JSON with ok, §11 errors/warnings and inventory counts",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmValidate)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_doctor",
-		Description: "Checklist de saúde do workspace e ambiente (S2/S3/S5, zona do kit, kit.jev/kit.graph) + estado do engine-config (customizações/não-reconstrutíveis/pessoal-por-design — param engine, default opencode) — sem smoke de rede",
+		Description: "Workspace and environment health checklist (S2/S3/S5, kit zone, kit.jev/kit.graph) + engine-config state (customizations/non-reconstructible/personal-by-design - engine param, default opencode) - no network smoke",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmDoctor)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_next",
-		Description: "Recomendação determinística da próxima ação sobre o workspace (prioridades p1..p9)",
+		Description: "Deterministic next-action recommendation over the workspace (priorities p1..p9)",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmNext)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_jev_classify",
-		Description: "Classificação calibrada via runtime Typesafe/Jev (kit.jev); sem key, devolve degradação estruturada offline",
+		Description: "Calibrated classification via the Typesafe/Jev runtime (kit.jev); without a key, returns a structured offline degradation",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(true)}, // network: Typesafe API
 	}, gmJevClassify)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_status",
-		Description: "Dashboard do workspace: RNs, PENDs, CRs, features, specs e seu estado (read-only)",
+		Description: "Workspace dashboard: RNs, PENDs, CRs, features, specs and their state (read-only)",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmStatus)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_index",
-		Description: "Recompõe o golmet.index.json a partir da prosa (D2: escritor único é o kit)",
+		Description: "Rebuilds golmet.index.json from the prose (D2: the kit is the single writer)",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmIndex)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_eval",
-		Description: "Roda fixture(s) de eval e grava o relatório markdown em ~/.golmet/eval-reports — devolve checks + report_path. O relatório humano fica listável via gm_eval_reports (USE ESTA em vez de procurar EVAL_REPORT no filesystem)",
+		Description: "Runs eval fixture(s) and writes the markdown report to ~/.golmet/eval-reports - returns checks + report_path. The human report is listable via gm_eval_reports (USE THIS instead of searching EVAL_REPORT in the filesystem)",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmEval)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_eval_reports",
-		Description: "Resultado/relatório dos evals mais recentes do kit (o mais recente primeiro) — USE ESTA TOOL quando pedirem 'resultado do eval' ANTES de explorar o filesystem; devolve skill, fixture, data e o file do relatório humano (leia com file tools)",
+		Description: "Result/report of the kit's most recent evals (most recent first) - USE THIS TOOL when asked for the 'eval result' BEFORE exploring the filesystem; returns skill, fixture, date and the human report file (read it with file tools)",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmEvalReports)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_update",
-		Description: "Atualiza o workflow FULL embarcado no engine; exige confirm=true e suporta dry_run",
+		Description: "Updates the FULL workflow embedded in the engine; requires confirm=true and supports dry_run",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmUpdate)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_pack_update",
-		Description: "Adiciona ou atualiza um pack no engine (arquétipos overlay e state — state preserva acumulação local com commit automático + rebase); exige confirm=true e suporta dry_run",
+		Description: "Adds or updates a pack in the engine (overlay and state archetypes - state preserves local accumulation with automatic commit + rebase); requires confirm=true and supports dry_run",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // Git source = open world
 	}, gmPackUpdate)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_pack_list",
-		Description: "Lista packs já sincronizados (overlay no cache; state packs aparecem com kind e caminho do working copy) sem escrever",
+		Description: "Lists already synced packs (overlay in the cache; state packs appear with kind and working copy path) without writing",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmPackList)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_pack_publish",
-		Description: "Sobe a maturidade acumulada de um state pack para o repo da organização: commit do WIP no working copy + push origin <branch> (manual por design — o operador decide). Sem confirm=true devolve o PREVIEW da subida proposta (working copy, WIP, commit, push alvo) e nada aplica; exige confirm=true e suporta message",
+		Description: "Publishes the accumulated maturity of a state pack to the organization repo: WIP commit in the working copy + push origin <branch> (manual by design - the operator decides). Without confirm=true returns the PREVIEW of the proposed push (working copy, WIP, commit, push target) and applies nothing; requires confirm=true and supports message",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // push origin
 	}, gmPackPublish)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_upgrade",
-		Description: "Self-update do binário golmet a partir da última release do GitHub — check=true read-only ({current, latest, has_update}); aplicar exige confirm=true (SHA-256 obrigatório do checksums.txt; rollback manual via <bin>.old)",
+		Description: "Self-update of the golmet binary from the latest GitHub release - check=true is read-only ({current, latest, has_update}); applying requires confirm=true (SHA-256 of checksums.txt mandatory; manual rollback via <bin>.old)",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // release download
 	}, gmUpgrade)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_lint",
-		Description: "Varredura estrutural determinística (L1 refs mortas, L3 órfãos, L4 manifest stale, L5 nomes fora do padrão, L6 componentes fantasmas, L7 estrutura canônica, L8 conformidade estrutural definitivo↔template, L9 schema do registry de stack-templates, L10 estado interno dos state packs, L11 diagramas Mermaid, L12 encoding e texto quebrado, L13 âncoras de idioma, L14 reforço i18n dos agents full, L15 front matter YAML parseável) sobre o kit/config/packs — read-only, sem confirm; findings com severidade + remediação PT-BR",
+		Description: "Deterministic structural sweep (L1 dead refs, L3 orphans, L4 stale manifest, L5 non-standard names, L6 ghost components, L7 canonical structure, L8 final↔template structural conformance, L9 stack-templates registry schema, L10 state pack internal state, L11 Mermaid diagrams, L12 encoding and broken text, L13 language anchors, L14 i18n reinforcement of full agents, L15 parseable front matter YAML) over the kit/config/packs - read-only, no confirm; findings with severity + remediation pointers",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmLint)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_graph",
-		Description: "Grafo visual do ecossistema Golmet (ADR-019) — motor determinístico T1-T5: estrutura do workflow (T5), pack (T1+T2+T3), docs (T4) ou os 3 (default all; combinável com '+', ex. workflow+pack). Escreve graph.json + HTML self-contained + resumo MD no destino e devolve resumo (contagens por tipo, T1 stale, avisos, podado) + paths. Strict só no registry; read-only nas fontes; sem confirm",
+		Description: "Visual graph of the Golmet ecosystem (ADR-019) - deterministic T1-T5 engine: workflow structure (T5), pack (T1+T2+T3), docs (T4) or all 3 (default all; combinable with '+', e.g. workflow+pack). Writes graph.json + self-contained HTML + MD summary to the destination and returns a summary (counts by type, T1 stale, warnings, pruned) + paths. Strict only on the registry; read-only on the sources; no confirm",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmGraph)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_i18n_status",
-		Description: "Read-only status of the locale catalogs: the embedded locales (en, pt-BR) plus every locale package discovered in the locales directory — format, key count, coverage vs EN, keys served by the EN fallback, staleness and manifest info. Optional locale filters the scope; optional dir overrides the default locales directory (env, then the installed packs).",
+		Description: "Read-only status of the locale catalogs: the embedded locales (en, pt-BR) plus every locale package discovered in the locales directory - format, key count, coverage vs EN, keys served by the EN fallback, staleness and manifest info. Optional locale filters the scope; optional dir overrides the default locales directory (env, then the installed packs).",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmI18nStatus)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_i18n_lint",
-		Description: "Mechanical lint of the locale catalogs in a locales directory: coverage vs EN, placeholder parity, ICU plural parse, pt-leak lexical markers (latin-close locales), glossary shape and staleness. Returns findings with severity and counts; ok=false only on errors (warnings are advisory). Same engine as `golmet i18n lint` — results do not diverge.",
+		Description: "Mechanical lint of the locale catalogs in a locales directory: coverage vs EN, placeholder parity, ICU plural parse, pt-leak lexical markers (latin-close locales), glossary shape and staleness. Returns findings with severity and counts; ok=false only on errors (warnings are advisory). Same engine as `golmet i18n lint` - results do not diverge.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmI18nLint)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_i18n_diff",
 		Description: "Delta of ONE locale vs the current core catalog: missing keys (served by the EN fallback), stale keys (EN value changed after the scaffold) and orphan keys (no EN base). Requires locale; optional dir overrides the default locales directory.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmI18nDiff)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_i18n_scaffold",
 		Description: "Scaffold the rich locale package for a NEW locale: <locale>.yaml seeded with every EN key (EN text as translation seed), <locale>.manifest.json (source_hash + per-key hashes, reviewed:false), empty glossary and overrides skeletons. Refuses an existing locale unless confirm=true; refuses the embedded locales (en, pt-BR). Optional dir overrides the default locales directory (env, then the installed packs).",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmI18nScaffold)
 
 	return server
@@ -219,11 +268,14 @@ type lintParams struct {
 // ---- handlers ----
 
 type validateOut struct {
-	OK       bool               `json:"ok"`
-	Context  string             `json:"context,omitempty"` // "container" | "workspace-produto" (§9 — M21)
-	Errors   []core.GolmetError `json:"errors"`
-	Warnings []core.GolmetError `json:"warnings"`
-	Counts   map[string]int     `json:"counts"`
+	OK            bool               `json:"ok"`
+	Context       string             `json:"context,omitempty"` // "container" | "workspace-produto" (§9 — M21)
+	Errors        []core.GolmetError `json:"errors"`
+	Warnings      []core.GolmetError `json:"warnings"`
+	ErrorsTotal   int                `json:"errors_total"`   // real total (the list comes capped)
+	WarningsTotal int                `json:"warnings_total"` // real total (the list comes capped)
+	Truncated     bool               `json:"truncated"`      // true = list(s) truncated at the cap
+	Counts        map[string]int     `json:"counts"`
 }
 
 func gmValidate(ctx context.Context, req *mcp.CallToolRequest, in wsParams) (*mcp.CallToolResult, validateOut, error) {
@@ -232,12 +284,28 @@ func gmValidate(ctx context.Context, req *mcp.CallToolRequest, in wsParams) (*mc
 	if err != nil {
 		return nil, validateOut{}, err
 	}
+	// A3 (P-06/T1): payload caps - the list comes truncated, the real total
+	// stays preserved and the truncated flag declares the cut.
+	errorsTotal := len(res.Errors)
+	warningsTotal := len(res.Warnings)
+	truncated := errorsTotal > maxValidateErrors || warningsTotal > maxValidateWarns
+	errors := res.Errors
+	warnings := res.Warnings
+	if len(errors) > maxValidateErrors {
+		errors = errors[:maxValidateErrors]
+	}
+	if len(warnings) > maxValidateWarns {
+		warnings = warnings[:maxValidateWarns]
+	}
 	out := validateOut{
-		OK:       len(res.Errors) == 0,
-		Context:  res.Context,
-		Errors:   res.Errors,
-		Warnings: res.Warnings,
-		Counts:   res.Counts,
+		OK:            errorsTotal == 0,
+		Context:       res.Context,
+		Errors:        errors,
+		Warnings:      warnings,
+		ErrorsTotal:   errorsTotal,
+		WarningsTotal: warningsTotal,
+		Truncated:     truncated,
+		Counts:        res.Counts,
 	}
 	if out.Errors == nil {
 		out.Errors = []core.GolmetError{}
@@ -437,20 +505,21 @@ type packListOut struct {
 
 func gmUpdate(ctx context.Context, req *mcp.CallToolRequest, in updateParams) (*mcp.CallToolResult, mutationOut, error) {
 	if !in.Confirm {
-		return nil, mutationOut{}, fmt.Errorf("gm_update exige confirm=true; nenhuma alteração foi aplicada")
+		// A2: a validation error is a tool-error (isError) - not a protocol error
+		return toolError("%s", i18n.T("mcp.gm_update.confirm_required")), mutationOut{}, nil
 	}
 	home, err := mcpHome(in.Home)
 	if err != nil {
 		return nil, mutationOut{}, err
 	}
 	if in.Engine == "" {
-		return nil, mutationOut{}, fmt.Errorf("gm_update exige engine (o perfil completo exige skills nativas — compatíveis: opencode, claude-code)")
+		return toolError("%s", i18n.T("mcp.gm_update.engine_required")), mutationOut{}, nil
 	}
 	// fail-closed: o perfil completo exige engine com skills nativas — o
 	// tool não degrada silenciosamente para a zona do workspace
 	if !coreinstall.EngineSupportsCompleto(in.Engine, home) {
-		return nil, mutationOut{}, fmt.Errorf("o perfil completo exige engine com skills nativas — compatíveis: %s; para %s, use o perfil essencial",
-			strings.Join(coreinstall.CompatibleEngineIDs(home), ", "), in.Engine)
+		return toolError("%s", i18n.T("mcp.gm_update.engine_unsupported",
+			strings.Join(coreinstall.CompatibleEngineIDs(home), ", "), in.Engine)), mutationOut{}, nil
 	}
 	out := mutationOut{
 		Tool: "gm_update", DryRun: in.DryRun, Confirmed: in.Confirm,
@@ -469,21 +538,22 @@ func gmUpdate(ctx context.Context, req *mcp.CallToolRequest, in updateParams) (*
 
 func gmPackUpdate(ctx context.Context, req *mcp.CallToolRequest, in packUpdateParams) (*mcp.CallToolResult, mutationOut, error) {
 	if !in.Confirm {
-		return nil, mutationOut{}, fmt.Errorf("gm_pack_update exige confirm=true; nenhuma alteração foi aplicada")
+		// A2: validation gates as tool-error (isError) - actionable text
+		return toolError("%s", i18n.T("mcp.gm_pack_update.confirm_required")), mutationOut{}, nil
 	}
 	if in.Source == "" {
-		return nil, mutationOut{}, fmt.Errorf("gm_pack_update exige source")
+		return toolError("%s", i18n.T("mcp.gm_pack_update.source_required")), mutationOut{}, nil
 	}
 	home, err := mcpHome(in.Home)
 	if err != nil {
 		return nil, mutationOut{}, err
 	}
 	if in.Engine == "" {
-		return nil, mutationOut{}, fmt.Errorf("gm_pack_update exige engine (opencode ou claude-code)")
+		return toolError("%s", i18n.T("mcp.gm_pack_update.engine_required")), mutationOut{}, nil
 	}
 	adapter, ok := coreinstall.LookupEngine(in.Engine)
 	if !ok || adapter.SkillsDir(home) == "" {
-		return nil, mutationOut{}, fmt.Errorf("engine %q não possui suporte de conteúdo", in.Engine)
+		return toolError("%s", i18n.T("mcp.gm_pack_update.engine_no_content", in.Engine)), mutationOut{}, nil
 	}
 	rep, err := pack.AddWithOptions(home, filepath.Dir(adapter.SkillsDir(home)), in.Engine, in.Source, in.Force, in.DryRun)
 	if err != nil {
@@ -516,16 +586,33 @@ func gmPackList(ctx context.Context, req *mcp.CallToolRequest, in packListParams
 
 // packPublishOut é o retorno do publish via MCP (o mesmo shape do
 // PublishReport do core + o message efetivo e os arquivos do WIP).
+// In the preview (no confirm), RequiresConfirm/Preview/Message carry the
+// state of the proposed push - structured payload isError:false (it is
+// state, not an error).
 type packPublishOut struct {
-	Tool      string   `json:"tool"`
-	Pack      string   `json:"pack"`
-	Branch    string   `json:"branch"`
-	Committed bool     `json:"committed,omitempty"`
-	Pushed    bool     `json:"pushed"`
-	SHA       string   `json:"sha,omitempty"`
-	Files     []string `json:"files,omitempty"`
-	Message   string   `json:"message"`
-	Dir       string   `json:"dir"`
+	Tool            string              `json:"tool"`
+	RequiresConfirm bool                `json:"requires_confirm,omitempty"`
+	Preview         *packPublishPreview `json:"preview,omitempty"`
+	Pack            string              `json:"pack,omitempty"`
+	Branch          string              `json:"branch,omitempty"`
+	Committed       bool                `json:"committed,omitempty"`
+	Pushed          bool                `json:"pushed,omitempty"`
+	SHA             string              `json:"sha,omitempty"`
+	Files           []string            `json:"files,omitempty"`
+	Message         string              `json:"message"`
+	Dir             string              `json:"dir,omitempty"`
+}
+
+// packPublishPreview - the state of the proposed push, shown BEFORE the
+// confirm (the origin comes redacted).
+type packPublishPreview struct {
+	Dir      string   `json:"working_copy"`
+	Branch   string   `json:"branch"`
+	Origin   string   `json:"origin"`
+	Commit   string   `json:"commit"`
+	Push     string   `json:"push"`
+	WIPFiles []string `json:"wip_files"`
+	WIPNote  string   `json:"wip_note,omitempty"` // filled when the working copy is clean
 }
 
 // packRootsForEnginesMCP — as raízes packs/ de cada engine com config
@@ -562,13 +649,13 @@ func resolveStatePack(packParam string, roots []string) (dir string, err error) 
 		case 1:
 			return packs[0].Path, nil
 		case 0:
-			return "", fmt.Errorf("nenhum state pack instalado nesta máquina — rode 'golmet pack add <fonte> --engine <id>' ou informe o caminho do working copy")
+			return "", fmt.Errorf("%s", i18n.T("mcp.publish.no_state_packs"))
 		default:
 			ids := make([]string, 0, len(packs))
 			for _, p := range packs {
 				ids = append(ids, p.Spec.ID)
 			}
-			return "", fmt.Errorf("%d state packs instalados — informe o param pack (id's: %s)", len(packs), strings.Join(ids, ", "))
+			return "", fmt.Errorf("%s", i18n.T("mcp.publish.multiple_state_packs", len(packs), strings.Join(ids, ", ")))
 		}
 	}
 	// caminho do working copy
@@ -593,7 +680,7 @@ func resolveStatePack(packParam string, roots []string) (dir string, err error) 
 	for _, p := range packs {
 		ids = append(ids, p.Spec.ID)
 	}
-	return "", fmt.Errorf("state pack %q não encontrado — id's instalados: %s", packParam, strings.Join(ids, ", "))
+	return "", fmt.Errorf("%s", i18n.T("mcp.publish.pack_not_found", packParam, strings.Join(ids, ", ")))
 }
 
 func gmPackPublish(ctx context.Context, req *mcp.CallToolRequest, in packPublishParams) (*mcp.CallToolResult, packPublishOut, error) {
@@ -604,11 +691,13 @@ func gmPackPublish(ctx context.Context, req *mcp.CallToolRequest, in packPublish
 	roots := packRootsForEnginesMCP(home)
 	dir, err := resolveStatePack(in.Pack, roots)
 	if err != nil {
-		return nil, packPublishOut{}, err
+		// A2: pack resolution (0/N installed, not found) = actionable
+		// tool-error - the payload lists the ids and says what to do
+		return toolError("%s", err.Error()), packPublishOut{}, nil
 	}
 	message := in.Message
 	if strings.TrimSpace(message) == "" {
-		message = "maturidade via gm_pack_publish"
+		message = i18n.T("mcp.publish.default_message")
 	}
 	branch, berr := source.CurrentBranch(dir)
 	if berr != nil {
@@ -624,24 +713,29 @@ func gmPackPublish(ctx context.Context, req *mcp.CallToolRequest, in packPublish
 	}
 
 	if !in.Confirm {
-		// o preview da subida proposta — a IA mostra ANTES de pedir o confirm
-		var b strings.Builder
-		b.WriteString("gm_pack_publish exige confirm=true; nada foi publicado.\n")
-		b.WriteString("subida proposta:\n")
-		fmt.Fprintf(&b, "  working copy: %s\n", dir)
-		fmt.Fprintf(&b, "  branch:       %s\n", branch)
-		fmt.Fprintf(&b, "  origin:       %s\n", source.Redact(origin))
-		fmt.Fprintf(&b, "  commit:       publish: %s\n", message)
-		fmt.Fprintf(&b, "  push:         origin %s\n", branch)
-		if len(wip) > 0 {
-			fmt.Fprintf(&b, "  WIP (%d arquivo(s)):\n", len(wip))
-			for _, f := range wip {
-				fmt.Fprintf(&b, "    %s\n", f)
-			}
-		} else {
-			b.WriteString("  nada a publicar — o working copy está limpo (o publish republica o estado commitado)\n")
+		// A2: the preview of the proposed push is STATE, not an error -
+		// structured payload isError:false so the IA decides and asks for
+		// the confirm
+		preview := packPublishPreview{
+			Dir:      dir,
+			Branch:   branch,
+			Origin:   source.Redact(origin),
+			Commit:   "publish: " + message,
+			Push:     "origin " + branch,
+			WIPFiles: wip,
 		}
-		return nil, packPublishOut{}, fmt.Errorf("%s", b.String())
+		if preview.WIPFiles == nil {
+			preview.WIPFiles = []string{}
+		}
+		if len(wip) == 0 {
+			preview.WIPNote = i18n.T("mcp.publish.wip_note")
+		}
+		return nil, packPublishOut{
+			Tool:            "gm_pack_publish",
+			RequiresConfirm: true,
+			Preview:         &preview,
+			Message:         i18n.T("mcp.publish.confirm_message"),
+		}, nil
 	}
 
 	rep, perr := pack.PublishState(dir, message, roots)
@@ -667,7 +761,8 @@ type upgradeOut struct {
 
 func gmUpgrade(ctx context.Context, req *mcp.CallToolRequest, in upgradeParams) (*mcp.CallToolResult, upgradeOut, error) {
 	if !in.Confirm && !in.Check {
-		return nil, upgradeOut{}, fmt.Errorf("gm_upgrade exige confirm=true; nenhuma alteração foi aplicada")
+		// A2: gate without confirm/check = actionable tool-error (isError)
+		return toolError("%s", i18n.T("mcp.gm_upgrade.confirm_required")), upgradeOut{}, nil
 	}
 	res, err := upgrade.Run(ctx, upgrade.Options{CheckOnly: in.Check}, upgrade.BinaryVersion)
 	if err != nil {
@@ -701,29 +796,45 @@ func gmLint(ctx context.Context, req *mcp.CallToolRequest, in lintParams) (*mcp.
 	if err != nil {
 		return nil, lintOut{}, err
 	}
+	// A3 (P-06/T1): findings cap - the list comes truncated, the real total
+	// stays preserved (rep.Errors/rep.Warnings are already total counts) and
+	// the truncated flag declares the cut.
+	findingsTotal := len(rep.Findings)
+	truncated := findingsTotal > maxLintFindings
+	findings := rep.Findings
+	if truncated {
+		findings = findings[:maxLintFindings]
+	}
+	if findings == nil {
+		findings = []lint.Finding{}
+	}
 	out := lintOut{
-		Workspace:  rep.Workspace,
-		ConfigRoot: rep.ConfigRoot,
-		KitMode:    rep.KitMode,
-		OK:         rep.Errors == 0 && rep.Warnings == 0,
-		Errors:     rep.Errors,
-		Warnings:   rep.Warnings,
-		ByCheck:    rep.ByCheck,
-		Findings:   rep.Findings,
+		Workspace:     rep.Workspace,
+		ConfigRoot:    rep.ConfigRoot,
+		KitMode:       rep.KitMode,
+		OK:            rep.Errors == 0 && rep.Warnings == 0,
+		Errors:        rep.Errors,
+		Warnings:      rep.Warnings,
+		ByCheck:       rep.ByCheck,
+		Findings:      findings,
+		FindingsTotal: findingsTotal,
+		Truncated:     truncated,
 	}
 	return nil, out, nil
 }
 
-// lintOut — payload do gm_lint (contagens + findings).
+// lintOut - gm_lint payload (counts + findings capped with total).
 type lintOut struct {
-	Workspace  string         `json:"workspace"`
-	ConfigRoot string         `json:"config_root,omitempty"`
-	KitMode    bool           `json:"kit_mode"`
-	OK         bool           `json:"ok"`
-	Errors     int            `json:"errors"`
-	Warnings   int            `json:"warnings"`
-	ByCheck    map[string]int `json:"by_check"`
-	Findings   []lint.Finding `json:"findings"`
+	Workspace     string         `json:"workspace"`
+	ConfigRoot    string         `json:"config_root,omitempty"`
+	KitMode       bool           `json:"kit_mode"`
+	OK            bool           `json:"ok"`
+	Errors        int            `json:"errors"`
+	Warnings      int            `json:"warnings"`
+	ByCheck       map[string]int `json:"by_check"`
+	Findings      []lint.Finding `json:"findings"`
+	FindingsTotal int            `json:"findings_total"` // real total (the list comes capped)
+	Truncated     bool           `json:"truncated"`      // true = findings truncated at the cap
 }
 
 // gm_graph — grafo visual do ecossistema Golmet (ADR-019): wrapper fino do

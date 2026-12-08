@@ -1,0 +1,29 @@
+# catálogo do domínio mcp - tools do servidor `golmet mcp` (internal/
+# mcpserve): tool-errors de runtime e strings de payload (A2 - texto
+# acionável que o model lê e a partir dele se auto-corrige).
+# Identificadores (gm_*, confirm=true, dry_run, opencode, claude-code) são
+# vocabulário canônico - nunca traduzidos. Valores = strings PT-BR
+# ORIGINAIS do código (pré-migração i18n), preservadas byte-a-byte.
+# UTF-8, LF.
+
+# ---- gm_update ----
+mcp.gm_update.confirm_required: "gm_update exige confirm=true; nenhuma alteração foi aplicada"
+mcp.gm_update.engine_required: "gm_update exige engine (o perfil completo exige skills nativas — compatíveis: opencode, claude-code)"
+mcp.gm_update.engine_unsupported: "o perfil completo exige engine com skills nativas — compatíveis: %s; para %s, use o perfil essencial"
+
+# ---- gm_pack_update ----
+mcp.gm_pack_update.confirm_required: "gm_pack_update exige confirm=true; nenhuma alteração foi aplicada"
+mcp.gm_pack_update.source_required: "gm_pack_update exige source"
+mcp.gm_pack_update.engine_required: "gm_pack_update exige engine (opencode ou claude-code)"
+mcp.gm_pack_update.engine_no_content: "engine %q não possui suporte de conteúdo"
+
+# ---- gm_upgrade ----
+mcp.gm_upgrade.confirm_required: "gm_upgrade exige confirm=true; nenhuma alteração foi aplicada"
+
+# ---- gm_pack_publish ----
+mcp.publish.no_state_packs: "nenhum state pack instalado nesta máquina — rode 'golmet pack add <fonte> --engine <id>' ou informe o caminho do working copy"
+mcp.publish.multiple_state_packs: "%d state packs instalados — informe o param pack (id's: %s)"
+mcp.publish.pack_not_found: "state pack %q não encontrado — id's instalados: %s"
+mcp.publish.default_message: "maturidade via gm_pack_publish"
+mcp.publish.wip_note: "nada a publicar — o working copy está limpo (o publish republica o estado commitado)"
+mcp.publish.confirm_message: "confirme com confirm=true para publicar"

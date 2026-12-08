@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // ---- gm_pack_publish (tool 14 — M32) ----
@@ -55,30 +57,47 @@ func makeStatePackFixture(t *testing.T, id string) (workCopy, origin string) {
 	return workCopy, origin
 }
 
-// Sem confirm: erro com o padrão das mutações E o preview da subida
-// proposta (working copy, branch, origin, commit, push alvo, o WIP listado).
+// Sem confirm: PREVIEW como payload estruturado isError:false (A2 — é
+// estado, não erro): requires_confirm + subida proposta + message acionável.
 func TestGmPackPublishPreviewWithoutConfirm(t *testing.T) {
 	workCopy, _ := makeStatePackFixture(t, "techminds")
 	cs := session(t, context.Background())
 	res, out := callTool(t, cs, "gm_pack_publish", map[string]any{
 		"pack": workCopy,
 	})
-	if !res.IsError {
-		t.Fatalf("sem confirm deveria falhar: %s", out)
+	if res.IsError {
+		t.Fatalf("preview é estado, não erro (isError=false esperado): %s", out)
 	}
-	for _, want := range []string{
-		"gm_pack_publish exige confirm=true; nada foi publicado",
-		"subida proposta",
-		"working copy: " + workCopy,
-		"branch:       main",
-		"commit:       publish: maturidade via gm_pack_publish",
-		"push:         origin main",
-		"WIP (1 arquivo(s))",
-		"rn001.md",
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("preview sem %q:\n%s", want, out)
-		}
+	var payload struct {
+		Tool            string `json:"tool"`
+		RequiresConfirm bool   `json:"requires_confirm"`
+		Message         string `json:"message"`
+		Preview         struct {
+			Dir      string   `json:"working_copy"`
+			Branch   string   `json:"branch"`
+			Origin   string   `json:"origin"`
+			Commit   string   `json:"commit"`
+			Push     string   `json:"push"`
+			WIPFiles []string `json:"wip_files"`
+		} `json:"preview"`
+	}
+	if err := extractJSON(out, &payload); err != nil {
+		t.Fatalf("payload do preview ilegível: %v — %s", err, out)
+	}
+	if payload.Tool != "gm_pack_publish" || !payload.RequiresConfirm {
+		t.Errorf("requires_confirm ausente: %+v", payload)
+	}
+	if payload.Message != i18n.T("mcp.publish.confirm_message") {
+		t.Errorf("message acionável ausente: %q", payload.Message)
+	}
+	if payload.Preview.Dir != workCopy || payload.Preview.Branch != "main" {
+		t.Errorf("preview diverge: %+v", payload.Preview)
+	}
+	if payload.Preview.Commit != "publish: "+i18n.T("mcp.publish.default_message") || payload.Preview.Push != "origin main" {
+		t.Errorf("commit/push alvo divergem: %+v", payload.Preview)
+	}
+	if len(payload.Preview.WIPFiles) != 1 || !strings.Contains(payload.Preview.WIPFiles[0], "rn001.md") {
+		t.Errorf("WIP ausente do preview: %+v", payload.Preview.WIPFiles)
 	}
 }
 
@@ -99,7 +118,7 @@ func TestGmPackPublishAppliesWithConfirm(t *testing.T) {
 		`"branch":"main"`,
 		`"committed":true`,
 		`"pushed":true`,
-		`"message":"maturidade via gm_pack_publish"`,
+		`"message":"` + i18n.T("mcp.publish.default_message") + `"`,
 		"rn001.md",
 	} {
 		if !strings.Contains(out, want) {
@@ -151,8 +170,7 @@ func TestGmPackPublishMultiplePacksListsIds(t *testing.T) {
 	if !res.IsError {
 		t.Fatalf("2 packs sem o param deveria listar os id's: %s", out)
 	}
-	if !strings.Contains(out, "2 state packs instalados") ||
-		!strings.Contains(out, "pack-a, pack-b") {
+	if !strings.Contains(out, i18n.T("mcp.publish.multiple_state_packs", 2, "pack-a, pack-b")) {
 		t.Errorf("erro sem a lista de id's:\n%s", out)
 	}
 }
@@ -168,7 +186,7 @@ func TestGmPackPublishUnknownPack(t *testing.T) {
 	res, out := callTool(t, cs, "gm_pack_publish", map[string]any{
 		"home": home, "pack": "inexistente",
 	})
-	if !res.IsError || !strings.Contains(out, `state pack "inexistente" não encontrado`) ||
+	if !res.IsError || !strings.Contains(out, i18n.T("mcp.publish.pack_not_found", "inexistente", "techminds")) ||
 		!strings.Contains(out, "techminds") {
 		t.Fatalf("erro de pack inexistente inesperado: %s", out)
 	}

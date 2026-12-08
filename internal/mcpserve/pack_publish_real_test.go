@@ -23,14 +23,15 @@ func TestGmPackPublishRealOperatorPackPreview(t *testing.T) {
 	}
 	cs := session(t, context.Background())
 	res, out := callTool(t, cs, "gm_pack_publish", map[string]any{
-		"home": home, // SEM confirm — o preview é read-only (o padrão das mutações)
+		"home": home, // SEM confirm — o preview é read-only (estado, não erro)
 	})
-	if !res.IsError {
-		t.Fatalf("sem confirm o preview vem como erro (o padrão das mutações): %s", out)
+	if res.IsError {
+		t.Fatalf("preview é estado (isError=false esperado): %s", out)
 	}
 	// o comportamento real do pack da org (estado clean na máquina):
-	// o preview resolve o state pack e mostra o estado da subida proposta
-	if !strings.Contains(out, "techminds") {
+	// o preview resolve o state pack e devolve requires_confirm com o
+	// estado da subida proposta
+	if !strings.Contains(out, `"requires_confirm":true`) || !strings.Contains(out, "techminds") {
 		t.Errorf("o preview deveria resolver o state pack da org:\n%s", out)
 	}
 }
