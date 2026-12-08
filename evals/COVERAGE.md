@@ -13,10 +13,14 @@ teste. Fixtures sem baseline são pontuadas contra o workspace input-only.
 Exceção legítima exige marcador `<fixture>/.self-score-skip` com motivo
 non-empty (coletado e exibido; skip sem motivo falha o gate).
 
-**Estado: 61/61 fixtures PASS, 0 puladas** (2026-11-13 — inclui o lote
-packs deste corte: gm-pack-scaffold/gm-pack-publish/gm-pack-update
-fixture-001, e do lote paralelo a gm-dba/fixture-002, a
-gm-validate/fixture-001 e 3 fixtures extras).
+**Estado: 73/88 fixtures PASS no self-score, 15 puladas com motivo
+declarado** (2026-12-08 - contagem programática; inclui
+`gm-dev-waves/fixture-001` do port upstream das melhorias de
+paralelização (IMP-154..159), self-score PASS). Nota: a contagem
+anterior (61/61 PASS, 0 puladas, 2026-11-13) precedia os lotes de
+fixtures de orquestradores/primaries - os 15 skips declarados (skills
+AI-driven sem output determinístico) chegaram depois; reconciliação
+completa da tabela abaixo é pendência declarada do gm-metrics.
 
 ## Baselines: política
 
@@ -28,7 +32,14 @@ gm-validate/fixture-001 e 3 fixtures extras).
   baseline viram issue (ou o criteria evolui com decisão registrada) —
   divergência nunca é resolvida silenciosamente.
 
-## Cobertura: 49 de 68 skills do registry (72%)
+## Cobertura: 53 de 94 skills do registry (56%)
+
+> **Rederivação 2026-12-08 (port upstream IMP-154..159):** o registry
+> cresceu para 125 itens (94 skills + 4 primary + 27 subagents); contagem
+> programática da regra abaixo: **53 skills com fixture** (inclui
+> fixtures com skip declarado). A tabela e a seção Excluídas refletem o
+> corte 2026-11-13 — reconciliação completa é pendência declarada do
+> gm-metrics.
 
 > **Universo e regra de contagem (rederivados programaticamente em
 > 2026-11-13):** skills = itens do `coredata/registry.yaml` com `kind` ≠
@@ -62,6 +73,7 @@ gm-validate/fixture-001 e 3 fixtures extras).
 | gm-dba | 001 (drift, CLI-gerada) + 002 (performance, autorada) | mista (CLI + autorada) |
 | gm-decision-log | 001 | autorada |
 | gm-design-brief | 001 | autorada |
+| gm-dev-waves | 001 (regressão de instrução — port IMP-154..159) | autorada (golden do render opencode) |
 | gm-domain-research | 001 | autorada |
 | gm-drift-detector | 001 | autorada |
 | gm-figma-prompt | 001 | autorada |

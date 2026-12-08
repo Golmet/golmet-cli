@@ -1,0 +1,46 @@
+name: "gm-dev-waves - regressão de instrução: strings canônicas do schedule (Bolt 0, autonomy, pr-mode)"
+description: >
+  Fixture aportada do engine no port upstream das melhorias de
+  paralelização (IMP-154..159 - baseline realinhada no engine, 7/7).
+  Regressão de INSTRUÇÃO: os checks pontuam o próprio SKILL.md
+  renderizado (golden do render opencode, semeado em input/skills/ -
+  é onde o skill do waves vive na árvore do kit). As 6 strings são
+  casadas literalmente pelas fixtures de eval e pelo overlay
+  engine-side; o teste Go TestGMDevWavesRegressionStrings
+  (internal/core/content) é a segunda cerca, independente do corpus.
+inputs_required: [input/pedido-waves.md]
+
+checks:
+  - type: file_exists
+    path: "skills/gm-dev-waves/SKILL.md"
+    severity: error
+
+  - type: contains
+    path: "skills/gm-dev-waves/SKILL.md"
+    pattern: "Bolt 0 — verified skeleton"
+    severity: error
+
+  - type: contains
+    path: "skills/gm-dev-waves/SKILL.md"
+    pattern: "end-to-end SMOKE"
+    severity: error
+
+  - type: contains
+    path: "skills/gm-dev-waves/SKILL.md"
+    pattern: "review-each-task"
+    severity: error
+
+  - type: contains
+    path: "skills/gm-dev-waves/SKILL.md"
+    pattern: "continue-waves"
+    severity: error
+
+  - type: contains
+    path: "skills/gm-dev-waves/SKILL.md"
+    pattern: "bolt 0:"
+    severity: error
+
+  - type: contains
+    path: "skills/gm-dev-waves/SKILL.md"
+    pattern: "IMP-015"
+    severity: warning
