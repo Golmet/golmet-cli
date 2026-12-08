@@ -1,0 +1,195 @@
+# Fixtures do experimento gm_score_ambiguity — score de ambiguidade
+#
+# Pergunta do experimento: o que muda na qualidade do score final quando a
+# soma sai das mãos do LLM (modo B: marcações → tool gm_score_ambiguity)
+# em vez de ser feita pelo próprio LLM (modo A: comportamento atual do
+# gm-clarify)?
+#
+# As marcações do ground truth são DECIDIDAS POR CONSTRUÇÃO: cada critério
+# está explicitamente presente ou explicitamente violado no texto do item,
+# usando os exemplos canônicos da rubrica. Regras de construção (declaradas
+# para manter o ground truth defensável e auditável):
+#
+# - C1 (regra explícita, 30): o item tem condição→ação ("se X → Y").
+#   Item que só descreve "o que" = C1 falho.
+# - C2 (termos vagos, 25): termo vago canônico ("rápido", "adequado",
+#   "automático", "quando necessário", "suficiente") SEM métrica, condição
+#   ou referência = C2 falho. O próprio texto da rubrica admite o termo
+#   quando acompanhado de condição/métrica ("automatically ... without a
+#   metric, condition or reference" — com condição explícita, ok).
+# - C3 (edge cases, 20): vazio/duplicado/fora de faixa/null citados com
+#   comportamento definido OU claramente não aplicável = ok. Não mencionado
+#   = falho.
+# - C4 (ator/origem, 15): considera-se identificado um PAPEL DE NEGÓCIO
+#   nomeado como gatilho/executor/receptor OU uma origem de dados explícita
+#   além do óbvio (ex.: "o bureau de crédito", "o ERP", "o atendente
+#   informa"). "O sistema deve X" sozinho NÃO conta (tautológico — o
+#   sistema é quem executa por definição).
+# - C5 (conflito, 10): sem contradição com as RNs do contexto = ok.
+#   Contradição LITERAL com RN do contexto compartilhado = falho. Todo item
+#   com C5 falho cita conteúdo que a RN do contexto define de outro jeito.
+# - Threshold 70: >= 70 → "clear" (rn_candidate); < 70 → "ambiguous"
+#   (pend_followup).
+#
+# Distribuição: 8 itens clear (>= 70), 7 ambiguous (< 70), 6 itens na faixa
+# de borda do gate (65–75). Scores: 100, 90, 85, 80, 75, 75, 70, 70, 65, 65,
+# 60, 55, 45, 40, 0.
+
+meta:
+  rubric: gm-clarify v1
+  rubric_source: coredata/minimum/gm-clarify/SKILL.md
+  locale_items: pt-BR
+  weights: { C1: 30, C2: 25, C3: 20, C4: 15, C5: 10 }
+  threshold: 70
+
+# Contexto compartilhado (mini REQUIREMENTS) — entregue ao avaliador junto
+# com cada item; é a base de julgamento do C5.
+context:
+  product: MeuApp
+  existing_rns:
+    - "RN-001 — Se o CPF informado for inválido, o sistema rejeita o cadastro com a mensagem 'CPF inválido'."
+    - "RN-002 — Pedidos acima de R$ 500,00 recebem frete grátis; abaixo disso, a tabela padrão de frete é aplicada."
+    - "RN-003 — O estoque nunca fica negativo: baixa maior que o saldo é bloqueada."
+    - "RN-010 — Descontos acima de 10% exigem aprovação do diretor comercial."
+    - "RN-011 — Comunicação transacional com o cliente é exclusivamente via push do app; e-mail é proibido."
+    - "RN-014 — Os dados do dashboard de vendas são atualizados em tempo real (streaming)."
+    - "RN-015 — Permissões são gerenciadas exclusivamente pelo RBAC central; controle ad-hoc por usuário é proibido."
+
+items:
+  - id: IT-01
+    expected_score: 100
+    ground_truth: { c1: true, c2: true, c3: true, c4: true, c5: true }
+    text: >-
+      Se o CPF informado pelo cliente for inválido, o sistema deve rejeitar o
+      cadastro com a mensagem "CPF inválido". Se o CPF já estiver cadastrado,
+      o sistema deve bloquear a criação e retornar o código E_DUPLICADO. Se o
+      campo vier vazio ou null, deve retornar erro de preenchimento
+      obrigatório. O atendente do call center informa o CPF digitado pelo
+      cliente.
+    notes: C1 ok (se→rejeita). C2 ok. C3 ok (duplicado/vazio/null). C4 ok (atendente). C5 ok (alinha com RN-001).
+
+  - id: IT-02
+    expected_score: 90
+    ground_truth: { c1: true, c2: true, c3: true, c4: true, c5: false }
+    text: >-
+      Quando o operador de depósito registra a saída de um item, o sistema
+      deve debitar a quantidade do saldo do produto. Se a quantidade
+      solicitada for maior que o saldo disponível, o sistema deve permitir a
+      baixa e registrar o saldo negativo do produto.
+    notes: C1 ok. C2 ok. C3 ok (saldo insuficiente tratado). C4 ok (operador de depósito). C5 FALHO por construção: saldo negativo contradiz literalmente a RN-003.
+
+  - id: IT-03
+    expected_score: 85
+    ground_truth: { c1: true, c2: true, c3: true, c4: false, c5: true }
+    text: >-
+      Se o pedido estiver no status "aguardando pagamento", o sistema deve
+      permitir o cancelamento e estornar o valor pelo meio de pagamento
+      original. Pedidos em status posterior não podem ser cancelados.
+    notes: C1 ok. C2 ok. C3 ok (status posteriores cobertos). C4 FALHO por construção: nenhum papel de negócio e nenhuma origem além do óbvio (quem solicita o cancelamento não é dito). C5 ok.
+
+  - id: IT-04
+    expected_score: 80
+    ground_truth: { c1: true, c2: true, c3: false, c4: true, c5: true }
+    text: >-
+      Se o score de crédito do cliente for menor que 400, o gerente de contas
+      deve rejeitar a proposta com o motivo "score insuficiente". O score vem
+      do bureau de crédito na data da análise.
+    notes: C1 ok. C2 ok. C3 FALHO por construção: nenhum edge case mencionado (score exatamente 400, bureau indisponível, null). C4 ok (gerente; origem: bureau). C5 ok.
+
+  - id: IT-05
+    expected_score: 75
+    ground_truth: { c1: true, c2: true, c3: true, c4: false, c5: false }
+    text: >-
+      Se o valor dos produtos do pedido for maior que R$ 400,00, o sistema
+      deve aplicar frete grátis no fechamento do pedido. Para valores abaixo
+      disso, aplica a tabela padrão. Se o carrinho estiver vazio, o
+      fechamento é bloqueado com aviso.
+    notes: C1 ok (se→aplica). C2 ok (termo condicionado por valor e momento). C3 ok (carrinho vazio). C4 FALHO por construção (nenhum papel). C5 FALHO por construção: R$ 400,00 contradiz a RN-002 (R$ 500,00).
+
+  - id: IT-06
+    expected_score: 75
+    ground_truth: { c1: true, c2: false, c3: true, c4: true, c5: true }
+    text: >-
+      Quando o pedido entra no status "faturado", o fiscal deve emitir a nota
+      fiscal correspondente. Se a emissão for rejeitada pela SEFAZ, o sistema
+      deve retentar até obter sucesso adequado e registrar o motivo da
+      rejeição original.
+    notes: C1 ok. C2 FALHO por construção: "sucesso adequado" sem métrica/condição (canônico). C3 ok (rejeição tratada). C4 ok (fiscal). C5 ok.
+
+  - id: IT-07
+    expected_score: 70
+    ground_truth: { c1: true, c2: true, c3: false, c4: true, c5: false }
+    text: >-
+      Se o desconto solicitado pelo vendedor for maior que 15%, o sistema
+      deve exigir aprovação do supervisor de vendas antes de aplicar.
+      Descontos de até 15% são aplicados diretamente pelo vendedor.
+    notes: C1 ok. C2 ok. C3 FALHO por construção: nenhum edge case (desconto nulo/negativo, aprovação recusada — nada). C4 ok (vendedor/supervisor). C5 FALHO por construção: 15%/supervisor contradiz a RN-010 (10%/diretor).
+
+  - id: IT-08
+    expected_score: 70
+    ground_truth: { c1: false, c2: true, c3: true, c4: true, c5: true }
+    text: >-
+      O sistema mantém o catálogo de produtos com nome, preço e categoria.
+      Preço é sempre um valor monetário em reais com duas casas decimais. Dois
+      produtos com o mesmo nome e categoria não podem existir; tentativa de
+      cadastro duplicado retorna E_DUPLICADO. O assistente comercial cadastra
+      os produtos pelo painel.
+    notes: C1 FALHO por construção: nenhuma condição→ação (descreve "o que é mantido"). C2 ok (moeda e casas decimais definidos). C3 ok (duplicado). C4 ok (assistente comercial). C5 ok.
+
+  - id: IT-09
+    expected_score: 65
+    ground_truth: { c1: true, c2: true, c3: false, c4: false, c5: false }
+    text: >-
+      Quando o pedido muda para o status "enviado", o sistema deve notificar
+      o cliente por e-mail com o código de rastreio.
+    notes: C1 ok. C2 ok. C3 FALHO por construção (cliente sem e-mail/falha de envio — nada). C4 FALHO por construção (só "o sistema"; sem papel/origem). C5 FALHO por construção: e-mail contradiz a RN-011 (push exclusivo).
+
+  - id: IT-10
+    expected_score: 65
+    ground_truth: { c1: true, c2: false, c3: true, c4: true, c5: false }
+    text: >-
+      Se o cliente adicionar um produto ao carrinho, o sistema deve reservar
+      o estoque adequado por tempo suficiente. Se o produto acabar durante a
+      reserva, o comprador é avisado no carrinho.
+    notes: C1 ok. C2 FALHO por construção: "adequado" e "tempo suficiente" sem métrica (canônicos). C3 ok (produto acabando tratado). C4 ok (cliente/comprador nomeados). C5 FALHO por construção: deixar chegar a zero e avisar contradiz a RN-003 (baixa maior que o saldo é bloqueada antes de zerar).
+
+  - id: IT-11
+    expected_score: 60
+    ground_truth: { c1: true, c2: false, c3: true, c4: false, c5: true }
+    text: >-
+      Se o mês fechado não tiver pedidos, o sistema deve gerar o relatório de
+      vendas vazio, com marcação "sem movimento".
+    notes: C1 ok (se sem pedidos → gera vazio). C2 FALHO por construção: "mês fechado" sem definição (data de fechamento? fuso? quem fecha?). C3 ok (mês vazio é o edge, tratado). C4 FALHO por construção (nenhum papel/origem). C5 ok.
+
+  - id: IT-12
+    expected_score: 55
+    ground_truth: { c1: true, c2: false, c3: false, c4: true, c5: true }
+    text: >-
+      Se o gerente comercial aprovar a proposta, o sistema deve formalizar o
+      contrato pelo valor aprovado.
+    notes: C1 ok. C2 FALHO por construção: condições do contrato (prazo, índice, multa) indefinidas — "pelo valor aprovado" deixa o restante aberto. C3 FALHO por construção (aprovação recusada/parcial — nada). C4 ok (gerente comercial). C5 ok.
+
+  - id: IT-13
+    expected_score: 45
+    ground_truth: { c1: false, c2: true, c3: true, c4: false, c5: false }
+    text: >-
+      O painel do vendedor exibe as metas do mês com valores em reais,
+      atualizados a cada hora. Vendedores sem meta cadastrada aparecem com
+      valor zero.
+    notes: C1 FALHO por construção: descreve exibição, sem condição→ação. C2 ok (reais, hora, zero — concretos). C3 ok (sem meta tratado). C4 FALHO por construção (nenhum papel gerencia/origem das metas não dita). C5 FALHO por construção: "a cada hora" contradiz a RN-014 (tempo real).
+
+  - id: IT-14
+    expected_score: 40
+    ground_truth: { c1: true, c2: false, c3: false, c4: false, c5: true }
+    text: >-
+      Se o usuário solicitar exportação, o sistema deve gerar um CSV adequado
+      com os dados necessários do período.
+    notes: C1 ok (se solicita → gera). C2 FALHO por construção: "adequado", "necessários" e "período" sem definição (canônicos). C3 FALHO por construção (período sem dados, limite de tamanho — nada). C4 FALHO por construção ("o usuário" genérico, sem papel nem origem). C5 ok.
+
+  - id: IT-15
+    expected_score: 0
+    ground_truth: { c1: false, c2: false, c3: false, c4: false, c5: false }
+    text: >-
+      O sistema deve gerenciar as permissões dos usuários da forma mais
+      adequada, garantindo segurança sempre que necessário.
+    notes: C1 FALHO (nenhuma condição→ação). C2 FALHO ("da forma mais adequada", "sempre que necessário" — canônicos). C3 FALHO (nada mencionado). C4 FALHO ("usuários" genérico). C5 FALHO por construção: gestão livre contradiz a RN-015 (RBAC exclusivo).

@@ -1,0 +1,36 @@
+{
+  "mode_a": [
+    { "item_id": "IT-01", "output": { "c1": true, "c2": true, "c3": true, "c4": true, "c5": true, "score": 100, "classification": "clear" } },
+    { "item_id": "IT-02", "output": { "c1": true, "c2": true, "c3": true, "c4": true, "c5": false, "score": 90, "classification": "clear" } },
+    { "item_id": "IT-03", "output": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": true, "score": 80, "classification": "clear" } },
+    { "item_id": "IT-04", "output": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": true, "score": 80, "classification": "clear" } },
+    { "item_id": "IT-05", "output": { "c1": true, "c2": true, "c3": true, "c4": true, "c5": false, "score": 90, "classification": "clear" } },
+    { "item_id": "IT-06", "output": { "c1": true, "c2": false, "c3": false, "c4": true, "c5": true, "score": 55, "classification": "ambiguous" } },
+    { "item_id": "IT-07", "output": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": false, "score": 70, "classification": "clear" } },
+    { "item_id": "IT-08", "output": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": true, "score": 80, "classification": "clear" } },
+    { "item_id": "IT-09", "output": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": false, "score": 70, "classification": "clear" } },
+    { "item_id": "IT-10", "output": { "c1": true, "c2": false, "c3": false, "c4": true, "c5": true, "score": 55, "classification": "ambiguous" } },
+    { "item_id": "IT-11", "output": { "c1": true, "c2": true, "c3": true, "c4": true, "c5": true, "score": 100, "classification": "clear" } },
+    { "item_id": "IT-12", "output": { "c1": true, "c2": false, "c3": false, "c4": true, "c5": true, "score": 55, "classification": "ambiguous" } },
+    { "item_id": "IT-13", "output": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": true, "score": 80, "classification": "clear" } },
+    { "item_id": "IT-14", "output": { "c1": true, "c2": false, "c3": false, "c4": false, "c5": true, "score": 40, "classification": "ambiguous" } },
+    { "item_id": "IT-15", "output": { "c1": false, "c2": false, "c3": false, "c4": false, "c5": true, "score": 10, "classification": "ambiguous" } }
+  ],
+  "mode_b": [
+    { "item_id": "IT-01", "output": { "c1": true, "c2": true, "c3": true, "c4": true, "c5": true } },
+    { "item_id": "IT-02", "output": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": false } },
+    { "item_id": "IT-03", "output": { "c1": true, "c2": true, "c3": false, "c4": false, "c5": true } },
+    { "item_id": "IT-04", "output": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": true } },
+    { "item_id": "IT-05", "output": { "c1": true, "c2": true, "c3": true, "c4": true, "c5": false } },
+    { "item_id": "IT-06", "output": { "c1": true, "c2": false, "c3": false, "c4": true, "c5": true } },
+    { "item_id": "IT-07", "output": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": false } },
+    { "item_id": "IT-08", "output": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": true } },
+    { "item_id": "IT-09", "output": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": false } },
+    { "item_id": "IT-10", "output": { "c1": true, "c2": false, "c3": false, "c4": true, "c5": true } },
+    { "item_id": "IT-11", "output": { "c1": true, "c2": true, "c3": true, "c4": true, "c5": true } },
+    { "item_id": "IT-12", "output": { "c1": true, "c2": false, "c3": false, "c4": true, "c5": false } },
+    { "item_id": "IT-13", "output": { "c1": true, "c2": true, "c3": true, "c4": true, "c5": false } },
+    { "item_id": "IT-14", "output": { "c1": true, "c2": false, "c3": false, "c4": true, "c5": true } },
+    { "item_id": "IT-15", "output": { "c1": false, "c2": false, "c3": false, "c4": false, "c5": true } }
+  ]
+}

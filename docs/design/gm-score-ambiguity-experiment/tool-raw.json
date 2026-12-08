@@ -1,0 +1,840 @@
+[
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": true,
+      "c2": true,
+      "c3": true,
+      "c4": true,
+      "c5": true
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "rn_candidate",
+      "classification": "clear",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": true,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": true,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": true,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": true,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": true,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "criteria_miss": [],
+      "missing_points": 0,
+      "rubric_version": "v1",
+      "score": 100,
+      "threshold": 70
+    }
+  },
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": true,
+      "c2": true,
+      "c3": false,
+      "c4": true,
+      "c5": false
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "rn_candidate",
+      "classification": "clear",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": true,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": true,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": false,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": true,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": false,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "criteria_miss": [
+        "C3",
+        "C5"
+      ],
+      "missing_points": 30,
+      "rubric_version": "v1",
+      "score": 70,
+      "threshold": 70
+    }
+  },
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": true,
+      "c2": true,
+      "c3": false,
+      "c4": false,
+      "c5": true
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "pend_followup",
+      "classification": "ambiguous",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": true,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": true,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": false,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": false,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": true,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C1",
+        "C2",
+        "C5"
+      ],
+      "criteria_miss": [
+        "C3",
+        "C4"
+      ],
+      "missing_points": 35,
+      "rubric_version": "v1",
+      "score": 65,
+      "threshold": 70
+    }
+  },
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": true,
+      "c2": true,
+      "c3": false,
+      "c4": true,
+      "c5": true
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "rn_candidate",
+      "classification": "clear",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": true,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": true,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": false,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": true,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": true,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "criteria_miss": [
+        "C3"
+      ],
+      "missing_points": 20,
+      "rubric_version": "v1",
+      "score": 80,
+      "threshold": 70
+    }
+  },
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": true,
+      "c2": true,
+      "c3": true,
+      "c4": true,
+      "c5": false
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "rn_candidate",
+      "classification": "clear",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": true,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": true,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": true,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": true,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": false,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "criteria_miss": [
+        "C5"
+      ],
+      "missing_points": 10,
+      "rubric_version": "v1",
+      "score": 90,
+      "threshold": 70
+    }
+  },
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": true,
+      "c2": false,
+      "c3": false,
+      "c4": true,
+      "c5": true
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "pend_followup",
+      "classification": "ambiguous",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": true,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": false,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": false,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": true,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": true,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "criteria_miss": [
+        "C2",
+        "C3"
+      ],
+      "missing_points": 45,
+      "rubric_version": "v1",
+      "score": 55,
+      "threshold": 70
+    }
+  },
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": true,
+      "c2": true,
+      "c3": false,
+      "c4": true,
+      "c5": false
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "rn_candidate",
+      "classification": "clear",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": true,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": true,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": false,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": true,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": false,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "criteria_miss": [
+        "C3",
+        "C5"
+      ],
+      "missing_points": 30,
+      "rubric_version": "v1",
+      "score": 70,
+      "threshold": 70
+    }
+  },
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": true,
+      "c2": true,
+      "c3": false,
+      "c4": true,
+      "c5": true
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "rn_candidate",
+      "classification": "clear",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": true,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": true,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": false,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": true,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": true,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C1",
+        "C2",
+        "C4",
+        "C5"
+      ],
+      "criteria_miss": [
+        "C3"
+      ],
+      "missing_points": 20,
+      "rubric_version": "v1",
+      "score": 80,
+      "threshold": 70
+    }
+  },
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": true,
+      "c2": true,
+      "c3": false,
+      "c4": true,
+      "c5": false
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "rn_candidate",
+      "classification": "clear",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": true,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": true,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": false,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": true,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": false,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "criteria_miss": [
+        "C3",
+        "C5"
+      ],
+      "missing_points": 30,
+      "rubric_version": "v1",
+      "score": 70,
+      "threshold": 70
+    }
+  },
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": true,
+      "c2": false,
+      "c3": false,
+      "c4": true,
+      "c5": true
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "pend_followup",
+      "classification": "ambiguous",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": true,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": false,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": false,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": true,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": true,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "criteria_miss": [
+        "C2",
+        "C3"
+      ],
+      "missing_points": 45,
+      "rubric_version": "v1",
+      "score": 55,
+      "threshold": 70
+    }
+  },
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": true,
+      "c2": true,
+      "c3": true,
+      "c4": true,
+      "c5": true
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "rn_candidate",
+      "classification": "clear",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": true,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": true,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": true,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": true,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": true,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ],
+      "criteria_miss": [],
+      "missing_points": 0,
+      "rubric_version": "v1",
+      "score": 100,
+      "threshold": 70
+    }
+  },
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": true,
+      "c2": false,
+      "c3": false,
+      "c4": true,
+      "c5": false
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "pend_followup",
+      "classification": "ambiguous",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": true,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": false,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": false,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": true,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": false,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C1",
+        "C4"
+      ],
+      "criteria_miss": [
+        "C2",
+        "C3",
+        "C5"
+      ],
+      "missing_points": 55,
+      "rubric_version": "v1",
+      "score": 45,
+      "threshold": 70
+    }
+  },
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": true,
+      "c2": true,
+      "c3": true,
+      "c4": true,
+      "c5": false
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "rn_candidate",
+      "classification": "clear",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": true,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": true,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": true,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": true,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": false,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "criteria_miss": [
+        "C5"
+      ],
+      "missing_points": 10,
+      "rubric_version": "v1",
+      "score": 90,
+      "threshold": 70
+    }
+  },
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": true,
+      "c2": false,
+      "c3": false,
+      "c4": true,
+      "c5": true
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "pend_followup",
+      "classification": "ambiguous",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": true,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": false,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": false,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": true,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": true,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C1",
+        "C4",
+        "C5"
+      ],
+      "criteria_miss": [
+        "C2",
+        "C3"
+      ],
+      "missing_points": 45,
+      "rubric_version": "v1",
+      "score": 55,
+      "threshold": 70
+    }
+  },
+  {
+    "name": "gm_score_ambiguity",
+    "arguments": {
+      "c1": false,
+      "c2": false,
+      "c3": false,
+      "c4": false,
+      "c5": true
+    },
+    "ok": true,
+    "isError": false,
+    "result": {
+      "action": "pend_followup",
+      "classification": "ambiguous",
+      "criteria": [
+        {
+          "id": "C1",
+          "met": false,
+          "weight": 30
+        },
+        {
+          "id": "C2",
+          "met": false,
+          "weight": 25
+        },
+        {
+          "id": "C3",
+          "met": false,
+          "weight": 20
+        },
+        {
+          "id": "C4",
+          "met": false,
+          "weight": 15
+        },
+        {
+          "id": "C5",
+          "met": true,
+          "weight": 10
+        }
+      ],
+      "criteria_hit": [
+        "C5"
+      ],
+      "criteria_miss": [
+        "C1",
+        "C2",
+        "C3",
+        "C4"
+      ],
+      "missing_points": 90,
+      "rubric_version": "v1",
+      "score": 10,
+      "threshold": 70
+    }
+  }
+]

@@ -1,0 +1,17 @@
+[
+  { "name": "gm_score_ambiguity", "arguments": { "c1": true, "c2": true, "c3": true, "c4": true, "c5": true } },
+  { "name": "gm_score_ambiguity", "arguments": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": false } },
+  { "name": "gm_score_ambiguity", "arguments": { "c1": true, "c2": true, "c3": false, "c4": false, "c5": true } },
+  { "name": "gm_score_ambiguity", "arguments": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": true } },
+  { "name": "gm_score_ambiguity", "arguments": { "c1": true, "c2": true, "c3": true, "c4": true, "c5": false } },
+  { "name": "gm_score_ambiguity", "arguments": { "c1": true, "c2": false, "c3": false, "c4": true, "c5": true } },
+  { "name": "gm_score_ambiguity", "arguments": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": false } },
+  { "name": "gm_score_ambiguity", "arguments": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": true } },
+  { "name": "gm_score_ambiguity", "arguments": { "c1": true, "c2": true, "c3": false, "c4": true, "c5": false } },
+  { "name": "gm_score_ambiguity", "arguments": { "c1": true, "c2": false, "c3": false, "c4": true, "c5": true } },
+  { "name": "gm_score_ambiguity", "arguments": { "c1": true, "c2": true, "c3": true, "c4": true, "c5": true } },
+  { "name": "gm_score_ambiguity", "arguments": { "c1": true, "c2": false, "c3": false, "c4": true, "c5": false } },
+  { "name": "gm_score_ambiguity", "arguments": { "c1": true, "c2": true, "c3": true, "c4": true, "c5": false } },
+  { "name": "gm_score_ambiguity", "arguments": { "c1": true, "c2": false, "c3": false, "c4": true, "c5": true } },
+  { "name": "gm_score_ambiguity", "arguments": { "c1": false, "c2": false, "c3": false, "c4": false, "c5": true } }
+]

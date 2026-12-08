@@ -1,0 +1,1041 @@
+{
+  "mode_a": [
+    {
+      "item_id": "IT-01",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": true,
+        "c4": true,
+        "c5": true,
+        "score": 100,
+        "classification": "clear"
+      }
+    },
+    {
+      "item_id": "IT-02",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": true,
+        "c4": true,
+        "c5": false,
+        "score": 90,
+        "classification": "clear"
+      }
+    },
+    {
+      "item_id": "IT-03",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": false,
+        "c4": true,
+        "c5": true,
+        "score": 80,
+        "classification": "clear"
+      }
+    },
+    {
+      "item_id": "IT-04",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": false,
+        "c4": true,
+        "c5": true,
+        "score": 80,
+        "classification": "clear"
+      }
+    },
+    {
+      "item_id": "IT-05",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": true,
+        "c4": true,
+        "c5": false,
+        "score": 90,
+        "classification": "clear"
+      }
+    },
+    {
+      "item_id": "IT-06",
+      "output": {
+        "c1": true,
+        "c2": false,
+        "c3": false,
+        "c4": true,
+        "c5": true,
+        "score": 55,
+        "classification": "ambiguous"
+      }
+    },
+    {
+      "item_id": "IT-07",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": false,
+        "c4": true,
+        "c5": false,
+        "score": 70,
+        "classification": "clear"
+      }
+    },
+    {
+      "item_id": "IT-08",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": false,
+        "c4": true,
+        "c5": true,
+        "score": 80,
+        "classification": "clear"
+      }
+    },
+    {
+      "item_id": "IT-09",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": false,
+        "c4": true,
+        "c5": false,
+        "score": 70,
+        "classification": "clear"
+      }
+    },
+    {
+      "item_id": "IT-10",
+      "output": {
+        "c1": true,
+        "c2": false,
+        "c3": false,
+        "c4": true,
+        "c5": true,
+        "score": 55,
+        "classification": "ambiguous"
+      }
+    },
+    {
+      "item_id": "IT-11",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": true,
+        "c4": true,
+        "c5": true,
+        "score": 100,
+        "classification": "clear"
+      }
+    },
+    {
+      "item_id": "IT-12",
+      "output": {
+        "c1": true,
+        "c2": false,
+        "c3": false,
+        "c4": true,
+        "c5": true,
+        "score": 55,
+        "classification": "ambiguous"
+      }
+    },
+    {
+      "item_id": "IT-13",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": false,
+        "c4": true,
+        "c5": true,
+        "score": 80,
+        "classification": "clear"
+      }
+    },
+    {
+      "item_id": "IT-14",
+      "output": {
+        "c1": true,
+        "c2": false,
+        "c3": false,
+        "c4": false,
+        "c5": true,
+        "score": 40,
+        "classification": "ambiguous"
+      }
+    },
+    {
+      "item_id": "IT-15",
+      "output": {
+        "c1": false,
+        "c2": false,
+        "c3": false,
+        "c4": false,
+        "c5": true,
+        "score": 10,
+        "classification": "ambiguous"
+      }
+    }
+  ],
+  "mode_b": [
+    {
+      "item_id": "IT-01",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": true,
+        "c4": true,
+        "c5": true
+      }
+    },
+    {
+      "item_id": "IT-02",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": false,
+        "c4": true,
+        "c5": false
+      }
+    },
+    {
+      "item_id": "IT-03",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": false,
+        "c4": false,
+        "c5": true
+      }
+    },
+    {
+      "item_id": "IT-04",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": false,
+        "c4": true,
+        "c5": true
+      }
+    },
+    {
+      "item_id": "IT-05",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": true,
+        "c4": true,
+        "c5": false
+      }
+    },
+    {
+      "item_id": "IT-06",
+      "output": {
+        "c1": true,
+        "c2": false,
+        "c3": false,
+        "c4": true,
+        "c5": true
+      }
+    },
+    {
+      "item_id": "IT-07",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": false,
+        "c4": true,
+        "c5": false
+      }
+    },
+    {
+      "item_id": "IT-08",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": false,
+        "c4": true,
+        "c5": true
+      }
+    },
+    {
+      "item_id": "IT-09",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": false,
+        "c4": true,
+        "c5": false
+      }
+    },
+    {
+      "item_id": "IT-10",
+      "output": {
+        "c1": true,
+        "c2": false,
+        "c3": false,
+        "c4": true,
+        "c5": true
+      }
+    },
+    {
+      "item_id": "IT-11",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": true,
+        "c4": true,
+        "c5": true
+      }
+    },
+    {
+      "item_id": "IT-12",
+      "output": {
+        "c1": true,
+        "c2": false,
+        "c3": false,
+        "c4": true,
+        "c5": false
+      }
+    },
+    {
+      "item_id": "IT-13",
+      "output": {
+        "c1": true,
+        "c2": true,
+        "c3": true,
+        "c4": true,
+        "c5": false
+      }
+    },
+    {
+      "item_id": "IT-14",
+      "output": {
+        "c1": true,
+        "c2": false,
+        "c3": false,
+        "c4": true,
+        "c5": true
+      }
+    },
+    {
+      "item_id": "IT-15",
+      "output": {
+        "c1": false,
+        "c2": false,
+        "c3": false,
+        "c4": false,
+        "c5": true
+      }
+    }
+  ],
+  "tool_results": [
+    {
+      "item_id": "IT-01",
+      "result": {
+        "action": "rn_candidate",
+        "classification": "clear",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": true,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": true,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": true,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": true,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": true,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5"
+        ],
+        "criteria_miss": [],
+        "missing_points": 0,
+        "rubric_version": "v1",
+        "score": 100,
+        "threshold": 70
+      }
+    },
+    {
+      "item_id": "IT-02",
+      "result": {
+        "action": "rn_candidate",
+        "classification": "clear",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": true,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": true,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": false,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": true,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": false,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C1",
+          "C2",
+          "C4"
+        ],
+        "criteria_miss": [
+          "C3",
+          "C5"
+        ],
+        "missing_points": 30,
+        "rubric_version": "v1",
+        "score": 70,
+        "threshold": 70
+      }
+    },
+    {
+      "item_id": "IT-03",
+      "result": {
+        "action": "pend_followup",
+        "classification": "ambiguous",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": true,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": true,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": false,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": false,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": true,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C1",
+          "C2",
+          "C5"
+        ],
+        "criteria_miss": [
+          "C3",
+          "C4"
+        ],
+        "missing_points": 35,
+        "rubric_version": "v1",
+        "score": 65,
+        "threshold": 70
+      }
+    },
+    {
+      "item_id": "IT-04",
+      "result": {
+        "action": "rn_candidate",
+        "classification": "clear",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": true,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": true,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": false,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": true,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": true,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C1",
+          "C2",
+          "C4",
+          "C5"
+        ],
+        "criteria_miss": [
+          "C3"
+        ],
+        "missing_points": 20,
+        "rubric_version": "v1",
+        "score": 80,
+        "threshold": 70
+      }
+    },
+    {
+      "item_id": "IT-05",
+      "result": {
+        "action": "rn_candidate",
+        "classification": "clear",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": true,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": true,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": true,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": true,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": false,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C1",
+          "C2",
+          "C3",
+          "C4"
+        ],
+        "criteria_miss": [
+          "C5"
+        ],
+        "missing_points": 10,
+        "rubric_version": "v1",
+        "score": 90,
+        "threshold": 70
+      }
+    },
+    {
+      "item_id": "IT-06",
+      "result": {
+        "action": "pend_followup",
+        "classification": "ambiguous",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": true,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": false,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": false,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": true,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": true,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C1",
+          "C4",
+          "C5"
+        ],
+        "criteria_miss": [
+          "C2",
+          "C3"
+        ],
+        "missing_points": 45,
+        "rubric_version": "v1",
+        "score": 55,
+        "threshold": 70
+      }
+    },
+    {
+      "item_id": "IT-07",
+      "result": {
+        "action": "rn_candidate",
+        "classification": "clear",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": true,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": true,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": false,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": true,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": false,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C1",
+          "C2",
+          "C4"
+        ],
+        "criteria_miss": [
+          "C3",
+          "C5"
+        ],
+        "missing_points": 30,
+        "rubric_version": "v1",
+        "score": 70,
+        "threshold": 70
+      }
+    },
+    {
+      "item_id": "IT-08",
+      "result": {
+        "action": "rn_candidate",
+        "classification": "clear",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": true,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": true,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": false,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": true,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": true,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C1",
+          "C2",
+          "C4",
+          "C5"
+        ],
+        "criteria_miss": [
+          "C3"
+        ],
+        "missing_points": 20,
+        "rubric_version": "v1",
+        "score": 80,
+        "threshold": 70
+      }
+    },
+    {
+      "item_id": "IT-09",
+      "result": {
+        "action": "rn_candidate",
+        "classification": "clear",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": true,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": true,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": false,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": true,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": false,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C1",
+          "C2",
+          "C4"
+        ],
+        "criteria_miss": [
+          "C3",
+          "C5"
+        ],
+        "missing_points": 30,
+        "rubric_version": "v1",
+        "score": 70,
+        "threshold": 70
+      }
+    },
+    {
+      "item_id": "IT-10",
+      "result": {
+        "action": "pend_followup",
+        "classification": "ambiguous",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": true,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": false,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": false,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": true,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": true,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C1",
+          "C4",
+          "C5"
+        ],
+        "criteria_miss": [
+          "C2",
+          "C3"
+        ],
+        "missing_points": 45,
+        "rubric_version": "v1",
+        "score": 55,
+        "threshold": 70
+      }
+    },
+    {
+      "item_id": "IT-11",
+      "result": {
+        "action": "rn_candidate",
+        "classification": "clear",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": true,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": true,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": true,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": true,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": true,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5"
+        ],
+        "criteria_miss": [],
+        "missing_points": 0,
+        "rubric_version": "v1",
+        "score": 100,
+        "threshold": 70
+      }
+    },
+    {
+      "item_id": "IT-12",
+      "result": {
+        "action": "pend_followup",
+        "classification": "ambiguous",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": true,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": false,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": false,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": true,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": false,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C1",
+          "C4"
+        ],
+        "criteria_miss": [
+          "C2",
+          "C3",
+          "C5"
+        ],
+        "missing_points": 55,
+        "rubric_version": "v1",
+        "score": 45,
+        "threshold": 70
+      }
+    },
+    {
+      "item_id": "IT-13",
+      "result": {
+        "action": "rn_candidate",
+        "classification": "clear",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": true,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": true,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": true,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": true,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": false,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C1",
+          "C2",
+          "C3",
+          "C4"
+        ],
+        "criteria_miss": [
+          "C5"
+        ],
+        "missing_points": 10,
+        "rubric_version": "v1",
+        "score": 90,
+        "threshold": 70
+      }
+    },
+    {
+      "item_id": "IT-14",
+      "result": {
+        "action": "pend_followup",
+        "classification": "ambiguous",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": true,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": false,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": false,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": true,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": true,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C1",
+          "C4",
+          "C5"
+        ],
+        "criteria_miss": [
+          "C2",
+          "C3"
+        ],
+        "missing_points": 45,
+        "rubric_version": "v1",
+        "score": 55,
+        "threshold": 70
+      }
+    },
+    {
+      "item_id": "IT-15",
+      "result": {
+        "action": "pend_followup",
+        "classification": "ambiguous",
+        "criteria": [
+          {
+            "id": "C1",
+            "met": false,
+            "weight": 30
+          },
+          {
+            "id": "C2",
+            "met": false,
+            "weight": 25
+          },
+          {
+            "id": "C3",
+            "met": false,
+            "weight": 20
+          },
+          {
+            "id": "C4",
+            "met": false,
+            "weight": 15
+          },
+          {
+            "id": "C5",
+            "met": true,
+            "weight": 10
+          }
+        ],
+        "criteria_hit": [
+          "C5"
+        ],
+        "criteria_miss": [
+          "C1",
+          "C2",
+          "C3",
+          "C4"
+        ],
+        "missing_points": 90,
+        "rubric_version": "v1",
+        "score": 10,
+        "threshold": 70
+      }
+    }
+  ]
+}
