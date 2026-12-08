@@ -597,9 +597,11 @@ func TestGmIndexContainerToolError(t *testing.T) {
 
 // gm_score_ambiguity — aritmética pura da rubrica v1 (pesos 30/25/20/15/10,
 // limiar 70). Casos: all-met, all-miss, mixes documentados da rubrica
-// (C1+C2+C4=70 exato → clear; C1+C3+C4+C5=75 → clear) e os 3 erros de
-// input (campo ausente, não-booleano, campo extra) via validação do
-// schema pelo SDK (IsError).
+// (C1+C2+C4=70 exato → clear; C1+C3+C4+C5=75 → clear) e os erros de
+// input (legado parcial, não-booleano, campo extra). Na v2 os campos
+// c1..c5 são opcionais no schema (podem conviver com text/markings), então
+// o legado parcial é validado no handler (set incompleto → IsError);
+// não-booleano e campo extra continuam sendo barrados pelo schema do SDK.
 func TestGmScoreAmbiguityViaMCP(t *testing.T) {
 	cs := session(t, context.Background())
 
@@ -667,15 +669,16 @@ func TestGmScoreAmbiguityViaMCP(t *testing.T) {
 	})
 	assert(t, out, 70, "clear", "rn_candidate", []string{"C1", "C2", "C4"}, []string{"C3", "C5"})
 
-	// campo ausente → tool-error com mensagem clara de validação
+	// legado parcial (c5 ausente) → tool-error: com os campos opcionais
+	// no schema (v2), o set legado incompleto é validado no handler
 	res, outErr := callTool(t, cs, "gm_score_ambiguity", map[string]any{
 		"c1": true, "c2": true, "c3": true, "c4": true,
 	})
 	if !res.IsError {
 		t.Errorf("campo c5 ausente deveria virar tool-error: %s", outErr)
 	}
-	if !strings.Contains(outErr, "validating") {
-		t.Errorf("tool-error sem mensagem de validação: %s", outErr)
+	if !strings.Contains(outErr, "incompleto") {
+		t.Errorf("tool-error sem mensagem de set incompleto: %s", outErr)
 	}
 
 	// campo não-booleano → tool-error
@@ -692,5 +695,98 @@ func TestGmScoreAmbiguityViaMCP(t *testing.T) {
 	})
 	if !res.IsError || !strings.Contains(outErr, "validating") {
 		t.Errorf("campo extra c6 deveria virar tool-error de validação: isError=%v %s", res.IsError, outErr)
+	}
+}
+
+// gm_score_ambiguity v2 — só-texto (sem bloco de score, com
+// deterministic + suggest_markings), texto+markings (blocos combinados
+// com aggregation), N=2 empate (divergent_criteria + fail-closed no
+// score), validações de input (set incompleto do markings via schema do
+// SDK, legado parcial, nenhum input, > 10 juízes) e legado compat v1.
+func TestGmScoreAmbiguityV2ViaMCP(t *testing.T) {
+	cs := session(t, context.Background())
+
+	// só text → deterministic + suggest, SEM bloco de score
+	_, out := callTool(t, cs, "gm_score_ambiguity", map[string]any{
+		"text": "O sistema deve exibir o resumo adequado ao perfil",
+	})
+	for _, absent := range []string{`"score"`, `"classification"`, `"aggregation"`, `"threshold"`} {
+		if strings.Contains(out, absent) {
+			t.Errorf("só-texto não deveria ter %s: %s", absent, out)
+		}
+	}
+	for _, want := range []string{`"deterministic"`, `"weak_phrases"`, `"adequado"`, `"ears_ok"`, `"suggest_markings"`, `"c2":false`} {
+		if !strings.Contains(out, want) {
+			t.Errorf("payload só-texto sem %s: %s", want, out)
+		}
+	}
+
+	// text + markings (N=2 unânime) → blocos combinados + aggregation
+	_, out = callTool(t, cs, "gm_score_ambiguity", map[string]any{
+		"text": "O sistema deve exibir o resumo adequado",
+		"markings": []map[string]bool{
+			{"c1": true, "c2": false, "c3": true, "c4": true, "c5": true},
+			{"c1": true, "c2": false, "c3": true, "c4": true, "c5": true},
+		},
+	})
+	if !strings.Contains(out, `"score":75`) || !strings.Contains(out, `"aggregation"`) || !strings.Contains(out, `"deterministic"`) {
+		t.Errorf("blocos combinados ausentes: %s", out)
+	}
+	if !strings.Contains(out, `"judges":2`) || strings.Contains(out, `"divergent":true`) {
+		t.Errorf("aggregation inesperada: %s", out)
+	}
+
+	// N=2 empate no C1 → divergent_criteria + fail-closed (score 70)
+	_, out = callTool(t, cs, "gm_score_ambiguity", map[string]any{
+		"markings": []map[string]bool{
+			{"c1": true, "c2": true, "c3": true, "c4": true, "c5": true},
+			{"c1": false, "c2": true, "c3": true, "c4": true, "c5": true},
+		},
+	})
+	if !strings.Contains(out, `"divergent_criteria":["C1"]`) {
+		t.Errorf("empate deveria marcar C1 divergente: %s", out)
+	}
+	if !strings.Contains(out, `"score":70`) {
+		t.Errorf("empate fail-closed deveria tirar os 30 do C1 (score 70): %s", out)
+	}
+
+	// markings com set incompleto → tool-error (validação do schema do SDK)
+	res, outErr := callTool(t, cs, "gm_score_ambiguity", map[string]any{
+		"markings": []map[string]bool{{"c1": true}},
+	})
+	if !res.IsError {
+		t.Errorf("set incompleto no markings deveria virar tool-error: %s", outErr)
+	}
+
+	// legado parcial (só c1..c4) → tool-error claro do handler
+	res, outErr = callTool(t, cs, "gm_score_ambiguity", map[string]any{
+		"c1": true, "c2": true, "c3": true, "c4": true,
+	})
+	if !res.IsError || !strings.Contains(outErr, "incompleto") {
+		t.Errorf("legado parcial deveria virar tool-error 'incompleto': isError=%v %s", res.IsError, outErr)
+	}
+
+	// nenhum input → tool-error
+	res, outErr = callTool(t, cs, "gm_score_ambiguity", map[string]any{})
+	if !res.IsError {
+		t.Errorf("nenhum input deveria virar tool-error: %s", outErr)
+	}
+
+	// > 10 juízes → tool-error
+	judges := make([]map[string]bool, 11)
+	for i := range judges {
+		judges[i] = map[string]bool{"c1": true, "c2": true, "c3": true, "c4": true, "c5": true}
+	}
+	res, outErr = callTool(t, cs, "gm_score_ambiguity", map[string]any{"markings": judges})
+	if !res.IsError || !strings.Contains(outErr, "10") {
+		t.Errorf("11 juízes deveria virar tool-error: isError=%v %s", res.IsError, outErr)
+	}
+
+	// legado compat: c1..c5 diretos → v1 inalterado (75/clear, sem blocos v2)
+	_, out = callTool(t, cs, "gm_score_ambiguity", map[string]any{
+		"c1": true, "c2": false, "c3": true, "c4": true, "c5": true,
+	})
+	if !strings.Contains(out, `"score":75`) || strings.Contains(out, `"aggregation"`) || strings.Contains(out, `"deterministic"`) {
+		t.Errorf("legado divergiu do v1: %s", out)
 	}
 }

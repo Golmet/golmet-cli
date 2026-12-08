@@ -2,7 +2,11 @@
 // fluxo gm-clarify: os pesos C1–C5 da rubrica v1 (fonte:
 // skills/gm-clarify/SKILL.md, seção "Score de Ambiguidade") somados por
 // função pura. O LLM julga os critérios; o kit garante a aritmética e o
-// limiar >= 70 (RN candidato vs PEND com follow-up).
+// limiar >= 70 (RN candidato vs PEND com follow-up). A v2 adiciona a
+// camada determinística de texto — weak phrases, estrutura EARS e
+// singularidade (P-03/P-04/P-05 da base T1 requirements-ambiguity) — e
+// a agregação de juízes replicados com empate fail-closed (P-08);
+// ver detect.go.
 package clarity
 
 // Pesos da rubrica v1 (fonte: skills/gm-clarify/SKILL.md — tabela

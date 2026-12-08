@@ -23,3 +23,20 @@ This changelog is **generated automatically by
   (`rn_candidate`/`pend_followup`) e detalhe por critério. O LLM julga os
   critérios; a tool garante a soma e o gate >= 70. Campo ausente,
   não-booleano ou extra vira tool-error.
+- `gm_score_ambiguity` v2: camada determinística de texto + juízes
+  replicados (base T1 requirements-ambiguity — P-03/P-04/P-05/P-07/P-08).
+  Novo input `text`: detectores determinísticos por função pura
+  (regexp/unicode, sem NLP externo) — léxico versionado de weak phrases
+  PT-BR/EN (P-03: EN citado de NASA SATC + INCOSE GtWR v4; PT-BR é
+  derivação da org) com exceção de âncora de métrica ("adequado:
+  p95 < 200 ms" não é flagged), flags estruturais EARS (P-04: sujeito +
+  ação obrigatórios, condição/gatilho opcionais) e singularidade de
+  modais (P-05) — todo finding com evidência (termo, ocorrências,
+  posição, trecho; P-07) e `suggest_markings` apenas com derivação
+  suportada por evidência (c2 ← weak phrase; c4 ← sem sujeito).
+  Novo input `markings`: 1..10 juízes replicados — maioria simples por
+  critério; empate = fail-closed (`met=false` + `divergent_criteria`),
+  pois a variância de juiz (não a aritmética) é o elo fraco medido no
+  experimento (P-08). Compat v1 preservado: `c1`..`c5` diretos continuam
+  = 1 juiz com resultado idêntico; sem markings, o output traz só os
+  blocos determinísticos (sem score).

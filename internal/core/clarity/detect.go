@@ -1,0 +1,469 @@
+// detect.go — camada determinística v2 da tool gm_score_ambiguity:
+// materializa P-03 (léxico de weak phrases com âncora de métrica),
+// P-04 (estrutura EARS), P-05 (singularidade), P-07 (evidência: termo +
+// posição + trecho) e P-08 (juízes replicados, empate fail-closed) da
+// base T1 requirements-ambiguity v1.0.0. Funções puras: só
+// regexp/unicode — sem NLP externo, sem workspace, sem I/O. Cada
+// detector é heurística declarada: gera finding com evidência, nunca
+// veredito.
+package clarity
+
+import (
+	"regexp"
+	"sort"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+// weakPhrases — léxico de weak phrases (P-03), versionado e expansível.
+//
+// EN: lista do P-03 da base T1 requirements-ambiguity v1.0.0 — fonte
+// canônica NASA SATC ("Writing Effective Requirements Specifications",
+// 1997) + INCOSE Guide for Writing Requirements v4 (regras R7/R8 —
+// vague adjectives e escape clauses).
+//
+// PT-BR: derivação da org das listas EN — tradução dos
+// termos canônicos + termos comuns de requisitos em PT-BR. Expansão
+// com evidência é backlog regular (base T1: vocabulário incompleto por
+// idioma = severidade Low).
+var weakPhrases = []string{
+	// EN (NASA SATC + INCOSE GtWR v4 — lista do P-03 da base T1)
+	"adequate", "appropriate", "applicable", "sufficient",
+	"minimize", "maximize", "user-friendly", "fast", "reliable",
+	"best", "superior", "and/or", "etc.", "but not limited to",
+	"as appropriate", "where possible", "timely", "efficient",
+	"state-of-the-art", "several", "many", "a few", "almost",
+	"about", "approximate", "close to",
+	// PT-BR (derivação org das listas EN + termos comuns de requisitos)
+	"adequado", "apropriado", "aplicável", "suficiente", "minimizar",
+	"maximizar", "máximo", "mínimo", "otimizar", "fácil de usar",
+	"amigável", "rápido", "confiável", "melhor", "superior", "e/ou",
+	"mas não limitado a", "quando aplicável", "se aplicável",
+	"quando possível", "se possível", "onde aplicável", "onde possível",
+	"quando necessário", "se necessário", "em tempo hábil",
+	"tempestivo", "pontual", "eficiente", "eficaz", "robusto",
+	"flexível", "estado da arte", "diversos", "muitos", "alguns",
+	"poucos", "quase", "aproximadamente", "cerca de", "próximo de",
+}
+
+// weakPhrasesSorted — termos por tamanho decrescente (empate mantém a
+// ordem do léxico): o termo mais longo reivindica o span primeiro, e o
+// match contido ("aplicável" dentro de "quando aplicável") é descartado.
+var weakPhrasesSorted = func() []string {
+	s := make([]string, len(weakPhrases))
+	copy(s, weakPhrases)
+	sort.SliceStable(s, func(i, j int) bool { return len(s[i]) > len(s[j]) })
+	return s
+}()
+
+// weakPhraseRes — padrões pré-compilados (case-insensitive unicode).
+var weakPhraseRes = func() map[string]*regexp.Regexp {
+	m := make(map[string]*regexp.Regexp, len(weakPhrases))
+	for _, t := range weakPhrases {
+		m[t] = regexp.MustCompile(`(?i)` + regexp.QuoteMeta(t))
+	}
+	return m
+}()
+
+// metricAnchorChars e metricAnchorTokens — exceção de âncora de métrica
+// do P-03: termo seguido (até 12 tokens) de dígito/:</>/% tem métrica
+// ou condição anexa e NÃO é ocorrência de vagueza (ex.: "adequado:
+// p95 < 200 ms"). Janela fina e declarada — o finding continua sujeito
+// a revisão.
+const (
+	metricAnchorChars  = ":<>%"
+	metricAnchorTokens = 12
+)
+
+// Detectores EARS (P-04) — flags estruturais por padrão declarado. No
+// padrão EARS, pré-condição e gatilho são OPCIONAIS; sujeito e ação
+// são obrigatórios (ears_ok = has_subject && has_action).
+var (
+	// modalRe — verbos modais PT/EN considerados (base da singularidade
+	// e do has_action; heurística declarada — plurais como "devem"
+	// ficam fora da rubrica v1). Alternativas do MAIS LONGO para o mais
+	// curto: sem o \b do regex (que é ASCII — quebra em "deverá"), o
+	// filtro de boundary fica no wordBounded e o match precisa engolir
+	// a palavra inteira antes do filtro.
+	modalRe = regexp.MustCompile(`(?i)(deverá|deve|será|tem que|precisa|shall|will)`)
+
+	// earsSubjectRe — sujeito antes do modal: artigo (o/a/os/as/the)
+	// + nominal (até 4 palavras) + modal + boundary (classe unicode —
+	// só MatchString, o consumo do caractere de borda é inofensivo).
+	earsSubjectRe = regexp.MustCompile(`(?i)\b(o|a|os|as|the)\s+\S+(?:\s+\S+){0,4}\s+(?:deverá|deve|será|tem que|precisa|shall|will)(?:[^\p{L}\p{N}]|$)`)
+
+	// earsConditionRe / earsTriggerRe — marcadores declarados
+	// (word boundary + espaço seguinte; termos sem acento final, o \b
+	// ASCII é suficiente na borda inicial).
+	earsConditionRe = regexp.MustCompile(`(?i)\b(se|quando|enquanto|caso|if|when|while)\s`)
+	earsTriggerRe   = regexp.MustCompile(`(?i)\b(quando|when)\s`)
+
+	// wordRe — qualquer letra unicode (detecta prosseguimento lexical
+	// após o modal).
+	wordRe = regexp.MustCompile(`\p{L}`)
+)
+
+// wordBounded — word boundary unicode manual: o \b do regexp do Go é
+// ASCII (word chars = [0-9A-Za-z_]) e falha em palavras terminadas com
+// acento (ex.: "deverá" nunca casaria com \bdeverá\b). A rune adjacente
+// ao match não pode ser letra/dígito unicode.
+func wordBounded(text string, s, e int) bool {
+	if s > 0 {
+		if r, _ := utf8.DecodeLastRuneInString(text[:s]); unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return false
+		}
+	}
+	if e < len(text) {
+		if r, _ := utf8.DecodeRuneInString(text[e:]); unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return false
+		}
+	}
+	return true
+}
+
+// modalMatches — ocorrências de modais com word boundary unicode.
+func modalMatches(text string) [][]int {
+	var out [][]int
+	for _, loc := range modalRe.FindAllStringIndex(text, -1) {
+		if wordBounded(text, loc[0], loc[1]) {
+			out = append(out, loc)
+		}
+	}
+	return out
+}
+
+// ---- tipos do output v2 ----
+
+// WeakPhrase é uma ocorrência consolidada de weak phrase (P-03) com
+// evidência citável (P-07).
+type WeakPhrase struct {
+	Term          string `json:"term"`
+	Occurrences   int    `json:"occurrences"`
+	FirstPosition int    `json:"first_position"` // índice de rune da 1ª ocorrência
+	Excerpt       string `json:"excerpt"`        // trecho citado (evidência)
+}
+
+// EARS são os flags estruturais do padrão EARS (P-04).
+type EARS struct {
+	HasSubject   bool `json:"has_subject"`
+	HasAction    bool `json:"has_action"`
+	HasCondition bool `json:"has_condition"`
+	HasTrigger   bool `json:"has_trigger"`
+	EarsOK       bool `json:"ears_ok"` // has_subject && has_action
+}
+
+// Singularity é a checagem de singularidade (P-05): > 1 modal no
+// requisito → possível não-singularidade (heurística declarada).
+type Singularity struct {
+	PossibleNonSingular bool     `json:"possible_non_singular"`
+	ModalCount          int      `json:"modal_count"`
+	Modals              []string `json:"modals"` // distintos, ordem da 1ª ocorrência
+}
+
+// Deterministic é o bloco dos detectores determinísticos (presente
+// quando há text). Sem score — a pontuação fica no bloco da rubrica.
+type Deterministic struct {
+	WeakPhrases []WeakPhrase `json:"weak_phrases"`
+	EARS        EARS         `json:"ears"`
+	Singularity Singularity  `json:"singularity"`
+}
+
+// SuggestMarkings sugere marcações APENAS com evidência determinística
+// — sugestão, nunca decisão: o juiz (LLM/humano) decide. Campos
+// ausentes = sem evidência para a derivação.
+type SuggestMarkings struct {
+	C2 *bool `json:"c2,omitempty"` // false quando há weak phrase flagged
+	C4 *bool `json:"c4,omitempty"` // false quando has_subject = false
+}
+
+// JudgeMarkings é o set completo de 1 juiz (item do array markings).
+// Campos sem omitempty → required no schema do item gerado pelo SDK:
+// set incompleto vira tool-error na validação do input.
+type JudgeMarkings struct {
+	C1 bool `json:"c1" jsonschema:"C1 met: explicit business rule (describes condition AND action, not just the what)"`
+	C2 bool `json:"c2" jsonschema:"C2 met: vague terms defined (no vague term without metric, condition or reference)"`
+	C3 bool `json:"c3" jsonschema:"C3 met: edge cases covered or clearly not applicable (empty, duplicate, out of range, null)"`
+	C4 bool `json:"c4" jsonschema:"C4 met: clear actor/origin (who performs the action and/or where the data comes from)"`
+	C5 bool `json:"c5" jsonschema:"C5 met: no conflict with existing requirements/checkpoints"`
+}
+
+// CriterionAggregate é a linha por critério da agregação de juízes
+// (P-08).
+type CriterionAggregate struct {
+	ID        string `json:"id"`
+	Met       bool   `json:"met"`
+	VotesMet  int    `json:"votes_met"`
+	Judges    int    `json:"judges"`
+	Divergent bool   `json:"divergent"`
+}
+
+// Aggregation é o julgamento replicado (P-08): maioria simples por
+// critério; empate → met=false + divergent=true (fail-closed — é um
+// gate).
+type Aggregation struct {
+	Judges            int                  `json:"judges"`
+	PerCriterion      []CriterionAggregate `json:"per_criterion"`
+	DivergentCriteria []string             `json:"divergent_criteria"`
+}
+
+// Output é o resultado v2 da tool gm_score_ambiguity: blocos
+// deterministic + suggest_markings (quando há text), bloco de score da
+// rubrica v1 (quando há marcações) e agregação de juízes (quando
+// N >= 2). Os campos de score são ponteiros: o bloco some (omitempty)
+// quando só text — e zeros legítimos do bloco (score 0 no all-miss,
+// listas vazias) persistem quando o bloco existe (compat v1 byte a
+// byte).
+type Output struct {
+	Deterministic   *Deterministic   `json:"deterministic,omitempty"`
+	SuggestMarkings *SuggestMarkings `json:"suggest_markings,omitempty"`
+	Aggregation     *Aggregation     `json:"aggregation,omitempty"`
+
+	Score          *int        `json:"score,omitempty"`
+	Threshold      *int        `json:"threshold,omitempty"`
+	RubricVersion  *string     `json:"rubric_version,omitempty"`
+	Classification *string     `json:"classification,omitempty"`
+	Action         *string     `json:"action,omitempty"`
+	Criteria       []Criterion `json:"criteria,omitempty"`
+	CriteriaHit    []string    `json:"criteria_hit,omitempty"`
+	CriteriaMiss   []string    `json:"criteria_miss,omitempty"`
+	MissingPoints  *int        `json:"missing_points,omitempty"`
+}
+
+// RunV2 — entrada v2 da tool: text → detectores + sugestões;
+// marcações → aritmética v1 (N=1, compat) + agregação por maioria
+// (N >= 2, empate fail-closed). Função pura; a validação de
+// cardinalidade do input (nenhum input, > 10 juízes, set legado
+// incompleto) é do handler MCP.
+func RunV2(text string, markings []Markings) Output {
+	var out Output
+	if strings.TrimSpace(text) != "" {
+		d := AnalyzeText(text)
+		out.Deterministic = &d
+		out.SuggestMarkings = suggest(d)
+	}
+	if len(markings) == 0 {
+		return out
+	}
+	judged := markings[0]
+	if len(markings) > 1 {
+		agg, m := Aggregate(markings)
+		out.Aggregation = &agg
+		judged = m
+	}
+	res := Run(judged)
+	out.Score, out.Threshold = &res.Score, &res.Threshold
+	out.RubricVersion = &res.RubricVersion
+	out.Classification, out.Action = &res.Classification, &res.Action
+	out.Criteria, out.CriteriaHit, out.CriteriaMiss = res.Criteria, res.CriteriaHit, res.CriteriaMiss
+	out.MissingPoints = &res.MissingPoints
+	return out
+}
+
+// suggest — apenas derivações suportadas por evidência determinística:
+// c2 ← weak phrase flagged; c4 ← ausência de sujeito EARS. SUGESTÃO —
+// o juiz decide; a tool nunca marca sozinha (P-10: caminho de correção
+// sem veredito).
+func suggest(d Deterministic) *SuggestMarkings {
+	s := SuggestMarkings{}
+	if len(d.WeakPhrases) > 0 {
+		f := false
+		s.C2 = &f
+	}
+	if !d.EARS.HasSubject {
+		f := false
+		s.C4 = &f
+	}
+	return &s
+}
+
+// Aggregate combina N sets de juízes por maioria simples por critério.
+// Empate (votos*2 == N) resolve para met=false com divergent=true —
+// fail-closed: é um gate (P-08; AP-05 — juiz único decide gate sensível).
+func Aggregate(markings []Markings) (Aggregation, Markings) {
+	n := len(markings)
+	agg := Aggregation{
+		Judges:            n,
+		PerCriterion:      make([]CriterionAggregate, 0, 5),
+		DivergentCriteria: []string{},
+	}
+	var combined Markings
+	for _, c := range []struct {
+		id    string
+		votes func(m Markings) bool
+		set   func(m *Markings, v bool)
+	}{
+		{"C1", func(m Markings) bool { return m.C1 }, func(m *Markings, v bool) { m.C1 = v }},
+		{"C2", func(m Markings) bool { return m.C2 }, func(m *Markings, v bool) { m.C2 = v }},
+		{"C3", func(m Markings) bool { return m.C3 }, func(m *Markings, v bool) { m.C3 = v }},
+		{"C4", func(m Markings) bool { return m.C4 }, func(m *Markings, v bool) { m.C4 = v }},
+		{"C5", func(m Markings) bool { return m.C5 }, func(m *Markings, v bool) { m.C5 = v }},
+	} {
+		votes := 0
+		for _, m := range markings {
+			if c.votes(m) {
+				votes++
+			}
+		}
+		tie := votes*2 == n
+		met := votes*2 > n
+		c.set(&combined, met)
+		agg.PerCriterion = append(agg.PerCriterion, CriterionAggregate{
+			ID: c.id, Met: met, VotesMet: votes, Judges: n, Divergent: tie,
+		})
+		if tie {
+			agg.DivergentCriteria = append(agg.DivergentCriteria, c.id)
+		}
+	}
+	return agg, combined
+}
+
+// AnalyzeText roda os detectores determinísticos sobre o texto do
+// requisito: weak phrases com âncora de métrica (P-03), estrutura EARS
+// (P-04) e singularidade de modais (P-05). Heurísticas declaradas — o
+// resultado é finding com evidência (P-07), não veredito.
+func AnalyzeText(text string) Deterministic {
+	return Deterministic{
+		WeakPhrases: detectWeakPhrases(text),
+		EARS:        detectEars(text),
+		Singularity: detectSingularity(text),
+	}
+}
+
+// detectWeakPhrases — ocorrências consolidadas por termo (múltiplas
+// ocorrências viram 1 finding com contagem), word boundary unicode,
+// precedência do termo mais longo e exceção de âncora de métrica
+// (P-03).
+func detectWeakPhrases(text string) []WeakPhrase {
+	type acc struct {
+		count   int
+		first   int
+		excerpt string
+	}
+	found := map[string]*acc{}
+	var claimed [][2]int // spans reivindicados por termos mais longos
+	overlaps := func(s, e int) bool {
+		for _, sp := range claimed {
+			if s < sp[1] && sp[0] < e {
+				return true
+			}
+		}
+		return false
+	}
+
+	for _, term := range weakPhrasesSorted {
+		for _, loc := range weakPhraseRes[term].FindAllStringIndex(text, -1) {
+			s, e := loc[0], loc[1]
+			// word boundary unicode: rune adjacente não pode ser letra/dígito
+			if !wordBounded(text, s, e) {
+				continue
+			}
+			// span já reivindicado por um termo mais longo → descarta
+			if overlaps(s, e) {
+				continue
+			}
+			// âncora de métrica/condição anexa → não é ocorrência de vagueza
+			if metricAnchored(text[e:]) {
+				continue
+			}
+			claimed = append(claimed, [2]int{s, e})
+			a := found[term]
+			if a == nil {
+				a = &acc{first: utf8.RuneCountInString(text[:s]), excerpt: excerptAround(text, s, e)}
+				found[term] = a
+			}
+			a.count++
+		}
+	}
+
+	out := make([]WeakPhrase, 0, len(found))
+	for _, term := range weakPhrasesSorted {
+		if a, ok := found[term]; ok {
+			out = append(out, WeakPhrase{
+				Term: term, Occurrences: a.count,
+				FirstPosition: a.first, Excerpt: a.excerpt,
+			})
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].FirstPosition < out[j].FirstPosition })
+	return out
+}
+
+// metricAnchored — dígito/:</>/% nos 12 tokens seguintes ancoram
+// métrica ou condição (exceção declarada do P-03).
+func metricAnchored(rest string) bool {
+	tokens := strings.Fields(rest)
+	if len(tokens) > metricAnchorTokens {
+		tokens = tokens[:metricAnchorTokens]
+	}
+	for _, tok := range tokens {
+		if strings.ContainsAny(tok, metricAnchorChars) || strings.IndexFunc(tok, unicode.IsDigit) >= 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// excerptAround — janela de contexto ao redor do match (evidência
+// P-07), ajustada às fronteiras de rune.
+func excerptAround(text string, s, e int) string {
+	const window = 30
+	start := s - window
+	if start < 0 {
+		start = 0
+	} else {
+		for start > 0 && !utf8.RuneStart(text[start]) {
+			start--
+		}
+	}
+	end := e + window
+	if end > len(text) {
+		end = len(text)
+	} else {
+		for end < len(text) && !utf8.RuneStart(text[end]) {
+			end++
+		}
+	}
+	return strings.TrimSpace(text[start:end])
+}
+
+// detectEars — flags estruturais do padrão EARS (P-04): sujeito antes
+// do modal e ação depois do modal são obrigatórios; condição e gatilho
+// são opcionais (detecção apenas informativa).
+func detectEars(text string) EARS {
+	e := EARS{
+		HasSubject:   earsSubjectRe.MatchString(text),
+		HasCondition: earsConditionRe.MatchString(text),
+		HasTrigger:   earsTriggerRe.MatchString(text),
+	}
+	// has_action: palavra após o modal (a 1ª com prosseguimento lexical decide)
+	for _, loc := range modalMatches(text) {
+		if wordRe.MatchString(text[loc[1]:]) {
+			e.HasAction = true
+			break
+		}
+	}
+	e.EarsOK = e.HasSubject && e.HasAction
+	return e
+}
+
+// detectSingularity — contagem de modais do requisito (P-05): mais de
+// 1 → possível não-singularidade; modais distintos na ordem da 1ª
+// ocorrência.
+func detectSingularity(text string) Singularity {
+	matches := modalMatches(text)
+	distinct := make([]string, 0, len(matches))
+	seen := map[string]bool{}
+	for _, loc := range matches {
+		m := strings.ToLower(text[loc[0]:loc[1]])
+		if !seen[m] {
+			seen[m] = true
+			distinct = append(distinct, m)
+		}
+	}
+	return Singularity{
+		PossibleNonSingular: len(matches) > 1,
+		ModalCount:          len(matches),
+		Modals:              distinct,
+	}
+}

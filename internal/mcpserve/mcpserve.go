@@ -166,7 +166,7 @@ func NewServer() *mcp.Server {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_score_ambiguity",
-		Description: "Deterministic ambiguity score for a gm-clarify requirement item from the C1–C5 criteria markings (rubric v1: weights 30/25/20/15/10, threshold 70) — pure arithmetic, no workspace. The LLM judges the criteria; this tool guarantees the sum and the >=70 gate (rn_candidate vs pend_followup)",
+		Description: "Ambiguity score + deterministic analysis for a gm-clarify requirement item (v2). Inputs (at least one): text — deterministic detectors (versioned PT-BR/EN weak-phrase lexicon with metric-anchor exception, EARS structural flags, singularity) + suggest_markings; markings — 1..10 replicated judges (majority per criterion, tie = fail-closed with divergent_criteria); legacy c1..c5 booleans = 1 judge, v1-compatible. With markings: v1 score block (rubric v1: weights 30/25/20/15/10, threshold 70 → rn_candidate | pend_followup) + judge aggregation. Pure functions, no workspace, no confirm",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmScoreAmbiguity)
 
@@ -921,24 +921,50 @@ func mustJSONSummary(m map[string]int) string {
 
 // ---- gm_score_ambiguity ----
 
-// scoreAmbiguityParams — as 5 marcações C1–C5 do item (julgamento do
-// LLM). Campos bool sem omitempty viram required no schema gerado, com
-// additionalProperties=false — campo ausente, não-booleano ou extra vira
-// tool-error (validação do input pelo SDK → IsError).
+// scoreAmbiguityParams — input v2 da tool (todos opcionais; ao menos
+// um presente — validado no handler). text: detectores determinísticos
+// (P-03/P-04/P-05); markings: 1..10 juízes replicados, cada item com o
+// set completo c1..c5 (required no schema do item — validação do SDK);
+// c1..c5 legados = 1 juiz (compat v1). Campos *bool com omitempty:
+// ausente ≠ false — o set legado exige os 5 presentes. Sem override de
+// pesos/threshold (YAGNI).
 type scoreAmbiguityParams struct {
-	C1 bool `json:"c1" jsonschema:"C1 met: explicit business rule (describes condition AND action, not just the what)"`
-	C2 bool `json:"c2" jsonschema:"C2 met: vague terms defined (no fast/suitable/automatically without metric, condition or reference)"`
-	C3 bool `json:"c3" jsonschema:"C3 met: edge cases covered or clearly not applicable (empty, duplicate, out of range, null)"`
-	C4 bool `json:"c4" jsonschema:"C4 met: clear actor/origin (who performs the action and/or where the data comes from is identified)"`
-	C5 bool `json:"c5" jsonschema:"C5 met: no conflict with existing REQUIREMENTS.md/checkpoints (conflict already tracked as an open PEND is not penalized again)"`
+	Text     string                  `json:"text,omitempty" jsonschema:"texto do requisito (PT-BR/EN) para os detectores determinísticos: weak phrases com âncora de métrica (P-03), estrutura EARS (P-04) e singularidade de modais (P-05)"`
+	Markings []clarity.JudgeMarkings `json:"markings,omitempty" jsonschema:"1..10 juízes replicados (P-08); cada item exige o set completo c1..c5"`
+	C1       *bool                   `json:"c1,omitempty" jsonschema:"C1 met: explicit business rule (describes condition AND action, not just the what)"`
+	C2       *bool                   `json:"c2,omitempty" jsonschema:"C2 met: vague terms defined (no fast/suitable/automatically without metric, condition or reference)"`
+	C3       *bool                   `json:"c3,omitempty" jsonschema:"C3 met: edge cases covered or clearly not applicable (empty, duplicate, out of range, null)"`
+	C4       *bool                   `json:"c4,omitempty" jsonschema:"C4 met: clear actor/origin (who performs the action and/or where the data comes from is identified)"`
+	C5       *bool                   `json:"c5,omitempty" jsonschema:"C5 met: no conflict with existing REQUIREMENTS.md/checkpoints (conflict already tracked as an open PEND is not penalized again)"`
 }
 
-// gmScoreAmbiguity — wrapper fino do clarity.Run (função pura: sem
-// workspace, sem I/O, sem estado).
-func gmScoreAmbiguity(ctx context.Context, req *mcp.CallToolRequest, in scoreAmbiguityParams) (*mcp.CallToolResult, clarity.Result, error) {
-	return nil, clarity.Run(clarity.Markings{
-		C1: in.C1, C2: in.C2, C3: in.C3, C4: in.C4, C5: in.C5,
-	}), nil
+// gmScoreAmbiguity — wrapper fino do clarity.RunV2 (funções puras: sem
+// workspace, sem I/O, sem estado). Validações de cardinalidade do input
+// (nenhum input, set legado incompleto, > 10 juízes) viram tool-error.
+func gmScoreAmbiguity(ctx context.Context, req *mcp.CallToolRequest, in scoreAmbiguityParams) (*mcp.CallToolResult, clarity.Output, error) {
+	legacy := 0
+	for _, p := range []*bool{in.C1, in.C2, in.C3, in.C4, in.C5} {
+		if p != nil {
+			legacy++
+		}
+	}
+	if strings.TrimSpace(in.Text) == "" && len(in.Markings) == 0 && legacy == 0 {
+		return nil, clarity.Output{}, fmt.Errorf("gm_score_ambiguity exige ao menos um input: text (detectores determinísticos), markings (juízes replicados) ou c1..c5 (legado)")
+	}
+	if legacy > 0 && legacy < 5 {
+		return nil, clarity.Output{}, fmt.Errorf("set legado c1..c5 incompleto (%d/5 campos): informe os 5 campos ou use markings", legacy)
+	}
+	markings := make([]clarity.Markings, 0, len(in.Markings)+1)
+	for _, j := range in.Markings {
+		markings = append(markings, clarity.Markings{C1: j.C1, C2: j.C2, C3: j.C3, C4: j.C4, C5: j.C5})
+	}
+	if legacy == 5 {
+		markings = append(markings, clarity.Markings{C1: *in.C1, C2: *in.C2, C3: *in.C3, C4: *in.C4, C5: *in.C5})
+	}
+	if len(markings) > 10 {
+		return nil, clarity.Output{}, fmt.Errorf("máximo de 10 juízes (markings + legado c1..c5); recebidos %d", len(markings))
+	}
+	return nil, clarity.RunV2(in.Text, markings), nil
 }
 
 func mcpHome(home string) (string, error) {
