@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core"
+	"github.com/Golmet/golmet-cli/internal/core/clarity"
 	"github.com/Golmet/golmet-cli/internal/core/doctor"
 	"github.com/Golmet/golmet-cli/internal/core/eval"
 	"github.com/Golmet/golmet-cli/internal/core/graph"
@@ -162,6 +163,12 @@ func NewServer() *mcp.Server {
 		Description: "Grafo visual do ecossistema Golmet (ADR-019) — motor determinístico T1-T5: estrutura do workflow (T5), pack (T1+T2+T3), docs (T4) ou os 3 (default all; combinável com '+', ex. workflow+pack). Escreve graph.json + HTML self-contained + resumo MD no destino e devolve resumo (contagens por tipo, T1 stale, avisos, podado) + paths. Strict só no registry; read-only nas fontes; sem confirm",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmGraph)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "gm_score_ambiguity",
+		Description: "Deterministic ambiguity score for a gm-clarify requirement item from the C1–C5 criteria markings (rubric v1: weights 30/25/20/15/10, threshold 70) — pure arithmetic, no workspace. The LLM judges the criteria; this tool guarantees the sum and the >=70 gate (rn_candidate vs pend_followup)",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+	}, gmScoreAmbiguity)
 
 	return server
 }
@@ -910,6 +917,28 @@ func gmGraph(ctx context.Context, req *mcp.CallToolRequest, in graphParams) (*mc
 func mustJSONSummary(m map[string]int) string {
 	b, _ := json.Marshal(m)
 	return string(b)
+}
+
+// ---- gm_score_ambiguity ----
+
+// scoreAmbiguityParams — as 5 marcações C1–C5 do item (julgamento do
+// LLM). Campos bool sem omitempty viram required no schema gerado, com
+// additionalProperties=false — campo ausente, não-booleano ou extra vira
+// tool-error (validação do input pelo SDK → IsError).
+type scoreAmbiguityParams struct {
+	C1 bool `json:"c1" jsonschema:"C1 met: explicit business rule (describes condition AND action, not just the what)"`
+	C2 bool `json:"c2" jsonschema:"C2 met: vague terms defined (no fast/suitable/automatically without metric, condition or reference)"`
+	C3 bool `json:"c3" jsonschema:"C3 met: edge cases covered or clearly not applicable (empty, duplicate, out of range, null)"`
+	C4 bool `json:"c4" jsonschema:"C4 met: clear actor/origin (who performs the action and/or where the data comes from is identified)"`
+	C5 bool `json:"c5" jsonschema:"C5 met: no conflict with existing REQUIREMENTS.md/checkpoints (conflict already tracked as an open PEND is not penalized again)"`
+}
+
+// gmScoreAmbiguity — wrapper fino do clarity.Run (função pura: sem
+// workspace, sem I/O, sem estado).
+func gmScoreAmbiguity(ctx context.Context, req *mcp.CallToolRequest, in scoreAmbiguityParams) (*mcp.CallToolResult, clarity.Result, error) {
+	return nil, clarity.Run(clarity.Markings{
+		C1: in.C1, C2: in.C2, C3: in.C3, C4: in.C4, C5: in.C5,
+	}), nil
 }
 
 func mcpHome(home string) (string, error) {

@@ -10,14 +10,14 @@
 
 ## Duas interfaces, um kit
 
-Estas 15 tools são o **caminho da IA**: dentro do Opencode (com `golmet mcp`
+Estas 16 tools são o **caminho da IA**: dentro do Opencode (com `golmet mcp`
 registrado), os agentes atuam sobre o kit **por meio dessas tools** - os
 guardas (confirm, dry-run) são aplicados nesse caminho. O **caminho humano**
 é o CLI no terminal
 ([commands.pt-br.md](commands.pt-br.md)) - as mesmas operações, desenhadas
 para gestão direta.
 
-O servidor MCP (`golmet mcp`) expõe **15 tools** `gm_*` - o mesmo kit que as
+O servidor MCP (`golmet mcp`) expõe **16 tools** `gm_*` - o mesmo kit que as
 skills agentic usam, direto pelo protocolo. Regra transversal de mutação: as
 tools de MUTAÇÃO (`gm_update`, `gm_pack_update`, `gm_pack_publish`,
 `gm_upgrade`) exigem `confirm=true` - sem o confirm elas falham com a
@@ -36,6 +36,7 @@ o preview lista sem aplicar.
 | `gm_eval` | skill/fixture | O eval determinístico de uma fixture (`criteria.yaml`). Parâmetros: `skill`, `fixture`, `workspace`. Read-only |
 | `gm_eval_reports` | evals | Lista os relatórios de eval mais recentes (`~/.golmet/eval-reports`). Read-only |
 | `gm_jev_classify` | texto | O classificador Jev (TypeSafe System One) - respostas tipadas com probabilidades calibradas. Parâmetros: `text`, `questions` (JSON). Degradável: sem key/endpoint, erro claro |
+| `gm_score_ambiguity` | clarify/score | Score de ambiguidade determinístico de um item de requisito do gm-clarify: soma as marcações dos critérios C1–C5 (rubrica v1: pesos 30/25/20/15/10, limiar 70) e devolve score + classificação ("clear"/"ambiguous") + ação ("rn_candidate"/"pend_followup") + detalhe por critério. Parâmetros: `c1`..`c5` (booleans obrigatórios; campo ausente/não-booleano/extra vira tool-error). Aritmética pura - sem workspace, sem confirm |
 | `gm_update` | engine/config | Materializa o conteúdo do kit (essencial/completo + packs). Parâmetros: `engine`, `confirm`, `dry_run`, `full`, `force`. **Mutaçâo - exige `confirm=true`** |
 | `gm_pack_update` | pack | Sync + overlay do pack (nunca descarta acumulação). Parâmetros: `repo`, `engine`, `confirm`. **Mutaçâo - exige `confirm=true`** |
 | `gm_pack_list` | packs | O inventário dos packs instalados (id, kind overlay/state). Read-only |
