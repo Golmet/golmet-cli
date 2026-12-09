@@ -171,4 +171,28 @@ func TestNextInvalidWorkspace(t *testing.T) {
 	}
 }
 
+// Container (M21): 'next' é product-scoped — o scan devolve Inventory nil
+// no container e o acesso a inv.PENDs panicava (nil dereference). O erro
+// deve ser limpo e acionável, nunca panic.
+func TestNextContainerCleanError(t *testing.T) {
+	root := t.TempDir()
+	cfg := "format: 1\ncontainer: true\nproducts: [alfa]\n"
+	if err := os.WriteFile(filepath.Join(root, "golmet.yaml"), []byte(cfg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "alfa"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	rep, err := Run(root)
+	if err == nil {
+		t.Fatalf("container deveria devolver erro limpo (sem panic) — rep: %+v", rep)
+	}
+	if rep != nil {
+		t.Errorf("report deveria ser nil no erro: %+v", rep)
+	}
+	if !contains(err.Error(), "contexto container") || !contains(err.Error(), "product-scoped") {
+		t.Errorf("mensagem sem o contexto acionável: %v", err)
+	}
+}
+
 func contains(s, sub string) bool { return strings.Contains(s, sub) }
