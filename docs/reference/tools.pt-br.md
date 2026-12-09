@@ -32,7 +32,7 @@ o preview lista sem aplicar.
 | `gm_lint` | kit/config/packs/workspace | A varredura L1-L14 - findings com severidade + remediação. Parâmetros: `workspace`, `engine`, `home`. Read-only (nunca confirm) |
 | `gm_status` | workspace | O dashboard de estados das entidades. Parâmetro: `workspace`. Read-only. Container → erro claro (product-scoped, exit 2) |
 | `gm_next` | workspace | A próxima ação recomendada (p1..p9). Parâmetro: `workspace`. Read-only. Container → erro claro (product-scoped, exit 2) |
-| `gm_index` | workspace | Recompõe o `golmet.index.json`. Parâmetro: `workspace`. ESCRITA (o índice é kit-gerido). Container → payload com `index_written:false` (guarda semântica pendente — follow-up) |
+| `gm_index` | workspace | Recompõe o `golmet.index.json`. Parâmetro: `workspace`. ESCRITA (o índice é kit-gerido). Container → erro claro (product-scoped — o índice é da gramática de workspace-produto) |
 | `gm_eval` | skill/fixture | O eval determinístico de uma fixture (`criteria.yaml`). Parâmetros: `skill`, `fixture`, `workspace`. Read-only |
 | `gm_eval_reports` | evals | Lista os relatórios de eval mais recentes (`~/.golmet/eval-reports`). Read-only |
 | `gm_jev_classify` | texto | O classificador Jev (TypeSafe System One) - respostas tipadas com probabilidades calibradas. Parâmetros: `text`, `questions` (JSON). Degradável: sem key/endpoint, erro claro |
