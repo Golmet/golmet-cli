@@ -181,7 +181,7 @@ func NewServer() *mcp.Server {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_pack_mcp_upgrade",
-		Description: "Propaga o skeleton embutido para o server MCP do state pack: regenera SOMENTE mcp/server.js + mcp/server.test.mjs — mcp/tools/** é intocado (tools do operador preservadas). Server sem marker (custom) exige force=true (decisão humana); server-ausente aponta gm_pack_mcp_scaffold. Multi-pack: com N>1 e pack omitido, devolve a lista {id: path} — PERGUNTE ao operador. Exige confirm=true (dry_run=true devolve o preview); roda node --check + node --test + smoke wire pós-troca",
+		Description: "Propaga o skeleton embutido para o server MCP do state pack: regenera SOMENTE mcp/server.js + mcp/server.test.mjs — mcp/tools/** é intocado (tools do operador preservadas). Recusas: server mais novo que a versão embutida NUNCA é rebaixado (downgrade recusado incondicionalmente — force não bypassa); server sem marker (custom) exige force=true (decisão humana); sem nenhuma tool em mcp/tools/ recusa (registry ficaria vazio); server-ausente aponta gm_pack_mcp_scaffold. Validação pós-troca falhou → rollback para o estado anterior. Multi-pack: com N>1 e pack omitido, devolve a lista {id: path} — PERGUNTE ao operador. Exige confirm=true (dry_run=true devolve o preview); roda node --check + node --test + smoke wire pós-troca",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(false)},
 	}, gmPackMCPUpgrade)
 

@@ -550,3 +550,162 @@ func TestGmPackMCPCheckMatrix(t *testing.T) {
 }
 
 func intPtr(v int) *int { return &v }
+
+// ---- rework QA: guardas do upgrade ----
+
+// BLOQUEIO (crítico): marker futuro v99 → upgrade RECUSA o downgrade
+// INCONDICIONALMENTE (force NÃO bypassa) e nenhum arquivo é tocado
+// (prova por hash); o check segue reportando mais-novo-que-embedded.
+func TestGmPackMCPUpgradeDowngradeRefused(t *testing.T) {
+	pinEN(t)
+	cs := session(t, context.Background())
+	home := t.TempDir()
+	packDir := makeSkeletonPack(t, home, "pack")
+	if err := os.MkdirAll(filepath.Join(packDir, "mcp", "tools"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	server99 := "// gm-mcp-skeleton: v99 (padrao estrutural MCP Golmet — regenerar via gm_pack_mcp_upgrade)\n'use strict';\n"
+	if err := os.WriteFile(filepath.Join(packDir, "mcp", "server.js"), []byte(server99), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(packDir, "mcp", "tools", "ocr_image.js"), []byte("'use strict';\nmodule.exports = {};\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	serverPath := filepath.Join(packDir, "mcp", "server.js")
+	toolPath := filepath.Join(packDir, "mcp", "tools", "ocr_image.js")
+	serverHash := fileHash(t, serverPath)
+	toolHash := fileHash(t, toolPath)
+
+	for _, extra := range []map[string]any{
+		{"confirm": true},
+		{"confirm": true, "force": true}, // force NÃO bypassa o downgrade
+	} {
+		args := map[string]any{"home": home, "pack": "pack"}
+		for k, v := range extra {
+			args[k] = v
+		}
+		res, out := callTool(t, cs, "gm_pack_mcp_upgrade", args)
+		if !res.IsError || !strings.Contains(out, "downgrade is not supported") {
+			t.Errorf("v99 com %v: esperava recusa de downgrade — isError=%v out=%s", extra, res.IsError, out)
+		}
+	}
+	if got := fileHash(t, serverPath); got != serverHash {
+		t.Errorf("mcp/server.js foi alterado pela recusa de downgrade")
+	}
+	if got := fileHash(t, toolPath); got != toolHash {
+		t.Errorf("mcp/tools/ocr_image.js foi alterado pela recusa de downgrade")
+	}
+	_, out := callTool(t, cs, "gm_pack_mcp_check", map[string]any{"home": home, "pack": "pack"})
+	if !strings.Contains(out, `"status":"mais-novo-que-embedded"`) {
+		t.Errorf("check deveria seguir reportando mais-novo-que-embedded: %s", out)
+	}
+}
+
+// BLOQUEIO 2 (guarda pré-escrita): server com marker v1 mas SEM nenhuma
+// tool em mcp/tools/ → recusa (o registry ficaria vazio); nada é escrito.
+func TestGmPackMCPUpgradeNoToolsGuard(t *testing.T) {
+	pinEN(t)
+	cs := session(t, context.Background())
+	home := t.TempDir()
+	packDir := makeSkeletonPack(t, home, "pack")
+	if err := os.MkdirAll(filepath.Join(packDir, "mcp"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	marker := "// gm-mcp-skeleton: v1 (padrao estrutural MCP Golmet — regenerar via gm_pack_mcp_upgrade)\n'use strict';\n"
+	serverPath := filepath.Join(packDir, "mcp", "server.js")
+	if err := os.WriteFile(serverPath, []byte(marker), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res, out := callTool(t, cs, "gm_pack_mcp_upgrade", map[string]any{
+		"home": home, "pack": "pack", "confirm": true,
+	})
+	if !res.IsError || !strings.Contains(out, "no tools in mcp/tools/") ||
+		!strings.Contains(out, "gm_pack_mcp_scaffold") {
+		t.Fatalf("sem tools: esperava recusa pré-escrita — isError=%v out=%s", res.IsError, out)
+	}
+	data, rerr := os.ReadFile(serverPath)
+	if rerr != nil || !strings.HasPrefix(string(data), "// gm-mcp-skeleton: v1 ") {
+		t.Errorf("server foi alterado apesar da recusa (err=%v)", rerr)
+	}
+}
+
+// BLOQUEIO 2 (rollback): validação pós-escrita falhou → os 2 arquivos
+// voltam ao estado anterior (hash idêntico), a tool do operador fica
+// intacta e o erro DECLARA a reversão. A falha é forçada por INJEÇÃO de
+// validateSkeletonFn — o guard de node roda ANTES da escrita, então PATH
+// sem node não alcança este caminho.
+func TestGmPackMCPUpgradeRollbackOnValidationFailure(t *testing.T) {
+	pinEN(t)
+	requireNode20(t)
+	cs := session(t, context.Background())
+	home := t.TempDir()
+	packDir := makeSkeletonPack(t, home, "pack")
+	args := skeletonScaffoldArgs("pack")
+	args["home"] = home
+	if res, out := callTool(t, cs, "gm_pack_mcp_scaffold", args); res.IsError {
+		t.Fatalf("scaffold base falhou: %s", out)
+	}
+	serverPath := filepath.Join(packDir, "mcp", "server.js")
+	testPath := filepath.Join(packDir, "mcp", "server.test.mjs")
+	toolPath := filepath.Join(packDir, "mcp", "tools", "ocr_image.js")
+	serverHash := fileHash(t, serverPath)
+	testHash := fileHash(t, testPath)
+	toolHash := fileHash(t, toolPath)
+
+	prev := validateSkeletonFn
+	validateSkeletonFn = func(dir string, serverName string) *mcpSkeletonValidation {
+		return &mcpSkeletonValidation{OK: false, Steps: []mcpValidationStep{
+			{Step: "node_test", OK: false, Detail: "falha forçada pelo teste"},
+		}}
+	}
+	t.Cleanup(func() { validateSkeletonFn = prev })
+
+	res, out := callTool(t, cs, "gm_pack_mcp_upgrade", map[string]any{
+		"home": home, "pack": "pack", "confirm": true,
+	})
+	if !res.IsError || !strings.Contains(out, "REVERTED") || !strings.Contains(out, "no changes persisted") {
+		t.Fatalf("esperava tool-error com a declaração de rollback — isError=%v out=%s", res.IsError, out)
+	}
+	if got := fileHash(t, serverPath); got != serverHash {
+		t.Errorf("rollback não restaurou mcp/server.js (hash diverge)")
+	}
+	if got := fileHash(t, testPath); got != testHash {
+		t.Errorf("rollback não restaurou mcp/server.test.mjs (hash diverge)")
+	}
+	if got := fileHash(t, toolPath); got != toolHash {
+		t.Errorf("tool do operador foi alterada durante o ciclo de rollback")
+	}
+	// devolve a validação real e prova que o upgrade volta a funcionar
+	// (o t.Cleanup abaixo é rede de segurança — o restore manual é o que
+	// este passo exercita)
+	validateSkeletonFn = prev
+	if res, out = callTool(t, cs, "gm_pack_mcp_upgrade", map[string]any{
+		"home": home, "pack": "pack", "confirm": true,
+	}); res.IsError {
+		t.Errorf("upgrade com validação real deveria passar após o rollback: %s", out)
+	}
+}
+
+// BAIXO: pack.yaml PRESENTE mas inválido (sem id) → erro específico
+// citando o caminho e o motivo — não o "not found" genérico.
+func TestGmPackMCPResolveInvalidPackYAML(t *testing.T) {
+	pinEN(t)
+	cs := session(t, context.Background())
+	home := t.TempDir()
+	dir := filepath.Join(home, ".config", "opencode", "packs", "quebrado")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// sintaxe ok mas SEM id → ParseSpec reprova ("pack.yaml sem id")
+	if err := os.WriteFile(filepath.Join(dir, "pack.yaml"),
+		[]byte("version: 1.0.0\nname: Quebrado\nkind: state\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res, out := callTool(t, cs, "gm_pack_mcp_check", map[string]any{
+		"home": home, "pack": "qualquer",
+	})
+	if !res.IsError || !strings.Contains(out, "invalid pack.yaml") ||
+		!strings.Contains(out, dir) || !strings.Contains(out, "sem id") {
+		t.Fatalf("esperava erro específico do yaml inválido — isError=%v out=%s", res.IsError, out)
+	}
+}

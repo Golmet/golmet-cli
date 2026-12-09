@@ -155,7 +155,38 @@ func resolveStatePackSkeleton(packParam string, roots []string) (string, error) 
 			return p.Path, nil
 		}
 	}
+	// pack.yaml PRESENTE mas inválido (ex.: sem id) merece erro específico —
+	// o "not found" genérico esconde a causa real (o pack não entrou na
+	// lista justamente por falhar o parse)
+	if dir, reason, found := firstInvalidPackYAML(roots); found {
+		return "", fmt.Errorf("%s", i18n.T(loc, "mcp_pack_resolve_invalid_yaml", dir, reason))
+	}
 	return "", fmt.Errorf("%s", i18n.T(loc, "mcp_pack_resolve_not_found", packParam, idPathList(packs)))
+}
+
+// firstInvalidPackYAML — o 1º dir (nas raízes packs/) cujo pack.yaml EXISTE
+// mas falha o parse; o motivo vem do ParseSpec (ex.: "pack.yaml sem id").
+func firstInvalidPackYAML(roots []string) (dir, reason string, found bool) {
+	for _, root := range roots {
+		entries, err := os.ReadDir(root)
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			if !e.IsDir() {
+				continue
+			}
+			cand := filepath.Join(root, e.Name())
+			data, rerr := os.ReadFile(filepath.Join(cand, "pack.yaml"))
+			if rerr != nil {
+				continue // sem pack.yaml — não é candidato a pack
+			}
+			if _, perr := pack.ParseSpec(data); perr != nil {
+				return cand, perr.Error(), true
+			}
+		}
+	}
+	return "", "", false
 }
 
 // idPathList — a lista {id: path} exigida no erro multi-pack.
@@ -268,6 +299,12 @@ func errString(err error) string {
 	}
 	return err.Error()
 }
+
+// validateSkeletonFn — ponto de injeção dos testes: o guard de node roda
+// ANTES da escrita, então PATH sem node não força falha pós-escrita; o
+// teste do rollback sobrescreve esta função (padrão dos pontos de injeção
+// do core/install).
+var validateSkeletonFn = validateSkeleton
 
 // runNode executa `node <args...>` em dir e devolve a saída combinada.
 func runNode(dir string, timeout time.Duration, args ...string) (string, error) {
@@ -427,6 +464,54 @@ func listToolsPreserved(dir string) []string {
 	return out
 }
 
+// countJSTools — quantas tools .js o registry do server carregaria (o
+// registry dinâmico só carrega *.js da raiz de tools/).
+func countJSTools(files []string) int {
+	n := 0
+	for _, f := range files {
+		if strings.HasSuffix(f, ".js") {
+			n++
+		}
+	}
+	return n
+}
+
+// previousFile — o estado pré-escrita de um arquivo do skeleton (o
+// server.test.mjs pode NÃO existir num pack custom — rollback remove).
+type previousFile struct {
+	data    []byte
+	existed bool
+}
+
+// snapshotPair — captura o estado pré-escrita dos 2 arquivos do skeleton
+// (server.js sempre existe — o guard de server-ausente roda antes).
+func snapshotPair(dir string) map[string]previousFile {
+	snap := make(map[string]previousFile, 2)
+	for _, rel := range []string{"mcp/server.js", "mcp/server.test.mjs"} {
+		data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(rel)))
+		snap[rel] = previousFile{data: data, existed: err == nil}
+	}
+	return snap
+}
+
+// restorePair — rollback: devolve cada arquivo ao estado do snapshot
+// (inexistente antes → removido do disco).
+func restorePair(dir string, snap map[string]previousFile) error {
+	for rel, prev := range snap {
+		dst := filepath.Join(dir, filepath.FromSlash(rel))
+		if !prev.existed {
+			if err := os.Remove(dst); err != nil && !os.IsNotExist(err) {
+				return err
+			}
+			continue
+		}
+		if err := os.WriteFile(dst, prev.data, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // writeSkeletonFiles grava os arquivos renderizados (cria mcp/tools).
 func writeSkeletonFiles(dir string, files []skeleton.RenderedFile) ([]string, error) {
 	if err := os.MkdirAll(filepath.Join(dir, "mcp", "tools"), 0o755); err != nil {
@@ -518,7 +603,7 @@ func gmPackMCPScaffold(ctx context.Context, req *mcp.CallToolRequest, in mcpScaf
 	if werr != nil {
 		return nil, mcpScaffoldOut{}, werr
 	}
-	validation := validateSkeleton(dir, "pack-"+packID)
+	validation := validateSkeletonFn(dir, "pack-"+packID)
 	out := mcpScaffoldOut{
 		Tool: "gm_pack_mcp_scaffold", Pack: packID, PackDir: dir,
 		FilesWritten: written, SkeletonVersion: skeleton.SkeletonVersion,
@@ -639,9 +724,23 @@ func gmPackMCPUpgrade(ctx context.Context, req *mcp.CallToolRequest, in mcpUpgra
 	oldVersion := "custom"
 	if v, found := skeleton.ParseMarker(current); found {
 		oldVersion = "v" + fmt.Sprint(v)
+		// guarda de NÃO-DOWNGRADE — INCONDICIONAL (force não bypassa: o
+		// operador pediu "nunca downgrade"; v99 → v1 passava silencioso
+		// antes desta guarda). force continua servindo só ao caso custom.
+		if v > skeleton.EmbeddedVersion() {
+			return toolError("%s", i18n.T(loc, "mcp_upgrade_downgrade_refused", oldVersion, skeleton.SkeletonVersion)), mcpUpgradeOut{}, nil
+		}
 	} else if !in.Force {
 		// server custom (sem marker) = decisão humana — nunca sobrescrever sem force
 		return toolError("%s", i18n.T(loc, "mcp_upgrade_custom_requires_force", packID)), mcpUpgradeOut{}, nil
+	}
+
+	// guarda de registry não-vazio (pré-escrita): sem NENHUMA tool em
+	// mcp/tools/ o server novo subiria com registry vazio — o caminho para
+	// um server novo é o scaffold, não o upgrade
+	toolsPreserved := listToolsPreserved(dir)
+	if countJSTools(toolsPreserved) == 0 {
+		return toolError("%s", i18n.T(loc, "mcp_upgrade_no_tools")), mcpUpgradeOut{}, nil
 	}
 
 	// node ≥ 20 antes da escrita destrutiva (a bateria pós-troca exige Node)
@@ -657,7 +756,6 @@ func gmPackMCPUpgrade(ctx context.Context, req *mcp.CallToolRequest, in mcpUpgra
 		return toolError("%s", i18n.T(loc, "mcp_upgrade_confirm_required")), mcpUpgradeOut{}, nil
 	}
 
-	toolsPreserved := listToolsPreserved(dir)
 	filesReplaced := []string{"mcp/server.js", "mcp/server.test.mjs"}
 
 	if in.DryRun {
@@ -669,6 +767,10 @@ func gmPackMCPUpgrade(ctx context.Context, req *mcp.CallToolRequest, in mcpUpgra
 			FilesReplaced: filesReplaced, ToolsPreserved: toolsPreserved,
 		}, nil
 	}
+
+	// snapshot para o rollback: o estado anterior FUNCIONAVA — a troca que
+	// quebrar a validação não pode persistir
+	snap := snapshotPair(dir)
 
 	// regenera SOMENTE server.js + server.test.mjs — mcp/tools/** intocado.
 	// O domain/toolName da tool de exemplo só existem no 3º arquivo do
@@ -684,7 +786,7 @@ func gmPackMCPUpgrade(ctx context.Context, req *mcp.CallToolRequest, in mcpUpgra
 		return nil, mcpUpgradeOut{}, werr
 	}
 
-	validation := validateSkeleton(dir, "pack-"+packID)
+	validation := validateSkeletonFn(dir, "pack-"+packID)
 	out := mcpUpgradeOut{
 		Tool: "gm_pack_mcp_upgrade", Pack: packID, PackDir: dir,
 		OldVersion: oldVersion, NewVersion: skeleton.SkeletonVersion,
@@ -692,7 +794,12 @@ func gmPackMCPUpgrade(ctx context.Context, req *mcp.CallToolRequest, in mcpUpgra
 		Validation: validation,
 	}
 	if !validation.OK {
-		return toolError("%s", i18n.T(loc, "mcp_upgrade_validation_failed", validationSummary(validation))), out, nil
+		// rollback: restaura os 2 arquivos ao snapshot (inexistente antes →
+		// removido) e declara a reversão no tool-error
+		if rerr := restorePair(dir, snap); rerr != nil {
+			return nil, mcpUpgradeOut{}, rerr
+		}
+		return toolError("%s", i18n.T(loc, "mcp_upgrade_reverted", validationSummary(validation))), out, nil
 	}
 	return nil, out, nil
 }
