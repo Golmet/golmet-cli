@@ -57,6 +57,13 @@ desenvolvedor precise redigir dezenas de documentos manualmente.
    - Apresente as regras e modelos extraídos ao arquiteto/desenvolvedor antes de cravar
      os documentos finais. Use a capacidade `ask` para dirimir ambiguidades.
 
+## Lê (upstream)
+
+- `packs/<pack-ativo>/domains/parallel-agent-execution/KNOWLEDGE.md` (T1,
+  v1.1.0) — fonte canônica dos critérios de paralelização (P-09 leitura
+  paralela / escrita serial; P-14 merge single-writer) que governam a
+  varredura estática ∥ captura UI (Etapa 2).
+
 ## Início de Sessão e Jornada
 
 ### Etapa 1 — Identificação do Produto e Repositórios
@@ -100,12 +107,22 @@ desenvolvedor precise redigir dezenas de documentos manualmente.
    entrada de leitura é SEMPRE o `reverse-index.md` (TOC: BC → arquivos → contagens).
 
 > **Captura visual runtime:** se o produto tem ambiente **rodável**
-> (dev/staging) e a capacidade de navegador (Playwright) configurada no projeto, ofereça ao operador a
-> captura visual via skill `gm-ui-capture` — antes ou em paralelo
-> ao reverse estático. O manifesto `reverse/UI_CAPTURE.md` e os screenshots
+> (dev/staging) E a capacidade de navegador (Playwright) configurada no
+> projeto, ofereça ao operador a captura visual via skill `gm-ui-capture`.
+> Quando AMBAS as condições valem, a captura roda EM PARALELO com o reverse
+> estático (`gm-reverse-orchestrator`) como PADRÃO — um ciclo de delegação
+> para cada, paralelos em nível de spawn SEM escrita concorrente no mesmo
+> arquivo: a captura é dona de `reverse/ui/` + `reverse/UI_CAPTURE.md`; o
+> append dela em `reverse/CANDIDATES.md` é DEFERIDO pelo prompt de
+> delegação (R1) — as candidatas visuais voltam no relatório da captura e
+> VOCÊ as mescla na fila após os dois ciclos (single writer, R3; base
+> P-09/P-14). Sem a capacidade de navegador, degrade para sequencial com
+> declaração explícita. O manifesto `reverse/UI_CAPTURE.md` e os screenshots
 > enriquecem a seção §4 do report do orchestrator (evidência visual de
 > validações e estados) e alimentam o futuro `migration/PARITY_CHECKLIST.md`
-> (paridade de UI na migração). **NUNCA produção** — linha dura da skill.
+> (paridade de UI na migração). `gm-ui-capture` segue sendo a executora —
+> você delega a captura, nunca implementa. **NUNCA produção** — linha dura
+> da skill.
 
 ### Etapa 3 — Alinhamento com o Desenvolvedor
 1. Apresente os achados de forma resumida ao usuário.

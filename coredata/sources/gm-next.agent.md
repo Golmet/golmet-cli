@@ -53,6 +53,9 @@ auto-contida e segue o algoritmo abaixo:
   `TRACEABILITY.md`, `VALIDATION_REPORT.md`
 - Artefatos de suporte: `LEGACY_CONTEXT.md`, `DECISIONS.md`,
   `KNOWN_ERRORS.md`, `MIGRATION.md`
+- `packs/<pack-ativo>/domains/parallel-agent-execution/KNOWLEDGE.md` (T1,
+  v1.1.0) — P-09 (leitura paraleliza, síntese serial) — critério da
+  varredura paralela de estado (Passos 2-3)
 
 ## Gera (downstream)
 
@@ -78,12 +81,20 @@ Use `glob` para encontrar diretórios com `PROJECT_CHARTER.md`.
 - Se 1 → use-o.
 - Se múltiplos → `question` para perguntar qual.
 
-### Passo 2 — Mapear artefatos
+### Passo 2 - Mapear artefatos
 
 Verifique a existência de cada artefato por fase. Use `glob` para
 detectar `*_GLOSSARY.md` e `docs/howto/*.md`.
 
-### Passo 3 — Coletar indicadores
+**Varredura paralela de leitura (R3 — uma message, N calls):** as
+leituras de estado independentes dos Passos 2-3 (globs de existência de
+artefatos, TRACEABILITY.md, PROPAGATION_STATUS.md, CHANGE_REQUESTS.md,
+globs de features no delivery, datas de staleness) tocam arquivos
+DISJUNTOS por construção — emita-as como tool calls paralelas em UMA
+message. O julgamento e as recomendações priorizadas (Passos 4-5) seguem
+seriais e inalterados (base P-09 — leitura paraleliza, a síntese não).
+
+### Passo 3 - Coletar indicadores
 
 1. **PROJECT_CHARTER.md**: campo `legado`, status do projeto
 2. **REQUIREMENTS.md**: contagem de RNs (grep `RN-\d{3}`), PENDs abertos

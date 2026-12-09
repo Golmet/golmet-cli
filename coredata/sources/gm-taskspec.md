@@ -96,6 +96,7 @@ por glob, NUNCA construindo o nome exato, nesta ordem:
 - `reverse/LEGACY_CONTEXT.md` (se existir) — queries e tabelas do legado
 - `CONSTITUTION.md` do container de organização (se presente — convenções de nomenclatura e auditoria)
 - Padrões acumulados de organizações (overlay de pack, se configurado no `golmet.yaml` — condicional): para cenários recorrentes no lote, consultar padrões aplicáveis (tipos `codigo`/`ui`/`dados`/`teste`) e citá-los na `Analise-Tecnica` das features afetadas
+- `packs/<pack-ativo>/domains/parallel-agent-execution/KNOWLEDGE.md` (T1, v1.1.0) — condicional (features executadas em waves): P-10/P-11 — seleção determinística e review por branch com contexto limpo quando `pr-mode: per-task`
 
 ## Gera (downstream)
 
@@ -365,7 +366,7 @@ elementos, com nomes de seção FIXOS. A estrutura é idêntica entre todos os a
 campos de estado legítimos divergem (`status` do front matter, linha `Status` da Issue
 principal, datas, Tracking ID):
 
-1. **Front matter YAML** — chaves fixas (FORMAT §7.5, obrigatório): `status` (`draft` = gerado para revisão) e `anchor: RN-NNN` (a RN-âncora). Transições legais: `draft → ready → in_progress → done` (`→cancelled` de qualquer não-final); `ready` exige anchor RN `active` (H3)
+1. **Front matter YAML** — chaves fixas (FORMAT §7.5, obrigatório): `status` (`draft` = gerado para revisão) e `anchor: RN-NNN` (a RN-âncora), e `pr-mode` (IMP-159 — granularidade de PR em waves: `per-feature` (DEFAULT — UM PR para a feature integrada; comportamento atual intocado) | `per-task` (opt-in — branch GREEN no gate abre PR próprio via rota canônica, review por branch com contexto limpo; conflito entre PRs abertos vai ao integrador; a chave no Feature.md revisado pelo operador É o pedido explícito de PR registrado — o scheduler nunca abre PR por inferência)). Transições legais: `draft → ready → in_progress → done` (`→cancelled` de qualquer não-final); `ready` exige anchor RN `active` (H3)
 2. **H1** — `# RN-NNN — <título da feature>` (coincide com o nome do arquivo sem o sufixo ` — Feature.md`)
 3. **Bloco de proveniência** (linhas `>`) — 1ª linha no padrão fixo `> Gerado por <executor> em <DD/MM/AAAA>.` (executor REAL: `gm-taskspec` na geração; o executor migrador real na migração); **2ª linha OBRIGATÓRIA** `> Análise: ../../analysis/RN-NNN — <título>/` — link relativo para a pasta da análise (ajuste a quantidade de `../` se o grupo do delivery tiver profundidade maior que 1 — ex.: grupo custom com múltiplos níveis); linhas `>` adicionais opcionais para anotações (`**Migrado em ...**`, `**Fonte:** ...`, `**Rastreamento:** ...`, `**✅ Implementado em ...**`)
 4. **`## Issue principal`** — tabela Campo/Valor com as linhas fixas `Título`, `Tracking ID`, `Produto`, `Grupo`, `Repositórios` + linha opcional `Status` (somente quando o arquivo refletir implementação concluída; proibida em arquivo `draft`). Tracking ID é metadata opcional — `—` no perfil BASE; só preenchido no fluxo FULL com tracker
@@ -386,6 +387,7 @@ conteúdo da spec pura — ele linka a análise via `> Análise:` (Regra de ouro
 ---
 status: draft
 anchor: RN-010
+pr-mode: per-feature
 ---
 # RN-010 — <título da feature>
 
@@ -609,7 +611,7 @@ verificação rápida — se um leitor de negócio não entender uma frase, rees
 ## Checkpoint de kit (`post-write: validate`)
 
 Após gerar as duas camadas, rode `golmet validate` no workspace e corrija o que apontar:
-- O front matter do Feature.md é OBRIGATÓRIO e parseável (H5 — FORMAT §7.5): `status: draft` + `anchor: RN-NNN`
+- O front matter do Feature.md é OBRIGATÓRIO e parseável (H5 — FORMAT §7.5): `status: draft` + `anchor: RN-NNN` (+ `pr-mode` opcional, IMP-159 — o FORMAT §7.5 pode reprovar a chave nova: validar `golmet validate` verde em fixture isolada ANTES do primeiro uso real; se reprovar, a chave vai para o trilho do kit)
 - Tasks com diretiva `> estado:` no vocabulário legal (`todo · in_progress · done · blocked` — FORMAT §7.6)
 - IDs únicos (H2) e referências cruzadas resolvem (H10)
 Sem kit disponível, anote a pendência "rode golmet validate" para o próximo passo.

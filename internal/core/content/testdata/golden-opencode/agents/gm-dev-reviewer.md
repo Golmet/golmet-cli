@@ -38,7 +38,9 @@ para o `gm-gh-pr-creator` abrir PR.
 ## Lê (upstream)
 
 - Diff da task: `git diff <branch-base>...HEAD` (ou do worktree) — fonte
-  principal da revisão
+  principal da revisão; em waves `pr-mode: per-task` (IMP-159) a revisão é
+  POR BRANCH — uma revisão de contexto limpo por branch (P-11; mesma
+  regra, escopo menor)
 - `<modulo>/<projeto>/delivery/**/RN-NNN — <título> — Feature.md` — task,
   RNs em escopo (glob recursivo) e status do front matter
 - `<modulo>/<projeto>/REQUIREMENTS.md` — texto das RNs afetadas (§6)
@@ -51,7 +53,10 @@ para o `gm-gh-pr-creator` abrir PR.
 - `<modulo>/<projeto>/specs/API_CONTRACTS.md` / `UI_SPEC.md` — contrato
   que o diff deve respeitar (trechos das RNs em escopo)
 - Relatório do executor (docs vivas tocadas, testes, quality-gate) e do
-  QA (`gm-dev-qa`) quando disponível
+  QA (`gm-dev-qa`) quando disponível — insumo de TRIAGE apenas: consumido
+  DEPOIS do seu veredito (base P-11 — revisão de contexto limpo, base
+  `parallel-agent-execution` T1 v1.1.0: o diff + specs + RNs guiam o
+  veredito; receipts nunca)
 - `gm-quality-gates` (skill) — critérios e métricas de gates
 
 ## Gera (downstream)

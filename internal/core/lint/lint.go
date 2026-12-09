@@ -128,19 +128,22 @@ var orphanAllowlist = []string{"plugins/", "quality/health", ".github/", "cli.js
 // constam em prosa, com o motivo. Declarativa e versionada aqui — ampliar
 // com julgamento, nunca silenciosamente.
 var ghostAllowlist = map[string]string{
-	"gm-pack-accumulation": "bloco <!-- gm-pack-accumulation --> do AGENTS.md (marcador de acúmulo) — não é componente",
-	"gm-scan":              "renomeada — a varredura hoje é `golmet validate` / gm_validate (histórico de prosa)",
-	"gm-stack-react":       "playbook React não criado — o frontend da casa é Angular (gm-stack-angular)",
-	"gm-coverage-audit":    "avaliada e não criada — cobertura é do gm-dev-qa/playbook da stack",
-	"gm-a11y":              "exemplo ilustrativo do FORMAT §6",
-	"gm-a11y-reviewer":     "exemplo ilustrativo do FORMAT §6",
-	"gm-xxx":               "exemplo ilustrativo (gm-registry-render)",
-	"gm-yyy":               "exemplo ilustrativo (gm-registry-render)",
-	"gm-zzz":               "exemplo ilustrativo (gm-registry-render)",
-	"gm-orchestrator":      "exemplo ilustrativo (gm-registry-render)",
-	"gm-s1":                "referência de seção S1 do FORMAT, não componente",
-	"gm-docs":              "exemplo de nome de REPO_DOCS no gm-init (`minha-org/gm-docs`) — não é componente",
-	"gm-x":                 "exemplo de id no front matter do FORMAT §10",
+	"gm-pack-accumulation":   "bloco <!-- gm-pack-accumulation --> do AGENTS.md (marcador de acúmulo) — não é componente",
+	"gm-scan":                "renomeada — a varredura hoje é `golmet validate` / gm_validate (histórico de prosa)",
+	"gm-stack-react":         "playbook React não criado — o frontend da casa é Angular (gm-stack-angular)",
+	"gm-design-system-check": "componente provido pelo pack da org (camada pack — o registry do kit não o define) — citado pelo painel de qualidade paralelo do domínio dev (port IMP-155/028)",
+	"gm-ui-audit":            "componente provido pelo pack da org (camada pack — o registry do kit não o define) — citado pelo painel de qualidade paralelo do domínio dev (port IMP-155/028)",
+	"gm-quick-task":          "componente provido pelo pack da org (camada pack — o registry do kit não o define) — citado na tabela de diferenciação do gm-dev-waves (port IMP-155/028)",
+	"gm-coverage-audit":      "avaliada e não criada — cobertura é do gm-dev-qa/playbook da stack",
+	"gm-a11y":                "exemplo ilustrativo do FORMAT §6",
+	"gm-a11y-reviewer":       "exemplo ilustrativo do FORMAT §6",
+	"gm-xxx":                 "exemplo ilustrativo (gm-registry-render)",
+	"gm-yyy":                 "exemplo ilustrativo (gm-registry-render)",
+	"gm-zzz":                 "exemplo ilustrativo (gm-registry-render)",
+	"gm-orchestrator":        "exemplo ilustrativo (gm-registry-render)",
+	"gm-s1":                  "referência de seção S1 do FORMAT, não componente",
+	"gm-docs":                "exemplo de nome de REPO_DOCS no gm-init (`minha-org/gm-docs`) — não é componente",
+	"gm-x":                   "exemplo de id no front matter do FORMAT §10",
 }
 
 // refAllowlist — paths citados sabidamente mortos, com motivo (pendências

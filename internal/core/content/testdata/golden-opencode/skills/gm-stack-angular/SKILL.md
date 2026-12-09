@@ -28,7 +28,8 @@ convenções de **teste** do projeto vêm de skill específica (camada acima des
 - Código-fonte do repo (read-only) — `angular.json`, `package.json`, `webpack.config.js`, componentes/services/guards existentes
 - Artefatos de spec do módulo referenciados pela task: TASKS.md, UI_SPEC.md, API_CONTRACTS.md, ACCEPTANCE_CRITERIA.md, REQUIREMENTS.md
 - Skill `<projeto>-test-generator` — convenções de spec Karma/Jasmine (camada acima deste playbook). **Project-local:** só existe em projetos que a fornecem — se ausente no projeto, siga as convenções de spec do próprio repo (specs existentes + AGENTS.md)
-- Docs correntes das libs do playbook (sintaxe/API/config) — MCP context7 (`resolve-library-id` + `query-docs`) quando disponível; este playbook define o padrão da casa, não a sintaxe corrente
+- Docs correntes das libs do playbook (sintaxe/API/config) - MCP context7 (`resolve-library-id` + `query-docs`) quando disponível; este playbook define o padrão da casa, não a sintaxe corrente
+- `packs/<pack-ativo>/domains/parallel-agent-execution/KNOWLEDGE.md` (T1, v1.1.0) — P-12 (gate semântico além do merge textual) — fonte dos critérios do contract gate
 
 ## Gera (downstream)
 
@@ -167,6 +168,21 @@ Dentro de um MFE:
 6. **`ng test` preso em watch** — flags do Karma não valem para o builder
    Vitest (`@angular/build:unit-test`); checar o builder em `angular.json`
    antes (regra anti-hang); comando que não termina → `not-verified (hang)`
+
+## Contract gate (integração de waves — consumido pelo `gm-dev-waves` Passo 6)
+
+Extração determinística de superfície para o gate semântico de contrato
+(base P-12 — lista fechada grep-level, zero tokens LLM; diff vs
+`specs/API_CONTRACTS.md` + checagem cruzada intra-wave):
+
+| Superfície | Comando |
+|-----------|---------|
+| Endpoints consumidos pelos HTTP services | `grep -rnE "this\.http\.(get|post|put|delete|patch)" --include="*.ts" <tree>/projects` (primeiro argumento string = path do endpoint) |
+| Mirrors de DTO do contrato | `grep -rnE "export (interface|type|class) " --include="*.ts" <tree>/projects` (models que espelham o contrato de API) |
+
+**Allowlist (ruído conhecido — NÃO é divergência):** `node_modules/`,
+`dist/`, `*.spec.ts` (payloads de mock), `environment*.ts` (só base URLs —
+o path do endpoint em si segue comparando).
 
 ## Algoritmo
 

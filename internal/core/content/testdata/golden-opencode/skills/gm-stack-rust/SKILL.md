@@ -26,7 +26,8 @@ repo vêm do `AGENTS.md` do repo (precedência sobre este playbook).
 - `Cargo.toml` (e `[workspace]`, quando houver) — edition, `rust-version`, dependências e features
 - Código-fonte do repo (read-only) — `src/`, `tests/`, `benches/`, `migrations/`
 - Artefatos de spec do módulo referenciados pela task: TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, REQUIREMENTS.md
-- Docs correntes das libs do playbook (sintaxe/API/config) — MCP context7 (`resolve-library-id` + `query-docs`) quando disponível; este playbook define o padrão da casa, não a sintaxe corrente
+- Docs correntes das libs do playbook (sintaxe/API/config) - MCP context7 (`resolve-library-id` + `query-docs`) quando disponível; este playbook define o padrão da casa, não a sintaxe corrente
+- `packs/<pack-ativo>/domains/parallel-agent-execution/KNOWLEDGE.md` (T1, v1.1.0) — P-12 (gate semântico além do merge textual) — fonte dos critérios do contract gate
 
 ## Gera (downstream)
 
@@ -204,6 +205,21 @@ de integração quebrado como desculpa para pular a verificação.
 | Complexidade ciclomática | ≤ 10 | warning |
 | `unsafe` blocks | 0 sem justificativa | error |
 | Clippy warnings | 0 | error |
+
+## Contract gate (integração de waves — consumido pelo `gm-dev-waves` Passo 6)
+
+Extração determinística de superfície para o gate semântico de contrato
+(base P-12 — lista fechada grep-level, zero tokens LLM; diff vs
+`specs/API_CONTRACTS.md` + checagem cruzada intra-wave):
+
+| Superfície | Comando |
+|-----------|---------|
+| Rotas HTTP | `grep -rnE '#\[(get|post|put|delete|patch)\(' --include="*.rs" <tree>/src` |
+| Superfície pública da API | `grep -rnE "^pub (struct|enum|trait|fn|use) " --include="*.rs" <tree>/src` |
+
+**Allowlist (ruído conhecido — NÃO é divergência):** `migrations/` (SQL
+versionado por design), `target/`, `benches/`, fixtures de teste em
+`tests/`.
 
 ## Algoritmo
 
