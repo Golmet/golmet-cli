@@ -66,6 +66,7 @@ func TestDocsReferenceCoversAllMCPTools(t *testing.T) {
 		"gm_index", "gm_update", "gm_pack_update", "gm_pack_publish",
 		"gm_pack_list",
 		"gm_eval", "gm_eval_reports", "gm_jev_classify", "gm_upgrade",
+		"gm_pack_mcp_scaffold", "gm_pack_mcp_check", "gm_pack_mcp_upgrade",
 	} {
 		if !strings.Contains(doc, tool) {
 			t.Errorf("tool %q ausente de docs/reference/tools.md", tool)

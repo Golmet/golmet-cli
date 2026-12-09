@@ -1,0 +1,19 @@
+# Catálogo pt-BR — secundário embutido (nunca vive em pack). Mesmas keys do
+# EN canônico; placeholders %s %d %q preservados verbatim e em ordem.
+locale: pt-BR
+messages:
+  mcp_pack_resolve_none: "nenhum state pack instalado nesta máquina — rode 'golmet pack add <fonte> --engine <id>' ou informe o caminho do working copy no param pack"
+  mcp_pack_resolve_multiple: "%d state packs instalados — informe o param pack com um dos id's e PERGUNTE AO OPERADOR qual pack usar antes de escrever (instalados: %s)"
+  mcp_pack_resolve_not_found: "state pack %q não encontrado — id's instalados: %s"
+  mcp_scaffold_confirm_required: "gm_pack_mcp_scaffold exige confirm=true para escrever (ou dry_run=true para o preview); nada foi escrito"
+  mcp_scaffold_node_missing: "Node.js não encontrado no PATH — o server MCP do pack precisa de Node >= 20 para rodar e ser validado; instale o Node.js LTS (https://nodejs.org) e tente de novo"
+  mcp_scaffold_node_old: "Node.js %s é antigo demais (major %d < 20) — o server MCP do pack exige Node >= 20; atualize o Node.js e tente de novo"
+  mcp_scaffold_server_exists: "mcp/server.js já existe no pack %q — use gm_pack_mcp_upgrade para propagar o skeleton embutido, ou passe force=true para sobrescrever (mcp/tools/** é sempre preservado)"
+  mcp_scaffold_tool_name_invalid: "tool_name inválida: %q — padrão esperado %s (exemplo: ocr_image)"
+  mcp_scaffold_domain_invalid: "domínio inválido: %q — use letras minúsculas/dígitos/underscore começando com letra (exemplo: ocr)"
+  mcp_scaffold_validation_failed: "skeleton escrito mas a validação FALHOU — finding: %s (corrija o step reportado e re rode gm_pack_mcp_check)"
+  mcp_check_no_packs: "nenhum state pack instalado nesta máquina — rode 'golmet pack add <fonte> --engine <id>' antes"
+  mcp_upgrade_confirm_required: "gm_pack_mcp_upgrade exige confirm=true para substituir (ou dry_run=true para o preview); nada foi substituído"
+  mcp_upgrade_server_missing: "pack %q sem mcp/server.js — rode o gm_pack_mcp_scaffold primeiro para criar o skeleton"
+  mcp_upgrade_custom_requires_force: "mcp/server.js do pack %q sem marker de skeleton (server custom, decisão humana) — substituí-lo exige force=true; mcp/tools/** é preservado"
+  mcp_upgrade_validation_failed: "skeleton substituído mas a validação FALHOU — finding: %s (corrija o step reportado e re rode gm_pack_mcp_check)"

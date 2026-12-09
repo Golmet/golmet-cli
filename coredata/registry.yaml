@@ -1844,3 +1844,20 @@ items:
     invokes: [gm-decision-audit, gm-quality-gates]
     body: sources/gm-jev-classifier.agent.md
 
+
+  # ---- SKILL — ciclo do server MCP versionado do state pack ----
+  - id: gm-pack-mcp-upgrade
+    kind: skill
+    description: >-
+      Ciclo criar/checar/atualizar o server MCP padrão de state packs a partir
+      do skeleton versionado embutido no kit: check apresenta o drift por pack,
+      scaffold cria o esqueleto (server + testes de wire + tool de exemplo) e
+      upgrade propaga a versão regenerando SOMENTE server.js/server.test.mjs
+      (mcp/tools/** do operador intocado). MULTI-PACK de primeira classe: com
+      N>1 packs e o pack omitido, as tools devolvem a lista {id: path} e a
+      skill PERGUNTA ao operador qual(is) pack(s) tratar — um confirm POR pack;
+      server mais novo que o binário nunca vira downgrade; server custom só
+      com force (decisão humana); não registra no engine nem publica o pack.
+    requires: [file, glob, grep, ask, shell]
+    degrades: []
+    body: sources/gm-pack-mcp-upgrade.md

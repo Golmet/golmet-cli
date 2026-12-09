@@ -141,12 +141,14 @@ var ghostAllowlist = map[string]string{
 	"gm-s1":                "referência de seção S1 do FORMAT, não componente",
 	"gm-docs":              "exemplo de nome de REPO_DOCS no gm-init (`minha-org/gm-docs`) — não é componente",
 	"gm-x":                 "exemplo de id no front matter do FORMAT §10",
+	"gm-mcp-skeleton":      "marker do skeleton versionado do server MCP de pack (`gm-mcp-skeleton: vN` na 1ª linha do server gerado) — não é componente",
 }
 
 // refAllowlist — paths citados sabidamente mortos, com motivo (pendências
 // declaradas). Declarativa e versionada — o L1 não apina o que está aqui.
 var refAllowlist = map[string]string{
-	"AGENTS.template.md": "pendência declarada da wave do template AGENTS — o render ainda não existe no kit",
+	"AGENTS.template.md":  "pendência declarada da wave do template AGENTS — o render ainda não existe no kit",
+	"mcp/server.test.mjs": "convenção do server MCP do pack (<pack>/mcp/) — gerado pelo gm_pack_mcp_scaffold no working copy do pack; não existe no kit",
 }
 
 // ---- L8 — estrutura mínima definitivo ↔ template (declarativa; política

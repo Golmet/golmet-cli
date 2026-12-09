@@ -1,0 +1,22 @@
+# Catálogo canônico EN — mensagens das tools MCP do skeleton de state pack
+# (gm_pack_mcp_scaffold / gm_pack_mcp_check / gm_pack_mcp_upgrade). Fonte
+# única de tradução: toda key nova nasce aqui (contrato gm-i18n-locale —
+# placeholders %s %d %q preservados verbatim e em ordem; ids de tools e
+# paths de convenção nunca traduzir).
+locale: en
+messages:
+  mcp_pack_resolve_none: "no state pack installed on this machine — run 'golmet pack add <source> --engine <id>' or pass the working copy path as the pack param"
+  mcp_pack_resolve_multiple: "%d state packs installed — pass the pack param with one of the ids and ASK THE OPERATOR which pack to use before writing (installed: %s)"
+  mcp_pack_resolve_not_found: "state pack %q not found — installed ids: %s"
+  mcp_scaffold_confirm_required: "gm_pack_mcp_scaffold requires confirm=true to write (or dry_run=true for the preview); nothing was written"
+  mcp_scaffold_node_missing: "Node.js was not found on PATH — the pack MCP server needs Node >= 20 to run and to be validated; install Node.js LTS (https://nodejs.org) and retry"
+  mcp_scaffold_node_old: "Node.js %s is too old (major %d < 20) — the pack MCP server requires Node >= 20; update Node.js and retry"
+  mcp_scaffold_server_exists: "mcp/server.js already exists in pack %q — use gm_pack_mcp_upgrade to propagate the embedded skeleton, or pass force=true to overwrite (mcp/tools/** is always preserved)"
+  mcp_scaffold_tool_name_invalid: "invalid tool_name %q — expected pattern %s (example: ocr_image)"
+  mcp_scaffold_domain_invalid: "invalid domain %q — use lowercase letters/digits/underscore starting with a letter (example: ocr)"
+  mcp_scaffold_validation_failed: "skeleton written but validation FAILED — finding: %s (fix the reported step and re-run gm_pack_mcp_check)"
+  mcp_check_no_packs: "no state pack installed on this machine — run 'golmet pack add <source> --engine <id>' first"
+  mcp_upgrade_confirm_required: "gm_pack_mcp_upgrade requires confirm=true to replace (or dry_run=true for the preview); nothing was replaced"
+  mcp_upgrade_server_missing: "pack %q has no mcp/server.js — run gm_pack_mcp_scaffold first to create the skeleton"
+  mcp_upgrade_custom_requires_force: "mcp/server.js of pack %q has no skeleton marker (custom server, human decision) — replacing it requires force=true; mcp/tools/** is preserved"
+  mcp_upgrade_validation_failed: "skeleton replaced but validation FAILED — finding: %s (fix the reported step and re-run gm_pack_mcp_check)"

@@ -1,0 +1,24 @@
+// Tool read-only de exemplo do skeleton (gm_pack_mcp_scaffold) — renomeie/
+// adapte para a tool real do pack mantendo o MESMO contrato do registry:
+// { name, description, domain?, inputSchema, handler(args), annotations? }.
+// annotations honestas (readOnlyHint/idempotentHint/openWorldHint) — são
+// descrição de comportamento para o client, nunca autorização.
+'use strict';
+
+module.exports = {
+  name: '__TOOL_NAME__',
+  description: '__TOOL_DESCRIPTION__',
+  domain: '__TOOL_DOMAIN__',
+  inputSchema: {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      message: { type: 'string', description: 'texto ecoado pela tool de exemplo' },
+    },
+    required: ['message'],
+  },
+  annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+  handler(args) {
+    return { echo: args.message };
+  },
+};

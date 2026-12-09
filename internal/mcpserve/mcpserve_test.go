@@ -451,6 +451,10 @@ func TestToolsHaveAnnotations(t *testing.T) {
 		"gm_upgrade":      {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // release do GitHub
 		"gm_lint":         {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 		"gm_graph":        {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		// skeleton versionado do MCP de state pack (escrevem no working copy do pack → destructive; o check é read-only)
+		"gm_pack_mcp_scaffold": {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(false)},
+		"gm_pack_mcp_check":    {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_pack_mcp_upgrade":  {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(false)},
 	}
 	if len(lt.Tools) != len(expect) {
 		t.Errorf("tools anunciadas = %d, want %d — tool nova exige annotations aqui", len(lt.Tools), len(expect))

@@ -163,6 +163,28 @@ func NewServer() *mcp.Server {
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmGraph)
 
+	// ---- skeleton versionado do MCP de state pack (ciclo criar/checar/
+	// atualizar — MULTI-PACK de primeira classe: com N>1 e pack omitido, as
+	// tools de escrita devolvem a lista {id: path} e o agente PERGUNTA ao
+	// operador; com 1 pack, flui direto) ----
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "gm_pack_mcp_scaffold",
+		Description: "Cria o esqueleto versionado do server MCP do state pack (mcp/server.js + server.test.mjs + 1 tool read-only de exemplo em mcp/tools/). Multi-pack: com N>1 state packs e pack omitido, devolve a lista {id: path} — PERGUNTE ao operador qual pack usar antes de escrever; com 1 pack, flui direto. Guardas: Node >= 20 no PATH; server existente exige gm_pack_mcp_upgrade ou force=true; exige confirm=true (dry_run=true devolve o preview sem escrever). Roda node --check + node --test + smoke wire e inclui o resultado",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(false)},
+	}, gmPackMCPScaffold)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "gm_pack_mcp_check",
+		Description: "Drift do server MCP de cada state pack contra o skeleton embutido do kit (read-only): ok | desatualizado (upgrade proponível) | mais-novo-que-embedded (NUNCA sugerir downgrade) | sem-marker (custom — upgrade só com force) | server-ausente (sugere gm_pack_mcp_scaffold). Default: TODOS os state packs; param pack filtra um",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+	}, gmPackMCPCheck)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "gm_pack_mcp_upgrade",
+		Description: "Propaga o skeleton embutido para o server MCP do state pack: regenera SOMENTE mcp/server.js + mcp/server.test.mjs — mcp/tools/** é intocado (tools do operador preservadas). Server sem marker (custom) exige force=true (decisão humana); server-ausente aponta gm_pack_mcp_scaffold. Multi-pack: com N>1 e pack omitido, devolve a lista {id: path} — PERGUNTE ao operador. Exige confirm=true (dry_run=true devolve o preview); roda node --check + node --test + smoke wire pós-troca",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(false)},
+	}, gmPackMCPUpgrade)
+
 	return server
 }
 
