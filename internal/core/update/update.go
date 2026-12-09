@@ -163,6 +163,16 @@ type InstallReport struct {
 	GitignoreException bool     // M29: org-repo — o .gitignore da org ganhou !.golmet/skills/
 }
 
+// FullProfileInfo descreve um perfil FULL ativo (engine com skills nativas
+// cujo config root tem manifest de conteúdo com Version). O campo vive no
+// CheckReport mas é preenchido pela camada CLI via install.DetectFullProfiles
+// — update não pode importar install (ciclo: install → update).
+type FullProfileInfo struct {
+	Engine     string `json:"engine"`
+	KitVersion string `json:"kit_version,omitempty"`
+	ConfigRoot string `json:"config_root,omitempty"`
+}
+
 // CheckReport é o resultado do --check (consulta, sem escrita).
 type CheckReport struct {
 	KitVersion       string   `json:"kit_version"`
@@ -172,7 +182,10 @@ type CheckReport struct {
 	Faltantes        []string `json:"faltantes,omitempty"` // no subset, ausentes do disco
 	Extras           []string `json:"extras,omitempty"`    // em disco, fora do subset
 	Modificados      []string `json:"modificados,omitempty"`
-	VerConforme      bool     `json:"-"`
+	// FullProfiles — perfis FULL ativos na máquina (opcional; json omitempty
+	// mantém o payload backward compatible com consumidores antigos).
+	FullProfiles []FullProfileInfo `json:"full_profiles,omitempty"`
+	VerConforme  bool              `json:"-"`
 }
 
 // Install instala o subset BASE no workspace. Modified-skill preservation:
