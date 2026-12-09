@@ -570,3 +570,26 @@ func TestGmValidatePayloadCaps(t *testing.T) {
 			rep.OK, rep.ErrorsTotal, rep.Truncated, len(rep.Errors))
 	}
 }
+
+// Container (M21): o gm_index não panicava (lia só campos que o early-return
+// do scan preenche), mas devolvia sucesso silencioso {index_written:false}
+// sem contexto — enganoso para o agente consumidor. Agora: tool-error com a
+// mesma mensagem acionável do CLI.
+func TestGmIndexContainerToolError(t *testing.T) {
+	root := t.TempDir()
+	cfg := "format: 1\ncontainer: true\nproducts: [alfa]\n"
+	if err := os.WriteFile(filepath.Join(root, "golmet.yaml"), []byte(cfg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "alfa"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cs := session(t, context.Background())
+	res, out := callTool(t, cs, "gm_index", map[string]any{"workspace": root})
+	if !res.IsError {
+		t.Fatalf("gm_index em container deveria virar tool-error (payload silencioso enganava): out=%s", out)
+	}
+	if !strings.Contains(out, "contexto container") || !strings.Contains(out, "não se aplica ao container") {
+		t.Errorf("mensagem sem o contexto acionável: %s", out)
+	}
+}
