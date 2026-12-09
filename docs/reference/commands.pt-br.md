@@ -18,7 +18,7 @@ O mesmo kit roda por duas superfícies, por audiência:
 | Superfície | Quem usa | O que roda |
 | --- | --- | --- |
 | **O CLI no seu terminal** | você (o operador humano) | todos os **19 comandos** abaixo - gestão direta |
-| **As 15 tools MCP** (`golmet mcp` dentro do Opencode) | os agentes de IA na sessão | as `gm_*` - a interface nativa da IA (as tools de mutação exigem `confirm=true`) |
+| **As 18 tools MCP** (`golmet mcp` dentro do Opencode) | os agentes de IA na sessão | as `gm_*` - a interface nativa da IA (as tools de mutação exigem `confirm=true`) |
 | O CLI via shell dentro da sessão | a IA, quando nenhuma tool cobre | os comandos sem equivalente MCP (`init`, `adopt`, `uninstall`, `upgrade`, `tools`) |
 
 Nunca misture as audiências: quando o operador roda um comando, o CLI é a
@@ -35,14 +35,14 @@ superfície; quando a IA atua, as tools MCP são - os guardas de mutação
 | `golmet init [produto]` | Wizard interativo sem flags (FORMAT §2 - sempre confirma antes de criar; fail-closed em script); `--org` (container de org, declara `versioning: org-repo`, cria o `.gitignore` da org, registra no catálogo global) · `--into <container>` (respeita o modelo de versionamento) · `--yes` · `--plain`. Exit 0 criado/cancelado · 2 erro |
 | `golmet install` | Onboarding em um comando: engine + skills `gm-*` + catálogo de MCPs + doctor (o wizard pergunta o perfil `essencial`/`completo` primeiro). Flags: `--engine <id>` (não-interativo exige) · `--profile essencial|completo` · `--mcp csv` · `--yes` · `--plain` · `--json` · `--force` · `--no-banner` |
 | `golmet update` | Instala o subset BASE embarcado na zona `.golmet/` do workspace (SHA-256 por skill, DR-008 preservando customizações). **FULL-aware**: com perfil FULL ativo num engine com skills nativas, a instalação BASE é pulada como redundante (exit 0, zona intocada; a detecção lê só os config roots de engine). Flags: `--check` (read-only; reporta os perfis FULL ativos) · `--base` (força a instalação do BASE mesmo com FULL ativo — coexistência/herança em org-repo; `--base` + `--full` = erro de uso). Nas raízes de org `org-repo`, acrescenta a exceção `!.golmet/skills/` ao `.gitignore` |
-| `golmet status [workspace]` | Dashboard read-only dos estados das entidades (RN/PEND/CR/ADR/Feature/Task/Spec). `--json` |
-| `golmet next [workspace]` | Recomenda a próxima ação (prioridades p1..p9) a partir do estado real. `--json` |
+| `golmet status [workspace]` | Dashboard read-only dos estados das entidades (RN/PEND/CR/ADR/Feature/Task/Spec). **Contexto-aware** (§2.3): container → erro claro (product-scoped, exit 2 — o retrato da org fica no doctor); workspace-produto → dashboard completo. `--json` |
+| `golmet next [workspace]` | Recomenda a próxima ação (prioridades p1..p9) a partir do estado real. **Contexto-aware** (§2.3): container → erro claro (product-scoped, exit 2); workspace-produto → recomendações. `--json` |
 | `golmet doctor [workspace]` | Checks de saúde (S1-S5 + índice + manifest + capacidades + máquina) - contexto-aware: workspace-produto / container de org (checklist de hierarquia §2.3) / config root do engine (o estado INTEGRAL do config como corpo principal). Flags: `--engine <id>` (o check de engine-config) · `--network`/`--no-network` (o smoke do kit.jev é default com key) · `--json` |
 | `golmet adopt [workspace]` | Adoção do FORMAT v1 em workspace existente: dry-run classificado primeiro, depois `--apply` determinístico preservando layouts legados. Flags: `--apply` · `--charter-status draft|confirmed` · `--json` |
 | `golmet eval` | Verificador determinístico de evals: pontua fixtures (`criteria.yaml`) contra o workspace; escreve o relatório markdown por fixture em `~/.golmet/eval-reports` (retenção de 50). `--json` |
 | `golmet tools` | Instalação de ferramentas nativas do kit com verificação de supply-chain (SHA-256 + attestation): `tools install codegraph` (o grafo de código - DR-016) |
-| `golmet mcp` | Serve o kit como servidor MCP over stdio - as 15 tools `gm_*` (ver [tools.md](tools.pt-br.md)). Sem flags |
-| `golmet index [workspace]` | Recompõe o `golmet.index.json` a partir da prosa (a prosa é canônica; o índice é cache - pós-merge/corrupção) |
+| `golmet mcp` | Serve o kit como servidor MCP over stdio - as 18 tools `gm_*` (ver [tools.md](tools.pt-br.md)). Sem flags |
+| `golmet index [workspace]` | Recompõe o `golmet.index.json` a partir da prosa (a prosa é canônica; o índice é cache - pós-merge/corrupção). **Contexto-aware** (§2.3): container → no-op informativo (o índice é da gramática de workspace-produto; exit 0, nada é escrito) |
 | `golmet pack add <repo>` | Packs L2: `pack add` (clone + overlay) · `pack update <repo>` (sync + overlay, engine obrigatório, nunca descarta acumulação) · `pack publish <origem>` (state packs: commit + push) · `pack list`. Flags por subcomando (ex.: `--engine`, `--yes`) |
 | `golmet db drift [workspace]` | A camada de banco (`gm-dba`): compara as entidades do DATA_MODEL contra o snapshot de migrations - drift determinístico |
 | `golmet template <alvo>` | Emite o template do kit direto do embed (`agents` → `client-profile` → `operator-profile`). `--out <path>` grava em arquivo. Templates são artefatos de construção: vivem no kit, NUNCA se instalam no config |

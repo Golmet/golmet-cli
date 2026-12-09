@@ -27,4 +27,9 @@ func TestIndexContainerNoOp(t *testing.T) {
 	if !strings.Contains(out, "contexto container") {
 		t.Errorf("mensagem de container ausente na saída: %s", out)
 	}
+	// asserção negativa: a mensagem enganosa pré-fix ("índice já conforme",
+	// que saía no caminho container) NÃO pode voltar
+	if strings.Contains(out, "índice já conforme") {
+		t.Errorf("mensagem enganosa 'índice já conforme' no container: %s", out)
+	}
 }
