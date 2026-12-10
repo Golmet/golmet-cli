@@ -58,7 +58,7 @@ func makeStatePackFixture(t *testing.T, id string) (workCopy, origin string) {
 // Sem confirm: PREVIEW como payload estruturado isError:false (A2 — é
 // estado, não erro): requires_confirm + subida proposta + message acionável.
 func TestGmPackPublishPreviewWithoutConfirm(t *testing.T) {
-	workCopy, _ := makeStatePackFixture(t, "techminds")
+	workCopy, _ := makeStatePackFixture(t, "orgpack")
 	cs := session(t, context.Background())
 	res, out := callTool(t, cs, "gm_pack_publish", map[string]any{
 		"pack": workCopy,
@@ -102,7 +102,7 @@ func TestGmPackPublishPreviewWithoutConfirm(t *testing.T) {
 // Confirm=true: o publish executa o MESMO core do CLI (commit do WIP + push
 // origin) — o retorno completo e o origin bare recebendo o commit.
 func TestGmPackPublishAppliesWithConfirm(t *testing.T) {
-	workCopy, origin := makeStatePackFixture(t, "techminds")
+	workCopy, origin := makeStatePackFixture(t, "orgpack")
 	cs := session(t, context.Background())
 	res, out := callTool(t, cs, "gm_pack_publish", map[string]any{
 		"pack": workCopy, "confirm": true,
@@ -112,7 +112,7 @@ func TestGmPackPublishAppliesWithConfirm(t *testing.T) {
 	}
 	for _, want := range []string{
 		`"tool":"gm_pack_publish"`,
-		`"pack":"techminds"`,
+		`"pack":"orgpack"`,
 		`"branch":"main"`,
 		`"committed":true`,
 		`"pushed":true`,
@@ -133,7 +133,7 @@ func TestGmPackPublishAppliesWithConfirm(t *testing.T) {
 // Sem WIP: o confirm publica o estado commitado (idempotente — committed
 // ausente, pushed true).
 func TestGmPackPublishCleanIsIdempotent(t *testing.T) {
-	workCopy, _ := makeStatePackFixture(t, "techminds")
+	workCopy, _ := makeStatePackFixture(t, "orgpack")
 	cs := session(t, context.Background())
 	if _, out := callTool(t, cs, "gm_pack_publish", map[string]any{
 		"pack": workCopy, "confirm": true,
@@ -178,15 +178,15 @@ func TestGmPackPublishMultiplePacksListsIds(t *testing.T) {
 func TestGmPackPublishUnknownPack(t *testing.T) {
 	home := t.TempDir()
 	root := filepath.Join(home, ".config", "opencode", "packs")
-	os.MkdirAll(filepath.Join(root, "techminds", ".git"), 0o755)
-	os.WriteFile(filepath.Join(root, "techminds", "pack.yaml"),
-		[]byte("id: techminds\nversion: 1.0.0\nname: Techminds\nkind: state\n"), 0o644)
+	os.MkdirAll(filepath.Join(root, "orgpack", ".git"), 0o755)
+	os.WriteFile(filepath.Join(root, "orgpack", "pack.yaml"),
+		[]byte("id: orgpack\nversion: 1.0.0\nname: orgpack\nkind: state\n"), 0o644)
 	cs := session(t, context.Background())
 	res, out := callTool(t, cs, "gm_pack_publish", map[string]any{
 		"home": home, "pack": "inexistente",
 	})
 	if !res.IsError || !strings.Contains(out, `state pack "inexistente" não encontrado`) ||
-		!strings.Contains(out, "techminds") {
+		!strings.Contains(out, "orgpack") {
 		t.Fatalf("erro de pack inexistente inesperado: %s", out)
 	}
 }

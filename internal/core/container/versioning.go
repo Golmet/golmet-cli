@@ -4,7 +4,7 @@
 // declarado. Fonte única consumida pelo scaffold (init --into), pelo
 // update (a exceção do gitignore na zona de kit da org) e pelo doctor.
 //
-//   - org-repo (a realidade da TechMinds — o <ORG>.DOCS é um repo Git e
+//   - org-repo (a org inteira como repo — o <ORG>.DOCS é um repo Git e
 //     o Groom é pasta dele): a ORGANIZAÇÃO é o repo — o .gitignore é da
 //     raiz da org, a zona do kit é da ORG (opcional: o essencial org
 //     instala as skills BASE na zona da org — a equipe herda ao clonar) e

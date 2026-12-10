@@ -139,7 +139,7 @@ func Run(baseDir, name string, opt Options) (*Report, error) {
 
 	if opt.Org {
 		// M29 — o default do init --org é org-repo (a ORG é o repo — o
-		// caso da TechMinds); o .gitignore da organização nasce com o
+		// caso de org com repo próprio); o .gitignore da organização nasce com o
 		// init (a zona de trabalho gitignored + SO/editor; a exceção da
 		// zona de kit entra quando o update essencial roda na raiz)
 		write("golmet.yaml", "format: 1\ncontainer: true\nversioning: org-repo\nproducts: []\n")

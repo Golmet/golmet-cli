@@ -17,9 +17,9 @@ func TestGmPackPublishRealOperatorPackPreview(t *testing.T) {
 	if err != nil {
 		t.Skip("home indisponível")
 	}
-	packDir := filepath.Join(home, ".config", "opencode", "packs", "techminds")
+	packDir := filepath.Join(home, ".config", "opencode", "packs", "orgpack")
 	if _, serr := os.Stat(filepath.Join(packDir, "pack.yaml")); serr != nil {
-		t.Skip("o pack techminds não está nesta máquina")
+		t.Skip("o pack orgpack não está nesta máquina")
 	}
 	cs := session(t, context.Background())
 	res, out := callTool(t, cs, "gm_pack_publish", map[string]any{
@@ -31,7 +31,7 @@ func TestGmPackPublishRealOperatorPackPreview(t *testing.T) {
 	// o comportamento real do pack da org (estado clean na máquina):
 	// o preview resolve o state pack e devolve requires_confirm com o
 	// estado da subida proposta
-	if !strings.Contains(out, `"requires_confirm":true`) || !strings.Contains(out, "techminds") {
+	if !strings.Contains(out, `"requires_confirm":true`) || !strings.Contains(out, "orgpack") {
 		t.Errorf("o preview deveria resolver o state pack da org:\n%s", out)
 	}
 }
