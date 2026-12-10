@@ -73,9 +73,7 @@ This changelog is **generated automatically by
   "measured", "reported", "listed", "recorded"); ';' como fim de
   frase na janela de âncora de métrica (o dígito da oração seguinte
   não ancora mais o termo anterior); schema de catálogo enxuto na
-  tool; paralelismo por subagente na skill `gm-clarify` (1 subagente
-  por item, contexto isolado — julgamentos independentes); novo
-  input opcional `compact` — modo SECO, devolve só
+  tool; novo input opcional `compact` — modo SECO, devolve só
   score/classificação/action/divergente (omite o eco `criteria`[],
   hit/miss, `deterministic` e a análise; default `false` = output
   inalterado, byte-a-byte).
