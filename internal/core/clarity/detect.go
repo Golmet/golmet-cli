@@ -489,10 +489,11 @@ func metricAnchored(rest string) bool {
 		if trimmed == "" {
 			continue
 		}
-		// quantificação imediata: dígito nos 2 tokens seguintes ao
-		// termo ancora ("no mínimo em 3", "máximo de 10") — o termo
-		// quantificador é o próprio qualificador do valor
-		if i < 2 && strings.IndexFunc(trimmed, func(r rune) bool { return !unicode.IsDigit(r) }) == -1 {
+		// quantificação imediata: número (dígito ou decimal) nos 2
+		// tokens seguintes ao termo ancora ("no mínimo em 3",
+		// "máximo de 10") — o termo quantificador é o próprio
+		// qualificador do valor
+		if i < 2 && numericToken(trimmed) {
 			return true
 		}
 		if digitUnitAnchor(trimmed, prevTrimmed(tokens, i, trimSet), nextTrimmed(tokens, i, trimSet)) {
@@ -504,16 +505,18 @@ func metricAnchored(rest string) bool {
 
 // sentenceWindow — recorta no fim da frase (.!? seguido de espaço ou
 // fim do texto) para a âncora não pular de oração; ponto decimal
-// ("200.5") não corta — o dígito seguinte não é espaço.
+// ("200.5") não corta — o dígito seguinte não é espaço. Recorte
+// rune-safe: índice de rune não é offset de byte (string(runes[:i]),
+// espelha excerptAround).
 func sentenceWindow(rest string) string {
 	runes := []rune(rest)
 	for i, r := range runes {
 		if strings.ContainsRune(metricAnchorStopRunes, r) {
 			if i+1 >= len(runes) {
-				return rest[:i]
+				return string(runes[:i])
 			}
 			if unicode.IsSpace(runes[i+1]) {
-				return rest[:i]
+				return string(runes[:i])
 			}
 		}
 	}
@@ -536,15 +539,42 @@ func nextTrimmed(tokens []string, i int, trimSet string) string {
 	return strings.ToLower(strings.Trim(tokens[i+1], trimSet))
 }
 
-// digitUnitAnchor — dígito puro adjacente a unidade ("200 ms", "1 m")
-// ou dígito com unidade colada ("200ms", "12kg"): o restante do token
-// após os dígitos precisa ser exatamente uma unidade da tabela.
+// digitUnitAnchor — dígito puro ou decimal adjacente a unidade
+// ("200 ms", "200.5 ms", "1 m") ou dígito com unidade colada
+// ("200ms", "12kg"): o restante do token após os dígitos precisa ser
+// exatamente uma unidade da tabela. Unidade AVULSA sem dígito não
+// ancora ("ms" solto, "(m)") — o contrato exige dígito no token ou no
+// vizinho consultado.
 func digitUnitAnchor(trimmed, prev, next string) bool {
 	first := strings.IndexFunc(trimmed, func(r rune) bool { return !unicode.IsDigit(r) })
-	if first == -1 {
+	if first == -1 || numericToken(trimmed) {
 		return metricUnits[prev] || metricUnits[next]
 	}
+	if first == 0 {
+		return false
+	}
 	return metricUnits[trimmed[first:]]
+}
+
+// numericToken — dígito puro ou decimal com um ponto interior
+// ("200", "200.5"); usado pela âncora adjacente e pela quantificação
+// imediata.
+func numericToken(s string) bool {
+	if s == "" {
+		return false
+	}
+	dot := false
+	for _, r := range s {
+		if unicode.IsDigit(r) {
+			continue
+		}
+		if r == '.' && !dot {
+			dot = true
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 // excerptAround — janela de contexto ao redor do match (evidência
