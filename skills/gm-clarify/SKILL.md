@@ -73,6 +73,16 @@ Cada item candidato a RN recebe um score de **0 a 100**:
 Ex: C1(30) + C2(25) + C4(15) = 70/100.
 Ex: C1(30) + C3(20) + C4(15) + C5(10) = 75/100.
 
+**Cálculo pela tool (preferido):** com o servidor MCP do CLI ativo, chame
+`gm_score_ambiguity` com as marcações `c1`..`c5` do item (booleans) — ela
+devolve o score, a classificação (>= 70 / < 70) e os critérios não
+atendidos. Envie também o `text` do item para a análise determinística
+(termos vagos com trecho citado, estrutura, singularidade, verificabilidade)
+como apoio ao julgamento dos critérios — a tool sugere, você decide. Use
+`compact=true` quando estiver economizando tokens. Tool indisponível (MCP
+inativo): some manualmente pela tabela acima e siga o fluxo — declare no
+checkpoint que o cálculo foi manual.
+
 ### Limiar
 
 | Score | Classificação | Ação |
@@ -249,6 +259,9 @@ itens foi >= 70.
    - C4: Ator/origem claro (peso 15)
    - C5: Conflito com existente (peso 10)
    - Score = soma dos pesos onde o critério foi atendido.
+   - Calcule pela tool `gm_score_ambiguity` (marcações `c1`..`c5` →
+     score/classificação; `compact=true` em lote; análise do `text` como
+     apoio). Tool indisponível → soma manual pela tabela acima.
 8. Classifique cada item pelo score:
    - **Score >= 70**: marca como RN candidato.
    - **Score < 70**: gere um conjunto de perguntas de follow-up
