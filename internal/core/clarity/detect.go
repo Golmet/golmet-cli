@@ -303,7 +303,7 @@ type CriterionAggregate struct {
 // gate).
 type Aggregation struct {
 	Judges            int                  `json:"judges"`
-	PerCriterion      []CriterionAggregate `json:"per_criterion"`
+	PerCriterion      []CriterionAggregate `json:"per_criterion,omitempty"`
 	DivergentCriteria []string             `json:"divergent_criteria"`
 }
 
