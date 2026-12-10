@@ -790,3 +790,34 @@ func TestGmScoreAmbiguityV2ViaMCP(t *testing.T) {
 		t.Errorf("legado divergiu do v1: %s", out)
 	}
 }
+
+// gm_score_ambiguity — cap do input text contado em RUNES (não bytes —
+// PT acentuado): exatamente no cap passa; 1 rune a mais → tool-error
+// acionável citando o cap e pedindo dividir o requisito.
+func TestGmScoreAmbiguityTextCapViaMCP(t *testing.T) {
+	cs := session(t, context.Background())
+
+	// exatamente 20000 runes ASCII → ok
+	_, out := callTool(t, cs, "gm_score_ambiguity", map[string]any{
+		"text": strings.Repeat("a", maxScoreTextRunes),
+	})
+	if strings.Contains(out, "excede") {
+		t.Errorf("texto no cap não deveria ser rejeitado: %s", out)
+	}
+
+	// 20001 runes → tool-error com o cap e a orientação
+	res, outErr := callTool(t, cs, "gm_score_ambiguity", map[string]any{
+		"text": strings.Repeat("a", maxScoreTextRunes+1),
+	})
+	if !res.IsError || !strings.Contains(outErr, "20000") || !strings.Contains(outErr, "divida em requisitos menores") {
+		t.Errorf("texto acima do cap deveria virar tool-error acionável: isError=%v %s", res.IsError, outErr)
+	}
+
+	// contagem em RUNES: 20000 runes multibyte (â = 2 bytes) → ok
+	_, out = callTool(t, cs, "gm_score_ambiguity", map[string]any{
+		"text": strings.Repeat("â", maxScoreTextRunes),
+	})
+	if strings.Contains(out, "excede") {
+		t.Errorf("20000 runes multibyte não deveria ser rejeitado (cap é em runes): %s", out)
+	}
+}

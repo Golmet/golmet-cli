@@ -40,3 +40,19 @@ This changelog is **generated automatically by
   experimento (P-08). Compat v1 preservado: `c1`..`c5` diretos continuam
   = 1 juiz com resultado idêntico; sem markings, o output traz só os
   blocos determinísticos (sem score).
+- `gm_score_ambiguity` v2 — refinamentos: cap do input `text` em 20000
+  runes (contagem por rune, não por byte — PT acentuado; excedido vira
+  tool-error acionável pedindo dividir o requisito); nova dimensão
+  determinística `deterministic.verifiable` (P-05/ISO 29148 — a metade
+  faltante: âncoras de verificabilidade — qualquer dígito ou tokens
+  como "no mínimo"/"conforme" — com `ok`/`anchors`/`note` declarando a
+  heurística; finding informativo, fora da rubrica v1, sem
+  suggest_markings); léxico PT expandido com as inflexões de
+  gênero/número dos adjetivos (adequada/adequados/adequadas,
+  flexíveis, eficazes, melhores, pontuais, etc. — quantificadores
+  permanecem no plural para não gerar falso positivo de "muito" solto)
+  + termos canônicos ("tecnologia de ponta", "de última geração",
+  "ideal", "significativo", "substancial", "aceitável"); testes de
+  empate da agregação com N par/ímpar maior (4/5/6/7 juízes — a
+  maioria estrita `votes*2 > n` já generaliza, empate exato
+  fail-closed em qualquer N par).

@@ -124,6 +124,124 @@ func TestSingularity(t *testing.T) {
 	}
 }
 
+// Verificabilidade (P-05/ISO 29148 — a metade faltante): âncoras de
+// verificação (dígito = métrica/valor; tokens de referência/
+// mensuração) → ok=true; sem âncora → ok=false com a nota declarando a
+// heurística. Finding informativo — não altera score nem
+// suggest_markings.
+func TestVerifiable(t *testing.T) {
+	// dígito → ok com âncora "dígito" (PT)
+	v := AnalyzeText("O sistema deve responder em até 200 ms").Verifiable
+	if !v.OK || !reflect.DeepEqual(v.Anchors, []string{"dígito"}) || v.Note == "" {
+		t.Fatalf("dígito PT: %+v", v)
+	}
+
+	// dígito (EN) — o léxico de tokens é PT, o dígito cobre EN
+	v = AnalyzeText("The system shall respond within 200 ms").Verifiable
+	if !v.OK || !reflect.DeepEqual(v.Anchors, []string{"dígito"}) {
+		t.Fatalf("dígito EN: %+v", v)
+	}
+
+	// token de referência ("conforme tabela X") → ok
+	v = AnalyzeText("O layout da tela deve seguir conforme tabela X do design").Verifiable
+	if !v.OK || !reflect.DeepEqual(v.Anchors, []string{"conforme"}) {
+		t.Fatalf("conforme: %+v", v)
+	}
+
+	// token composto com case folding unicode
+	v = AnalyzeText("O sistema deve registrar NO MÍNIMO um backup diário").Verifiable
+	if !v.OK || !reflect.DeepEqual(v.Anchors, []string{"no mínimo"}) {
+		t.Fatalf("NO MÍNIMO: %+v", v)
+	}
+
+	// sem âncora → ok=false, anchors vazio (não null), note presente
+	v = AnalyzeText("O sistema deve ser amigável").Verifiable
+	if v.OK || len(v.Anchors) != 0 || v.Note != verifiableNote {
+		t.Fatalf("sem âncora: %+v", v)
+	}
+
+	// word boundary unicode: falso 'medido' dentro de palavra não conta
+	v = AnalyzeText("O tempo será remedido depois").Verifiable
+	if v.OK || len(v.Anchors) != 0 {
+		t.Fatalf("'medido' dentro de 'remedido' deveria ser bloqueado: %+v", v)
+	}
+
+	// âncoras distintas na ordem da 1ª ocorrência (token antes do dígito)
+	v = AnalyzeText("Relatório conforme anexo com no mínimo 2 colunas").Verifiable
+	if !v.OK || !reflect.DeepEqual(v.Anchors, []string{"conforme", "no mínimo", "dígito"}) {
+		t.Fatalf("ordem das âncoras: %+v", v)
+	}
+
+	// informativo: verifiable não vira sugestão nem altera o score da rubrica
+	// (texto sem weak phrase e sem âncora → suggest_markings vazio)
+	out := RunV2("O relatório deve ser muito claro", nil)
+	if out.SuggestMarkings.C2 != nil || out.SuggestMarkings.C4 != nil {
+		t.Errorf("verifiable sem âncora não deveria sugerir nada: %+v", out.SuggestMarkings)
+	}
+}
+
+// Léxico PT v2 — inflexões de gênero/número dos adjetivos e termos
+// canônicos adicionais: flagged com word boundary; âncora de métrica
+// continua exceção; quantificadores ficam no plural ("muito" solto não
+// é termo — falso positivo massivo).
+func TestWeakPhrasesPTInflections(t *testing.T) {
+	// feminino e plural flagged
+	for _, term := range []string{"adequada", "flexíveis", "eficazes", "melhores", "pontuais"} {
+		d := AnalyzeText("O sistema deve manter a resposta " + term)
+		found := false
+		for _, w := range d.WeakPhrases {
+			if w.Term == term {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%q deveria ser flagged (inflexão): %+v", term, d.WeakPhrases)
+		}
+	}
+
+	// âncora de métrica continua exceção para as inflexões
+	d := AnalyzeText("A taxa de erro adequada: < 15% do total")
+	if len(d.WeakPhrases) != 0 {
+		t.Errorf("'adequada' ancorado em métrica não deveria ser flagged: %+v", d.WeakPhrases)
+	}
+
+	// "muito" solto não é termo (quantificadores ficam no plural)
+	d = AnalyzeText("O relatório deve ser muito claro")
+	if len(d.WeakPhrases) != 0 {
+		t.Errorf("'muito' solto não deveria ser flagged: %+v", d.WeakPhrases)
+	}
+
+	// word boundary preservado com o léxico expandido: 'melhor' dentro
+	// de 'melhoria' (e o novo 'melhores') não casam
+	d = AnalyzeText("O pipeline precisa de melhoria no fluxo de revisão")
+	if len(d.WeakPhrases) != 0 {
+		t.Errorf("'melhor'/'melhores' não deveriam casar em 'melhoria': %+v", d.WeakPhrases)
+	}
+
+	// canônicos adicionais flagged (frases e termos novos)
+	for _, tc := range []struct {
+		text, term string
+	}{
+		{"O sistema deve usar tecnologia de ponta", "tecnologia de ponta"},
+		{"O sistema deve ter hardware de última geração", "de última geração"},
+		{"O sistema deve oferecer experiência ideal", "ideal"},
+		{"O sistema deve gerar ganho significativo", "significativo"},
+		{"O sistema deve ter desempenho substancial", "substancial"},
+		{"O sistema deve produzir resultado aceitável", "aceitável"},
+	} {
+		d := AnalyzeText(tc.text)
+		found := false
+		for _, w := range d.WeakPhrases {
+			if w.Term == tc.term {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%q deveria ser flagged (canônico): %+v", tc.term, d.WeakPhrases)
+		}
+	}
+}
+
 // Agregação de juízes (P-08): maioria simples; empate → met=false +
 // divergent=true (fail-closed — é um gate).
 func TestAggregate(t *testing.T) {
@@ -184,6 +302,45 @@ func TestAggregate(t *testing.T) {
 	}
 	if score := Run(combined).Score; score != 0 {
 		t.Errorf("score com divergência total = %d, want 0", score)
+	}
+
+	// Empates/maiorias com N maior (par > 2 e ímpar): a fórmula de
+	// maioria estrita (votes*2 > n) generaliza — empate exato
+	// (votes*2 == n) vira fail-closed em qualquer N par.
+	mkJudges := func(n, k int) []Markings {
+		ms := make([]Markings, 0, n)
+		for i := 0; i < n; i++ {
+			if i < k {
+				ms = append(ms, Markings{C1: true})
+			} else {
+				ms = append(ms, Markings{})
+			}
+		}
+		return ms
+	}
+	for _, tc := range []struct {
+		n, votesMet         int
+		wantMet, wantDiverg bool
+	}{
+		{4, 2, false, true}, // 2-2 → empate fail-closed
+		{4, 3, true, false}, // 3-1 → maioria a favor
+		{5, 3, true, false}, // 3-2 → maioria a favor
+		{6, 3, false, true}, // 3-3 → empate fail-closed
+		{7, 4, true, false}, // 4-3 → maioria a favor
+	} {
+		agg, combined := Aggregate(mkJudges(tc.n, tc.votesMet))
+		c1 := agg.PerCriterion[0]
+		if c1.Met != tc.wantMet || c1.Divergent != tc.wantDiverg ||
+			c1.VotesMet != tc.votesMet || c1.Judges != tc.n {
+			t.Errorf("N=%d votos %d-%d: C1 = %+v, want met=%v divergent=%v",
+				tc.n, tc.votesMet, tc.n-tc.votesMet, c1, tc.wantMet, tc.wantDiverg)
+		}
+		if combined.C1 != tc.wantMet {
+			t.Errorf("N=%d: combined C1 = %v, want %v (fail-closed no empate)", tc.n, combined.C1, tc.wantMet)
+		}
+		if agg.Judges != tc.n || len(agg.PerCriterion) != 5 {
+			t.Errorf("N=%d: shape da agregação: %+v", tc.n, agg)
+		}
 	}
 }
 

@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/Golmet/golmet-cli/internal/core"
 	"github.com/Golmet/golmet-cli/internal/core/clarity"
@@ -43,6 +44,12 @@ const (
 	maxLintFindings   = 200
 	maxValidateErrors = 100
 	maxValidateWarns  = 100
+
+	// gm_score_ambiguity: cap do input text contado em RUNES (não
+	// bytes — PT acentuado tem runes multibyte); texto maior que isso
+	// é documento, não requisito — tool-error acionável pedindo
+	// dividir em requisitos menores.
+	maxScoreTextRunes = 20_000
 )
 
 // boolPtr — as ToolAnnotations do SDK usam *bool para os hints cujo default
@@ -166,7 +173,7 @@ func NewServer() *mcp.Server {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_score_ambiguity",
-		Description: "Ambiguity score + deterministic analysis for a gm-clarify requirement item (v2). Inputs (at least one): text — deterministic detectors (versioned PT-BR/EN weak-phrase lexicon with metric-anchor exception, EARS structural flags, singularity) + suggest_markings; markings — 1..10 replicated judges (majority per criterion, tie = fail-closed with divergent_criteria); legacy c1..c5 booleans = 1 judge, v1-compatible. With markings: v1 score block (rubric v1: weights 30/25/20/15/10, threshold 70 → rn_candidate | pend_followup) + judge aggregation. Pure functions, no workspace, no confirm",
+		Description: "Ambiguity score + deterministic analysis for a gm-clarify requirement item (v2). Inputs (at least one): text — max 20000 runes, deterministic detectors (versioned PT-BR/EN weak-phrase lexicon with metric-anchor exception, EARS structural flags, singularity, verifiability anchor heuristic) + suggest_markings; markings — 1..10 replicated judges (majority per criterion, tie = fail-closed with divergent_criteria); legacy c1..c5 booleans = 1 judge, v1-compatible. With markings: v1 score block (rubric v1: weights 30/25/20/15/10, threshold 70 → rn_candidate | pend_followup) + judge aggregation. Pure functions, no workspace, no confirm",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmScoreAmbiguity)
 
@@ -929,7 +936,7 @@ func mustJSONSummary(m map[string]int) string {
 // ausente ≠ false — o set legado exige os 5 presentes. Sem override de
 // pesos/threshold (YAGNI).
 type scoreAmbiguityParams struct {
-	Text     string                  `json:"text,omitempty" jsonschema:"texto do requisito (PT-BR/EN) para os detectores determinísticos: weak phrases com âncora de métrica (P-03), estrutura EARS (P-04) e singularidade de modais (P-05)"`
+	Text     string                  `json:"text,omitempty" jsonschema:"texto do requisito (PT-BR/EN) para os detectores determinísticos: weak phrases com âncora de métrica (P-03), estrutura EARS (P-04), singularidade de modais e verificabilidade por âncoras (P-05); cap de 20000 runes — divida requisitos maiores"`
 	Markings []clarity.JudgeMarkings `json:"markings,omitempty" jsonschema:"1..10 juízes replicados (P-08); cada item exige o set completo c1..c5"`
 	C1       *bool                   `json:"c1,omitempty" jsonschema:"C1 met: explicit business rule (describes condition AND action, not just the what)"`
 	C2       *bool                   `json:"c2,omitempty" jsonschema:"C2 met: vague terms defined (no fast/suitable/automatically without metric, condition or reference)"`
@@ -950,6 +957,9 @@ func gmScoreAmbiguity(ctx context.Context, req *mcp.CallToolRequest, in scoreAmb
 	}
 	if strings.TrimSpace(in.Text) == "" && len(in.Markings) == 0 && legacy == 0 {
 		return nil, clarity.Output{}, fmt.Errorf("gm_score_ambiguity exige ao menos um input: text (detectores determinísticos), markings (juízes replicados) ou c1..c5 (legado)")
+	}
+	if runes := utf8.RuneCountInString(in.Text); runes > maxScoreTextRunes {
+		return nil, clarity.Output{}, fmt.Errorf("texto excede o cap de %d caracteres (%d recebidos) — divida em requisitos menores", maxScoreTextRunes, runes)
 	}
 	if legacy > 0 && legacy < 5 {
 		return nil, clarity.Output{}, fmt.Errorf("set legado c1..c5 incompleto (%d/5 campos): informe os 5 campos ou use markings", legacy)

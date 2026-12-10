@@ -1,11 +1,11 @@
 // detect.go — camada determinística v2 da tool gm_score_ambiguity:
 // materializa P-03 (léxico de weak phrases com âncora de métrica),
-// P-04 (estrutura EARS), P-05 (singularidade), P-07 (evidência: termo +
-// posição + trecho) e P-08 (juízes replicados, empate fail-closed) da
-// base T1 requirements-ambiguity v1.0.0. Funções puras: só
-// regexp/unicode — sem NLP externo, sem workspace, sem I/O. Cada
-// detector é heurística declarada: gera finding com evidência, nunca
-// veredito.
+// P-04 (estrutura EARS), P-05 (singularidade + verificabilidade),
+// P-07 (evidência: termo + posição + trecho) e P-08 (juízes
+// replicados, empate fail-closed) da base T1 requirements-ambiguity
+// v1.0.0. Funções puras: só regexp/unicode — sem NLP externo, sem
+// workspace, sem I/O. Cada detector é heurística declarada: gera
+// finding com evidência, nunca veredito.
 package clarity
 
 import (
@@ -24,9 +24,13 @@ import (
 // vague adjectives e escape clauses).
 //
 // PT-BR: derivação da org das listas EN — tradução dos
-// termos canônicos + termos comuns de requisitos em PT-BR. Expansão
-// com evidência é backlog regular (base T1: vocabulário incompleto por
-// idioma = severidade Low).
+// termos canônicos + termos comuns de requisitos em PT-BR, com as
+// inflexões de gênero/número dos adjetivos EXPLÍCITAS na lista
+// (data-driven/greppable — sem regex de radical). Quantificadores
+// permanecem no plural ("muito" solto geraria falso positivo massivo)
+// e frases fixas seguem como estão. Expansão com evidência é backlog
+// regular (base T1: vocabulário incompleto por idioma = severidade
+// Low).
 var weakPhrases = []string{
 	// EN (NASA SATC + INCOSE GtWR v4 — lista do P-03 da base T1)
 	"adequate", "appropriate", "applicable", "sufficient",
@@ -35,16 +39,31 @@ var weakPhrases = []string{
 	"as appropriate", "where possible", "timely", "efficient",
 	"state-of-the-art", "several", "many", "a few", "almost",
 	"about", "approximate", "close to",
-	// PT-BR (derivação org das listas EN + termos comuns de requisitos)
-	"adequado", "apropriado", "aplicável", "suficiente", "minimizar",
-	"maximizar", "máximo", "mínimo", "otimizar", "fácil de usar",
-	"amigável", "rápido", "confiável", "melhor", "superior", "e/ou",
+	// PT-BR (derivação org das listas EN + termos comuns de requisitos;
+	// adjetivos com gênero/número explícitos)
+	"adequado", "adequada", "adequados", "adequadas",
+	"apropriado", "apropriada", "apropriados", "apropriadas",
+	"aplicável", "suficiente", "suficientes", "minimizar",
+	"maximizar", "máximo", "máxima", "máximos", "máximas",
+	"mínimo", "mínima", "mínimos", "mínimas", "otimizar",
+	"fácil de usar", "fáceis de usar", "amigável",
+	"rápido", "rápida", "rápidos", "rápidas", "confiável",
+	"melhor", "melhores", "superior", "e/ou",
 	"mas não limitado a", "quando aplicável", "se aplicável",
 	"quando possível", "se possível", "onde aplicável", "onde possível",
 	"quando necessário", "se necessário", "em tempo hábil",
-	"tempestivo", "pontual", "eficiente", "eficaz", "robusto",
-	"flexível", "estado da arte", "diversos", "muitos", "alguns",
-	"poucos", "quase", "aproximadamente", "cerca de", "próximo de",
+	"tempestivo", "tempestiva", "tempestivos", "tempestivas",
+	"pontual", "pontuais", "eficiente", "eficientes",
+	"eficaz", "eficazes",
+	"robusto", "robusta", "robustos", "robustas",
+	"flexível", "flexíveis",
+	// canônicos adicionais (tradução das listas EN NASA SATC/INCOSE GtWR v4)
+	"estado da arte", "tecnologia de ponta", "de última geração",
+	"ideal", "significativo", "significativa", "significativos",
+	"significativas", "substancial", "aceitável",
+	"diversos", "muitos", "alguns", "poucos", "quase",
+	"aproximadamente", "aproximado", "aproximada", "aproximados",
+	"aproximadas", "cerca de", "próximo de",
 }
 
 // weakPhrasesSorted — termos por tamanho decrescente (empate mantém a
@@ -65,6 +84,31 @@ var weakPhraseRes = func() map[string]*regexp.Regexp {
 	}
 	return m
 }()
+
+// verifiableTokens — âncoras de verificabilidade (P-05/ISO 29148 — a
+// metade faltante da singularidade): tokens de referência/mensuração
+// declarada; qualquer dígito (valor/unidade com número) completa como
+// âncora de métrica na detecção. Termos explícitos na lista
+// (data-driven — sem regex de radical); unidades sem número ficam fora
+// (já cobertas pelo dígito quando acompanhadas de um).
+var verifiableTokens = []string{
+	"no mínimo", "no máximo", "ao menos", "pelo menos", "conforme",
+	"listado", "reportado", "registrado", "medido",
+}
+
+// verifiableTokenRes — padrões pré-compilados (case-insensitive unicode).
+var verifiableTokenRes = func() map[string]*regexp.Regexp {
+	m := make(map[string]*regexp.Regexp, len(verifiableTokens))
+	for _, t := range verifiableTokens {
+		m[t] = regexp.MustCompile(`(?i)` + regexp.QuoteMeta(t))
+	}
+	return m
+}()
+
+// verifiableNote — nota declarada da heurística (P-07): a ausência de
+// âncora NÃO prova inverificabilidade — finding informativo, nunca
+// veredito (e fora da rubrica v1: sem peso, sem suggest_markings).
+const verifiableNote = "heurística de âncoras — ausência de âncora não prova inverificabilidade"
 
 // metricAnchorChars e metricAnchorTokens — exceção de âncora de métrica
 // do P-03: termo seguido (até 12 tokens) de dígito/:</>/% tem métrica
@@ -161,12 +205,26 @@ type Singularity struct {
 	Modals              []string `json:"modals"` // distintos, ordem da 1ª ocorrência
 }
 
+// Verifiable é a checagem de verificabilidade (P-05/ISO 29148 — a
+// metade faltante da singularidade): âncoras de verificação no texto
+// (qualquer dígito = métrica/valor; tokens de referência/mensuração
+// declarada). ok = existe ao menos 1 âncora. Heurística declarada — a
+// ausência de âncora não prova inverificabilidade; finding
+// informativo, não é critério da rubrica v1 e não entra em
+// suggest_markings.
+type Verifiable struct {
+	OK      bool     `json:"ok"`
+	Anchors []string `json:"anchors"` // distintos, ordem da 1ª ocorrência
+	Note    string   `json:"note"`    // heurística declarada
+}
+
 // Deterministic é o bloco dos detectores determinísticos (presente
 // quando há text). Sem score — a pontuação fica no bloco da rubrica.
 type Deterministic struct {
 	WeakPhrases []WeakPhrase `json:"weak_phrases"`
 	EARS        EARS         `json:"ears"`
 	Singularity Singularity  `json:"singularity"`
+	Verifiable  Verifiable   `json:"verifiable"`
 }
 
 // SuggestMarkings sugere marcações APENAS com evidência determinística
@@ -320,13 +378,15 @@ func Aggregate(markings []Markings) (Aggregation, Markings) {
 
 // AnalyzeText roda os detectores determinísticos sobre o texto do
 // requisito: weak phrases com âncora de métrica (P-03), estrutura EARS
-// (P-04) e singularidade de modais (P-05). Heurísticas declaradas — o
-// resultado é finding com evidência (P-07), não veredito.
+// (P-04), singularidade de modais e verificabilidade por âncoras
+// (P-05). Heurísticas declaradas — o resultado é finding com evidência
+// (P-07), não veredito.
 func AnalyzeText(text string) Deterministic {
 	return Deterministic{
 		WeakPhrases: detectWeakPhrases(text),
 		EARS:        detectEars(text),
 		Singularity: detectSingularity(text),
+		Verifiable:  detectVerifiable(text),
 	}
 }
 
@@ -466,4 +526,37 @@ func detectSingularity(text string) Singularity {
 		ModalCount:          len(matches),
 		Modals:              distinct,
 	}
+}
+
+// detectVerifiable — âncoras de verificabilidade do texto (P-05/ISO
+// 29148): qualquer dígito (métrica/valor — cobre unidades com número)
+// ou token de referência/mensuração declarada, com word boundary
+// unicode e case folding; âncoras distintas na ordem da 1ª ocorrência.
+// Heurística declarada na note — ok=false não prova inverificabilidade.
+func detectVerifiable(text string) Verifiable {
+	type hit struct {
+		pos  int
+		name string
+	}
+	var hits []hit
+	if idx := strings.IndexFunc(text, unicode.IsDigit); idx >= 0 {
+		hits = append(hits, hit{pos: idx, name: "dígito"})
+	}
+	for _, tok := range verifiableTokens {
+		for _, loc := range verifiableTokenRes[tok].FindAllStringIndex(text, -1) {
+			if wordBounded(text, loc[0], loc[1]) {
+				hits = append(hits, hit{pos: loc[0], name: tok})
+			}
+		}
+	}
+	sort.SliceStable(hits, func(i, j int) bool { return hits[i].pos < hits[j].pos })
+	anchors := make([]string, 0, len(hits))
+	seen := map[string]bool{}
+	for _, h := range hits {
+		if !seen[h.name] {
+			seen[h.name] = true
+			anchors = append(anchors, h.name)
+		}
+	}
+	return Verifiable{OK: len(anchors) > 0, Anchors: anchors, Note: verifiableNote}
 }
