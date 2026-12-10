@@ -582,8 +582,8 @@ func TestDoctorEngineConfigStatePackWorkingCopy(t *testing.T) {
 	writeFile(t, root, "plugins/loose.js", "solto sem proveniência\n") // ruído fora do pack
 
 	// working copy de state pack: conteúdo commitado + 1 arquivo em WIP
-	packDir := filepath.Join(root, "packs", "techminds")
-	writeFile(t, packDir, "pack.yaml", "id: techminds\nversion: 1.0.0\nname: TechMinds pack\nkind: state\n")
+	packDir := filepath.Join(root, "packs", "orgpack")
+	writeFile(t, packDir, "pack.yaml", "id: orgpack\nversion: 1.0.0\nname: Org pack\nkind: state\n")
 	writeFile(t, packDir, "skills/gm-x/SKILL.md", "skill do pack\n")
 	writeFile(t, packDir, "knowledge/banco/indices.md", "conhecimento\n")
 	if !gitInitCommit(t, packDir) {
@@ -606,8 +606,8 @@ func TestDoctorEngineConfigStatePackWorkingCopy(t *testing.T) {
 	if sec.PackVersioned != 3 { // pack.yaml + SKILL.md + indices.md
 		t.Errorf("PackVersioned = %d, want 3", sec.PackVersioned)
 	}
-	if sec.PackDirty != 1 || len(sec.PackDirtyDirs) != 1 || sec.PackDirtyDirs[0] != "packs/techminds" {
-		t.Errorf("PackDirty = %d (%v), want 1 ([packs/techminds])", sec.PackDirty, sec.PackDirtyDirs)
+	if sec.PackDirty != 1 || len(sec.PackDirtyDirs) != 1 || sec.PackDirtyDirs[0] != "packs/orgpack" {
+		t.Errorf("PackDirty = %d (%v), want 1 ([packs/orgpack])", sec.PackDirty, sec.PackDirtyDirs)
 	}
 	if sec.UntrackedTotal != 1 { // só plugins/loose.js — nada do pack vira untracked
 		t.Errorf("UntrackedTotal = %d, want 1 (working copy do pack é seguro)", sec.UntrackedTotal)
@@ -622,7 +622,7 @@ func TestDoctorEngineConfigStatePackWorkingCopy(t *testing.T) {
 	if !strings.Contains(human, "versionado no repo do pack (working copy): 3 arquivo(s)") {
 		t.Errorf("human sem o working copy seguro:\n%s", human)
 	}
-	if !strings.Contains(human, "state pack com mudanças não-commitadas: packs/techminds") {
+	if !strings.Contains(human, "state pack com mudanças não-commitadas: packs/orgpack") {
 		t.Errorf("human sem o WIP do state pack:\n%s", human)
 	}
 }
@@ -631,8 +631,8 @@ func TestDoctorEngineConfigStatePackWorkingCopy(t *testing.T) {
 func TestDoctorEngineConfigStatePackClean(t *testing.T) {
 	ws := minWorkspace(t)
 	root := filepath.Join(t.TempDir(), "configroot")
-	packDir := filepath.Join(root, "packs", "techminds")
-	writeFile(t, packDir, "pack.yaml", "id: techminds\nversion: 1.0.0\nname: TechMinds pack\nkind: state\n")
+	packDir := filepath.Join(root, "packs", "orgpack")
+	writeFile(t, packDir, "pack.yaml", "id: orgpack\nversion: 1.0.0\nname: Org pack\nkind: state\n")
 	writeFile(t, packDir, "skills/gm-x/SKILL.md", "skill do pack\n")
 	if !gitInitCommit(t, packDir) {
 		t.Skip("git indisponível")

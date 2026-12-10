@@ -4,7 +4,7 @@
 // declarado. Fonte única consumida pelo scaffold (init --into), pelo
 // update (a exceção do gitignore na zona de kit da org) e pelo doctor.
 //
-//   - org-repo (a realidade da TechMinds — o TM.RDD.DOCS é um repo Git e
+//   - org-repo (a org inteira como repo — o <ORG>.DOCS é um repo Git e
 //     o Groom é pasta dele): a ORGANIZAÇÃO é o repo — o .gitignore é da
 //     raiz da org, a zona do kit é da ORG (opcional: o essencial org
 //     instala as skills BASE na zona da org — a equipe herda ao clonar) e
@@ -71,7 +71,7 @@ func VersioningOf(fields map[string]frontmatter.Value) string {
 // checkpoints/histórico) e os básicos de SO/editor; a EXCEÇÃO da zona de
 // kit da org (`!.golmet/skills/`) entra quando o update essencial roda na
 // raiz (EnsureKitZoneException) — sem update, a org fica sem zona de kit
-// (o estado real do TM.RDD.DOCS). `.golmet/*` (o CONTEÚDO, não o dir — a
+// (o estado real do <ORG>.DOCS). `.golmet/*` (o CONTEÚDO, não o dir — a
 // negação git não re-inclui sob um dir excluído).
 const orgGitignoreContent = `# Zona de trabalho do kit no container (FORMAT §2.3/M19) - checkpoints e
 # histórico de processo, nunca versionados

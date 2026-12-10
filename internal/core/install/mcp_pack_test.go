@@ -94,8 +94,8 @@ func (f *fakeEngineCLI) inject(t *testing.T, nodePathOK bool) {
 // sondagem do engine (cascata: list vence).
 func TestPackMCPStatusEligibleRegistered(t *testing.T) {
 	home := newHome(t)
-	dir := seedStatePack(t, home, "techminds", true)
-	fake := &fakeEngineCLI{list: "✓ pack-techminds  connected\n", nodeVer: "v22.14.0\n", t: t}
+	dir := seedStatePack(t, home, "orgpack", true)
+	fake := &fakeEngineCLI{list: "✓ pack-orgpack  connected\n", nodeVer: "v22.14.0\n", t: t}
 	fake.inject(t, true)
 
 	statuses, err := PackMCPStatuses(home)
@@ -106,10 +106,10 @@ func TestPackMCPStatusEligibleRegistered(t *testing.T) {
 		t.Fatalf("1 status esperado, veio %d: %+v", len(statuses), statuses)
 	}
 	s := statuses[0]
-	if s.Pack != "techminds" || s.Engine != "opencode" {
+	if s.Pack != "orgpack" || s.Engine != "opencode" {
 		t.Errorf("pack/engine = %s/%s", s.Pack, s.Engine)
 	}
-	if s.ServerName != "pack-techminds" {
+	if s.ServerName != "pack-orgpack" {
 		t.Errorf("nome do server = %s", s.ServerName)
 	}
 	if s.ServerPath != filepath.Join(dir, "mcp", "server.js") {
@@ -130,7 +130,7 @@ func TestPackMCPStatusEligibleRegistered(t *testing.T) {
 // estado nao-registrado com a remediação do sync.
 func TestPackMCPStatusEligibleNotRegistered(t *testing.T) {
 	home := newHome(t)
-	seedStatePack(t, home, "techminds", true)
+	seedStatePack(t, home, "orgpack", true)
 	fake := &fakeEngineCLI{list: "✓ outro-server  connected\n", nodeVer: "v20.11.1", t: t}
 	fake.inject(t, true)
 
@@ -181,12 +181,12 @@ func TestPackMCPStatusServerAusenteIgnoraOverlay(t *testing.T) {
 func TestPackMCPStatusNodeStates(t *testing.T) {
 	seed := func() string {
 		home := newHome(t)
-		seedStatePack(t, home, "techminds", true)
+		seedStatePack(t, home, "orgpack", true)
 		return home
 	}
 	// node ausente no PATH (registro OK via list) — estado: node-ausente
 	home := seed()
-	fake := &fakeEngineCLI{list: "✓ pack-techminds  connected\n", t: t}
+	fake := &fakeEngineCLI{list: "✓ pack-orgpack  connected\n", t: t}
 	fake.inject(t, false)
 	statuses, err := PackMCPStatuses(home)
 	if err != nil {
@@ -202,7 +202,7 @@ func TestPackMCPStatusNodeStates(t *testing.T) {
 	// node presente no PATH mas `node --version` falha → runtime indisponível
 	// (present=false; o estado degrada para node-ausente — nunca engolido)
 	home = seed()
-	fake = &fakeEngineCLI{list: "✓ pack-techminds  connected\n", nodeErr: context.DeadlineExceeded, t: t}
+	fake = &fakeEngineCLI{list: "✓ pack-orgpack  connected\n", nodeErr: context.DeadlineExceeded, t: t}
 	fake.inject(t, true)
 	statuses, err = PackMCPStatuses(home)
 	if err != nil {
@@ -217,7 +217,7 @@ func TestPackMCPStatusNodeStates(t *testing.T) {
 
 	// node antigo (v18 — abaixo do mínimo 20)
 	home = seed()
-	fake = &fakeEngineCLI{list: "✓ pack-techminds  connected\n", nodeVer: "v18.20.4\n", t: t}
+	fake = &fakeEngineCLI{list: "✓ pack-orgpack  connected\n", nodeVer: "v18.20.4\n", t: t}
 	fake.inject(t, true)
 	statuses, err = PackMCPStatuses(home)
 	if err != nil {
@@ -243,12 +243,12 @@ func TestPackMCPStatusEmpty(t *testing.T) {
 
 // ---- sync ----
 
-// sync registra pelo pipeline (1 chamada `opencode mcp add pack-techminds
+// sync registra pelo pipeline (1 chamada `opencode mcp add pack-orgpack
 // --global -- node <server.js>`) e é IDEMPOTENTE: 2º sync → unchanged sem
 // nova chamada de add.
 func TestPackMCPSyncRegistersAndIsIdempotent(t *testing.T) {
 	home := newHome(t)
-	dir := seedStatePack(t, home, "techminds", true)
+	dir := seedStatePack(t, home, "orgpack", true)
 	fake := &fakeEngineCLI{nodeVer: "v22.0.0", t: t}
 	fake.inject(t, true)
 
@@ -265,7 +265,7 @@ func TestPackMCPSyncRegistersAndIsIdempotent(t *testing.T) {
 	if len(fake.adds) != 1 {
 		t.Fatalf("1 add esperado, veio %d: %v", len(fake.adds), fake.adds)
 	}
-	want := []string{"mcp", "add", "pack-techminds", "--global", "--", "node", filepath.Join(dir, "mcp", "server.js")}
+	want := []string{"mcp", "add", "pack-orgpack", "--global", "--", "node", filepath.Join(dir, "mcp", "server.js")}
 	if strings.Join(fake.adds[0], "\x00") != strings.Join(want, "\x00") {
 		t.Errorf("args do add = %v; queria %v", fake.adds[0], want)
 	}
@@ -287,8 +287,8 @@ func TestPackMCPSyncRegistersAndIsIdempotent(t *testing.T) {
 // registrado; pós-verify confirma → registered).
 func TestPackMCPSyncForceReAdds(t *testing.T) {
 	home := newHome(t)
-	seedStatePack(t, home, "techminds", true)
-	fake := &fakeEngineCLI{list: "✓ pack-techminds  connected\n", nodeVer: "v22.0.0", t: t}
+	seedStatePack(t, home, "orgpack", true)
+	fake := &fakeEngineCLI{list: "✓ pack-orgpack  connected\n", nodeVer: "v22.0.0", t: t}
 	fake.inject(t, true)
 
 	res, err := PackMCPSync(home, true)
@@ -307,7 +307,7 @@ func TestPackMCPSyncForceReAdds(t *testing.T) {
 // (o kit NUNCA faz patch no jsonc).
 func TestPackMCPSyncManualWithoutEngineCLI(t *testing.T) {
 	home := newHome(t)
-	seedStatePack(t, home, "techminds", true)
+	seedStatePack(t, home, "orgpack", true)
 	fake := &fakeEngineCLI{nodeVer: "v22.0.0", t: t}
 	fake.inject(t, true)
 	// sobrescreve a injeção: opencode AUSENTE do PATH (só o lookPath decide)
@@ -327,7 +327,7 @@ func TestPackMCPSyncManualWithoutEngineCLI(t *testing.T) {
 	if len(res) != 1 || res[0].Status != OutcomeManual {
 		t.Fatalf("esperado manual: %+v", res)
 	}
-	if !strings.Contains(res[0].Detail, "rode manualmente") || !strings.Contains(res[0].Detail, "pack-techminds") {
+	if !strings.Contains(res[0].Detail, "rode manualmente") || !strings.Contains(res[0].Detail, "pack-orgpack") {
 		t.Errorf("instruções manuais = %q", res[0].Detail)
 	}
 }
