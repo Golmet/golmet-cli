@@ -42,6 +42,28 @@ func TestParseSpecRequiresVersionAndName(t *testing.T) {
 	}
 }
 
+// Segurança (HIGH de injeção): o id vira interpolação de template JS e nome
+// de server — ParseSpec é a FONTE ÚNICA da allowlist e o erro cita o padrão.
+func TestParseSpecIDAllowlist(t *testing.T) {
+	hostile := `x' + require('child_process').execSync('node -e "process.exit(2)"') + 'y`
+	for _, bad := range []string{"Bad", "o'k", hostile, "-comeca-hifen", ".oculto", "id com espaço"} {
+		_, err := ParseSpec([]byte("id: " + bad + "\nversion: 1.0.0\nname: X\n"))
+		if err == nil || !strings.Contains(err.Error(), "fora do padrão permitido") || !strings.Contains(err.Error(), IDPattern) {
+			t.Errorf("id hostil %q deveria falhar citando o padrão: %v", bad, err)
+		}
+	}
+	for _, ok := range []string{"techminds", "pack-a", "pack_b", "0pack", "community-accessibility"} {
+		s, err := ParseSpec([]byte("id: " + ok + "\nversion: 1.0.0\nname: X\nprovides: [skills/x/SKILL.md]\n"))
+		if err != nil {
+			t.Errorf("id %q deveria passar na allowlist: %v", ok, err)
+			continue
+		}
+		if s.ID != ok {
+			t.Errorf("id = %q, want %q", s.ID, ok)
+		}
+	}
+}
+
 func TestAddRejectsIncompatibleRequiresCore(t *testing.T) {
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, "skills", "x"), 0o755); err != nil {

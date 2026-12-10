@@ -24,21 +24,26 @@ qual pack usar antes de qualquer escrita; com 1 pack, flui direto.
   `mais-novo-que-embedded` (NUNCA sugerir downgrade — o pack está à frente
   do binário) | `sem-marker` (custom) | `server-ausente` (sugere scaffold)
 - `gm_pack_mcp_scaffold` (com confirm): `mcp/server.js` + `mcp/server.test.mjs`
-  + 1 tool read-only de exemplo em `mcp/tools/` — roda `node --check` +
-  `node --test` + smoke wire e devolve o resultado
+  + 1 tool read-only de exemplo em `mcp/tools/` - roda `node --check` +
+  `node --test` + smoke wire e devolve o resultado; server OU a própria tool
+  de exemplo já existentes exigem `force=true` (falha de validação →
+  rollback para o estado anterior)
 - `gm_pack_mcp_upgrade` (com confirm): regenera SOMENTE `mcp/server.js` +
-  `mcp/server.test.mjs` do template atual — `mcp/tools/**` intocado;
+  `mcp/server.test.mjs` do template atual - `mcp/tools/**` intocado;
   `dry_run=true` devolve o preview `{files_replaced, tools_preserved}`
 
 ## Nunca edita
 
-- `mcp/tools/**` — as tools do operador são preservadas (o upgrade só
-  substitui os 2 arquivos do skeleton; prove por hash quando auditor)
-- Server custom (sem marker) sem `force=true` explícito do operador — a
-  substituição de server custom é decisão humana
-- O registro no engine — quem registra é o pipeline nativo (`golmet pack mcp
+- `mcp/tools/**` do operador - o upgrade NUNCA toca (só substitui os 2
+  arquivos do skeleton; prove por hash quando auditor); o scaffold só
+  (re)gera a PRÓPRIA tool de exemplo nomeada no `tool_name` - sem force ela
+  é recusada se já existe; as demais tools do operador ficam intocadas
+- Server custom (sem marker) sem `force=true` explícito do operador - a
+  substituição de server custom é decisão humana (e marker mais novo que a
+  versão embutida é downgrade - recusado incondicionalmente)
+- O registro no engine - quem registra é o pipeline nativo (`golmet pack mcp
   sync`), não esta skill
-- Repos/remotes do pack — esta skill não publica nem versiona nada
+- Repos/remotes do pack - esta skill não publica nem versiona nada
 
 ## Tools
 

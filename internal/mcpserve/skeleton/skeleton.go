@@ -9,6 +9,7 @@ package skeleton
 
 import (
 	"embed"
+	"encoding/json"
 	"io/fs"
 	"regexp"
 	"strconv"
@@ -99,18 +100,38 @@ type RenderedFile struct {
 	Data []byte // LF canônico, sem BOM (mesma normalização do materialize)
 }
 
+// jsStringLiteral — input do model vira um literal de string JS SEGURO:
+// json.Marshal (escapa aspas duplas, backslash e caracteres de controle) e
+// U+2028/U+2029 literais → escapes \u2028/\u2029 (JSON permite, JS-clássico
+// não). Retorna COM as aspas duplas — o template NÃO as fornece. Um valor
+// hostil sobrevive como DADO, nunca como código (defesa HIGH de injeção).
+func jsStringLiteral(s string) string {
+	b, err := json.Marshal(s)
+	if err != nil {
+		return `""`
+	}
+	out := strings.ReplaceAll(string(b), "\u2028", `\u2028`)
+	return strings.ReplaceAll(out, "\u2029", `\u2029`)
+}
+
 // Render gera os 3 arquivos da convenção com os tokens substituídos por
 // strings.Replacer (NUNCA text/template — as chaves {} do JS conflitam com
 // a sintaxe de ação). tool_description vazio → default derivado do domínio.
+// Segurança: os tokens alimentados por input do model
+// (__TOOL_DOMAIN_JSON__/__TOOL_NAME_JSON__/__TOOL_DESCRIPTION_JSON__) são
+// interpolados via jsStringLiteral e os templates NÃO fornecem aspas —
+// interpolação crua em contexto de string JS = execução de código. O
+// __PACK_ID__ é file-fed (não-model) e fica INERTE pela allowlist de id
+// (pack.IDPattern validada no ParseSpec e re-checada nas tools).
 func Render(packID, domain, toolName, toolDescription string) []RenderedFile {
 	if strings.TrimSpace(toolDescription) == "" {
 		toolDescription = "tool de exemplo do skeleton (read-only) — substitua pela tool real do domínio " + domain
 	}
 	repl := strings.NewReplacer(
 		"__PACK_ID__", packID,
-		"__TOOL_DOMAIN__", domain,
-		"__TOOL_NAME__", toolName,
-		"__TOOL_DESCRIPTION__", toolDescription,
+		"__TOOL_DOMAIN_JSON__", jsStringLiteral(domain),
+		"__TOOL_NAME_JSON__", jsStringLiteral(toolName),
+		"__TOOL_DESCRIPTION_JSON__", jsStringLiteral(toolDescription),
 	)
 	files := []struct{ tmpl, rel string }{
 		{"template/server.js.tmpl", "mcp/server.js"},

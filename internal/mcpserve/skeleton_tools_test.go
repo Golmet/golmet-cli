@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Golmet/golmet-cli/internal/core/pack"
 )
 
 // pinEN — as asserts de mensagem são determinísticas no EN canônico
@@ -707,5 +709,137 @@ func TestGmPackMCPResolveInvalidPackYAML(t *testing.T) {
 	if !res.IsError || !strings.Contains(out, "invalid pack.yaml") ||
 		!strings.Contains(out, dir) || !strings.Contains(out, "sem id") {
 		t.Fatalf("esperava erro específico do yaml inválido — isError=%v out=%s", res.IsError, out)
+	}
+}
+
+// ---- security rework: injeção no skeleton (HIGH) + guardas ----
+
+const hostilePackID = `x' + require('child_process').execSync('node -e "process.exit(2)"') + 'y`
+
+// FIX 1 (HIGH-1): pack.yaml com id hostil → scaffold/upgrade RECUSAM com
+// toolError e NENHUM render acontece (o ParseSpec reprova na fonte — o pack
+// nem entra no ListState; o erro específico do yaml inválido cita o padrão)
+// e a defesa em profundidade da tool re-checa a mesma allowlist.
+func TestGmPackMCPHostilePackID(t *testing.T) {
+	pinEN(t)
+	cs := session(t, context.Background())
+	home := t.TempDir()
+	dir := filepath.Join(home, ".config", "opencode", "packs", "hostil")
+	if err := os.MkdirAll(filepath.Join(dir, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "pack.yaml"),
+		[]byte("id: "+hostilePackID+"\nversion: 1.0.0\nname: Hostil\nkind: state\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// scaffold → toolError citando o padrão; NADA gerado (sem mcp/, sem spawn)
+	res, out := callTool(t, cs, "gm_pack_mcp_scaffold", map[string]any{
+		"home": home, "pack": "hostil", "domain": "ocr", "tool_name": "ocr_image", "confirm": true,
+	})
+	if !res.IsError || !strings.Contains(out, "invalid pack.yaml") ||
+		!strings.Contains(out, pack.IDPattern) {
+		t.Fatalf("id hostil: esperava toolError citando o padrão — isError=%v out=%s", res.IsError, out)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "mcp")); !os.IsNotExist(err) {
+		t.Errorf("id hostil gerou mcp/ (deveria recusar antes de qualquer render): %v", err)
+	}
+
+	// upgrade → mesma recusa
+	if res, out = callTool(t, cs, "gm_pack_mcp_upgrade", map[string]any{
+		"home": home, "pack": "hostil", "confirm": true,
+	}); !res.IsError || !strings.Contains(out, "invalid pack.yaml") {
+		t.Errorf("upgrade com id hostil deveria recusar: isError=%v out=%s", res.IsError, out)
+	}
+
+	// defesa em profundidade (white-box): a allowlist da TOOL recusa o id
+	// hostil mesmo que o ParseSpec venha a evoluir
+	if terr := validateSkeletonPackID("en", hostilePackID); terr == nil ||
+		!strings.Contains(terr.Error(), pack.IDPattern) {
+		t.Errorf("defesa da tool não recusou o id hostil: %v", terr)
+	}
+	if terr := validateSkeletonPackID("en", "techminds"); terr != nil {
+		t.Errorf("id válido recusado pela defesa: %v", terr)
+	}
+}
+
+// FIX 3: scaffold com mcp/tools/<tool_name>.js já existente e !force →
+// toolError; o arquivo do operador fica intacto (o guard roda antes do node).
+func TestGmPackMCPScaffoldExistingToolGuard(t *testing.T) {
+	pinEN(t)
+	cs := session(t, context.Background())
+	home := t.TempDir()
+	packDir := makeSkeletonPack(t, home, "pack")
+	toolPath := filepath.Join(packDir, "mcp", "tools", "ocr_image.js")
+	if err := os.MkdirAll(filepath.Join(packDir, "mcp", "tools"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(toolPath, []byte("'use strict';\n// tool do operador\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	wantHash := fileHash(t, toolPath)
+
+	res, out := callTool(t, cs, "gm_pack_mcp_scaffold", map[string]any{
+		"home": home, "pack": "pack", "domain": "ocr", "tool_name": "ocr_image", "confirm": true,
+	})
+	if !res.IsError || !strings.Contains(out, "already exists at mcp/tools/ocr_image.js") ||
+		!strings.Contains(out, "force=true") {
+		t.Fatalf("tool existente sem force: esperava toolError — isError=%v out=%s", res.IsError, out)
+	}
+	if got := fileHash(t, toolPath); got != wantHash {
+		t.Errorf("tool do operador foi alterada pela recusa")
+	}
+}
+
+// FIX 4: rollback do SCAFFOLD na falha de validação (paridade com o upgrade):
+// force sobre um pack v1 → snapshot dos 3 alvos → injeção falha → os 3
+// arquivos restaurados por hash e o erro declara a reversão.
+func TestGmPackMCPScaffoldRollbackOnValidationFailure(t *testing.T) {
+	pinEN(t)
+	requireNode20(t)
+	cs := session(t, context.Background())
+	home := t.TempDir()
+	packDir := makeSkeletonPack(t, home, "pack")
+	args := skeletonScaffoldArgs("pack")
+	args["home"] = home
+	if res, out := callTool(t, cs, "gm_pack_mcp_scaffold", args); res.IsError {
+		t.Fatalf("scaffold base falhou: %s", out)
+	}
+	serverPath := filepath.Join(packDir, "mcp", "server.js")
+	testPath := filepath.Join(packDir, "mcp", "server.test.mjs")
+	toolPath := filepath.Join(packDir, "mcp", "tools", "ocr_image.js")
+	serverHash := fileHash(t, serverPath)
+	testHash := fileHash(t, testPath)
+	toolHash := fileHash(t, toolPath)
+
+	prev := validateSkeletonFn
+	validateSkeletonFn = func(dir string, serverName string) *mcpSkeletonValidation {
+		return &mcpSkeletonValidation{OK: false, Steps: []mcpValidationStep{
+			{Step: "node_test", OK: false, Detail: "falha forçada pelo teste"},
+		}}
+	}
+	t.Cleanup(func() { validateSkeletonFn = prev })
+
+	forceArgs := skeletonScaffoldArgs("pack")
+	forceArgs["home"] = home
+	forceArgs["force"] = true // necessário: server já existe
+	res, out := callTool(t, cs, "gm_pack_mcp_scaffold", forceArgs)
+	if !res.IsError || !strings.Contains(out, "REVERTED") || !strings.Contains(out, "no changes persisted") {
+		t.Fatalf("esperava tool-error com declaração de rollback — isError=%v out=%s", res.IsError, out)
+	}
+	if got := fileHash(t, serverPath); got != serverHash {
+		t.Errorf("rollback do scaffold não restaurou mcp/server.js")
+	}
+	if got := fileHash(t, testPath); got != testHash {
+		t.Errorf("rollback do scaffold não restaurou mcp/server.test.mjs")
+	}
+	if got := fileHash(t, toolPath); got != toolHash {
+		t.Errorf("rollback do scaffold não restaurou mcp/tools/ocr_image.js")
+	}
+
+	// devolve a validação real → o force volta a aplicar
+	validateSkeletonFn = prev
+	if res, out = callTool(t, cs, "gm_pack_mcp_scaffold", forceArgs); res.IsError {
+		t.Errorf("scaffold com validação real deveria passar após o rollback: %s", out)
 	}
 }

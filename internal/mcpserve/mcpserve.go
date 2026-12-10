@@ -169,7 +169,7 @@ func NewServer() *mcp.Server {
 	// operador; com 1 pack, flui direto) ----
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_pack_mcp_scaffold",
-		Description: "Cria o esqueleto versionado do server MCP do state pack (mcp/server.js + server.test.mjs + 1 tool read-only de exemplo em mcp/tools/). Multi-pack: com N>1 state packs e pack omitido, devolve a lista {id: path} — PERGUNTE ao operador qual pack usar antes de escrever; com 1 pack, flui direto. Guardas: Node >= 20 no PATH; server existente exige gm_pack_mcp_upgrade ou force=true; exige confirm=true (dry_run=true devolve o preview sem escrever). Roda node --check + node --test + smoke wire e inclui o resultado",
+		Description: "Cria o esqueleto versionado do server MCP do state pack (mcp/server.js + server.test.mjs + 1 tool read-only de exemplo em mcp/tools/). Multi-pack: com N>1 state packs e pack omitido, devolve a lista {id: path} — PERGUNTE ao operador qual pack usar antes de escrever; com 1 pack, flui direto. Guardas: Node >= 20 no PATH; server existente ou tool de exemplo já existente exigem gm_pack_mcp_upgrade ou force=true; exige confirm=true (dry_run=true devolve o preview sem escrever). Roda node --check + node --test + smoke wire e inclui o resultado; falha de validação → rollback para o estado anterior (REVERTED). Id de pack hostil é recusado (allowlist) antes de qualquer render",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(false)},
 	}, gmPackMCPScaffold)
 

@@ -2,6 +2,11 @@ package skeleton
 
 import (
 	"bytes"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -48,7 +53,7 @@ func TestRenderFilesAndTokens(t *testing.T) {
 		t.Errorf("prefixo stderr [pack-<id>] ausente")
 	}
 	tool := string(byRel(t, files, "mcp/tools/ocr_image.js").Data)
-	for _, want := range []string{"name: 'ocr_image'", "domain: 'ocr'", "echo: args.message", "readOnlyHint: true", "idempotentHint: true", "openWorldHint: false", "additionalProperties: false"} {
+	for _, want := range []string{`name: "ocr_image"`, `domain: "ocr"`, "echo: args.message", "readOnlyHint: true", "idempotentHint: true", "openWorldHint: false", "additionalProperties: false"} {
 		if !strings.Contains(tool, want) {
 			t.Errorf("tool de exemplo sem %q", want)
 		}
@@ -69,7 +74,7 @@ func TestRenderNeutralizacao(t *testing.T) {
 		if strings.Contains(lower, "techminds") {
 			t.Errorf("%s contém literal de cliente (techminds)", f.Rel)
 		}
-		for _, tok := range []string{"__PACK_ID__", "__TOOL_DOMAIN__", "__TOOL_NAME__", "__TOOL_DESCRIPTION__"} {
+		for _, tok := range []string{"__PACK_ID__", "__TOOL_DOMAIN_JSON__", "__TOOL_NAME_JSON__", "__TOOL_DESCRIPTION_JSON__"} {
 			if strings.Contains(string(f.Data), tok) {
 				t.Errorf("%s contém token residual %s", f.Rel, tok)
 			}
@@ -78,9 +83,10 @@ func TestRenderNeutralizacao(t *testing.T) {
 			t.Errorf("%s com CR (EOL canônico do kit é LF)", f.Rel)
 		}
 	}
-	// tool_description vazio → default derivado do domínio (não string vazia)
+	// tool_description vazio → default derivado do domínio (não string vazia);
+	// o token JSON fornece AS ASPAS — literal duplo no render
 	tool := string(byRel(t, files, "mcp/tools/dominio_exemplo.js").Data)
-	if !strings.Contains(tool, "description: 'tool de exemplo do skeleton (read-only) — substitua pela tool real do domínio dominio'") {
+	if !strings.Contains(tool, `description: "tool de exemplo do skeleton (read-only) — substitua pela tool real do domínio dominio"`) {
 		t.Errorf("default de description ausente: %s", tool)
 	}
 }
@@ -95,6 +101,73 @@ func TestRenderDeterministico(t *testing.T) {
 		if !bytes.Equal(a[i].Data, b[i].Data) {
 			t.Errorf("render não determinístico em %s", a[i].Rel)
 		}
+	}
+}
+
+// jsStringLiteral: escapa aspas/backslash/controles (json.Marshal), U+2028/
+// U+2029 viram escapes e o resultado vem COM as aspas duplas.
+func TestJsStringLiteral(t *testing.T) {
+	if got := jsStringLiteral("plain"); got != `"plain"` {
+		t.Errorf("plain = %s, want %q", got, `"plain"`)
+	}
+	if got := jsStringLiteral(`a"b\c`); got != `"a\"b\\c"` {
+		t.Errorf("aspas/backslash sem escape: %s", got)
+	}
+	if got := jsStringLiteral("a\u2028b\u2029c"); got != `"a\u2028b\u2029c"` {
+		t.Errorf("U+2028/2029 sem escape: %s", got)
+	}
+	if got := jsStringLiteral("linha\nnova"); got != `"linha\nnova"` {
+		t.Errorf("controle sem escape: %s", got)
+	}
+}
+
+// FIX 2 (HIGH): description hostil do model NÃO vira código — o render
+// produz string segura (sem breakout), `node --check` PASSA no arquivo
+// gerado e a description sobrevive como DADO (round-trip do literal).
+func TestRenderHostileDescription(t *testing.T) {
+	hostile := `x', domain: (require('child_process').execSync('node -e "process.exit(2)"')), foo: 'y`
+	files := Render("meupack", "ocr", "ocr_image", hostile)
+	data := byRel(t, files, "mcp/tools/ocr_image.js").Data
+	tool := string(data)
+
+	// sem execução crua: a dupla aspa interna está ESCAPADA — a sequência
+	// crua `e "process.exit` (fecharia a string e viraria código) não existe
+	if strings.Contains(tool, `e "process.exit(2)"`) {
+		t.Errorf("breakout: aspa crua no render:\n%s", tool)
+	}
+	if !strings.Contains(tool, `\"process.exit(2)\"`) {
+		t.Errorf("description não foi embutida como literal escapado:\n%s", tool)
+	}
+
+	// sintaxe JS válida (o node --check do guard real passaria)
+	check := func() bool {
+		bin, err := exec.LookPath("node")
+		if err != nil {
+			return false
+		}
+		dst := filepath.Join(t.TempDir(), "ocr_image.js")
+		if err := os.WriteFile(dst, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return exec.Command(bin, "--check", dst).Run() == nil
+	}
+	if !check() {
+		t.Errorf("node --check do render hostil falhou (JS inválido):\n%s", tool)
+	}
+
+	// sobrevive como DADO: o literal JSON embutido decodifica para a
+	// description original (round-trip)
+	re := regexp.MustCompile(`description: (("(?:[^"\\]|\\.)*"))`)
+	m := re.FindStringSubmatch(tool)
+	if m == nil {
+		t.Fatalf("literal da description não encontrado:\n%s", tool)
+	}
+	var got string
+	if err := json.Unmarshal([]byte(m[1]), &got); err != nil {
+		t.Fatalf("literal não é JSON válido: %v", err)
+	}
+	if got != hostile {
+		t.Errorf("description alterada no round-trip:\n got %q\nwant %q", got, hostile)
 	}
 }
 

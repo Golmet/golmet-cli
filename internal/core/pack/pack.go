@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -17,6 +18,18 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
 	"github.com/Golmet/golmet-cli/internal/core/source"
 )
+
+// IDPattern — allowlist do id do pack (fonte única: ParseSpec valida e os
+// consumidores de segurança re-checam). O id vira nome de server JS
+// (`pack-<id>`), path de cache e chave de registro — só lowercase/dígitos/
+// hífen/underscore, começando com alfanumérico: nada que quebre string,
+// template literal ou path.
+const IDPattern = `^[a-z0-9][a-z0-9_-]+$`
+
+var idPatternRe = regexp.MustCompile(IDPattern)
+
+// ValidID — true quando o id casa com a allowlist IDPattern.
+func ValidID(id string) bool { return idPatternRe.MatchString(id) }
 
 type Spec struct {
 	ID           string   `json:"id"`
@@ -94,6 +107,12 @@ func ParseSpec(data []byte) (Spec, error) {
 	}
 	if s.ID == "" {
 		return s, fmt.Errorf("pack.yaml sem id")
+	}
+	// segurança (HIGH): o id vira nome de server JS (`pack-<id>`), path de
+	// cache e interpolação de template — sem allowlist, um id hostil
+	// quebra/executa no module-load do server gerado
+	if !ValidID(s.ID) {
+		return s, fmt.Errorf("id %q fora do padrão permitido %s (lowercase, dígitos, hífen/underscore — começa com alfanumérico)", s.ID, IDPattern)
 	}
 	if s.Version == "" {
 		return s, fmt.Errorf("pack %s sem version", s.ID)

@@ -483,20 +483,21 @@ type previousFile struct {
 	existed bool
 }
 
-// snapshotPair — captura o estado pré-escrita dos 2 arquivos do skeleton
-// (server.js sempre existe — o guard de server-ausente roda antes).
-func snapshotPair(dir string) map[string]previousFile {
-	snap := make(map[string]previousFile, 2)
-	for _, rel := range []string{"mcp/server.js", "mcp/server.test.mjs"} {
+// snapshotFiles — captura o estado pré-escrita dos arquivos alvo (paridade
+// scaffold/upgrade: o upgrade passa os 2 arquivos do skeleton, o scaffold
+// os 3 do Render; inexistente → existed=false e o restore remove).
+func snapshotFiles(dir string, rels []string) map[string]previousFile {
+	snap := make(map[string]previousFile, len(rels))
+	for _, rel := range rels {
 		data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(rel)))
 		snap[rel] = previousFile{data: data, existed: err == nil}
 	}
 	return snap
 }
 
-// restorePair — rollback: devolve cada arquivo ao estado do snapshot
+// restoreFiles — rollback: devolve cada arquivo ao estado do snapshot
 // (inexistente antes → removido do disco).
-func restorePair(dir string, snap map[string]previousFile) error {
+func restoreFiles(dir string, snap map[string]previousFile) error {
 	for rel, prev := range snap {
 		dst := filepath.Join(dir, filepath.FromSlash(rel))
 		if !prev.existed {
@@ -510,6 +511,17 @@ func restorePair(dir string, snap map[string]previousFile) error {
 		}
 	}
 	return nil
+}
+
+// validateSkeletonPackID — defesa em profundidade (HIGH de injeção): o id
+// alimenta interpolação de template JS (`pack-<id>` em SERVER_INFO/stderr)
+// e nome de server — re-valida a allowlist ANTES de qualquer Render (a tool
+// não confia no ParseSpec sozinho: o parse pode evoluir, a tool não).
+func validateSkeletonPackID(loc, id string) error {
+	if pack.ValidID(id) {
+		return nil
+	}
+	return fmt.Errorf("%s", i18n.T(loc, "mcp_pack_id_invalid", id, pack.IDPattern))
 }
 
 // writeSkeletonFiles grava os arquivos renderizados (cria mcp/tools).
@@ -553,6 +565,13 @@ func gmPackMCPScaffold(ctx context.Context, req *mcp.CallToolRequest, in mcpScaf
 		return nil, mcpScaffoldOut{}, perr
 	}
 
+	// defesa em profundidade (HIGH): o id alimenta interpolação de template
+	// JS e nome de server — re-valida a allowlist ANTES de qualquer Render
+	// (a tool não confia no ParseSpec sozinho)
+	if terr := validateSkeletonPackID(loc, packID); terr != nil {
+		return toolError("%s", terr.Error()), mcpScaffoldOut{}, nil
+	}
+
 	// validação de domain/tool_name — tool_name deve casar ^<domain>_[a-z][a-z0-9_]*$
 	domain := strings.TrimSpace(in.Domain)
 	if !domainRe.MatchString(domain) {
@@ -563,6 +582,23 @@ func gmPackMCPScaffold(ctx context.Context, req *mcp.CallToolRequest, in mcpScaf
 		return toolError("%s", i18n.T(loc, "mcp_scaffold_tool_name_invalid", in.ToolName, expected)), mcpScaffoldOut{}, nil
 	}
 
+	// guardas de existência ANTES do node (checks de fs são baratos e o
+	// erro acionável independe do runtime)
+	serverPath := filepath.Join(dir, "mcp", "server.js")
+	if !in.Force {
+		if _, serr := os.Stat(serverPath); serr == nil {
+			return toolError("%s", i18n.T(loc, "mcp_scaffold_server_exists", packID)), mcpScaffoldOut{}, nil
+		}
+	}
+	// guarda: a tool de exemplo já existe → recusa sem force (o force
+	// sobrescreve — e o rollback da validação restaura o arquivo anterior)
+	toolRel := "mcp/tools/" + in.ToolName + ".js"
+	if !in.Force {
+		if _, terr := os.Stat(filepath.Join(dir, filepath.FromSlash(toolRel))); terr == nil {
+			return toolError("%s", i18n.T(loc, "mcp_scaffold_tool_exists", toolRel)), mcpScaffoldOut{}, nil
+		}
+	}
+
 	// guarda node ≥ 20 (o server precisa de Node para rodar e ser validado)
 	nodeVersion, nodeMajor, nodePresent := nodeVersionReport()
 	if !nodePresent {
@@ -570,14 +606,6 @@ func gmPackMCPScaffold(ctx context.Context, req *mcp.CallToolRequest, in mcpScaf
 	}
 	if nodeMajor < nodeMinMajor {
 		return toolError("%s", i18n.T(loc, "mcp_scaffold_node_old", nodeVersion, nodeMajor)), mcpScaffoldOut{}, nil
-	}
-
-	// guarda server existente (sobre escrita sem force)
-	serverPath := filepath.Join(dir, "mcp", "server.js")
-	if !in.Force {
-		if _, serr := os.Stat(serverPath); serr == nil {
-			return toolError("%s", i18n.T(loc, "mcp_scaffold_server_exists", packID)), mcpScaffoldOut{}, nil
-		}
 	}
 
 	// guarda confirm (dry_run é o preview honesto)
@@ -599,6 +627,10 @@ func gmPackMCPScaffold(ctx context.Context, req *mcp.CallToolRequest, in mcpScaf
 		}, nil
 	}
 
+	// snapshot para o rollback (paridade com o upgrade): os 3 arquivos alvo
+	// no estado anterior (inexistente → o restore remove)
+	snap := snapshotFiles(dir, rels)
+
 	written, werr := writeSkeletonFiles(dir, rendered)
 	if werr != nil {
 		return nil, mcpScaffoldOut{}, werr
@@ -610,7 +642,12 @@ func gmPackMCPScaffold(ctx context.Context, req *mcp.CallToolRequest, in mcpScaf
 		NodeVersion: nodeVersion, Validation: validation,
 	}
 	if !validation.OK {
-		return toolError("%s", i18n.T(loc, "mcp_scaffold_validation_failed", validationSummary(validation))), out, nil
+		// rollback (paridade com o upgrade): restaura os 3 arquivos ao
+		// snapshot (inexistente antes → removido) e declara a reversão
+		if rerr := restoreFiles(dir, snap); rerr != nil {
+			return nil, mcpScaffoldOut{}, rerr
+		}
+		return toolError("%s", i18n.T(loc, "mcp_scaffold_reverted", validationSummary(validation))), out, nil
 	}
 	return nil, out, nil
 }
@@ -715,6 +752,11 @@ func gmPackMCPUpgrade(ctx context.Context, req *mcp.CallToolRequest, in mcpUpgra
 	if perr != nil {
 		return nil, mcpUpgradeOut{}, perr
 	}
+	// defesa em profundidade (HIGH): mesma allowlist do scaffold — o id
+	// alimenta interpolação de template JS; re-checa antes de qualquer Render
+	if terr := validateSkeletonPackID(loc, packID); terr != nil {
+		return toolError("%s", terr.Error()), mcpUpgradeOut{}, nil
+	}
 	serverPath := filepath.Join(dir, "mcp", "server.js")
 	current, rerr := os.ReadFile(serverPath)
 	if rerr != nil {
@@ -770,7 +812,7 @@ func gmPackMCPUpgrade(ctx context.Context, req *mcp.CallToolRequest, in mcpUpgra
 
 	// snapshot para o rollback: o estado anterior FUNCIONAVA — a troca que
 	// quebrar a validação não pode persistir
-	snap := snapshotPair(dir)
+	snap := snapshotFiles(dir, filesReplaced)
 
 	// regenera SOMENTE server.js + server.test.mjs — mcp/tools/** intocado.
 	// O domain/toolName da tool de exemplo só existem no 3º arquivo do
@@ -796,7 +838,7 @@ func gmPackMCPUpgrade(ctx context.Context, req *mcp.CallToolRequest, in mcpUpgra
 	if !validation.OK {
 		// rollback: restaura os 2 arquivos ao snapshot (inexistente antes →
 		// removido) e declara a reversão no tool-error
-		if rerr := restorePair(dir, snap); rerr != nil {
+		if rerr := restoreFiles(dir, snap); rerr != nil {
 			return nil, mcpUpgradeOut{}, rerr
 		}
 		return toolError("%s", i18n.T(loc, "mcp_upgrade_reverted", validationSummary(validation))), out, nil
