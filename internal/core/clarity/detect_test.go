@@ -36,6 +36,52 @@ func TestWeakPhraseMetricAnchor(t *testing.T) {
 	if len(d.WeakPhrases) != 1 || d.WeakPhrases[0].Occurrences != 2 {
 		t.Fatalf("ocorrências consolidadas: %+v", d.WeakPhrases)
 	}
+
+	// REFINAMENTO da âncora (janela = mesma frase, âncora qualifica o
+	// termo): dígito de substantivo de contagem NÃO suprime
+	d = AnalyzeText("Se o usuário solicitar exportação, o sistema deve gerar um CSV adequado com os dados necessários no mínimo em 3 formatos.")
+	if len(d.WeakPhrases) != 1 || d.WeakPhrases[0].Term != "adequado" {
+		t.Fatalf("dígito de contagem ('3 formatos') não deveria ancorar 'adequado': %+v", d.WeakPhrases)
+	}
+
+	// quantificação imediata ancora: "no mínimo" seguido do valor
+	// ("em 3" a 2 tokens) suprime o termo quantificador; o termo distante
+	// ("adequada") continua flagged
+	d = AnalyzeText("Exportação adequada com no mínimo em 3 formatos aceitos")
+	if len(d.WeakPhrases) != 1 || d.WeakPhrases[0].Term != "adequada" {
+		t.Fatalf("quantificação imediata deveria ancorar só o quantificador: %+v", d.WeakPhrases)
+	}
+
+	// dígito adjacente a unidade SUPRIME ("1 m")
+	d = AnalyzeText("Tolerância de tamanho adequado: 12 +/- 1 m")
+	if len(d.WeakPhrases) != 0 {
+		t.Fatalf("âncora de unidade ('1 m') deveria suprimir: %+v", d.WeakPhrases)
+	}
+
+	// dígito colado em unidade SUPRIME ("200ms")
+	d = AnalyzeText("Resposta adequada em até 200ms sob carga")
+	if len(d.WeakPhrases) != 0 {
+		t.Fatalf("âncora composta ('200ms') deveria suprimir: %+v", d.WeakPhrases)
+	}
+
+	// fim de frase corta a janela: dígito da frase seguinte não ancora
+	d = AnalyzeText("Resumo adequado. Depois, 3 itens entram na lista.")
+	if len(d.WeakPhrases) != 1 || d.WeakPhrases[0].Term != "adequado" {
+		t.Fatalf("dígito da frase seguinte não deveria ancorar: %+v", d.WeakPhrases)
+	}
+
+	// trade-off documentado: quantificação por substantivo de contagem
+	// ("10 usuários") não ancora — finding advisory, o juiz decide
+	d = AnalyzeText("O máximo deve ser 10 usuários por sala")
+	if len(d.WeakPhrases) != 1 || d.WeakPhrases[0].Term != "máximo" {
+		t.Fatalf("trade-off de contagem ('10 usuários'): %+v", d.WeakPhrases)
+	}
+
+	// ponto decimal não corta a frase ("200.5" — ponto seguido de dígito)
+	d = AnalyzeText("Latência adequada: p95 < 200.5 ms no pico")
+	if len(d.WeakPhrases) != 0 {
+		t.Fatalf("ponto decimal não deveria cortar a janela: %+v", d.WeakPhrases)
+	}
 }
 
 // Word boundary unicode: termo com acento casa (com case folding

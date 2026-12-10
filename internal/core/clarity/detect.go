@@ -110,15 +110,36 @@ var verifiableTokenRes = func() map[string]*regexp.Regexp {
 // veredito (e fora da rubrica v1: sem peso, sem suggest_markings).
 const verifiableNote = "heurística de âncoras — ausência de âncora não prova inverificabilidade"
 
-// metricAnchorChars e metricAnchorTokens — exceção de âncora de métrica
-// do P-03: termo seguido (até 12 tokens) de dígito/:</>/% tem métrica
-// ou condição anexa e NÃO é ocorrência de vagueza (ex.: "adequado:
-// p95 < 200 ms"). Janela fina e declarada — o finding continua sujeito
-// a revisão.
+// metricAnchor* — exceção de âncora de métrica do P-03, REFINADA: o
+// dígito precisa QUALIFICAR o termo. Janela = mesma frase após o termo
+// (para em .!? seguido de espaço/fim; cap de 30 tokens) e a âncora é
+// metricamente flavored: ":<>%" no token, dígito colado em unidade
+// ("200ms", "12kg") ou dígito puro adjacente a token de unidade
+// ("200 ms", "± 1 m"). Trade-off declarado: quantificação por
+// substantivo de contagem ("máximo de 10 usuários") NÃO ancora — o
+// finding segue advisory (o juiz vê o span e decide). Finding continua
+// sujeito a revisão.
 const (
-	metricAnchorChars  = ":<>%"
-	metricAnchorTokens = 12
+	metricAnchorTokens    = 30
+	metricAnchorChars     = ":<>%"
+	metricAnchorStopRunes = ".!?\n"
 )
+
+// metricUnits — unidades reconhecidas pela âncora de métrica refinada
+// (lowercase, sem pontuação — o token é trimado antes da consulta).
+// Lista declarada e expansível (mesma política do léxico: base T1,
+// severidade Low para vocabulário incompleto).
+var metricUnits = map[string]bool{
+	"ms": true, "s": true, "min": true, "h": true, "%": true,
+	"m": true, "km": true, "cm": true, "mm": true,
+	"kg": true, "g": true, "mg": true, "px": true, "pt": true,
+	"byte": true, "bytes": true, "kb": true, "mb": true, "gb": true, "tb": true,
+	"r$": true, "us$": true, "$": true, "reais": true, "centavos": true,
+	"hora": true, "horas": true, "dia": true, "dias": true,
+	"semana": true, "semanas": true, "mês": true, "meses": true,
+	"ano": true, "anos": true, "segundo": true, "segundos": true,
+	"minuto": true, "minutos": true, "°c": true,
+}
 
 // Detectores EARS (P-04) — flags estruturais por padrão declarado. No
 // padrão EARS, pré-condição e gatilho são OPCIONAIS; sujeito e ação
@@ -449,19 +470,81 @@ func detectWeakPhrases(text string) []WeakPhrase {
 	return out
 }
 
-// metricAnchored — dígito/:</>/% nos 12 tokens seguintes ancoram
-// métrica ou condição (exceção declarada do P-03).
+// metricAnchored — âncora de métrica REFINADA (exceção declarada do
+// P-03): janela = mesma frase após o termo; ancora quando o token tem
+// ":<>%", é dígito+unidade colados ("200ms") ou dígito puro adjacente
+// a token de unidade ("200 ms"). Dígito de substantivo de contagem
+// ("3 formatos") não ancora — trade-off documentado no consts acima.
 func metricAnchored(rest string) bool {
-	tokens := strings.Fields(rest)
+	tokens := strings.Fields(sentenceWindow(rest))
 	if len(tokens) > metricAnchorTokens {
 		tokens = tokens[:metricAnchorTokens]
 	}
-	for _, tok := range tokens {
-		if strings.ContainsAny(tok, metricAnchorChars) || strings.IndexFunc(tok, unicode.IsDigit) >= 0 {
+	trimSet := ".,;:!?()[]{}\"'—–"
+	for i, raw := range tokens {
+		if strings.ContainsAny(raw, metricAnchorChars) {
+			return true
+		}
+		trimmed := strings.ToLower(strings.Trim(raw, trimSet))
+		if trimmed == "" {
+			continue
+		}
+		// quantificação imediata: dígito nos 2 tokens seguintes ao
+		// termo ancora ("no mínimo em 3", "máximo de 10") — o termo
+		// quantificador é o próprio qualificador do valor
+		if i < 2 && strings.IndexFunc(trimmed, func(r rune) bool { return !unicode.IsDigit(r) }) == -1 {
+			return true
+		}
+		if digitUnitAnchor(trimmed, prevTrimmed(tokens, i, trimSet), nextTrimmed(tokens, i, trimSet)) {
 			return true
 		}
 	}
 	return false
+}
+
+// sentenceWindow — recorta no fim da frase (.!? seguido de espaço ou
+// fim do texto) para a âncora não pular de oração; ponto decimal
+// ("200.5") não corta — o dígito seguinte não é espaço.
+func sentenceWindow(rest string) string {
+	runes := []rune(rest)
+	for i, r := range runes {
+		if strings.ContainsRune(metricAnchorStopRunes, r) {
+			if i+1 >= len(runes) {
+				return rest[:i]
+			}
+			if unicode.IsSpace(runes[i+1]) {
+				return rest[:i]
+			}
+		}
+	}
+	return rest
+}
+
+// prevTrimmed/nextTrimmed — vizinho do token i já trimado e em
+// minúsculas (para a consulta à tabela de unidades).
+func prevTrimmed(tokens []string, i int, trimSet string) string {
+	if i == 0 {
+		return ""
+	}
+	return strings.ToLower(strings.Trim(tokens[i-1], trimSet))
+}
+
+func nextTrimmed(tokens []string, i int, trimSet string) string {
+	if i+1 >= len(tokens) {
+		return ""
+	}
+	return strings.ToLower(strings.Trim(tokens[i+1], trimSet))
+}
+
+// digitUnitAnchor — dígito puro adjacente a unidade ("200 ms", "1 m")
+// ou dígito com unidade colada ("200ms", "12kg"): o restante do token
+// após os dígitos precisa ser exatamente uma unidade da tabela.
+func digitUnitAnchor(trimmed, prev, next string) bool {
+	first := strings.IndexFunc(trimmed, func(r rune) bool { return !unicode.IsDigit(r) })
+	if first == -1 {
+		return metricUnits[prev] || metricUnits[next]
+	}
+	return metricUnits[trimmed[first:]]
 }
 
 // excerptAround — janela de contexto ao redor do match (evidência
