@@ -173,7 +173,7 @@ func NewServer() *mcp.Server {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_score_ambiguity",
-		Description: "Ambiguity score + deterministic analysis for a gm-clarify requirement item (v2). Inputs (at least one): text — max 20000 runes, deterministic detectors (versioned PT-BR/EN weak-phrase lexicon with metric-anchor exception, EARS structural flags, singularity, verifiability anchor heuristic) + suggest_markings; markings — 1..10 replicated judges (majority per criterion, tie = fail-closed with divergent_criteria); legacy c1..c5 booleans = 1 judge, v1-compatible. With markings: v1 score block (rubric v1: weights 30/25/20/15/10, threshold 70 → rn_candidate | pend_followup) + judge aggregation. Optional compact=true is a DRY mode: returns only score/classification/action/divergent info (omits the criteria echo, hit/miss lists, missing_points, the deterministic/analysis blocks and suggest_markings) — token economy; full analysis lives in the default mode. Pure functions, no workspace, no confirm",
+		Description: "Ambiguity score (0-100, rubric v1: 5 criteria, threshold 70) + deterministic analysis for a requirement item. The agent judges C1-C5; the CLI guarantees the arithmetic. Inputs (at least one): text (deterministic analysis), markings (replicated judges) or legacy c1..c5; compact=true = dry output. Pure functions, no workspace, no confirm",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmScoreAmbiguity)
 
@@ -938,12 +938,12 @@ func mustJSONSummary(m map[string]int) string {
 type scoreAmbiguityParams struct {
 	Text     string                  `json:"text,omitempty" jsonschema:"texto do requisito (PT-BR/EN) para os detectores determinísticos: weak phrases com âncora de métrica (P-03), estrutura EARS (P-04), singularidade de modais e verificabilidade por âncoras (P-05); cap de 20000 runes — divida requisitos maiores"`
 	Markings []clarity.JudgeMarkings `json:"markings,omitempty" jsonschema:"1..10 juízes replicados (P-08); cada item exige o set completo c1..c5"`
-	Compact  bool                    `json:"compact,omitempty" jsonschema:"dry mode: omit the criteria echo, hit/miss lists and the deterministic/analysis blocks — returns only score/classification/action/divergent info (token economy)"`
-	C1       *bool                   `json:"c1,omitempty" jsonschema:"C1 met: explicit business rule (describes condition AND action, not just the what)"`
-	C2       *bool                   `json:"c2,omitempty" jsonschema:"C2 met: vague terms defined (no fast/suitable/automatically without metric, condition or reference)"`
-	C3       *bool                   `json:"c3,omitempty" jsonschema:"C3 met: edge cases covered or clearly not applicable (empty, duplicate, out of range, null)"`
-	C4       *bool                   `json:"c4,omitempty" jsonschema:"C4 met: clear actor/origin (who performs the action and/or where the data comes from is identified)"`
-	C5       *bool                   `json:"c5,omitempty" jsonschema:"C5 met: no conflict with existing REQUIREMENTS.md/checkpoints (conflict already tracked as an open PEND is not penalized again)"`
+	Compact  bool                    `json:"compact,omitempty" jsonschema:"modo seco: só score/classificação/action/divergente"`
+	C1       *bool                   `json:"c1,omitempty" jsonschema:"C1: regra explícita (legado = 1 juiz)"`
+	C2       *bool                   `json:"c2,omitempty" jsonschema:"C2: sem termo vago (legado)"`
+	C3       *bool                   `json:"c3,omitempty" jsonschema:"C3: casos de borda (legado)"`
+	C4       *bool                   `json:"c4,omitempty" jsonschema:"C4: ator/origem (legado)"`
+	C5       *bool                   `json:"c5,omitempty" jsonschema:"C5: sem conflito (legado)"`
 }
 
 // gmScoreAmbiguity — wrapper fino do clarity.RunV2 (funções puras: sem

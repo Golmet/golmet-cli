@@ -281,11 +281,11 @@ type SuggestMarkings struct {
 // Campos sem omitempty → required no schema do item gerado pelo SDK:
 // set incompleto vira tool-error na validação do input.
 type JudgeMarkings struct {
-	C1 bool `json:"c1" jsonschema:"C1 met: explicit business rule (describes condition AND action, not just the what)"`
-	C2 bool `json:"c2" jsonschema:"C2 met: vague terms defined (no vague term without metric, condition or reference)"`
-	C3 bool `json:"c3" jsonschema:"C3 met: edge cases covered or clearly not applicable (empty, duplicate, out of range, null)"`
-	C4 bool `json:"c4" jsonschema:"C4 met: clear actor/origin (who performs the action and/or where the data comes from)"`
-	C5 bool `json:"c5" jsonschema:"C5 met: no conflict with existing requirements/checkpoints"`
+	C1 bool `json:"c1" jsonschema:"C1: regra explícita (condição+ação)"`
+	C2 bool `json:"c2" jsonschema:"C2: sem termo vago sem métrica/condição"`
+	C3 bool `json:"c3" jsonschema:"C3: casos de borda cobertos"`
+	C4 bool `json:"c4" jsonschema:"C4: ator/origem claro"`
+	C5 bool `json:"c5" jsonschema:"C5: sem conflito com existente"`
 }
 
 // CriterionAggregate é a linha por critério da agregação de juízes

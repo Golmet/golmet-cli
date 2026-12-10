@@ -62,17 +62,20 @@ This changelog is **generated automatically by
   restante precisa ser unidade da tabela; "3formatos" segue sem
   ancorar); lacunas do léxico PT (gaps nomeados na revisão —
   "significativamente", "fácil"/"fáceis" solo com a frase fixa
-  "fácil de usar" preservada, femininos plurais dos quantificadores
-  "muitas"/"algumas"/"poucas"/"diversas" — e plurais faltantes das
-  famílias já presentes: aplicáveis, amigáveis, confiáveis, aceitáveis,
-  substanciais, ideais); modais plurais PT ("deverão", "devem",
-  "serão", "têm que", "precisam" — EARS (has_subject/has_action) e a
-  singularidade passam a funcionar para sujeito plural, "os usuários
-  devem..."); âncoras de verificabilidade em EN ("at least", "at
-  most", "according to", "measured", "reported", "listed",
-  "recorded"); ';' como fim de frase na janela de âncora de métrica
-  (o dígito da oração seguinte não ancora mais o termo anterior);
-  novo input opcional `compact` — omite o eco `criteria`[] e
-  `missing_points` (score, classificação, ação, hit/miss,
-  `deterministic` e `aggregation` permanecem; default `false` =
-  output inalterado, byte-a-byte).
+  substituída, "fácil de usar" preservada, femininos plurais dos
+  quantificadores "muitas"/"algumas"/"poucas"/"diversas" — e plurais
+  faltantes das famílias já presentes: aplicáveis, amigáveis,
+  confiáveis, aceitáveis, substanciais, ideais); modais plurais PT
+  ("deverão", "devem", "serão", "têm que", "precisam" — EARS
+  (has_subject/has_action) e a singularidade passam a funcionar para
+  sujeito plural, "os usuários devem..."); âncoras de
+  verificabilidade em EN ("at least", "at most", "according to",
+  "measured", "reported", "listed", "recorded"); ';' como fim de
+  frase na janela de âncora de métrica (o dígito da oração seguinte
+  não ancora mais o termo anterior); schema de catálogo enxuto na
+  tool; paralelismo por subagente na skill `gm-clarify` (1 subagente
+  por item, contexto isolado — julgamentos independentes); novo
+  input opcional `compact` — modo SECO, devolve só
+  score/classificação/action/divergente (omite o eco `criteria`[],
+  hit/miss, `deterministic` e a análise; default `false` = output
+  inalterado, byte-a-byte).

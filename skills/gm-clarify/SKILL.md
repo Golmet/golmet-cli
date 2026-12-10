@@ -83,6 +83,13 @@ como apoio ao julgamento dos critérios — a tool sugere, você decide. Use
 inativo): some manualmente pela tabela acima e siga o fluxo — declare no
 checkpoint que o cálculo foi manual.
 
+**Paralelismo (vários itens):** com 2+ itens, abra **subagentes paralelos —
+1 por item, contexto isolado** (julgamentos independentes entre itens, e o
+tempo total é o máximo individual, não a soma). Cada subagente recebe o item
++ o contexto de RNs acima, marca C1–C5 e chama a `gm_score_ambiguity`
+(`compact=true`); o orquestrador consolida os scores e follow-ups no
+checkpoint único. Com 1 item, julgue e chame direto, sem subagente.
+
 ### Limiar
 
 | Score | Classificação | Ação |
