@@ -173,7 +173,7 @@ func NewServer() *mcp.Server {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_score_ambiguity",
-		Description: "Ambiguity score + deterministic analysis for a gm-clarify requirement item (v2). Inputs (at least one): text — max 20000 runes, deterministic detectors (versioned PT-BR/EN weak-phrase lexicon with metric-anchor exception, EARS structural flags, singularity, verifiability anchor heuristic) + suggest_markings; markings — 1..10 replicated judges (majority per criterion, tie = fail-closed with divergent_criteria); legacy c1..c5 booleans = 1 judge, v1-compatible. With markings: v1 score block (rubric v1: weights 30/25/20/15/10, threshold 70 → rn_candidate | pend_followup) + judge aggregation. Optional compact=true omits the criteria[] echo and missing_points (score, classification, action, hit/miss, deterministic and aggregation are kept). Pure functions, no workspace, no confirm",
+		Description: "Ambiguity score + deterministic analysis for a gm-clarify requirement item (v2). Inputs (at least one): text — max 20000 runes, deterministic detectors (versioned PT-BR/EN weak-phrase lexicon with metric-anchor exception, EARS structural flags, singularity, verifiability anchor heuristic) + suggest_markings; markings — 1..10 replicated judges (majority per criterion, tie = fail-closed with divergent_criteria); legacy c1..c5 booleans = 1 judge, v1-compatible. With markings: v1 score block (rubric v1: weights 30/25/20/15/10, threshold 70 → rn_candidate | pend_followup) + judge aggregation. Optional compact=true is a DRY mode: returns only score/classification/action/divergent info (omits the criteria echo, hit/miss lists, missing_points, the deterministic/analysis blocks and suggest_markings) — token economy; full analysis lives in the default mode. Pure functions, no workspace, no confirm",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmScoreAmbiguity)
 
@@ -938,7 +938,7 @@ func mustJSONSummary(m map[string]int) string {
 type scoreAmbiguityParams struct {
 	Text     string                  `json:"text,omitempty" jsonschema:"texto do requisito (PT-BR/EN) para os detectores determinísticos: weak phrases com âncora de métrica (P-03), estrutura EARS (P-04), singularidade de modais e verificabilidade por âncoras (P-05); cap de 20000 runes — divida requisitos maiores"`
 	Markings []clarity.JudgeMarkings `json:"markings,omitempty" jsonschema:"1..10 juízes replicados (P-08); cada item exige o set completo c1..c5"`
-	Compact  bool                    `json:"compact,omitempty" jsonschema:"omit the criteria[] echo from the response (score/classification/action/hit/miss are kept)"`
+	Compact  bool                    `json:"compact,omitempty" jsonschema:"dry mode: omit the criteria echo, hit/miss lists and the deterministic/analysis blocks — returns only score/classification/action/divergent info (token economy)"`
 	C1       *bool                   `json:"c1,omitempty" jsonschema:"C1 met: explicit business rule (describes condition AND action, not just the what)"`
 	C2       *bool                   `json:"c2,omitempty" jsonschema:"C2 met: vague terms defined (no fast/suitable/automatically without metric, condition or reference)"`
 	C3       *bool                   `json:"c3,omitempty" jsonschema:"C3 met: edge cases covered or clearly not applicable (empty, duplicate, out of range, null)"`
@@ -977,13 +977,19 @@ func gmScoreAmbiguity(ctx context.Context, req *mcp.CallToolRequest, in scoreAmb
 	}
 	out := clarity.RunV2(in.Text, markings)
 	if in.Compact {
-		// modo compacto: omite o eco criteria[] ({id,met,weight} — o
-		// caller já enviou as marcações) e missing_points (derivável de
-		// criteria_miss); score/threshold/rubric_version/classification/
-		// action/criteria_hit/criteria_miss, deterministic e aggregation
-		// permanecem (o bloco deterministic nunca é omitido — é o valor
-		// da tool)
+		// modo compacto SECO (decisão do operador 10/12/2026 — medição
+		// A/B: a tool custou ~47% mais tokens na rodada): devolve o
+		// essencial — score/threshold/rubric_version/classification/
+		// action/divergent_criteria/aggregation.judges. Omite o eco
+		// criteria[], hit/miss, missing_points, o bloco deterministic
+		// completo e suggest_markings (a análise com evidência citada
+		// fica para o modo normal).
 		out.Criteria, out.MissingPoints = nil, nil
+		out.CriteriaHit, out.CriteriaMiss = nil, nil
+		out.Deterministic, out.SuggestMarkings = nil, nil
+		if out.Aggregation != nil {
+			out.Aggregation.PerCriterion = nil
+		}
 	}
 	return nil, out, nil
 }

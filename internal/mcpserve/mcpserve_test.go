@@ -845,20 +845,22 @@ func TestGmScoreAmbiguityCompactViaMCP(t *testing.T) {
 		return in
 	}
 
-	// compact=true (text + markings N=2) → aggregation presente +
-	// criteria/missing_points ausentes; o resto mantido
+	// compact=true (text + markings N=2) → modo SECO: aggregation
+	// presente (judges/divergent, sem per_criterion) + criteria/
+	// missing_points/hit/miss/deterministic/suggest_markings ausentes
 	_, out := callTool(t, cs, "gm_score_ambiguity", withFlag(true))
 	var payload map[string]json.RawMessage
 	if err := extractJSON(out, &payload); err != nil {
 		t.Fatalf("payload inválido: %v\n%s", err, out)
 	}
-	for _, absent := range []string{"criteria", "missing_points"} {
-		if _, ok := payload[absent]; ok {
+	for _, absent := range []string{"criteria", "missing_points", "criteria_hit",
+		"criteria_miss", "deterministic", "suggest_markings", "per_criterion"} {
+		if strings.Contains(out, `"`) && strings.Contains(out, `"`+absent+`"`) {
 			t.Errorf("compact=true deveria omitir %q: %s", absent, out)
 		}
 	}
 	for _, want := range []string{"score", "threshold", "rubric_version", "classification",
-		"action", "criteria_hit", "criteria_miss", "aggregation", "deterministic"} {
+		"action", "aggregation"} {
 		if _, ok := payload[want]; !ok {
 			t.Errorf("compact=true deveria manter %q: %s", want, out)
 		}
@@ -866,6 +868,12 @@ func TestGmScoreAmbiguityCompactViaMCP(t *testing.T) {
 	if !strings.Contains(out, `"judges":2`) {
 		t.Errorf("aggregation deveria permanecer no compacto: %s", out)
 	}
+	if strings.Contains(string(payload["aggregation"]), "per_criterion") {
+		t.Errorf("aggregation no compacto não deveria trazer per_criterion: %s", string(payload["aggregation"]))
+	}
+
+	// modo normal (compact=false) mantém deterministic, suggest_markings,
+	// criteria[] e hit/miss (verificado no payload full abaixo)
 
 	// compat: compact=false e compact ausente → byte-a-byte idênticos
 	// entre si e com o eco criteria[]/missing_points presente
@@ -878,7 +886,8 @@ func TestGmScoreAmbiguityCompactViaMCP(t *testing.T) {
 	if err := extractJSON(outAbsent, &full); err != nil {
 		t.Fatalf("payload inválido: %v\n%s", err, outAbsent)
 	}
-	for _, want := range []string{"criteria", "missing_points"} {
+	for _, want := range []string{"criteria", "missing_points", "deterministic",
+		"suggest_markings", "criteria_hit", "criteria_miss"} {
 		if _, ok := full[want]; !ok {
 			t.Errorf("default deveria manter %q: %s", want, outAbsent)
 		}
