@@ -821,3 +821,69 @@ func TestGmScoreAmbiguityTextCapViaMCP(t *testing.T) {
 		t.Errorf("20000 runes multibyte não deveria ser rejeitado (cap é em runes): %s", out)
 	}
 }
+
+// gm_score_ambiguity — modo compacto: compact=true omite o eco
+// criteria[] e missing_points (derivável de criteria_miss) e mantém
+// score/threshold/rubric_version/classification/action/criteria_hit/
+// criteria_miss + deterministic e aggregation (o bloco deterministic
+// nunca é omitido — é o valor da tool). compact=false/ausente é
+// byte-a-byte idêntico ao comportamento sem o flag.
+func TestGmScoreAmbiguityCompactViaMCP(t *testing.T) {
+	cs := session(t, context.Background())
+	base := map[string]any{
+		"text": "O sistema deve exibir o resumo adequado",
+		"markings": []map[string]bool{
+			{"c1": true, "c2": false, "c3": true, "c4": true, "c5": true},
+			{"c1": true, "c2": false, "c3": true, "c4": true, "c5": true},
+		},
+	}
+	withFlag := func(v bool) map[string]any {
+		in := map[string]any{"compact": v}
+		for k, val := range base {
+			in[k] = val
+		}
+		return in
+	}
+
+	// compact=true (text + markings N=2) → aggregation presente +
+	// criteria/missing_points ausentes; o resto mantido
+	_, out := callTool(t, cs, "gm_score_ambiguity", withFlag(true))
+	var payload map[string]json.RawMessage
+	if err := extractJSON(out, &payload); err != nil {
+		t.Fatalf("payload inválido: %v\n%s", err, out)
+	}
+	for _, absent := range []string{"criteria", "missing_points"} {
+		if _, ok := payload[absent]; ok {
+			t.Errorf("compact=true deveria omitir %q: %s", absent, out)
+		}
+	}
+	for _, want := range []string{"score", "threshold", "rubric_version", "classification",
+		"action", "criteria_hit", "criteria_miss", "aggregation", "deterministic"} {
+		if _, ok := payload[want]; !ok {
+			t.Errorf("compact=true deveria manter %q: %s", want, out)
+		}
+	}
+	if !strings.Contains(out, `"judges":2`) {
+		t.Errorf("aggregation deveria permanecer no compacto: %s", out)
+	}
+
+	// compat: compact=false e compact ausente → byte-a-byte idênticos
+	// entre si e com o eco criteria[]/missing_points presente
+	_, outFalse := callTool(t, cs, "gm_score_ambiguity", withFlag(false))
+	_, outAbsent := callTool(t, cs, "gm_score_ambiguity", base)
+	if outFalse != outAbsent {
+		t.Errorf("compact=false divergiu do default (ausente):\n false  %s\n absent %s", outFalse, outAbsent)
+	}
+	var full map[string]json.RawMessage
+	if err := extractJSON(outAbsent, &full); err != nil {
+		t.Fatalf("payload inválido: %v\n%s", err, outAbsent)
+	}
+	for _, want := range []string{"criteria", "missing_points"} {
+		if _, ok := full[want]; !ok {
+			t.Errorf("default deveria manter %q: %s", want, outAbsent)
+		}
+	}
+	if len(full) == len(payload) {
+		t.Errorf("compact deveria ter menos chaves que o default (%d): %s", len(full), out)
+	}
+}

@@ -490,3 +490,184 @@ func TestSuggestMarkings(t *testing.T) {
 		t.Fatalf("texto limpo não deveria sugerir: %+v", sm)
 	}
 }
+
+// Decimal com unidade colada ancora (varredura final): o token começa
+// com PARTE NUMÉRICA (dígitos + ponto interior) e o restante é unidade
+// da tabela ("2.5kg", "200.5ms"); sufixo não-unidade ("3formatos") não
+// ancora; inteiro colado ("12kg") continua ancorando.
+func TestWeakPhraseDecimalGluedUnit(t *testing.T) {
+	// decimal colado em unidade SUPRIME ("2.5kg")
+	d := AnalyzeText("Peso adequado em até 2.5kg sob carga")
+	if len(d.WeakPhrases) != 0 {
+		t.Fatalf("decimal colado em unidade ('2.5kg') deveria suprimir: %+v", d.WeakPhrases)
+	}
+
+	// decimal colado em unidade SUPRIME ("200.5ms"), sem ':' na janela
+	// (a ':' inicial ancoraria e mascararia o caso)
+	d = AnalyzeText("Resposta adequada em até 200.5ms sob carga")
+	if len(d.WeakPhrases) != 0 {
+		t.Fatalf("decimal colado em unidade ('200.5ms') deveria suprimir: %+v", d.WeakPhrases)
+	}
+
+	// sufixo não é unidade → NÃO ancora ("3formatos")
+	d = AnalyzeText("Relatório adequado com 3formatos gerados")
+	if len(d.WeakPhrases) != 1 || d.WeakPhrases[0].Term != "adequado" {
+		t.Fatalf("sufixo não-unidade ('3formatos') não deveria ancorar: %+v", d.WeakPhrases)
+	}
+
+	// inteiro colado continua ancorando ("12kg")
+	d = AnalyzeText("Carga adequada em até 12kg sob teste")
+	if len(d.WeakPhrases) != 0 {
+		t.Fatalf("inteiro colado ('12kg') deveria continuar suprimindo: %+v", d.WeakPhrases)
+	}
+}
+
+// Lacunas do léxico PT (varredura final): gaps nomeados na revisão
+// ("significativamente", "fácil"/"fáceis" solo, femininos plurais dos
+// quantificadores) + plurais faltantes das famílias já presentes — cada
+// um flagged; a frase fixa "fácil de usar" segue reivindicando o span
+// sobre "fácil" solo.
+func TestWeakPhrasesPTLexGaps(t *testing.T) {
+	for _, tc := range []struct {
+		text, term string
+	}{
+		{"O sistema deve melhorar significativamente o desempenho", "significativamente"},
+		{"O sistema deve ser fácil de operar", "fácil"},
+		{"O sistema deve oferecer tarefas fáceis de configurar", "fáceis"},
+		{"O sistema deve processar muitas solicitações por vez", "muitas"},
+		{"O relatório deve conter algumas seções opcionais", "algumas"},
+		{"O processo deve falhar poucas vezes ao mês", "poucas"},
+		{"O sistema deve atender diversas regiões ao mesmo tempo", "diversas"},
+		{"O sistema deve aceitar formatos aplicáveis ao contrato", "aplicáveis"},
+		{"O sistema deve ter interfaces amigáveis ao operador", "amigáveis"},
+		{"O backup deve ser mantido por períodos confiáveis", "confiáveis"},
+		{"O sistema deve gerar saídas aceitáveis ao auditor", "aceitáveis"},
+		{"O sistema deve ter margens substanciais de folga", "substanciais"},
+		{"O sistema deve cobrir os cenários ideais do fluxo", "ideais"},
+	} {
+		d := AnalyzeText(tc.text)
+		found := false
+		for _, w := range d.WeakPhrases {
+			if w.Term == tc.term {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%q deveria ser flagged (gap do léxico PT): %+v", tc.term, d.WeakPhrases)
+		}
+	}
+
+	// span claiming: "fácil" solo NÃO é flagged dentro da frase fixa
+	// "fácil de usar" — o termo mais longo reivindica o span
+	d := AnalyzeText("O sistema deve ser fácil de usar")
+	if len(d.WeakPhrases) != 1 || d.WeakPhrases[0].Term != "fácil de usar" {
+		t.Fatalf("span claiming 'fácil de usar': %+v", d.WeakPhrases)
+	}
+}
+
+// Modais plurais PT (varredura final): EARS (sujeito + ação) e a
+// singularidade funcionam para sujeito plural — "devem", "precisam",
+// "têm que", "deverão" e "serão" contam como modais.
+func TestEarsPluralModals(t *testing.T) {
+	// sujeito plural com "devem" → has_subject/has_action/ears_ok true
+	text := "Os usuários devem receber o e-mail adequado quando o envio falhar"
+	e := AnalyzeText(text).EARS
+	if !e.HasSubject || !e.HasAction || !e.EarsOK || !e.HasCondition {
+		t.Fatalf("plural 'devem': %+v", e)
+	}
+
+	// singularidade conta o modal plural (1 modal → singular)
+	s := AnalyzeText("Os usuários devem receber o e-mail adequado").Singularity
+	if s.PossibleNonSingular || s.ModalCount != 1 || !reflect.DeepEqual(s.Modals, []string{"devem"}) {
+		t.Fatalf("singularidade 'devem': %+v", s)
+	}
+
+	// plural + singular no mesmo requisito → possível não-singularidade
+	text = "As filiais precisam atualizar o cadastro e o sistema deve confirmar"
+	s = AnalyzeText(text).Singularity
+	if !s.PossibleNonSingular || s.ModalCount != 2 || !reflect.DeepEqual(s.Modals, []string{"precisam", "deve"}) {
+		t.Fatalf("plural + singular: %+v", s)
+	}
+	if !AnalyzeText(text).EARS.HasSubject {
+		t.Errorf("sujeito plural com 'precisam' deveria casar: %+v", AnalyzeText(text).EARS)
+	}
+
+	// "têm que", "deverão" e "serão" com sujeito plural
+	e = AnalyzeText("Os operadores têm que registrar o log de acesso").EARS
+	if !e.HasSubject || !e.HasAction || !e.EarsOK {
+		t.Fatalf("'têm que': %+v", e)
+	}
+	e = AnalyzeText("As filiais deverão sincronizar o catálogo diariamente").EARS
+	if !e.HasSubject || !e.HasAction || !e.EarsOK {
+		t.Fatalf("'deverão': %+v", e)
+	}
+	e = AnalyzeText("Os relatórios serão exportados pelo scheduler").EARS
+	if !e.HasSubject || !e.HasAction || !e.EarsOK {
+		t.Fatalf("'serão': %+v", e)
+	}
+}
+
+// Âncoras de verificabilidade em EN (varredura final): quantificador de
+// valor, referência e mensuração declarada em inglês — mesma semântica
+// dos tokens PT; o dígito continua cobrindo valor/unidade sem token.
+func TestVerifiableENAnchors(t *testing.T) {
+	// "at least" + dígito, na ordem da 1ª ocorrência
+	v := AnalyzeText("The response time shall be at least 200 ms").Verifiable
+	if !v.OK || !reflect.DeepEqual(v.Anchors, []string{"at least", "dígito"}) {
+		t.Fatalf("'at least': %+v", v)
+	}
+
+	// "at most"
+	v = AnalyzeText("The payload shall be at most 10 kb").Verifiable
+	if !v.OK || !reflect.DeepEqual(v.Anchors, []string{"at most", "dígito"}) {
+		t.Fatalf("'at most': %+v", v)
+	}
+
+	// referência + mensuração EN sem dígito → ok por token (ordem da
+	// 1ª ocorrência)
+	v = AnalyzeText("The error rate is measured according to the baseline").Verifiable
+	if !v.OK || !reflect.DeepEqual(v.Anchors, []string{"measured", "according to"}) {
+		t.Fatalf("'measured'/'according to': %+v", v)
+	}
+
+	v = AnalyzeText("The exported rows shall be the ones reported and listed").Verifiable
+	if !v.OK || !reflect.DeepEqual(v.Anchors, []string{"reported", "listed"}) {
+		t.Fatalf("'reported'/'listed': %+v", v)
+	}
+
+	v = AnalyzeText("All changes are recorded in the audit log").Verifiable
+	if !v.OK || !reflect.DeepEqual(v.Anchors, []string{"recorded"}) {
+		t.Fatalf("'recorded': %+v", v)
+	}
+
+	// EN só com dígito → âncora "dígito" (o léxico de tokens não é
+	// pré-requisito para ok)
+	v = AnalyzeText("The system shall respond within 300 ms").Verifiable
+	if !v.OK || !reflect.DeepEqual(v.Anchors, []string{"dígito"}) {
+		t.Fatalf("dígito EN: %+v", v)
+	}
+
+	// word boundary: 'listed' dentro de palavra não conta
+	v = AnalyzeText("The results are prelisted in memory").Verifiable
+	if v.OK || len(v.Anchors) != 0 {
+		t.Fatalf("'listed' dentro de 'prelisted' deveria ser bloqueado: %+v", v)
+	}
+}
+
+// ';' como fim de frase na janela de âncora de métrica (varredura
+// final): ';' seguido de espaço/fim corta — o dígito da oração
+// seguinte não ancora o termo da oração anterior; ';' colado em letra
+// não corta (mesma regra de .!?).
+func TestSentenceWindowSemicolon(t *testing.T) {
+	d := AnalyzeText("Fila adequada; depois, 3 itens são processados.")
+	if len(d.WeakPhrases) != 1 || d.WeakPhrases[0].Term != "adequada" {
+		t.Fatalf("';' deveria cortar a janela (dígito da oração seguinte não ancora): %+v", d.WeakPhrases)
+	}
+
+	// ';' colado em letra não corta — a métrica da mesma sequência
+	// continua ancorando
+	d = AnalyzeText("Resumo adequado;3 itens entram depois")
+	if len(d.WeakPhrases) != 0 {
+		t.Fatalf("';' sem espaço não deveria cortar a janela: %+v", d.WeakPhrases)
+	}
+}

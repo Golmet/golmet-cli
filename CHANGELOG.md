@@ -56,3 +56,23 @@ This changelog is **generated automatically by
   empate da agregação com N par/ímpar maior (4/5/6/7 juízes — a
   maioria estrita `votes*2 > n` já generaliza, empate exato
   fail-closed em qualquer N par).
+- `gm_score_ambiguity` v2 — varredura final de refinamentos: âncora de
+  métrica aceita decimal com unidade colada ("2.5kg", "200.5ms" — o
+  prefixo numérico é validado com a mesma gramática do decimal e o
+  restante precisa ser unidade da tabela; "3formatos" segue sem
+  ancorar); lacunas do léxico PT (gaps nomeados na revisão —
+  "significativamente", "fácil"/"fáceis" solo com a frase fixa
+  "fácil de usar" preservada, femininos plurais dos quantificadores
+  "muitas"/"algumas"/"poucas"/"diversas" — e plurais faltantes das
+  famílias já presentes: aplicáveis, amigáveis, confiáveis, aceitáveis,
+  substanciais, ideais); modais plurais PT ("deverão", "devem",
+  "serão", "têm que", "precisam" — EARS (has_subject/has_action) e a
+  singularidade passam a funcionar para sujeito plural, "os usuários
+  devem..."); âncoras de verificabilidade em EN ("at least", "at
+  most", "according to", "measured", "reported", "listed",
+  "recorded"); ';' como fim de frase na janela de âncora de métrica
+  (o dígito da oração seguinte não ancora mais o termo anterior);
+  novo input opcional `compact` — omite o eco `criteria`[] e
+  `missing_points` (score, classificação, ação, hit/miss,
+  `deterministic` e `aggregation` permanecem; default `false` =
+  output inalterado, byte-a-byte).

@@ -43,11 +43,13 @@ var weakPhrases = []string{
 	// adjetivos com gênero/número explícitos)
 	"adequado", "adequada", "adequados", "adequadas",
 	"apropriado", "apropriada", "apropriados", "apropriadas",
-	"aplicável", "suficiente", "suficientes", "minimizar",
+	"aplicável", "aplicáveis", "suficiente", "suficientes", "minimizar",
 	"maximizar", "máximo", "máxima", "máximos", "máximas",
 	"mínimo", "mínima", "mínimos", "mínimas", "otimizar",
-	"fácil de usar", "fáceis de usar", "amigável",
+	"fácil", "fáceis", "fácil de usar", "fáceis de usar", "amigável",
+	"amigáveis",
 	"rápido", "rápida", "rápidos", "rápidas", "confiável",
+	"confiáveis",
 	"melhor", "melhores", "superior", "e/ou",
 	"mas não limitado a", "quando aplicável", "se aplicável",
 	"quando possível", "se possível", "onde aplicável", "onde possível",
@@ -59,9 +61,18 @@ var weakPhrases = []string{
 	"flexível", "flexíveis",
 	// canônicos adicionais (tradução das listas EN NASA SATC/INCOSE GtWR v4)
 	"estado da arte", "tecnologia de ponta", "de última geração",
-	"ideal", "significativo", "significativa", "significativos",
-	"significativas", "substancial", "aceitável",
-	"diversos", "muitos", "alguns", "poucos", "quase",
+	"ideal", "ideais", "significativo", "significativa", "significativos",
+	"significativas", "significativamente", "substancial", "substanciais",
+	"aceitável", "aceitáveis",
+	// lacunas do léxico PT (varredura final): gaps nomeados na revisão
+	// ("significativamente", "fácil"/"fáceis" solo — a frase fixa
+	// "fácil de usar" segue reivindicando o span; femininos plurais dos
+	// quantificadores) + plurais faltantes das famílias JÁ PRESENTES
+	// (aplicáveis, amigáveis, confiáveis, aceitáveis, substanciais,
+	// ideais, diversas) — mesma política data-driven, sem termo novo
+	// solto inventado
+	"diversos", "diversas", "muitos", "muitas", "alguns", "algumas",
+	"poucos", "poucas", "quase",
 	"aproximadamente", "aproximado", "aproximada", "aproximados",
 	"aproximadas", "cerca de", "próximo de",
 }
@@ -90,10 +101,15 @@ var weakPhraseRes = func() map[string]*regexp.Regexp {
 // declarada; qualquer dígito (valor/unidade com número) completa como
 // âncora de métrica na detecção. Termos explícitos na lista
 // (data-driven — sem regex de radical); unidades sem número ficam fora
-// (já cobertas pelo dígito quando acompanhadas de um).
+// (já cobertas pelo dígito quando acompanhadas de um). EN: mesmos
+// papéis dos tokens PT (quantificador de valor, referência e
+// mensuração declarada) na versão inglesa.
 var verifiableTokens = []string{
 	"no mínimo", "no máximo", "ao menos", "pelo menos", "conforme",
 	"listado", "reportado", "registrado", "medido",
+	// EN (ISO 29148 — quantificador de valor, referência e mensuração)
+	"at least", "at most", "according to",
+	"measured", "reported", "listed", "recorded",
 }
 
 // verifiableTokenRes — padrões pré-compilados (case-insensitive unicode).
@@ -112,17 +128,17 @@ const verifiableNote = "heurística de âncoras — ausência de âncora não pr
 
 // metricAnchor* — exceção de âncora de métrica do P-03, REFINADA: o
 // dígito precisa QUALIFICAR o termo. Janela = mesma frase após o termo
-// (para em .!? seguido de espaço/fim; cap de 30 tokens) e a âncora é
-// metricamente flavored: ":<>%" no token, dígito colado em unidade
-// ("200ms", "12kg") ou dígito puro adjacente a token de unidade
-// ("200 ms", "± 1 m"). Trade-off declarado: quantificação por
-// substantivo de contagem ("máximo de 10 usuários") NÃO ancora — o
-// finding segue advisory (o juiz vê o span e decide). Finding continua
-// sujeito a revisão.
+// (para em .!?; seguido de espaço/fim — ';' corta como fim de oração;
+// cap de 30 tokens) e a âncora é metricamente flavored: ":<>%" no
+// token, número colado em unidade ("200ms", "12kg", "2.5kg") ou
+// dígito puro adjacente a token de unidade ("200 ms", "± 1 m").
+// Trade-off declarado: quantificação por substantivo de contagem
+// ("máximo de 10 usuários") NÃO ancora — o finding segue advisory (o
+// juiz vê o span e decide). Finding continua sujeito a revisão.
 const (
 	metricAnchorTokens    = 30
 	metricAnchorChars     = ":<>%"
-	metricAnchorStopRunes = ".!?\n"
+	metricAnchorStopRunes = ".!?;\n"
 )
 
 // metricUnits — unidades reconhecidas pela âncora de métrica refinada
@@ -146,17 +162,22 @@ var metricUnits = map[string]bool{
 // são obrigatórios (ears_ok = has_subject && has_action).
 var (
 	// modalRe — verbos modais PT/EN considerados (base da singularidade
-	// e do has_action; heurística declarada — plurais como "devem"
-	// ficam fora da rubrica v1). Alternativas do MAIS LONGO para o mais
-	// curto: sem o \b do regex (que é ASCII — quebra em "deverá"), o
-	// filtro de boundary fica no wordBounded e o match precisa engolir
-	// a palavra inteira antes do filtro.
-	modalRe = regexp.MustCompile(`(?i)(deverá|deve|será|tem que|precisa|shall|will)`)
+	// e do has_action; heurística declarada). Plurais PT incluídos
+	// ("deverão", "devem", "serão", "têm que", "precisam") — EARS
+	// (has_subject/has_action) e a singularidade funcionam para sujeito
+	// plural ("os usuários devem..."). Alternativas do MAIS LONGO para
+	// o mais curto: sem o \b do regex (que é ASCII — quebra em
+	// "deverá"), o filtro de boundary fica no wordBounded e o match
+	// precisa engolir a palavra inteira antes do filtro (prefixo —
+	// "deve" em "devem"/"deverão", "precisa" em "precisam" — só casaria
+	// primeiro se vier antes e seria descartado pelo boundary).
+	modalRe = regexp.MustCompile(`(?i)(precisam|deverão|tem que|têm que|precisa|deverá|devem|serão|shall|deve|será|will)`)
 
 	// earsSubjectRe — sujeito antes do modal: artigo (o/a/os/as/the)
 	// + nominal (até 4 palavras) + modal + boundary (classe unicode —
 	// só MatchString, o consumo do caractere de borda é inofensivo).
-	earsSubjectRe = regexp.MustCompile(`(?i)\b(o|a|os|as|the)\s+\S+(?:\s+\S+){0,4}\s+(?:deverá|deve|será|tem que|precisa|shall|will)(?:[^\p{L}\p{N}]|$)`)
+	// Mesma alternância longest-first do modalRe (plurais incluídos).
+	earsSubjectRe = regexp.MustCompile(`(?i)\b(o|a|os|as|the)\s+\S+(?:\s+\S+){0,4}\s+(?:precisam|deverão|tem que|têm que|precisa|deverá|devem|serão|shall|deve|será|will)(?:[^\p{L}\p{N}]|$)`)
 
 	// earsConditionRe / earsTriggerRe — marcadores declarados
 	// (word boundary + espaço seguinte; termos sem acento final, o \b
@@ -540,20 +561,45 @@ func nextTrimmed(tokens []string, i int, trimSet string) string {
 }
 
 // digitUnitAnchor — dígito puro ou decimal adjacente a unidade
-// ("200 ms", "200.5 ms", "1 m") ou dígito com unidade colada
-// ("200ms", "12kg"): o restante do token após os dígitos precisa ser
-// exatamente uma unidade da tabela. Unidade AVULSA sem dígito não
-// ancora ("ms" solto, "(m)") — o contrato exige dígito no token ou no
-// vizinho consultado.
+// ("200 ms", "200.5 ms", "1 m") ou número com unidade colada
+// ("200ms", "12kg", "2.5kg", "200.5ms"): o restante do token após a
+// PARTE NUMÉRICA (dígitos com no máximo um ponto interior — a
+// gramática do numericToken aplicada ao prefixo, via numericPrefix)
+// precisa ser exatamente uma unidade da tabela. Unidade AVULSA sem
+// dígito não ancora ("ms" solto, "(m)") — o contrato exige dígito no
+// token ou no vizinho consultado.
 func digitUnitAnchor(trimmed, prev, next string) bool {
-	first := strings.IndexFunc(trimmed, func(r rune) bool { return !unicode.IsDigit(r) })
-	if first == -1 || numericToken(trimmed) {
+	if numericToken(trimmed) {
+		// número puro (inteiro ou decimal): ancora pelo vizinho de unidade
 		return metricUnits[prev] || metricUnits[next]
 	}
-	if first == 0 {
-		return false
+	if n := numericPrefix(trimmed); n > 0 && n < len(trimmed) {
+		// número com sufixo colado: ancora só quando o restante é
+		// unidade ("12kg", "2.5kg", "200.5ms") — "3formatos" não ancora
+		return metricUnits[trimmed[n:]]
 	}
-	return metricUnits[trimmed[first:]]
+	// sem parte numérica no início do token: unidade avulsa não ancora
+	return false
+}
+
+// numericPrefix — comprimento do maior prefixo numérico de s (dígitos
+// com no máximo um ponto interior — mesma gramática do numericToken);
+// 0 quando o token não começa com número.
+func numericPrefix(s string) int {
+	dot, n := false, 0
+	for _, r := range s {
+		if unicode.IsDigit(r) {
+			n++
+			continue
+		}
+		if r == '.' && !dot && n > 0 {
+			dot = true
+			n++
+			continue
+		}
+		break
+	}
+	return n
 }
 
 // numericToken — dígito puro ou decimal com um ponto interior
