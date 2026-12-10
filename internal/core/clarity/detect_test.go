@@ -85,18 +85,24 @@ func TestWeakPhraseMetricAnchor(t *testing.T) {
 		t.Fatalf("decimal adjacente a unidade deveria suprimir: %+v", d.WeakPhrases)
 	}
 
-	// regressão rune/byte: acento ANTES do fim da frase — o recorte da
-	// janela é rune-safe e a âncora "200 ms" (mesma frase) sobrevive
-	d = AnalyzeText("Na operação de exportação, o formato adequado em até 200 ms. Depois outra coisa.")
+	// regressão rune/byte: acentos ENTRE o termo e a âncora — o recorte
+	// da janela é rune-safe e a âncora "200 ms" (mesma frase) sobrevive
+	// (com corte byte/rune quebrado, "ms" virava "m" e o teste falharia)
+	d = AnalyzeText("O formato adequado na operação de exportação em até 200 ms. Depois outra coisa.")
 	if len(d.WeakPhrases) != 0 {
 		t.Fatalf("acento antes do fim da frase quebrou a janela (rune/byte): %+v", d.WeakPhrases)
 	}
+	// guarda secundária: variante com vírgula antes do termo
+	d = AnalyzeText("Na operação de exportação, o formato adequado em até 200 ms. Depois outra coisa.")
+	if len(d.WeakPhrases) != 0 {
+		t.Fatalf("guarda: variante com vírgula deveria suprimir: %+v", d.WeakPhrases)
+	}
 
-	// regressão rune/byte inversa: acento + dígito na frase SEGUINTE
-	// continua sem ancorar (janela UTF-8 válida termina na 1ª frase)
-	d = AnalyzeText("Exportação adequada ao cliente. Depois, 3 itens entram.")
+	// regressão rune/byte inversa: acento no rest (janela UTF-8 válida)
+	// + dígito na frase SEGUINTE continua sem ancorar
+	d = AnalyzeText("Exportação adequada à operação seguinte. Depois, 3 itens entram.")
 	if len(d.WeakPhrases) != 1 || d.WeakPhrases[0].Term != "adequada" {
-		t.Fatalf("dígito da frase seguinte (com acento) não deveria ancorar: %+v", d.WeakPhrases)
+		t.Fatalf("dígito da frase seguinte (janela com acento) não deveria ancorar: %+v", d.WeakPhrases)
 	}
 
 	// unidade avulsa sem dígito não ancora ("m" e "s" soltos)
