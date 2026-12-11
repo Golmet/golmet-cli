@@ -846,3 +846,105 @@ func TestGmPackMCPScaffoldRollbackOnValidationFailure(t *testing.T) {
 		t.Errorf("scaffold com validação real deveria passar após o rollback: %s", out)
 	}
 }
+
+// FASE 2 — TOCTOU/symlink: server.js como LINK para um alvo FORA do pack →
+// a escrita atômica (temp + os.Rename) substitui a ENTRADA do diretório e o
+// alvo externo NUNCA é tocado (nem na escrita nova, nem no rollback).
+// Symlink no Windows exige privilégio/developer mode: tenta os.Symlink e
+// cai para HARD LINK (os.Link — portável) que prova a MESMA propriedade
+// (escrever por rename não propaga ao outro link; os.WriteFile propagaria).
+func TestGmPackMCPUpgradeSymlinkTOCTOU(t *testing.T) {
+	pinEN(t)
+	requireNode20(t)
+	cs := session(t, context.Background())
+	home := t.TempDir()
+	packDir := makeSkeletonPack(t, home, "pack")
+	args := skeletonScaffoldArgs("pack")
+	args["home"] = home
+	if res, out := callTool(t, cs, "gm_pack_mcp_scaffold", args); res.IsError {
+		t.Fatalf("scaffold base falhou: %s", out)
+	}
+
+	// vítima FORA do pack + server.js vira link apontando para ela — a
+	// vítima contém o MESMO conteúdo v1 (com marker) para o fluxo passar da
+	// guarda de marker e alcançar escrita/rollback (onde o TOCTOU mora)
+	outside := filepath.Join(t.TempDir(), "vitima.js")
+	serverPath := filepath.Join(packDir, "mcp", "server.js")
+	testPath := filepath.Join(packDir, "mcp", "server.test.mjs")
+	snapServer, _ := os.ReadFile(serverPath) // conteúdo visível (v1, com marker)
+	snapTest, _ := os.ReadFile(testPath)
+	if err := os.WriteFile(outside, snapServer, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	outsideHash := fileHash(t, outside)
+	if err := os.Remove(serverPath); err != nil {
+		t.Fatal(err)
+	}
+	wasSymlink := false
+	if err := os.Symlink(outside, serverPath); err == nil {
+		wasSymlink = true
+	} else if err := os.Link(outside, serverPath); err != nil {
+		t.Skipf("nem symlink nem hard link disponíveis neste ambiente: %v/%v", err, err)
+	}
+
+	// upgrade com validação FORÇADA a falhar: escrita nova substitui o link
+	// por arquivo regular e o rollback restaura o snapshot — nenhum dos dois
+	// momentos pode alcançar o arquivo externo
+	prev := validateSkeletonFn
+	validateSkeletonFn = func(dir string, serverName string) *mcpSkeletonValidation {
+		return &mcpSkeletonValidation{OK: false, Steps: []mcpValidationStep{
+			{Step: "node_test", OK: false, Detail: "falha forçada pelo teste TOCTOU"},
+		}}
+	}
+	t.Cleanup(func() { validateSkeletonFn = prev })
+
+	res, out := callTool(t, cs, "gm_pack_mcp_upgrade", map[string]any{
+		"home": home, "pack": "pack", "confirm": true,
+	})
+	if !res.IsError || !strings.Contains(out, "REVERTED") {
+		t.Fatalf("esperava rollback declarado — isError=%v out=%s", res.IsError, out)
+	}
+
+	// o alvo externo está INTACTO (nem a escrita nova nem o restore o tocaram)
+	if got := fileHash(t, outside); got != outsideHash {
+		t.Errorf("arquivo FORA do pack foi modificado (escrita seguiu o link) — TOCTOU")
+	}
+	// server.js é arquivo REGULAR (a entrada foi substituída, não seguida)
+	fi, lerr := os.Lstat(serverPath)
+	if lerr != nil || fi.Mode()&os.ModeSymlink != 0 {
+		t.Fatalf("server.js deveria ser arquivo regular pós-rollback (lstat=%v)", lerr)
+	}
+	// conteúdo restaurado = o snapshot (o que era visível no caminho)
+	restored, _ := os.ReadFile(serverPath)
+	if !strings.EqualFold(string(restored), string(snapServer)) {
+		t.Errorf("conteúdo restaurado diverge do snapshot:\n got %.80s\nwant %.80s", restored, snapServer)
+	}
+	restoredTest, _ := os.ReadFile(testPath)
+	if !strings.EqualFold(string(restoredTest), string(snapTest)) {
+		t.Errorf("server.test.mjs diverge do snapshot")
+	}
+	_ = wasSymlink
+}
+
+// writeFileAtomic direto: substitui arquivo regular existente e não deixa
+// resíduo .tmp-* no diretório.
+func TestWriteFileAtomicReplacesAndNoResidue(t *testing.T) {
+	dir := t.TempDir()
+	dst := filepath.Join(dir, "server.js")
+	if err := os.WriteFile(dst, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeFileAtomic(dir, "server.js", []byte("new content")); err != nil {
+		t.Fatal(err)
+	}
+	data, rerr := os.ReadFile(dst)
+	if rerr != nil || string(data) != "new content" {
+		t.Errorf("conteúdo pós-atomic = %q (err=%v)", data, rerr)
+	}
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		if strings.Contains(e.Name(), ".tmp-") {
+			t.Errorf("resíduo de temp no diretório: %s", e.Name())
+		}
+	}
+}

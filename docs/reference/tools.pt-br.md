@@ -50,6 +50,8 @@ o preview lista sem aplicar.
 | `gm_pack_mcp_check` | pack (mcp/) | Drift do server MCP de cada state pack contra o skeleton embutido: `ok` \| `desatualizado` \| `mais-novo-que-embedded` (nunca sugerir downgrade) \| `sem-marker` (custom) \| `server-ausente` (sugere scaffold). Default: TODOS os state packs; `pack` filtra um. Parâmetros: `pack`, `home`. Read-only |
 | `gm_pack_mcp_upgrade` | pack (mcp/) | Propaga o skeleton embutido regenerando SOMENTE `mcp/server.js` + `mcp/server.test.mjs` - `mcp/tools/**` intocado (tools do operador preservadas). Recusas: server mais novo que a versão embutida NUNCA é rebaixado (downgrade recusado incondicionalmente - force não bypassa); server custom (sem marker) exige `force=true`; sem nenhuma tool em `mcp/tools/` recusa (registry ficaria vazio); validação pós-troca falhou → rollback para o estado anterior. Multi-pack: com N>1 e `pack` omitido, devolve a lista `{id: path}` - PERGUNTE ao operador. Parâmetros: `pack`, `dry_run`, `confirm`, `force`, `home`. **Mutaçâo - exige `confirm=true`** |
 
+> **Nota de migração (allowlist de id)**: ids de pack devem casar `^[a-z0-9][a-z0-9_-]+$` (mín 2 chars) - packs legados com id fora do padrão deixam de carregar no ListState (corrija o pack.yaml ou re-id o pack).
+
 ## Convenções transversais
 
 - **Read-only vs mutação**: as tools read-only nunca pedem confirm; as

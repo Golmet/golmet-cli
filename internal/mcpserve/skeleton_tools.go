@@ -494,8 +494,43 @@ func snapshotFiles(dir string, rels []string) map[string]previousFile {
 	return snap
 }
 
+// writeFileAtomic — grava via arquivo temporário NO MESMO DIRETÓRIO +
+// os.Rename: o rename substitui a ENTRADA do diretório (não segue symlink
+// no destino — TOCTOU/symlink: um server.js symlinkado é substituído por
+// arquivo regular e o alvo EXTERNO não é tocado) e é atômico no mesmo
+// volume. Usado por writeSkeletonFiles e restoreFiles.
+func writeFileAtomic(dir, rel string, data []byte) error {
+	dst := filepath.Join(dir, filepath.FromSlash(rel))
+	tmp, err := os.CreateTemp(filepath.Dir(dst), filepath.Base(dst)+".tmp-*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	defer func() {
+		if tmpName != "" {
+			_ = os.Remove(tmpName) // best-effort: após rename bem-sucedido não existe
+		}
+	}()
+	if _, werr := tmp.Write(data); werr != nil {
+		_ = tmp.Close()
+		return werr
+	}
+	if cerr := tmp.Close(); cerr != nil {
+		return cerr
+	}
+	if cerr := os.Chmod(tmpName, 0o644); cerr != nil {
+		return cerr
+	}
+	if rerr := os.Rename(tmpName, dst); rerr != nil {
+		return rerr
+	}
+	tmpName = "" // sucesso — nada a limpar
+	return nil
+}
+
 // restoreFiles — rollback: devolve cada arquivo ao estado do snapshot
-// (inexistente antes → removido do disco).
+// (inexistente antes → removido do disco; os.Remove não segue symlink —
+// remove a entrada). Escrita atômica via writeFileAtomic.
 func restoreFiles(dir string, snap map[string]previousFile) error {
 	for rel, prev := range snap {
 		dst := filepath.Join(dir, filepath.FromSlash(rel))
@@ -505,7 +540,7 @@ func restoreFiles(dir string, snap map[string]previousFile) error {
 			}
 			continue
 		}
-		if err := os.WriteFile(dst, prev.data, 0o644); err != nil {
+		if err := writeFileAtomic(dir, rel, prev.data); err != nil {
 			return err
 		}
 	}
@@ -523,15 +558,16 @@ func validateSkeletonPackID(id string) error {
 	return fmt.Errorf("%s", i18n.T("mcp.skeleton.pack_id_invalid", id, pack.IDPattern))
 }
 
-// writeSkeletonFiles grava os arquivos renderizados (cria mcp/tools).
+// writeSkeletonFiles grava os arquivos renderizados (cria mcp/tools) —
+// escrita ATÔMICA via writeFileAtomic (symlink no destino é substituído
+// como entrada, nunca seguido — TOCTOU).
 func writeSkeletonFiles(dir string, files []skeleton.RenderedFile) ([]string, error) {
 	if err := os.MkdirAll(filepath.Join(dir, "mcp", "tools"), 0o755); err != nil {
 		return nil, err
 	}
 	written := make([]string, 0, len(files))
 	for _, f := range files {
-		dst := filepath.Join(dir, filepath.FromSlash(f.Rel))
-		if err := os.WriteFile(dst, f.Data, 0o644); err != nil {
+		if err := writeFileAtomic(dir, f.Rel, f.Data); err != nil {
 			return nil, err
 		}
 		written = append(written, f.Rel)
