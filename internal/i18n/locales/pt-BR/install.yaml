@@ -158,3 +158,4 @@ install.wizard.nontty_fix: "rode com flags: golmet install --engine %s --mcp gol
 
 # Sync do MCP de state packs.
 install.pack_no_adapter: "engine sem adapter: %s"
+install.fullmanifest_unreadable: "manifest de conteúdo do engine %s ilegível (%s): %w"

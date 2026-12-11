@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core/content"
@@ -14,11 +13,16 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// newUpdateCmd — golmet update [workspace] [--check] [--json]
+// newUpdateCmd — golmet update [workspace] [--check] [--json] [--base]
 // Instala o subset minimum de skills na zona .golmet/ (DR-008) ou
 // compara embutido vs instalado com --check (consulta, sem escrita).
+// FULL-aware: com perfil completo ativo num engine com skills nativas,
+// o subset minimum é SKIPADO (redundante) — --base força a instalação
+// (coexistência/herança em org-repo). A decisão de skip vive AQUI na
+// camada CLI: update.Install/update.Check mantêm assinatura (e o MCP
+// gm_update é FULL-only — não passa por este caminho).
 func newUpdateCmd() *cobra.Command {
-	var check, jsonOut, full, force bool
+	var check, jsonOut, full, force, base bool
 	var engineID, workspace string
 	cmd := &cobra.Command{
 		Use:   "update [workspace]",
@@ -26,6 +30,14 @@ func newUpdateCmd() *cobra.Command {
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
+			if base && full {
+				fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.update.err_base_full_exclusive"))
+				return exitError(2)
+			}
+			if base && check {
+				fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.update.err_base_check"))
+				return exitError(2)
+			}
 			if full {
 				if check {
 					return fmt.Errorf(i18n.T("cli.update.check_full_unsupported"), engineID)
@@ -33,7 +45,7 @@ func newUpdateCmd() *cobra.Command {
 				if engineID == "" {
 					return errors.New(i18n.T("cli.update.full_needs_engine"))
 				}
-				home, err := os.UserHomeDir()
+				home, err := userHomeFn()
 				if err != nil {
 					return err
 				}
@@ -68,16 +80,50 @@ func newUpdateCmd() *cobra.Command {
 			if len(args) == 1 {
 				ws = args[0]
 			}
+			// FULL-aware — perfis completos ativos na máquina. A detecção lê
+			// SOMENTE os config roots de engine (nunca o manifest da zona
+			// .golmet/ do workspace — a zona do subset minimum). userHomeFn
+			// (não os.UserHomeDir) mantém os testes isolados do home real
+			// (M22.1).
+			home, err := userHomeFn()
+			if err != nil {
+				return err
+			}
+			fullProfiles, derr := coreinstall.DetectFullProfiles(home)
+			if derr != nil {
+				fmt.Fprintln(cmd.ErrOrStderr(), "golmet: "+derr.Error())
+				return exitError(2)
+			}
 			if check {
 				rep, err := update.Check(ws)
 				if err != nil {
 					fmt.Fprintln(cmd.ErrOrStderr(), "golmet: "+err.Error())
 					return exitError(2)
 				}
+				rep.FullProfiles = fullProfiles
 				if jsonOut {
 					return encodeJSON(cmd, rep)
 				}
 				printUpdateCheck(out, rep)
+				return nil
+			}
+			// perfil FULL ativo sem --base: skip honesto — nada instalado,
+			// zona e manifest intocados (instalar o subset minimum seria
+			// redundante; o kit do engine é gerido pelo update --full).
+			// Engines listados um por linha; o hint de ação aparece UMA
+			// vez ao final (não repete por engine).
+			if !base && len(fullProfiles) > 0 {
+				if jsonOut {
+					return encodeJSON(cmd, updateSkipReport{
+						Skipped:      true,
+						Reason:       i18n.T("cli.update.skip_reason"),
+						FullProfiles: fullProfiles,
+					})
+				}
+				for _, p := range fullProfiles {
+					fmt.Fprintf(out, i18n.T("cli.update.skip_profile"), p.Engine, p.KitVersion)
+				}
+				fmt.Fprint(out, i18n.T("cli.update.skip_hint"))
 				return nil
 			}
 			rep, err := update.Install(ws)
@@ -93,6 +139,10 @@ func newUpdateCmd() *cobra.Command {
 			for _, p := range rep.Preserved {
 				fmt.Fprintf(out, i18n.T("cli.update.preserved"), p)
 			}
+			// nota da override --base (coexistência/herança em org-repo)
+			for _, p := range fullProfiles {
+				fmt.Fprintf(out, i18n.T("cli.update.base_note"), p.Engine, p.KitVersion)
+			}
 			return nil
 		},
 	}
@@ -102,16 +152,28 @@ func newUpdateCmd() *cobra.Command {
 	cmd.Flags().StringVar(&engineID, "engine", "", i18n.T("cli.update.flag_engine"))
 	cmd.Flags().StringVar(&workspace, "workspace", "", i18n.T("cli.update.flag_workspace"))
 	cmd.Flags().BoolVar(&force, "force", false, i18n.T("cli.update.flag_force"))
+	cmd.Flags().BoolVar(&base, "base", false, i18n.T("cli.update.flag_base"))
 	return cmd
+}
+
+// updateSkipReport é o objeto estruturado do skip FULL-aware (não é um
+// InstallReport — nada foi instalado; honestidade do --json).
+type updateSkipReport struct {
+	Skipped      bool                     `json:"skipped"`
+	Reason       string                   `json:"reason"`
+	FullProfiles []update.FullProfileInfo `json:"full_profiles,omitempty"`
 }
 
 func printUpdateCheck(w io.Writer, rep *update.CheckReport) {
 	fmt.Fprintf(w, i18n.T("cli.update.check_embedded"), rep.KitVersion)
 	if rep.NotInstalled {
 		fmt.Fprint(w, i18n.T("cli.update.check_not_installed"))
+		printFullProfiles(w, rep.FullProfiles)
+		fmt.Fprint(w, i18n.T("cli.update.check_not_installed_fix"))
 		return
 	}
 	fmt.Fprintf(w, i18n.T("cli.update.check_installed"), rep.InstalledVersion, rep.InstalledAt)
+	printFullProfiles(w, rep.FullProfiles)
 	drift := false
 	report := func(label string, xs []string) {
 		if len(xs) > 0 {
@@ -126,6 +188,14 @@ func printUpdateCheck(w io.Writer, rep *update.CheckReport) {
 		fmt.Fprint(w, i18n.T("cli.update.check_fix"))
 	} else {
 		fmt.Fprint(w, i18n.T("cli.update.check_conform"))
+	}
+}
+
+// printFullProfiles imprime os perfis FULL ativos detectados (contexto da
+// detecção FULL-aware; o report da zona permanece como está).
+func printFullProfiles(w io.Writer, ps []update.FullProfileInfo) {
+	for _, p := range ps {
+		fmt.Fprintf(w, i18n.T("cli.update.check_full_profile"), p.Engine, p.KitVersion, p.ConfigRoot)
 	}
 }
 

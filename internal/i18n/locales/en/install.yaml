@@ -156,3 +156,4 @@ install.wizard.nontty_fix: "run with flags: golmet install --engine %s --mcp gol
 
 # Pack MCP sync (state packs).
 install.pack_no_adapter: "engine without adapter: %s"
+install.fullmanifest_unreadable: "engine %s content manifest unreadable (%s): %w"

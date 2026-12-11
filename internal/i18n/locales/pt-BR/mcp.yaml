@@ -27,3 +27,4 @@ mcp.publish.pack_not_found: "state pack %q não encontrado — id's instalados: 
 mcp.publish.default_message: "maturidade via gm_pack_publish"
 mcp.publish.wip_note: "nada a publicar — o working copy está limpo (o publish republica o estado commitado)"
 mcp.publish.confirm_message: "confirme com confirm=true para publicar"
+mcp.gm_index.container_noop: "contexto container em %s — 'gm_index' não se aplica ao container (o índice é da gramática de workspace-produto); rode em um workspace de produto"

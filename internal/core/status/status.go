@@ -99,6 +99,11 @@ func Run(dir string, _ Options) (*Report, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Container (M21): o scan devolve Index/Inventory nil por design — sem
+	// este guarda res.Index.Counts abaixo panica (nil dereference).
+	if res.Context == scan.ContextContainer {
+		return nil, errors.New(i18n.T("status.err_container", root))
+	}
 	inv := res.Inventory
 
 	rep := &Report{

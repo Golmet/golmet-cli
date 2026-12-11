@@ -25,6 +25,14 @@ func newIndexCmd() *cobra.Command {
 				fmt.Fprintln(cmd.ErrOrStderr(), "golmet: "+err.Error())
 				return exitError(2)
 			}
+			// Container (M21): o índice é da gramática de workspace-produto —
+			// o scan NEM escreve no container; sem este guarda o acesso a
+			// res.Index.Counts abaixo panica e a mensagem "índice já
+			// conforme" saía enganosa. No-op limpo é o semântica certa.
+			if res.Context == scan.ContextContainer {
+				fmt.Fprintln(cmd.OutOrStdout(), i18n.T("cli.index.container_noop"))
+				return nil
+			}
 			if res.IndexWritten {
 				fmt.Fprintln(cmd.OutOrStdout(), i18n.T("cli.index.rebuilt"))
 			} else {

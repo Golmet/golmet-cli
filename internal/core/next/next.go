@@ -62,6 +62,12 @@ func Run(dir string) (*Report, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Container (M21): o scan devolve Index/Inventory nil por design (a
+	// gramática de workspace-produto não roda no container) — sem este
+	// guarda o acesso a inv.PENDs abaixo panica (nil dereference).
+	if res.Context == scan.ContextContainer {
+		return nil, errors.New(i18n.T("next.err_container", root))
+	}
 	rep := &Report{Workspace: filepath.Base(root)}
 
 	// p1 — erros hard de validate (bloqueiam CI/done)

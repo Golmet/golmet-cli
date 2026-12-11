@@ -134,6 +134,33 @@ func EngineConfigRootFor(home, engineID string) (string, bool) {
 	}
 }
 
+// DetectFullProfiles devolve os perfis FULL ativos na máquina: engines
+// compatíveis com o perfil completo (CompatibleEngineIDs) cujo config root
+// tem manifest de conteúdo com Version — a MESMA fonte que o materialize
+// escreve (content.ReadContentManifest; absent → nil, nil = sem FULL).
+// REGRA CRÍTICA: lê SOMENTE os config roots de engine — NUNCA o
+// .golmet/manifest.json do WORKSPACE (a zona do subset minimum: o scaffold
+// já grava manifest com version lá, e o update.Install essencial não prova
+// FULL nenhum; ler o workspace seria auto-detecção falsa). Manifest
+// ilegível → erro (fail-closed: o caller não adivinha o estado do perfil).
+func DetectFullProfiles(home string) ([]update.FullProfileInfo, error) {
+	var out []update.FullProfileInfo
+	for _, id := range CompatibleEngineIDs(home) {
+		root, ok := EngineConfigRootFor(home, id)
+		if !ok {
+			continue // sem config root global — não deveria ocorrer p/ FULL-capable
+		}
+		m, err := content.ReadContentManifest(root)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", i18n.T("install.fullmanifest_unreadable", id, root), err)
+		}
+		if m != nil && m.Version != "" {
+			out = append(out, update.FullProfileInfo{Engine: id, KitVersion: m.Version, ConfigRoot: root})
+		}
+	}
+	return out, nil
+}
+
 // patchJSON aplica a entrada do MCP num arquivo JSON idempotentemente.
 // Container key varia por engine ("mcpServers" | "servers"). Se o arquivo
 // não existe, cria com apenas o container. Preserva TODO o resto do
