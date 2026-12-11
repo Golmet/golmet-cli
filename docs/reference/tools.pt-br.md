@@ -26,19 +26,19 @@ o preview lista sem aplicar.
 
 | Tool | Escopo | Contrato |
 | --- | --- | --- |
-| `gm_validate` | workspace | O payload do `golmet validate` (erros/avisos §11 + contadores + o contexto: container/workspace-produto). Parâmetros: `workspace`, `home`. Read-only |
+| `gm_validate` | workspace | O payload do `golmet validate` (erros/avisos §11 + contadores + o contexto: container/workspace-produto). Parâmetro: `workspace`. Read-only |
 | `gm_doctor` | workspace + engine | O checklist de saúde + a seção `engine_config` (o estado classificado do config). Parâmetros: `workspace`, `engine` (default opencode), `home`. Read-only |
 | `gm_graph` | base de conhecimento (T1-T5) | O payload do `golmet graph` - grafo de conhecimento deterministico (workflow/pack/docs via `what`, combinavel com `+`). Parametros: `workspace`, `projects_root`, `scope`, `out`, `max_nodes`, `from_json`, `what`. Read-only nas fontes; grava os 3 artefatos no destino |
 | `gm_lint` | kit/config/packs/workspace | A varredura L1-L14 - findings com severidade + remediação. Parâmetros: `workspace`, `engine`, `home`. Read-only (nunca confirm) |
 | `gm_status` | workspace | O dashboard de estados das entidades. Parâmetro: `workspace`. Read-only. Container → erro claro (product-scoped, exit 2) |
 | `gm_next` | workspace | A próxima ação recomendada (p1..p9). Parâmetro: `workspace`. Read-only. Container → erro claro (product-scoped, exit 2) |
 | `gm_index` | workspace | Recompõe o `golmet.index.json`. Parâmetro: `workspace`. ESCRITA (o índice é kit-gerido). Container → erro claro (product-scoped — o índice é da gramática de workspace-produto) |
-| `gm_eval` | skill/fixture | O eval determinístico de uma fixture (`criteria.yaml`). Parâmetros: `skill`, `fixture`, `workspace`. Read-only |
-| `gm_eval_reports` | evals | Lista os relatórios de eval mais recentes (`~/.golmet/eval-reports`). Read-only |
+| `gm_eval` | skill/fixture | O eval determinístico de uma fixture (`criteria.yaml`). Parâmetros: `fixture_dir`, `workspace`, `home`. Read-only |
+| `gm_eval_reports` | evals | Lista os relatórios de eval mais recentes (`~/.golmet/eval-reports`). Parâmetro: `home`. Read-only |
 | `gm_jev_classify` | texto | O classificador Jev (TypeSafe System One) - respostas tipadas com probabilidades calibradas. Parâmetros: `text`, `questions` (JSON). Degradável: sem key/endpoint, erro claro |
-| `gm_update` | engine/config | Materializa o conteúdo do kit (essencial/completo + packs). Parâmetros: `engine`, `confirm`, `dry_run`, `full`, `force`. **Mutação - exige `confirm=true`** |
-| `gm_pack_update` | pack | Sync + overlay do pack (nunca descarta acumulação). Parâmetros: `repo`, `engine`, `confirm`. **Mutação - exige `confirm=true`** |
-| `gm_pack_list` | packs | O inventário dos packs instalados (id, kind overlay/state). Read-only |
+| `gm_update` | engine/config | Materializa o conteúdo do kit (essencial/completo + packs). Parâmetros: `engine`, `confirm`, `dry_run`, `force`, `workspace`, `home`. **Mutação - exige `confirm=true`** |
+| `gm_pack_update` | pack | Sync + overlay do pack (nunca descarta acumulação). Parâmetros: `source`, `engine`, `confirm`, `dry_run`, `force`, `home`. **Mutação - exige `confirm=true`** |
+| `gm_pack_list` | packs | O inventário dos packs instalados (id, kind overlay/state). Parâmetro: `home`. Read-only |
 | `gm_pack_publish` | pack | Sobe a maturidade acumulada do state pack para o repo da organização (o commit do WIP + o push — manual por design, o SEU confirm aplica). Parâmetros: `message`, `confirm`, `pack`, `home`. **Mutação - exige `confirm=true`** (sem confirm: o PREVIEW da subida proposta) |
 | `gm_upgrade` | binário | O self-update do binário do kit: `check=true` read-only → `confirm=true` aplica. **Mutação - exige `confirm=true`** (o binário sob gestão npm → orienta `npm update -g golmet-cli`) |
 
