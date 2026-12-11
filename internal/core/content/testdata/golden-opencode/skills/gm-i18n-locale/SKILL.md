@@ -45,8 +45,16 @@ layer — every step below drives it, never re-implements it:
   `1` error findings / `2` usage. Warnings are advisory and never block.
 
 The MCP tools `gm_i18n_status` / `gm_i18n_lint` / `gm_i18n_diff` /
-`gm_i18n_scaffold` are thin wrappers of the same binary — same results on
+`gm_i18n_scaffold` are thin wrappers of the same binary - same results on
 both surfaces. The canonical steps use the CLI commands.
+
+**Routing rule for questions**: status/coverage questions about ANY locale
+("do we have a translation for X?", "how stale is es?", "which locales
+exist?") go FIRST to `gm_i18n_status` - one call answers every locale
+against the canonical reference. Filesystem searches are the fallback, not
+the route: they miss the live pack directories (the catalogs live in the
+engine's packs overlay and the pack working copy, not always in the repo
+checkout).
 
 ## Reads (upstream)
 
