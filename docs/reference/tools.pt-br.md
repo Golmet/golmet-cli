@@ -10,14 +10,14 @@
 
 ## Duas interfaces, um kit
 
-Estas 16 tools são o **caminho da IA**: dentro do Opencode (com `golmet mcp`
+Estas 15 tools são o **caminho da IA**: dentro do Opencode (com `golmet mcp`
 registrado), os agentes atuam sobre o kit **por meio dessas tools** - os
 guardas (confirm, dry-run) são aplicados nesse caminho. O **caminho humano**
 é o CLI no terminal
 ([commands.pt-br.md](commands.pt-br.md)) - as mesmas operações, desenhadas
 para gestão direta.
 
-O servidor MCP (`golmet mcp`) expõe **16 tools** `gm_*` - o mesmo kit que as
+O servidor MCP (`golmet mcp`) expõe **15 tools** `gm_*` - o mesmo kit que as
 skills agentic usam, direto pelo protocolo. Regra transversal de mutação: as
 tools de MUTAÇÃO (`gm_update`, `gm_pack_update`, `gm_pack_publish`,
 `gm_upgrade`) exigem `confirm=true` - sem o confirm elas falham com a
@@ -36,7 +36,6 @@ o preview lista sem aplicar.
 | `gm_eval` | skill/fixture | O eval determinístico de uma fixture (`criteria.yaml`). Parâmetros: `skill`, `fixture`, `workspace`. Read-only |
 | `gm_eval_reports` | evals | Lista os relatórios de eval mais recentes (`~/.golmet/eval-reports`). Read-only |
 | `gm_jev_classify` | texto | O classificador Jev (TypeSafe System One) - respostas tipadas com probabilidades calibradas. Parâmetros: `text`, `questions` (JSON). Degradável: sem key/endpoint, erro claro |
-| `gm_score_ambiguity` | clarify/score | Score de ambiguidade + análise determinística de um item de requisito do gm-clarify (v2). Inputs (ao menos um): `text` — máx. 20000 runes (excedido → erro pedindo dividir o requisito), detectores determinísticos (léxico versionado de weak phrases PT-BR/EN com exceção de âncora de métrica, flags estruturais EARS, singularidade de modais e verificabilidade por âncoras) + `suggest_markings`; `markings` — 1..10 juízes replicados (maioria por critério; empate = fail-closed com `divergent_criteria`); legado `c1`..`c5` booleans = 1 juiz (compatível com v1). Opcional `compact=true` é modo SECO: devolve só score/classificação/action/divergente (omite o eco `criteria`[], hit/miss, `deterministic` e os blocos de análise) — economia de tokens. Com markings: bloco de score v1 (rubrica v1: pesos 30/25/20/15/10, limiar 70 → rn_candidate/pend_followup) + agregação de juízes. Funções puras - sem workspace, sem confirm |
 | `gm_update` | engine/config | Materializa o conteúdo do kit (essencial/completo + packs). Parâmetros: `engine`, `confirm`, `dry_run`, `full`, `force`. **Mutaçâo - exige `confirm=true`** |
 | `gm_pack_update` | pack | Sync + overlay do pack (nunca descarta acumulação). Parâmetros: `repo`, `engine`, `confirm`. **Mutaçâo - exige `confirm=true`** |
 | `gm_pack_list` | packs | O inventário dos packs instalados (id, kind overlay/state). Read-only |

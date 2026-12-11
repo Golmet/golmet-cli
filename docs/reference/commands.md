@@ -11,7 +11,7 @@ The same kit runs through two surfaces, by audience:
 | Surface | Who uses it | What it runs |
 | --- | --- | --- |
 | **The CLI in your terminal** | you (the human operator) | all **19 commands** below - direct management |
-| **the 16 MCP tools** (`golmet mcp` inside Opencode) | the AI agents in the session | the `gm_*` tools - the native interface of the AI (mutation tools require `confirm=true`) |
+| **the 15 MCP tools** (`golmet mcp` inside Opencode) | the AI agents in the session | the `gm_*` tools - the native interface of the AI (mutation tools require `confirm=true`) |
 | The CLI via shell inside the session | the AI, when no tool covers it | commands without an MCP equivalent (`init`, `adopt`, `uninstall`, `upgrade`, `tools`) |
 
 Never mix audiences: when the operator runs a command, the CLI is the surface; when the AI acts, the MCP tools are - the mutation guards (confirm, dry-run) are enforced on the AI path.
@@ -38,7 +38,7 @@ Never mix audiences: when the operator runs a command, the CLI is the surface; w
 | `golmet adopt [workspace]` | Adopts FORMAT v1 in an existing workspace: classified dry-run first, then deterministic `--apply` preserving legacy layouts. Flags: `--apply` · `--charter-status draft|confirmed` · `--json` |
 | `golmet eval` | Deterministic eval checker: scores `criteria.yaml` fixtures against the workspace; writes the per-fixture markdown report into `~/.golmet/eval-reports` (50-report retention). `--json` |
 | `golmet tools` | Kit-native tool installation with supply-chain verification (SHA-256 + attestation): `tools install codegraph` (the code graph — DR-016) |
-| `golmet mcp` | Serves the kit as an MCP server over stdio — the 16 `gm_*` tools (see [tools.md](tools.md)). No flags |
+| `golmet mcp` | Serves the kit as an MCP server over stdio — the 15 `gm_*` tools (see [tools.md](tools.md)). No flags |
 | `golmet index [workspace]` | Rebuilds `golmet.index.json` from the prose (the prose is canonical; the index is a cache — post-merge/corruption). **Context-aware** (§2.3): container → informative no-op (the index belongs to the product-workspace grammar; exit 0, nothing written) |
 | `golmet pack add <repo>` | L2 packs: `pack add` (clone + overlay) · `pack update <repo>` (sync + overlay, engine required, never discards accumulation) · `pack publish <origin>` (state packs: commit + push) · `pack list`. Flags per subcommand (e.g. `--engine`, `--yes`) |
 | `golmet db drift [workspace]` | The database layer (`gm-dba`): compares the DATA_MODEL entities against the migrations snapshot — deterministic drift |

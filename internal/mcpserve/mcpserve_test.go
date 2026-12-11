@@ -86,7 +86,7 @@ func TestHandshakeAndServerInfo(t *testing.T) {
 	for _, tl := range lt.Tools {
 		names[tl.Name] = true
 	}
-	for _, want := range []string{"gm_validate", "gm_doctor", "gm_next", "gm_jev_classify", "gm_update", "gm_pack_update", "gm_pack_list", "gm_eval_reports", "gm_upgrade", "gm_score_ambiguity"} {
+	for _, want := range []string{"gm_validate", "gm_doctor", "gm_next", "gm_jev_classify", "gm_update", "gm_pack_update", "gm_pack_list", "gm_eval_reports", "gm_upgrade"} {
 		if !names[want] {
 			t.Errorf("tool %s não anunciada (%v)", want, names)
 		}
@@ -436,22 +436,21 @@ func TestToolsHaveAnnotations(t *testing.T) {
 		return *a == *b
 	}
 	expect := map[string]*mcp.ToolAnnotations{
-		"gm_validate":        {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_doctor":          {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_next":            {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_jev_classify":    {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(true)}, // rede
-		"gm_status":          {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_index":           {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_eval":            {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_eval_reports":    {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_update":          {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_pack_update":     {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // fonte Git
-		"gm_pack_list":       {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_pack_publish":    {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // push
-		"gm_upgrade":         {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // release do GitHub
-		"gm_lint":            {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_graph":           {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_score_ambiguity": {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_validate":     {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_doctor":       {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_next":         {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_jev_classify": {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(true)}, // rede
+		"gm_status":       {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_index":        {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_eval":         {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_eval_reports": {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_update":       {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_pack_update":  {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // fonte Git
+		"gm_pack_list":    {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_pack_publish": {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // push
+		"gm_upgrade":      {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // release do GitHub
+		"gm_lint":         {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_graph":        {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}
 	if len(lt.Tools) != len(expect) {
 		t.Errorf("tools anunciadas = %d, want %d — tool nova exige annotations aqui", len(lt.Tools), len(expect))
@@ -592,307 +591,5 @@ func TestGmIndexContainerToolError(t *testing.T) {
 	}
 	if !strings.Contains(out, "contexto container") || !strings.Contains(out, "não se aplica ao container") {
 		t.Errorf("mensagem sem o contexto acionável: %s", out)
-	}
-}
-
-// gm_score_ambiguity — aritmética pura da rubrica v1 (pesos 30/25/20/15/10,
-// limiar 70). Casos: all-met, all-miss, mixes documentados da rubrica
-// (C1+C2+C4=70 exato → clear; C1+C3+C4+C5=75 → clear) e os erros de
-// input (legado parcial, não-booleano, campo extra). Na v2 os campos
-// c1..c5 são opcionais no schema (podem conviver com text/markings), então
-// o legado parcial é validado no handler (set incompleto → IsError);
-// não-booleano e campo extra continuam sendo barrados pelo schema do SDK.
-func TestGmScoreAmbiguityViaMCP(t *testing.T) {
-	cs := session(t, context.Background())
-
-	type scoreOut struct {
-		Score          int    `json:"score"`
-		Threshold      int    `json:"threshold"`
-		RubricVersion  string `json:"rubric_version"`
-		Classification string `json:"classification"`
-		Action         string `json:"action"`
-		Criteria       []struct {
-			ID     string `json:"id"`
-			Met    bool   `json:"met"`
-			Weight int    `json:"weight"`
-		} `json:"criteria"`
-		CriteriaHit   []string `json:"criteria_hit"`
-		CriteriaMiss  []string `json:"criteria_miss"`
-		MissingPoints int      `json:"missing_points"`
-	}
-
-	assert := func(t *testing.T, text string, wantScore int, wantClass, wantAction string, wantHit, wantMiss []string) {
-		t.Helper()
-		var out scoreOut
-		if err := extractJSON(text, &out); err != nil {
-			t.Fatalf("payload inválido: %v\n%s", err, text)
-		}
-		if out.Score != wantScore || out.Classification != wantClass || out.Action != wantAction {
-			t.Fatalf("score/class/action = %d/%s/%s, want %d/%s/%s", out.Score, out.Classification, out.Action, wantScore, wantClass, wantAction)
-		}
-		if out.Threshold != 70 || out.RubricVersion != "v1" {
-			t.Errorf("threshold/rubric_version = %d/%s, want 70/v1", out.Threshold, out.RubricVersion)
-		}
-		if strings.Join(out.CriteriaHit, ",") != strings.Join(wantHit, ",") ||
-			strings.Join(out.CriteriaMiss, ",") != strings.Join(wantMiss, ",") {
-			t.Errorf("hit/miss = %v/%v, want %v/%v", out.CriteriaHit, out.CriteriaMiss, wantHit, wantMiss)
-		}
-		if out.MissingPoints != 100-wantScore {
-			t.Errorf("missing_points = %d, want %d", out.MissingPoints, 100-wantScore)
-		}
-		if len(out.Criteria) != 5 || out.Criteria[0].ID != "C1" || out.Criteria[4].ID != "C5" {
-			t.Errorf("criteria fora da ordem C1..C5: %+v", out.Criteria)
-		}
-	}
-
-	// all-met → 100/clear/rn_candidate
-	_, out := callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"c1": true, "c2": true, "c3": true, "c4": true, "c5": true,
-	})
-	assert(t, out, 100, "clear", "rn_candidate", []string{"C1", "C2", "C3", "C4", "C5"}, []string{})
-
-	// all-miss → 0/ambiguous/pend_followup
-	_, out = callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"c1": false, "c2": false, "c3": false, "c4": false, "c5": false,
-	})
-	assert(t, out, 0, "ambiguous", "pend_followup", []string{}, []string{"C1", "C2", "C3", "C4", "C5"})
-
-	// mix conhecido (exemplo literal da rubrica): C1+C3+C4+C5 = 75 → clear
-	_, out = callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"c1": true, "c2": false, "c3": true, "c4": true, "c5": true,
-	})
-	assert(t, out, 75, "clear", "rn_candidate", []string{"C1", "C3", "C4", "C5"}, []string{"C2"})
-
-	// boundary do limiar: C1+C2+C4 = 70 exato → clear
-	_, out = callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"c1": true, "c2": true, "c3": false, "c4": true, "c5": false,
-	})
-	assert(t, out, 70, "clear", "rn_candidate", []string{"C1", "C2", "C4"}, []string{"C3", "C5"})
-
-	// legado parcial (c5 ausente) → tool-error: com os campos opcionais
-	// no schema (v2), o set legado incompleto é validado no handler
-	res, outErr := callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"c1": true, "c2": true, "c3": true, "c4": true,
-	})
-	if !res.IsError {
-		t.Errorf("campo c5 ausente deveria virar tool-error: %s", outErr)
-	}
-	if !strings.Contains(outErr, "incompleto") {
-		t.Errorf("tool-error sem mensagem de set incompleto: %s", outErr)
-	}
-
-	// campo não-booleano → tool-error
-	res, outErr = callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"c1": "sim", "c2": true, "c3": true, "c4": true, "c5": true,
-	})
-	if !res.IsError || !strings.Contains(outErr, "validating") {
-		t.Errorf("c1 não-booleano deveria virar tool-error de validação: isError=%v %s", res.IsError, outErr)
-	}
-
-	// campo extra → tool-error (additionalProperties: false)
-	res, outErr = callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"c1": true, "c2": true, "c3": true, "c4": true, "c5": true, "c6": true,
-	})
-	if !res.IsError || !strings.Contains(outErr, "validating") {
-		t.Errorf("campo extra c6 deveria virar tool-error de validação: isError=%v %s", res.IsError, outErr)
-	}
-}
-
-// gm_score_ambiguity v2 — só-texto (sem bloco de score, com
-// deterministic + suggest_markings), texto+markings (blocos combinados
-// com aggregation), N=2 empate (divergent_criteria + fail-closed no
-// score), validações de input (set incompleto do markings via schema do
-// SDK, legado parcial, nenhum input, > 10 juízes) e legado compat v1.
-func TestGmScoreAmbiguityV2ViaMCP(t *testing.T) {
-	cs := session(t, context.Background())
-
-	// só text → deterministic + suggest, SEM bloco de score
-	_, out := callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"text": "O sistema deve exibir o resumo adequado ao perfil",
-	})
-	for _, absent := range []string{`"score"`, `"classification"`, `"aggregation"`, `"threshold"`} {
-		if strings.Contains(out, absent) {
-			t.Errorf("só-texto não deveria ter %s: %s", absent, out)
-		}
-	}
-	for _, want := range []string{`"deterministic"`, `"weak_phrases"`, `"adequado"`, `"ears_ok"`, `"suggest_markings"`, `"c2":false`} {
-		if !strings.Contains(out, want) {
-			t.Errorf("payload só-texto sem %s: %s", want, out)
-		}
-	}
-
-	// text + markings (N=2 unânime) → blocos combinados + aggregation
-	_, out = callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"text": "O sistema deve exibir o resumo adequado",
-		"markings": []map[string]bool{
-			{"c1": true, "c2": false, "c3": true, "c4": true, "c5": true},
-			{"c1": true, "c2": false, "c3": true, "c4": true, "c5": true},
-		},
-	})
-	if !strings.Contains(out, `"score":75`) || !strings.Contains(out, `"aggregation"`) || !strings.Contains(out, `"deterministic"`) {
-		t.Errorf("blocos combinados ausentes: %s", out)
-	}
-	if !strings.Contains(out, `"judges":2`) || strings.Contains(out, `"divergent":true`) {
-		t.Errorf("aggregation inesperada: %s", out)
-	}
-
-	// N=2 empate no C1 → divergent_criteria + fail-closed (score 70)
-	_, out = callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"markings": []map[string]bool{
-			{"c1": true, "c2": true, "c3": true, "c4": true, "c5": true},
-			{"c1": false, "c2": true, "c3": true, "c4": true, "c5": true},
-		},
-	})
-	if !strings.Contains(out, `"divergent_criteria":["C1"]`) {
-		t.Errorf("empate deveria marcar C1 divergente: %s", out)
-	}
-	if !strings.Contains(out, `"score":70`) {
-		t.Errorf("empate fail-closed deveria tirar os 30 do C1 (score 70): %s", out)
-	}
-
-	// markings com set incompleto → tool-error (validação do schema do SDK)
-	res, outErr := callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"markings": []map[string]bool{{"c1": true}},
-	})
-	if !res.IsError {
-		t.Errorf("set incompleto no markings deveria virar tool-error: %s", outErr)
-	}
-
-	// legado parcial (só c1..c4) → tool-error claro do handler
-	res, outErr = callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"c1": true, "c2": true, "c3": true, "c4": true,
-	})
-	if !res.IsError || !strings.Contains(outErr, "incompleto") {
-		t.Errorf("legado parcial deveria virar tool-error 'incompleto': isError=%v %s", res.IsError, outErr)
-	}
-
-	// nenhum input → tool-error
-	res, outErr = callTool(t, cs, "gm_score_ambiguity", map[string]any{})
-	if !res.IsError {
-		t.Errorf("nenhum input deveria virar tool-error: %s", outErr)
-	}
-
-	// > 10 juízes → tool-error
-	judges := make([]map[string]bool, 11)
-	for i := range judges {
-		judges[i] = map[string]bool{"c1": true, "c2": true, "c3": true, "c4": true, "c5": true}
-	}
-	res, outErr = callTool(t, cs, "gm_score_ambiguity", map[string]any{"markings": judges})
-	if !res.IsError || !strings.Contains(outErr, "10") {
-		t.Errorf("11 juízes deveria virar tool-error: isError=%v %s", res.IsError, outErr)
-	}
-
-	// legado compat: c1..c5 diretos → v1 inalterado (75/clear, sem blocos v2)
-	_, out = callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"c1": true, "c2": false, "c3": true, "c4": true, "c5": true,
-	})
-	if !strings.Contains(out, `"score":75`) || strings.Contains(out, `"aggregation"`) || strings.Contains(out, `"deterministic"`) {
-		t.Errorf("legado divergiu do v1: %s", out)
-	}
-}
-
-// gm_score_ambiguity — cap do input text contado em RUNES (não bytes —
-// PT acentuado): exatamente no cap passa; 1 rune a mais → tool-error
-// acionável citando o cap e pedindo dividir o requisito.
-func TestGmScoreAmbiguityTextCapViaMCP(t *testing.T) {
-	cs := session(t, context.Background())
-
-	// exatamente 20000 runes ASCII → ok
-	_, out := callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"text": strings.Repeat("a", maxScoreTextRunes),
-	})
-	if strings.Contains(out, "excede") {
-		t.Errorf("texto no cap não deveria ser rejeitado: %s", out)
-	}
-
-	// 20001 runes → tool-error com o cap e a orientação
-	res, outErr := callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"text": strings.Repeat("a", maxScoreTextRunes+1),
-	})
-	if !res.IsError || !strings.Contains(outErr, "20000") || !strings.Contains(outErr, "divida em requisitos menores") {
-		t.Errorf("texto acima do cap deveria virar tool-error acionável: isError=%v %s", res.IsError, outErr)
-	}
-
-	// contagem em RUNES: 20000 runes multibyte (â = 2 bytes) → ok
-	_, out = callTool(t, cs, "gm_score_ambiguity", map[string]any{
-		"text": strings.Repeat("â", maxScoreTextRunes),
-	})
-	if strings.Contains(out, "excede") {
-		t.Errorf("20000 runes multibyte não deveria ser rejeitado (cap é em runes): %s", out)
-	}
-}
-
-// gm_score_ambiguity — modo compacto: compact=true omite o eco
-// criteria[] e missing_points (derivável de criteria_miss) e mantém
-// score/threshold/rubric_version/classification/action/criteria_hit/
-// criteria_miss + deterministic e aggregation (o bloco deterministic
-// nunca é omitido — é o valor da tool). compact=false/ausente é
-// byte-a-byte idêntico ao comportamento sem o flag.
-func TestGmScoreAmbiguityCompactViaMCP(t *testing.T) {
-	cs := session(t, context.Background())
-	base := map[string]any{
-		"text": "O sistema deve exibir o resumo adequado",
-		"markings": []map[string]bool{
-			{"c1": true, "c2": false, "c3": true, "c4": true, "c5": true},
-			{"c1": true, "c2": false, "c3": true, "c4": true, "c5": true},
-		},
-	}
-	withFlag := func(v bool) map[string]any {
-		in := map[string]any{"compact": v}
-		for k, val := range base {
-			in[k] = val
-		}
-		return in
-	}
-
-	// compact=true (text + markings N=2) → modo SECO: aggregation
-	// presente (judges/divergent, sem per_criterion) + criteria/
-	// missing_points/hit/miss/deterministic/suggest_markings ausentes
-	_, out := callTool(t, cs, "gm_score_ambiguity", withFlag(true))
-	var payload map[string]json.RawMessage
-	if err := extractJSON(out, &payload); err != nil {
-		t.Fatalf("payload inválido: %v\n%s", err, out)
-	}
-	for _, absent := range []string{"criteria", "missing_points", "criteria_hit",
-		"criteria_miss", "deterministic", "suggest_markings", "per_criterion"} {
-		if strings.Contains(out, `"`) && strings.Contains(out, `"`+absent+`"`) {
-			t.Errorf("compact=true deveria omitir %q: %s", absent, out)
-		}
-	}
-	for _, want := range []string{"score", "threshold", "rubric_version", "classification",
-		"action", "aggregation"} {
-		if _, ok := payload[want]; !ok {
-			t.Errorf("compact=true deveria manter %q: %s", want, out)
-		}
-	}
-	if !strings.Contains(out, `"judges":2`) {
-		t.Errorf("aggregation deveria permanecer no compacto: %s", out)
-	}
-	if strings.Contains(string(payload["aggregation"]), "per_criterion") {
-		t.Errorf("aggregation no compacto não deveria trazer per_criterion: %s", string(payload["aggregation"]))
-	}
-
-	// modo normal (compact=false) mantém deterministic, suggest_markings,
-	// criteria[] e hit/miss (verificado no payload full abaixo)
-
-	// compat: compact=false e compact ausente → byte-a-byte idênticos
-	// entre si e com o eco criteria[]/missing_points presente
-	_, outFalse := callTool(t, cs, "gm_score_ambiguity", withFlag(false))
-	_, outAbsent := callTool(t, cs, "gm_score_ambiguity", base)
-	if outFalse != outAbsent {
-		t.Errorf("compact=false divergiu do default (ausente):\n false  %s\n absent %s", outFalse, outAbsent)
-	}
-	var full map[string]json.RawMessage
-	if err := extractJSON(outAbsent, &full); err != nil {
-		t.Fatalf("payload inválido: %v\n%s", err, outAbsent)
-	}
-	for _, want := range []string{"criteria", "missing_points", "deterministic",
-		"suggest_markings", "criteria_hit", "criteria_miss"} {
-		if _, ok := full[want]; !ok {
-			t.Errorf("default deveria manter %q: %s", want, outAbsent)
-		}
-	}
-	if len(full) == len(payload) {
-		t.Errorf("compact deveria ter menos chaves que o default (%d): %s", len(full), out)
 	}
 }

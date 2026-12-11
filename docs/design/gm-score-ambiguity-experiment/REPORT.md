@@ -1,5 +1,7 @@
 # Relatório — Experimento gm_score_ambiguity (LLM soma vs tool soma)
 
+> **DECISÃO FINAL (2026-12-10):** a tool foi descontinuada — o kit mantém scoring 100% LLM (a skill gm-clarify já tem soma manual embutida como fluxo original). Este relatório e o protocolo ficam como registro da investigação e da decisão.
+
 **Data:** 2026-12-08 · **Modelo avaliador:** o executor da sessão (glm-5.3-flash, via subagentes fresh-context) · **Branch:** feature/gm-score-ambiguity-tool
 
 ## Pergunta

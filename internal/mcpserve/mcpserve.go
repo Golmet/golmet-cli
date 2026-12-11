@@ -12,10 +12,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/Golmet/golmet-cli/internal/core"
-	"github.com/Golmet/golmet-cli/internal/core/clarity"
 	"github.com/Golmet/golmet-cli/internal/core/doctor"
 	"github.com/Golmet/golmet-cli/internal/core/eval"
 	"github.com/Golmet/golmet-cli/internal/core/graph"
@@ -44,12 +42,6 @@ const (
 	maxLintFindings   = 200
 	maxValidateErrors = 100
 	maxValidateWarns  = 100
-
-	// gm_score_ambiguity: cap do input text contado em RUNES (não
-	// bytes — PT acentuado tem runes multibyte); texto maior que isso
-	// é documento, não requisito — tool-error acionável pedindo
-	// dividir em requisitos menores.
-	maxScoreTextRunes = 20_000
 )
 
 // boolPtr — as ToolAnnotations do SDK usam *bool para os hints cujo default
@@ -170,12 +162,6 @@ func NewServer() *mcp.Server {
 		Description: "Grafo visual do ecossistema Golmet (ADR-019) — motor determinístico T1-T5: estrutura do workflow (T5), pack (T1+T2+T3), docs (T4) ou os 3 (default all; combinável com '+', ex. workflow+pack). Escreve graph.json + HTML self-contained + resumo MD no destino e devolve resumo (contagens por tipo, T1 stale, avisos, podado) + paths. Strict só no registry; read-only nas fontes; sem confirm",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmGraph)
-
-	mcp.AddTool(server, &mcp.Tool{
-		Name:        "gm_score_ambiguity",
-		Description: "Ambiguity score (0-100, rubric v1: 5 criteria, threshold 70) + deterministic analysis for a requirement item. The agent judges C1-C5; the CLI guarantees the arithmetic. Inputs (at least one): text (deterministic analysis), markings (replicated judges) or legacy c1..c5; compact=true = dry output. Pure functions, no workspace, no confirm",
-		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-	}, gmScoreAmbiguity)
 
 	return server
 }
@@ -924,74 +910,6 @@ func gmGraph(ctx context.Context, req *mcp.CallToolRequest, in graphParams) (*mc
 func mustJSONSummary(m map[string]int) string {
 	b, _ := json.Marshal(m)
 	return string(b)
-}
-
-// ---- gm_score_ambiguity ----
-
-// scoreAmbiguityParams — input v2 da tool (todos opcionais; ao menos
-// um presente — validado no handler). text: detectores determinísticos
-// (P-03/P-04/P-05); markings: 1..10 juízes replicados, cada item com o
-// set completo c1..c5 (required no schema do item — validação do SDK);
-// c1..c5 legados = 1 juiz (compat v1). Campos *bool com omitempty:
-// ausente ≠ false — o set legado exige os 5 presentes. Sem override de
-// pesos/threshold (YAGNI).
-type scoreAmbiguityParams struct {
-	Text     string                  `json:"text,omitempty" jsonschema:"texto do requisito (PT-BR/EN) para os detectores determinísticos: weak phrases com âncora de métrica (P-03), estrutura EARS (P-04), singularidade de modais e verificabilidade por âncoras (P-05); cap de 20000 runes — divida requisitos maiores"`
-	Markings []clarity.JudgeMarkings `json:"markings,omitempty" jsonschema:"1..10 juízes replicados (P-08); cada item exige o set completo c1..c5"`
-	Compact  bool                    `json:"compact,omitempty" jsonschema:"modo seco: só score/classificação/action/divergente"`
-	C1       *bool                   `json:"c1,omitempty" jsonschema:"C1: regra explícita (legado = 1 juiz)"`
-	C2       *bool                   `json:"c2,omitempty" jsonschema:"C2: sem termo vago (legado)"`
-	C3       *bool                   `json:"c3,omitempty" jsonschema:"C3: casos de borda (legado)"`
-	C4       *bool                   `json:"c4,omitempty" jsonschema:"C4: ator/origem (legado)"`
-	C5       *bool                   `json:"c5,omitempty" jsonschema:"C5: sem conflito (legado)"`
-}
-
-// gmScoreAmbiguity — wrapper fino do clarity.RunV2 (funções puras: sem
-// workspace, sem I/O, sem estado). Validações de cardinalidade do input
-// (nenhum input, set legado incompleto, > 10 juízes) viram tool-error.
-func gmScoreAmbiguity(ctx context.Context, req *mcp.CallToolRequest, in scoreAmbiguityParams) (*mcp.CallToolResult, clarity.Output, error) {
-	legacy := 0
-	for _, p := range []*bool{in.C1, in.C2, in.C3, in.C4, in.C5} {
-		if p != nil {
-			legacy++
-		}
-	}
-	if strings.TrimSpace(in.Text) == "" && len(in.Markings) == 0 && legacy == 0 {
-		return nil, clarity.Output{}, fmt.Errorf("gm_score_ambiguity exige ao menos um input: text (detectores determinísticos), markings (juízes replicados) ou c1..c5 (legado)")
-	}
-	if runes := utf8.RuneCountInString(in.Text); runes > maxScoreTextRunes {
-		return nil, clarity.Output{}, fmt.Errorf("texto excede o cap de %d caracteres (%d recebidos) — divida em requisitos menores", maxScoreTextRunes, runes)
-	}
-	if legacy > 0 && legacy < 5 {
-		return nil, clarity.Output{}, fmt.Errorf("set legado c1..c5 incompleto (%d/5 campos): informe os 5 campos ou use markings", legacy)
-	}
-	markings := make([]clarity.Markings, 0, len(in.Markings)+1)
-	for _, j := range in.Markings {
-		markings = append(markings, clarity.Markings{C1: j.C1, C2: j.C2, C3: j.C3, C4: j.C4, C5: j.C5})
-	}
-	if legacy == 5 {
-		markings = append(markings, clarity.Markings{C1: *in.C1, C2: *in.C2, C3: *in.C3, C4: *in.C4, C5: *in.C5})
-	}
-	if len(markings) > 10 {
-		return nil, clarity.Output{}, fmt.Errorf("máximo de 10 juízes (markings + legado c1..c5); recebidos %d", len(markings))
-	}
-	out := clarity.RunV2(in.Text, markings)
-	if in.Compact {
-		// modo compacto SECO (decisão do operador 10/12/2026 — medição
-		// A/B: a tool custou ~47% mais tokens na rodada): devolve o
-		// essencial — score/threshold/rubric_version/classification/
-		// action/divergent_criteria/aggregation.judges. Omite o eco
-		// criteria[], hit/miss, missing_points, o bloco deterministic
-		// completo e suggest_markings (a análise com evidência citada
-		// fica para o modo normal).
-		out.Criteria, out.MissingPoints = nil, nil
-		out.CriteriaHit, out.CriteriaMiss = nil, nil
-		out.Deterministic, out.SuggestMarkings = nil, nil
-		if out.Aggregation != nil {
-			out.Aggregation.PerCriterion = nil
-		}
-	}
-	return nil, out, nil
 }
 
 func mcpHome(home string) (string, error) {
