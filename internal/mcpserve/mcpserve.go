@@ -188,6 +188,12 @@ func NewServer() *mcp.Server {
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmI18nScaffold)
 
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "gm_i18n_config",
+		Description: "Write the workspace locale into the i18n section of the closest golmet.yaml (the product yaml when it exists, otherwise the container - the same walk-up anchor as the resolution), validating BEFORE writing: the locale must have an available catalog (embedded en/pt-BR, an i18n.source directory or the env/packs locales dir) with at least one key; a catalog-less locale is refused with remediation (silent EN at read, refusal at write). An existing section refuses without confirm=true; fields not being set are preserved. CLI mirror: golmet i18n config.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+	}, gmI18nConfig)
+
 	return server
 }
 
@@ -1149,4 +1155,84 @@ func canonicalLocale(locale string) string {
 		return l
 	}
 	return locale
+}
+
+// i18nConfigParams — gm_i18n_config. confirm=true é o que autoriza a
+// sobrescrita de uma seção i18n existente (espelho do --confirm do CLI;
+// campos não passados são preservados). clear é CLI-only (--clear) — pela
+// tool o operador apaga a seção editando o yaml (a tool não tem param pra
+// remover). A âncora de escrita é o dir base atual (a sessão ancora o
+// workspace root — ARCHITECTURE-I18N §141).
+type i18nConfigParams struct {
+	Locale         string `json:"locale,omitempty" jsonschema:"interface locale to write (i18n.locale - validated against the available catalogs, e.g. es, ja, pt-BR)"`
+	ArtifactLocale string `json:"artifact_locale,omitempty" jsonschema:"default artifact language (i18n.artifact_locale - R2 seeds it when the delegator does not specify)"`
+	Source         string `json:"source,omitempty" jsonschema:"catalogs directory beyond auto-discovered packs (i18n.source, relative to the workspace)"`
+	Confirm        bool   `json:"confirm,omitempty" jsonschema:"must be true when the workspace yaml already declares an i18n section (fields not being set are preserved)"`
+	Home           string `json:"home,omitempty" jsonschema:"home do usuário (default: UserHomeDir)"`
+}
+
+// i18nConfigOut — payload do gm_i18n_config (o ConfigReport do engine +
+// tool/confirmed, padrão das tools de mutação).
+type i18nConfigOut struct {
+	Tool           string   `json:"tool"`
+	Confirmed      bool     `json:"confirmed"`
+	Path           string   `json:"path"`
+	Cleared        bool     `json:"cleared,omitempty"`
+	Absent         bool     `json:"absent,omitempty"`
+	Locale         string   `json:"locale,omitempty"`
+	ArtifactLocale string   `json:"artifact_locale,omitempty"`
+	Source         string   `json:"source,omitempty"`
+	Preserved      []string `json:"preserved,omitempty"`
+	Format         string   `json:"format,omitempty"`
+	Keys           int      `json:"keys,omitempty"`
+	Coverage       float64  `json:"coverage,omitempty"`
+}
+
+func gmI18nConfig(ctx context.Context, req *mcp.CallToolRequest, in i18nConfigParams) (*mcp.CallToolResult, i18nConfigOut, error) {
+	if strings.TrimSpace(in.Locale) == "" && strings.TrimSpace(in.ArtifactLocale) == "" && strings.TrimSpace(in.Source) == "" {
+		return nil, i18nConfigOut{}, fmt.Errorf("%s", i18n.T("i18n.err.mcp.config_required", "gm_i18n_config"))
+	}
+	home := ""
+	if in.Home != "" {
+		home = in.Home
+	} else if h, herr := mcpHome(""); herr == nil {
+		home = h
+	}
+	rep, err := i18n.Config(i18n.ConfigOptions{
+		Dir:            "", // dir base atual — sessão ancora workspace root
+		Locale:         in.Locale,
+		ArtifactLocale: in.ArtifactLocale,
+		Source:         in.Source,
+		Confirm:        in.Confirm,
+		LocalesDir:     resolveI18nDirMCP("", home),
+	})
+	if err != nil {
+		// a recusa de overwrite ganha mensagem PRÓPRIA da tool (confirm=true
+		// em vez do --confirm do CLI); as demais recusas seguem como vieram
+		// (o engine é a fonte da verdade).
+		if errors.Is(err, i18n.ErrConfigSection) {
+			return nil, i18nConfigOut{}, fmt.Errorf("%s", i18n.T("i18n.err.mcp.config_exists_confirm"))
+		}
+		return nil, i18nConfigOut{}, err
+	}
+	// processo long-running: o yaml mudou — o cache de workspace do engine
+	// precisa limpar para a cadeia Locale()/T() re-resolver no mesmo server.
+	i18n.Reload()
+	if rep.Preserved == nil {
+		rep.Preserved = []string{}
+	}
+	return nil, i18nConfigOut{
+		Tool:           "gm_i18n_config",
+		Confirmed:      in.Confirm,
+		Path:           rep.Path,
+		Cleared:        rep.Cleared,
+		Absent:         rep.Absent,
+		Locale:         rep.Locale,
+		ArtifactLocale: rep.ArtifactLocale,
+		Source:         rep.Source,
+		Preserved:      rep.Preserved,
+		Format:         rep.Format,
+		Keys:           rep.Keys,
+		Coverage:       rep.Coverage,
+	}, nil
 }
