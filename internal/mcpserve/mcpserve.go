@@ -431,6 +431,13 @@ func gmIndex(ctx context.Context, req *mcp.CallToolRequest, in indexParams) (*mc
 	if err != nil {
 		return nil, nil, err
 	}
+	// Container (M21): o scan não escreve no container e o payload de
+	// sucesso {index_written:false} sem contexto enganava o agente
+	// consumidor (silencioso — sem panic, por isso ficou de fora da
+	// leva inicial) — mesmo erro acionável que o CLI devolve.
+	if res.Context == scan.ContextContainer {
+		return nil, nil, fmt.Errorf("contexto container em %s — 'gm_index' não se aplica ao container (o índice é da gramática de workspace-produto); rode em um workspace de produto", res.Workspace)
+	}
 	return nil, map[string]any{
 		"index_written": res.IndexWritten,
 		"counts":        res.Counts,

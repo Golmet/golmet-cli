@@ -62,6 +62,12 @@ func Run(dir string) (*Report, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Container (M21): o scan devolve Index/Inventory nil por design (a
+	// gramática de workspace-produto não roda no container) — sem este
+	// guarda o acesso a inv.PENDs abaixo panica (nil dereference).
+	if res.Context == scan.ContextContainer {
+		return nil, fmt.Errorf("contexto container em %s — 'golmet next' é product-scoped: rode em um workspace de produto (o retrato da org fica no 'golmet doctor')", root)
+	}
 	rep := &Report{Workspace: filepath.Base(root)}
 
 	// p1 — erros hard de validate (bloqueiam CI/done)

@@ -156,3 +156,27 @@ func TestStatusInvalidWorkspace(t *testing.T) {
 		t.Errorf("format 2 deveria falhar com 'not supported', veio %v", err)
 	}
 }
+
+// Container (M21): 'status' é product-scoped — o scan devolve Index nil no
+// container e res.Index.Counts panicava (nil dereference). O erro deve ser
+// limpo e acionável, nunca panic.
+func TestStatusContainerCleanError(t *testing.T) {
+	root := t.TempDir()
+	cfg := "format: 1\ncontainer: true\nproducts: [alfa]\n"
+	if err := os.WriteFile(filepath.Join(root, "golmet.yaml"), []byte(cfg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "alfa"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	rep, err := Run(root, Options{})
+	if err == nil {
+		t.Fatalf("container deveria devolver erro limpo (sem panic) — rep: %+v", rep)
+	}
+	if rep != nil {
+		t.Errorf("report deveria ser nil no erro: %+v", rep)
+	}
+	if !strings.Contains(err.Error(), "contexto container") {
+		t.Errorf("mensagem sem o contexto acionável: %v", err)
+	}
+}
