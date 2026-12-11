@@ -4,6 +4,12 @@
 
 > **How this reference is maintained:** MANUAL, synced with the cobra help
 > (the source is `golmet <command> --help`). Generating it from the registry
+> would require an extra command outside the 19-command contract — KISS: the
+> doc is manual, the **lint L6 watches the cited `gm-*` components** and the
+> repo's sync-guard test breaks if a binary command appears/disappears
+> without this page (`internal/cli/docs_sync_test.go`). For the detailed
+> living contract, run `golmet <command> --help`.
+
 ## Two interfaces, one kit
 
 The same kit runs through two surfaces, by audience:
@@ -16,14 +22,8 @@ The same kit runs through two surfaces, by audience:
 
 Never mix audiences: when the operator runs a command, the CLI is the surface; when the AI acts, the MCP tools are - the mutation guards (confirm, dry-run) are enforced on the AI path.
 
-> would require an extra command outside the 19-command contract — KISS: the
-> doc is manual, the **lint L6 watches the cited `gm-*` components** and the
-> repo's sync-guard test breaks if a binary command appears/disappears
-> without this page (`internal/cli/docs_sync_test.go`). For the detailed
-> living contract, run `golmet <command> --help`.
-
-19 commands, one binary. The short table lives in the
-[README](../../README.md#commands); below, the per-command contract
+19 commands, one binary. The first commands, in order, are in the README's
+[Getting started](../../README.md#getting-started-5-minutes); below, the per-command contract
 (flags, inputs/outputs, exit codes):
 
 | Command | Contract |
@@ -46,7 +46,7 @@ Never mix audiences: when the operator runs a command, the CLI is the surface; w
 | `golmet uninstall` | Removes the global Golmet structure layer by layer, with dynamic discovery of the real state (manifest + personal.json + engine). Interactive; `--only <csv> --yes` for non-interactive · `--dry-run` · `--json`. The pack is DESELECTED by default (the remote repo is never touched) |
 | `golmet upgrade` | Self-update of the binary from the latest GitHub release (SHA-256 verified). `--check` read-only · rollback via `<bin>.old` |
 | `golmet graph` | The deterministic knowledge-graph engine (T1-T5, ADR-019): writes `graph.json` + self-contained HTML + MD summary; selector `--what workflow|pack|docs|all` (combinable with `+`); `--scope` (docs delta), `--max-nodes`, `--from-json` (frozen graph), `--json`. Strict ONLY on the registry (exit 1); missing T1-T4 = warning + partial graph; all-or-nothing output. Exit 0 ok - 1 registry strict - 2 usage |
-| `golmet lint` | The deterministic structural sweep L1–L10 (+L7-size) over the kit/config/packs/workspace — findings with severity + PT-BR remediation. Exit 0 clean · 2 with findings · `--json`. The remediation cites the responsible canonical writer |
+| `golmet lint` | The deterministic structural sweep L1-L14 (+L7-size) over the kit/config/packs/workspace — findings with severity + PT-BR remediation. Exit 0 clean · 2 with findings · `--json`. The remediation cites the responsible canonical writer |
 
 ## Transversal conventions
 

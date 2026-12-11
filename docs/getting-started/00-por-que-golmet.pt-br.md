@@ -37,7 +37,7 @@ merge**.
 o validador: ele traz um workflow de skills (`gm-*`) que a sua IA executa
 dentro do editor. É a IA que conduz a elicitação com o dono do produto, a IA
 que escreve a spec técnica a partir das regras, a IA que revisa o código
-contra a spec antes do merge. Escrever documentação deixa de ser um esfuerzo
+contra a spec antes do merge. Escrever documentação deixa de ser um esforço
 heroico de fim de sprint e vira subproduto do próprio desenvolvimento.
 
 Na prática, com o Golmet instalado e o Opencode aberto no workspace:
@@ -61,4 +61,4 @@ A jornada continua nos próximos tutoriais:
 [02 — criar o projeto](02-projeto.pt-br.md) ·
 [03 — trabalhando com IA](03-trabalhando-com-ia.pt-br.md) ·
 [04 — o ciclo de uma feature](04-o-ciclo-de-uma-feature.pt-br.md) ·
-[05 — o que sobra no fim](05-maturidade-e-conhecimento.pt-br.md).
+[05 — o que sobra no fim](05-maturity-and-knowledge.pt-br.md).

@@ -26,7 +26,7 @@ referências cruzadas resolvem (H10), o estado no índice é história
 imutável (H8). É o que bloqueia o merge.
 
 O **soft** é o resto: os avisos S1–S5 do doctor (evidência stale, capacidades
-ausentes com degradação declarada) e o lint L1–L10 — as refs mortas da doc
+ausentes com degradação declarada) e o lint L1-L14 — as refs mortas da doc
 (L1), os órfãos sem proveniência (L3), as entradas stale de manifest (L4),
 os nomes fora do padrão (L5), os componentes `gm-*` fantasma citados (L6),
 a estrutura canônica (L7), o tamanho dos agregados (L7-size), a

@@ -140,7 +140,7 @@ foundation researched — the team's AI inherits the house way on day one.
 [02 — the project](02-projeto.md) ·
 [03 — the AI in the cycle](03-trabalhando-com-ia.md) ·
 [04 — the cycle of one feature](04-o-ciclo-de-uma-feature.md) ·
-[05 — maturity](05-maturity-and-knowledge.pt-br.md).
+[05 — maturity](05-maturity-and-knowledge.md).
 
 For the concepts in depth: the whole knowledge ecosystem in
 [docs/concepts/knowledge.md](../concepts/knowledge.md).

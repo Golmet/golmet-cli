@@ -13,8 +13,8 @@ embedded loses.
 
 ## The two profiles — and the operator's choice
 
-When the operator ran `golmet install --engine opencode` (tutorial
-[00](../getting-started/00-por-que-golmet.md)), the wizard asked for the
+When the operator ran `golmet install --engine opencode` (the README
+[Getting started](../../README.md#getting-started-5-minutes)), the wizard asked for the
 **profile**. `essencial` installs L0+BASE into the workspace `.golmet/`
 zone — the kit becomes versioned in the repository and the team inherits by
 cloning; it works on any agentic engine. `completo` materializes L1 FULL

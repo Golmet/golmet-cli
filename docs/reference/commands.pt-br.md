@@ -25,8 +25,8 @@ Nunca misture as audiências: quando o operador roda um comando, o CLI é a
 superfície; quando a IA atua, as tools MCP são - os guardas de mutação
 (confirm, dry-run) são aplicados no caminho da IA.
 
-19 commands, um binário. A tabela curta vive no
-[README](../../README.pt-br.md#comandos); abaixo o contrato por comando
+19 comandos, um binário. Os primeiros comandos, na ordem, estão no
+[Getting started](../../README.pt-br.md#getting-started-os-5-minutos) do README; abaixo o contrato por comando
 (flags, entradas/saídas, exit codes):
 
 | Command | Contrato |

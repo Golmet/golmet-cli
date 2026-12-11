@@ -1,4 +1,4 @@
-<p align="center"><a href="migration.pt-br.md">Português (Brasil) — versão integral</a> | <a href="../../README.md">English README</a></p>
+<p align="center"><a href="migration.pt-br.md">Português (Brasil) — versão integral</a> | <a href="../README.md">English README</a></p>
 
 # MIGRATION — Migrating from the old model
 

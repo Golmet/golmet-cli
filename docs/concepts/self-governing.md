@@ -27,7 +27,7 @@ immutable history (H8). That is what blocks the merge.
 
 The **soft** level is the rest: the doctor's S1–S5 warnings (stale
 evidence, missing capabilities with declared degradation) and the lint
-L1–L10 — the docs' dead refs (L1), orphans without provenance (L3), stale
+L1-L14 — the docs' dead refs (L1), orphans without provenance (L3), stale
 manifest entries (L4), names off the standard (L5), cited ghost `gm-*`
 components (L6), the canonical structure (L7), aggregate sizes (L7-size),
 the definitive↔template conformance (L8), the registries schema (L9) and

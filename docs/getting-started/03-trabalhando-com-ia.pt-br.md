@@ -16,7 +16,7 @@ opencode
 ```
 
 O que a IA enxerga ao abrir não é o workspace pelado. O `golmet install
---engine opencode` (tutorial 00) materializou o **workflow completo** no
+--engine opencode` ([Getting started](../../README.pt-br.md#getting-started-os-5-minutos) do README) materializou o **workflow completo** no
 config do engine — e o engine, ao abrir no workspace, carrega:
 
 - o **AGENTS.md** — a página do workflow que a IA lê primeiro: os primários
@@ -66,7 +66,7 @@ linha e o hash do commit.
 ## O ciclo real
 
 A partir daí a jornada segue sozinha — e é o próximo tutorial:
-[04 — o ciclo de uma feature]((04-o-ciclo-de-uma-feature).pt-br.md) atravessa uma
+[04 — o ciclo de uma feature](04-o-ciclo-de-uma-feature.pt-br.md) atravessa uma
 feature inteira (requisito → spec → task → código → validação → entrega)
 com cada documento aparecendo no momento em que ele é criado. O mapa
 completo de quem nasce de quem está em

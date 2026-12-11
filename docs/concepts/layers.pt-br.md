@@ -6,7 +6,7 @@
 A primeira pergunta de quem adota o kit é "de onde vem o que a minha IA
 carrega?" — e a resposta é uma escala de quatro camadas, da mais fraca para
 a mais forte: **L0 embedded** (o BASE mínimo dentro do binário — offline),
-**L1 FULL** (as 93 componentes do workflow, embarcadas), **L2 packs** (os
+**L1 FULL** (os 93 componentes do workflow, embarcados), **L2 packs** (os
 overlays da organização e os state packs de conhecimento) e **L3 local** (as
 criações do operador). A precedência quando duas camadas fornecem o mesmo
 componente: **local > pack > full > base** — o seu ajuste fino vence, o
@@ -14,12 +14,12 @@ embutido perde.
 
 ## Os dois perfis — e a escolha do operador
 
-Quando o operador rodou `golmet install --engine opencode` (tutorial
-[00](../getting-started/00-por-que-golmet.pt-br.md)), o wizard perguntou o
+Quando o operador rodou `golmet install --engine opencode` (o
+[Getting started](../../README.pt-br.md#getting-started-os-5-minutos) do README), o wizard perguntou o
 **perfil**. O `essencial` instala L0+BASE na zona `.golmet/` do workspace —
 o kit fica versionado no repositório e a equipe herda ao clonar; funciona
 em qualquer engine agentic. O `completo` materializa o L1 FULL no engine —
-as 93 componentes (agents, skills, perfis, templates) vivem no Opencode, e
+os 93 componentes (agents, skills, perfis, templates) vivem no Opencode, e
 é o modo recomendado porque nada falta: a IA entra no workspace com o
 workflow inteiro.
 
@@ -36,7 +36,7 @@ kit (o manifest de conteúdo e o personal.json); na **Organização
 `org-repo`**, é a zona de trabalho gitignored (checkpoints em `meetings/`,
 histórico em `migrations/`) — com a exceção versionada `.golmet/skills/`
 quando o essencial da org roda na raiz (ver
-[organization.md]((organization).pt-br.md)).
+[organization.md](organization.pt-br.md)).
 
 O que isso significa na prática do MeuApp: o produto não carrega zona
 própria — a zona é da MinhaOrganizacao. Se amanhã a org migrasse para

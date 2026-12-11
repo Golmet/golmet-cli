@@ -65,20 +65,20 @@ norms once; every product inherits. See
 
 Three validators with declared contracts: **`golmet validate`** (H1-H10 —
 the workspace against the FORMAT), **`golmet doctor`** (S1-S5 + engine-config
-state: managed / personal / pack) and **`golmet lint`** (L1-L12 — dead
+state: managed / personal / pack) and **`golmet lint`** (L1-L14 — dead
 references, orphans, stale manifest, canonical names, ghost components,
 canonical structure, definitive↔template conformance, registry schema, pack
 state, Mermaid diagrams, encoding). Runs in CI, CLI and MCP. The lint loads
 the whole state; the agent fixes what it points. See
 [self-governing.md](self-governing.md).
 
-## 8. MCP server — 14 tools in the agent session
+## 8. MCP server — 15 tools in the agent session
 
 The kit serves itself via MCP: `gm_validate`, `gm_doctor`, `gm_next`,
 `gm_status`, `gm_index`, `gm_eval`, `gm_eval_reports`, `gm_jev_classify`,
-`gm_lint`, `gm_upgrade`, `gm_update`, `gm_pack_update`, `gm_pack_list`,
+`gm_lint`, `gm_graph`, `gm_upgrade`, `gm_update`, `gm_pack_update`, `gm_pack_list`,
 `gm_pack_publish`. The agent session validates, routes and fixes without
-leaving the chat. Reference: [../reference/tools.pt-br.md](../reference/tools.md)
+leaving the chat. Reference: [../reference/tools.md](../reference/tools.md)
 (or `tools.pt-br.md`).
 
 ## 9. Self-update with verified releases
