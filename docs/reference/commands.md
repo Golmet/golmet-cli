@@ -11,7 +11,7 @@ The same kit runs through two surfaces, by audience:
 | Surface | Who uses it | What it runs |
 | --- | --- | --- |
 | **The CLI in your terminal** | you (the human operator) | all **20 commands** below - direct management |
-| **the 19 MCP tools** (`golmet mcp` inside Opencode) | the AI agents in the session | the `gm_*` tools - the native interface of the AI (mutation tools require `confirm=true`) |
+| **the 20 MCP tools** (`golmet mcp` inside Opencode) | the AI agents in the session | the `gm_*` tools - the native interface of the AI (mutation tools require `confirm=true`) |
 | The CLI via shell inside the session | the AI, when no tool covers it | commands without an MCP equivalent (`init`, `adopt`, `uninstall`, `upgrade`, `tools`) |
 
 Never mix audiences: when the operator runs a command, the CLI is the surface; when the AI acts, the MCP tools are - the mutation guards (confirm, dry-run) are enforced on the AI path.
@@ -38,7 +38,7 @@ Never mix audiences: when the operator runs a command, the CLI is the surface; w
 | `golmet adopt [workspace]` | Adopts METHODOLOGY v1 in an existing workspace: classified dry-run first, then deterministic `--apply` preserving legacy layouts. Flags: `--apply` · `--charter-status draft|confirmed` · `--json` |
 | `golmet eval` | Deterministic eval checker: scores `criteria.yaml` fixtures against the workspace; writes the per-fixture markdown report into `~/.golmet/eval-reports` (50-report retention). `--json` |
 | `golmet tools` | Kit-native tool installation with supply-chain verification (SHA-256 + attestation): `tools install codegraph` (the code graph — DR-016) |
-| `golmet mcp` | Serves the kit as an MCP server over stdio — the 19 `gm_*` tools (see [tools.md](tools.md)). No flags |
+| `golmet mcp` | Serves the kit as an MCP server over stdio — the 20 `gm_*` tools (see [tools.md](tools.md)). No flags |
 | `golmet index [workspace]` | Rebuilds `golmet.index.json` from the prose (the prose is canonical; the index is a cache — post-merge/corruption). **Context-aware** (§2.3): container → informative no-op (the index belongs to the product-workspace grammar; exit 0, nothing written) |
 | `golmet pack add <repo>` | L2 packs: `pack add` (clone + overlay) · `pack update <repo>` (sync + overlay, engine required, never discards accumulation) · `pack publish <origin>` (state packs: commit + push) · `pack list`. Flags per subcommand (e.g. `--engine`, `--yes`) |
 | `golmet db drift [workspace]` | The database layer (`gm-dba`): compares the DATA_MODEL entities against the migrations snapshot — deterministic drift |
@@ -47,7 +47,7 @@ Never mix audiences: when the operator runs a command, the CLI is the surface; w
 | `golmet upgrade` | Self-update of the binary from the latest GitHub release (SHA-256 verified). `--check` read-only · rollback via `<bin>.old` |
 | `golmet graph` | The deterministic knowledge-graph engine (T1-T5, ADR-019): writes `graph.json` + self-contained HTML + MD summary; selector `--what workflow|pack|docs|all` (combinable with `+`); `--scope` (docs delta), `--max-nodes`, `--from-json` (frozen graph), `--json`. Strict ONLY on the registry (exit 1); missing T1-T4 = warning + partial graph; all-or-nothing output. Exit 0 ok - 1 registry strict - 2 usage |
 | `golmet lint` | The deterministic structural sweep L1–L15 (+L7-size) over the kit/config/packs/workspace — findings with severity + PT-BR remediation. Exit 0 clean · 2 with findings · `--json`. The remediation cites the responsible canonical writer |
-| `golmet i18n lint|status|diff|scaffold` | The locale-catalog layer: `lint` checks every locale in a dir against the embedded EN catalog (coverage, placeholder parity, ICU parse, pt-leak markers, glossary, staleness — exit 0 clean of errors · 1 with errors · warnings are advisory); `status [locale]` (coverage %, fallback, staleness); `diff <locale>` (missing/stale/orphan vs the current core); `scaffold <locale>` (rich locale package: all EN keys as seed + manifest with source_hash + glossary + overrides; refuses overwrite without `--force-confirm` and refuses the embedded locales). Flags: `--dir <path>` (default: `GOLMET_EXTRA_LOCALES_DIR`/`GOLMET_LOCALES_DIR`, then the packs of the installed engines) · `--locale <lc>` (lint) · `--json`. See [i18n.md](i18n.md) |
+| `golmet i18n lint|status|diff|scaffold|config` | The locale-catalog layer: `lint` checks every locale in a dir against the embedded EN catalog (coverage, placeholder parity, ICU parse, pt-leak markers, glossary, staleness — exit 0 clean of errors · 1 with errors · warnings are advisory); `status [locale]` (coverage %, fallback, staleness); `diff <locale>` (missing/stale/orphan vs the current core); `scaffold <locale>` (rich locale package: all EN keys as seed + manifest with source_hash + glossary + overrides; refuses overwrite without `--force-confirm` and refuses the embedded locales); `config` writes the workspace locale section into the nearest `golmet.yaml` (walk-up anchor), validating the catalog before writing). Flags: `--dir <path>` (default: `GOLMET_EXTRA_LOCALES_DIR`/`GOLMET_LOCALES_DIR`, then the packs of the installed engines) · `--locale <lc>` (lint) · `--json`. See [i18n.md](i18n.md) |
 
 ## Transversal conventions
 

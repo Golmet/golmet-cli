@@ -10,14 +10,14 @@
 
 ## Duas interfaces, um kit
 
-Estas 19 tools são o **caminho da IA**: dentro do Opencode (com `golmet mcp`
+Estas 20 tools são o **caminho da IA**: dentro do Opencode (com `golmet mcp`
 registrado), os agentes atuam sobre o kit **por meio dessas tools** - os
 guardas (confirm, dry-run) são aplicados nesse caminho. O **caminho humano**
 é o CLI no terminal
 ([commands.pt-br.md](commands.pt-br.md)) - as mesmas operações, desenhadas
 para gestão direta.
 
-O servidor MCP (`golmet mcp`) expõe **19 tools** `gm_*` - o mesmo kit que as
+O servidor MCP (`golmet mcp`) expõe **20 tools** `gm_*` - o mesmo kit que as
 skills agentic usam, direto pelo protocolo. Regra transversal de mutação: as
 tools de MUTAÇÃO (`gm_update`, `gm_pack_update`, `gm_pack_publish`,
 `gm_upgrade`) exigem `confirm=true` - sem o confirm elas falham com a
@@ -45,6 +45,7 @@ o preview lista sem aplicar.
 | `gm_i18n_lint` | pacotes de locale | O gate do `golmet i18n lint` - cobertura, paridade de placeholders, parse ICU, no-leak, glossário, overrides, staleness. Parâmetros: `dir`, `locale`, `home`. Read-only |
 | `gm_i18n_diff` | pacote de locale | O payload do `golmet i18n diff` - keys faltantes / stale / órfãs vs o catálogo EN atual. Parâmetros: `locale`, `dir`, `home`. Read-only |
 | `gm_i18n_scaffold` | pacote de locale | Escreve o pacote rich de locale (`<locale>.yaml` + manifest + glossário + overrides compartilhado). Parâmetros: `locale`, `dir`, `confirm`, `home`. **Mutaçâo - exige `confirm=true` para sobrescrever pacote existente** |
+| `gm_i18n_config` | workspace | Grava a config de locale do workspace - a seção `i18n` no `golmet.yaml` mais próximo (âncora walk-up), validando o catálogo do locale antes de gravar (recusa com remediação). Parâmetros: `locale`, `artifact_locale`, `source`, `confirm`, `home`. **Mutação - exige `confirm=true` para sobrescrever seção existente** |
 
 ## Convenções transversais
 

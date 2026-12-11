@@ -81,6 +81,18 @@ func SetBaseDir(dir string) {
 	wsCache = map[string]WorkspaceI18n{}
 }
 
+// InvalidateWorkspace limpa o cache de resolução de workspace (DESIGN-GO-I18N-CONFIG
+// §6: consumidores long-running como o server MCP chamam após gravar o yaml do
+// workspace - a cadeia Locale()/T() re-resolve no mesmo processo). Diferente de
+// Reload, que re-parseia os catálogos embedados (chamador único por design - não
+// à prova de T() concorrente). Seguro para chamadas concorrentes: wsMu protege
+// o cache.
+func InvalidateWorkspace() {
+	wsMu.Lock()
+	defer wsMu.Unlock()
+	wsCache = map[string]WorkspaceI18n{}
+}
+
 // wsBaseDir devolve o dir base atual: SetBaseDir explícito > CWD (sticky —
 // capturado uma vez; o CLI não chdir e os consumidores MCP passam a base
 // explicitamente). Falha de Getwd degrada para "." (o walk a partir de "."

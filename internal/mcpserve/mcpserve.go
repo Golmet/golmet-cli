@@ -1217,7 +1217,7 @@ func gmI18nConfig(ctx context.Context, req *mcp.CallToolRequest, in i18nConfigPa
 	}
 	// processo long-running: o yaml mudou — o cache de workspace do engine
 	// precisa limpar para a cadeia Locale()/T() re-resolver no mesmo server.
-	i18n.Reload()
+	i18n.InvalidateWorkspace()
 	if rep.Preserved == nil {
 		rep.Preserved = []string{}
 	}
