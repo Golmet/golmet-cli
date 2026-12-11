@@ -13,6 +13,7 @@ import (
 
 	"github.com/Golmet/golmet-cli/internal/core/content"
 	"github.com/Golmet/golmet-cli/internal/core/update"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // Outcome do registro de um MCP.
@@ -170,7 +171,7 @@ func patchJSON(path, containerKey, name string, entry map[string]any, force bool
 	if data, err := os.ReadFile(path); err == nil {
 		if len(strings.TrimSpace(string(data))) > 0 {
 			if err := json.Unmarshal(data, &root); err != nil {
-				return OutcomeError, "", fmt.Errorf("config existente não é JSON válido (%s): %w", path, err)
+				return OutcomeError, "", fmt.Errorf(i18n.T("install.config_invalid_json"), path, err)
 			}
 		}
 	}
@@ -183,10 +184,10 @@ func patchJSON(path, containerKey, name string, entry map[string]any, force bool
 		oldJSON, _ := json.Marshal(existing)
 		newJSON, _ := json.Marshal(entry)
 		if string(oldJSON) == string(newJSON) {
-			return OutcomeUnchanged, "bloco já presente com o mesmo conteúdo", nil
+			return OutcomeUnchanged, i18n.T("install.block_unchanged"), nil
 		}
 		if !force {
-			return OutcomeDiverged, fmt.Sprintf("bloco %s.%s existe com conteúdo diferente — pulado sem --force", containerKey, name), nil
+			return OutcomeDiverged, i18n.T("install.block_diverged", containerKey, name), nil
 		}
 	}
 	container[name] = entry
@@ -199,12 +200,12 @@ func patchJSON(path, containerKey, name string, entry map[string]any, force bool
 		return OutcomeError, "", err
 	}
 	if err := os.WriteFile(path, append(data, '\n'), 0o644); err != nil {
-		return OutcomeError, "", fmt.Errorf("falha ao escrever %s: %w", path, err)
+		return OutcomeError, "", fmt.Errorf(i18n.T("install.write_failed"), path, err)
 	}
 	if has {
-		return OutcomeRegistered, fmt.Sprintf("bloco %s.%s sobrescrito (--force)", containerKey, name), nil
+		return OutcomeRegistered, i18n.T("install.block_overwritten", containerKey, name), nil
 	}
-	return OutcomeRegistered, fmt.Sprintf("bloco %s.%s escrito", containerKey, name), nil
+	return OutcomeRegistered, i18n.T("install.block_written", containerKey, name), nil
 }
 
 // readTOMLSections devolve os headers de seção TOML presentes no arquivo
@@ -229,7 +230,7 @@ func readTOMLSections(path string) map[string]bool {
 func appendTOMLSection(path, section string, lines []string) (string, string, error) {
 	sections := readTOMLSections(path)
 	if sections[section] {
-		return OutcomeUnchanged, fmt.Sprintf("seção [%s] já existe no config do codex", section), nil
+		return OutcomeUnchanged, i18n.T("install.toml_section_exists", section), nil
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return OutcomeError, "", err
@@ -246,9 +247,9 @@ func appendTOMLSection(path, section string, lines []string) (string, string, er
 		b.WriteString(l + "\n")
 	}
 	if err := os.WriteFile(path, []byte(b.String()), 0o644); err != nil {
-		return OutcomeError, "", fmt.Errorf("falha ao escrever %s: %w", path, err)
+		return OutcomeError, "", fmt.Errorf(i18n.T("install.write_failed"), path, err)
 	}
-	return OutcomeRegistered, fmt.Sprintf("seção [%s] appendada", section), nil
+	return OutcomeRegistered, i18n.T("install.toml_section_appended", section), nil
 }
 
 // writeEngineSkills instala as skills embutidas no skills dir do engine —
@@ -258,7 +259,7 @@ func appendTOMLSection(path, section string, lines []string) (string, string, er
 // — re-run não conta escrita).
 func writeEngineSkills(skillsDir string, skills []update.EmbeddedSkill, force bool) (written, preserved []string, err error) {
 	if err := os.MkdirAll(skillsDir, 0o755); err != nil {
-		return nil, nil, fmt.Errorf("falha ao criar %s: %w", skillsDir, err)
+		return nil, nil, fmt.Errorf(i18n.T("install.skills_mkdir_failed"), skillsDir, err)
 	}
 	for _, sk := range skills {
 		target := filepath.Join(skillsDir, sk.Dir, "SKILL.md")
@@ -275,7 +276,7 @@ func writeEngineSkills(skillsDir string, skills []update.EmbeddedSkill, force bo
 			return written, preserved, err
 		}
 		if err := os.WriteFile(target, sk.Content, 0o644); err != nil {
-			return written, preserved, fmt.Errorf("falha ao escrever %s: %w", target, err)
+			return written, preserved, fmt.Errorf(i18n.T("install.write_failed"), target, err)
 		}
 		written = append(written, sk.Name)
 	}

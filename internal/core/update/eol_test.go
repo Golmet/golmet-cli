@@ -14,7 +14,7 @@ func crlfify(b []byte) []byte { return []byte(strings.ReplaceAll(string(b), "\n"
 
 func TestInstallCuresEOLAndCheckClean(t *testing.T) {
 	ws := t.TempDir()
-	// 1. BASE instalada (LF canônico)
+	// 1. minimum instalado (LF canônico)
 	if _, err := Install(ws); err != nil {
 		t.Fatalf("install 1: %v", err)
 	}

@@ -1,0 +1,17 @@
+# catálogo do domínio update - populado pelo batch i18n do update (G2e2)
+# valores = strings pt-BR ORIGINAIS do código (pré-migração), byte-a-byte
+update.manifest_unreadable: "manifest ilegível"
+update.embedded_unreadable: "subset minimum embutido ilegível"
+update.skill_md_missing: "SKILL.md ausente na pasta da skill"
+update.fm_unreadable: "front matter ilegível (%s)"
+update.fm_missing: "front matter ausente (esperado --- … --- §10)"
+update.fm_name_missing: "campo name ausente (§10)"
+update.fm_name_prefix: "name %q sem prefixo gm- (§10 minimum)"
+update.fm_requires_array: "requires deve ser array inline de escalares (§6.1/§10)"
+update.install_invalid_fm: "subset minimum com front matter inválido — não instalado:\n%s"
+update.zone_mkdir_failed: "falha ao criar a zona do kit"
+update.skill_write_failed: "falha ao escrever %s"
+update.gitignore_failed: "falha ao atualizar o .gitignore da organização"
+update.manifest_marshal_failed: "falha ao serializar o manifest"
+update.manifest_write_failed: "falha ao escrever o manifest"
+update.check_invalid_fm: "subset minimum embutido inválido:\n%s"

@@ -6,6 +6,7 @@ import (
 
 	"github.com/Golmet/golmet-cli/internal/core/doctor"
 	"github.com/Golmet/golmet-cli/internal/core/install"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"github.com/spf13/cobra"
 )
 
@@ -19,7 +20,7 @@ func newDoctorCmd() *cobra.Command {
 	var engineID string
 	cmd := &cobra.Command{
 		Use:   "doctor [workspace]",
-		Short: "Verificações soft (S1–S5) e saúde do ambiente",
+		Short: i18n.T("cli.doctor.short"),
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
@@ -29,14 +30,14 @@ func newDoctorCmd() *cobra.Command {
 			}
 			opt := doctor.Options{Network: network, NoNetwork: noNetwork}
 			if _, known := install.LookupEngine(engineID); !known {
-				fmt.Fprintf(cmd.ErrOrStderr(), "golmet: engine %q não existe — disponíveis: %s\n",
+				fmt.Fprintf(cmd.ErrOrStderr(), i18n.T("cli.err.engine_missing")+"\n",
 					engineID, strings.Join(install.Engines(), ", "))
 				return exitError(2)
 			}
 			if root, applies := install.EngineConfigRootFor(mustHome(), engineID); applies {
 				opt.EngineConfigRoot = root
 			} else {
-				fmt.Fprintln(out, "ℹ️ engine "+engineID+" é workspace-scoped (.vscode/ do workspace) — check de engine-config não se aplica")
+				fmt.Fprintln(out, i18n.T("cli.doctor.workspace_scoped_note", engineID))
 			}
 			rep, err := doctor.Run(ws, opt)
 			if rep != nil {
@@ -44,7 +45,7 @@ func newDoctorCmd() *cobra.Command {
 					// relatório COMPLETO (checks + seção engine_config) —
 					// mesma forma do payload do gm_doctor no MCP
 					if encErr := newJSONEncoder(out).Encode(rep); encErr != nil {
-						fmt.Fprintln(cmd.ErrOrStderr(), "golmet: falha ao serializar JSON: "+encErr.Error())
+						fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.err.json_encode", encErr.Error()))
 					}
 				} else {
 					fmt.Fprint(out, rep.Human())
@@ -57,9 +58,9 @@ func newDoctorCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&jsonOut, "json", false, "saída estruturada (relatório do doctor)")
-	cmd.Flags().BoolVar(&network, "network", false, "alias de compatibilidade — o smoke do kit.jev já roda por default com key")
-	cmd.Flags().BoolVar(&noNetwork, "no-network", false, "pula o smoke do kit.jev (CI/offline — só checa a key)")
-	cmd.Flags().StringVar(&engineID, "engine", "opencode", "engine para o check de estado do config: opencode | claude-code | vscode-copilot | cursor | gemini-cli | codex | copilot-cli")
+	cmd.Flags().BoolVar(&jsonOut, "json", false, i18n.T("cli.doctor.flag_json"))
+	cmd.Flags().BoolVar(&network, "network", false, i18n.T("cli.doctor.flag_network"))
+	cmd.Flags().BoolVar(&noNetwork, "no-network", false, i18n.T("cli.doctor.flag_no_network"))
+	cmd.Flags().StringVar(&engineID, "engine", "opencode", i18n.T("cli.doctor.flag_engine"))
 	return cmd
 }

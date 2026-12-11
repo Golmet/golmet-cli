@@ -17,7 +17,17 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 // assetName devolve o nome canônico do asset para a plataforma do host
 // de teste (hífens — padrão oficial da release; mesma lógica de pickAsset).
@@ -115,7 +125,7 @@ func TestInstallCodegraphOK(t *testing.T) {
 	if rep.Version != "v0.0.1-test" || rep.SHA256 != sha256Hex(payload) || rep.Bytes != int64(len(payload)) {
 		t.Errorf("report = %+v", rep)
 	}
-	if rep.Attestation != "skipped (gh ausente)" || len(rep.Warnings) == 0 {
+	if rep.Attestation != "skipped (gh missing)" || len(rep.Warnings) == 0 {
 		t.Errorf("attestation deveria degradar com aviso declarado: %+v", rep)
 	}
 	got, rerr := os.ReadFile(filepath.Join(dest, BinaryName()))
@@ -183,7 +193,7 @@ func TestInstallCodegraphChecksumMismatchFailsClosed(t *testing.T) {
 
 	dest := t.TempDir()
 	_, err := InstallCodegraph(context.Background(), testOptions(srv.URL, dest))
-	if err == nil || !strings.Contains(err.Error(), "SHA-256 divergente") {
+	if err == nil || !strings.Contains(err.Error(), "SHA-256 diverges") {
 		t.Fatalf("esperava falha fechada de checksum, veio %v", err)
 	}
 	if fileExists(filepath.Join(dest, BinaryName())) {
@@ -212,7 +222,7 @@ func TestInstallCodegraphAssetNotListedInChecksums(t *testing.T) {
 	defer srv.Close()
 
 	_, err := InstallCodegraph(context.Background(), testOptions(srv.URL, t.TempDir()))
-	if err == nil || !strings.Contains(err.Error(), "não listado no checksums.txt") {
+	if err == nil || !strings.Contains(err.Error(), "not listed in the official checksums.txt") {
 		t.Fatalf("esperava erro de asset ausente do checksums, veio %v", err)
 	}
 }
@@ -230,7 +240,7 @@ func TestInstallCodegraphPlatformAssetMissing(t *testing.T) {
 	defer srv.Close()
 
 	_, err := InstallCodegraph(context.Background(), testOptions(srv.URL, t.TempDir()))
-	if err == nil || !strings.Contains(err.Error(), "asset indisponível para "+runtime.GOOS+"/"+runtime.GOARCH) {
+	if err == nil || !strings.Contains(err.Error(), "asset unavailable for "+runtime.GOOS+"/"+runtime.GOARCH) {
 		t.Fatalf("esperava erro de plataforma sem asset, veio %v", err)
 	}
 }
@@ -263,7 +273,7 @@ func TestInstallCodegraphAttestationFailFailsClosed(t *testing.T) {
 	}
 
 	_, err := InstallCodegraph(context.Background(), opt)
-	if err == nil || !strings.Contains(err.Error(), "attestation falhou") {
+	if err == nil || !strings.Contains(err.Error(), "attestation failed") {
 		t.Fatalf("esperava falha fechada de attestation, veio %v", err)
 	}
 }
@@ -309,7 +319,7 @@ func TestInstallCodegraphNoNetwork(t *testing.T) {
 	if err == nil {
 		t.Fatalf("esperava erro de rede")
 	}
-	if !strings.Contains(err.Error(), "verifique conectividade") {
+	if !strings.Contains(err.Error(), "check connectivity") {
 		t.Errorf("erro sem rede deveria sugerir o fix manual: %v", err)
 	}
 }

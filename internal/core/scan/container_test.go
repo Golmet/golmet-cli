@@ -9,7 +9,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core"
 )
 
-// ---- contexto container (FORMAT §2.3 — M21) ----
+// ---- contexto container (METHODOLOGY §2.3 — M21) ----
 
 func makeContainer(t *testing.T, products string) string {
 	t.Helper()
@@ -69,7 +69,7 @@ func TestValidateContainerDeclarationIntact(t *testing.T) {
 		t.Errorf("golmet.index.json não deveria existir na raiz do container")
 	}
 	s := c.Summary()
-	for _, want := range []string{"2 produto(s)", "1 adotado(s)", "1 não-adotado(s)", "golmet init <produto> --into <container>"} {
+	for _, want := range []string{"2 product(s)", "1 adopted", "1 not adopted", "golmet init <product> --into <container>"} {
 		if !strings.Contains(s, want) {
 			t.Errorf("summary sem %q: %s", want, s)
 		}
@@ -107,7 +107,7 @@ func TestValidateContainerNoneContext(t *testing.T) {
 	if err == nil {
 		t.Fatalf("dir sem golmet.yaml deveria falhar (exit 2); res = %+v", res)
 	}
-	for _, want := range []string{"não é workspace nem container", "golmet init", "--into <container>"} {
+	for _, want := range []string{"neither workspace nor container", "golmet init", "--into <container>"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("mensagem de erro sem %q: %v", want, err)
 		}

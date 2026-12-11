@@ -1,0 +1,160 @@
+// Testes do skeleton do server MCP do pack — node:test built-in (zero
+// dependências). Estratégia: spawna `node mcp/server.js` e fala o protocolo
+// REAL (NDJSON no stdin, leitura do stdout com timeout) — o contrato é o
+// wire format, não a função interna. Bateria mínima do skeleton (4):
+// 1) negociação de versão (eco + fallback); 2) tools/list ordenado;
+// 3) validação de argumentos → isError acionável (com fix) — exercitada
+// contra um FIXTURE estrito em tmp (tool-agnóstico: sobrevive à evolução
+// das tools reais do pack sem deixar o teste stale); 4) tool desconhecida
+// → isError (nunca erro de protocolo).
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SERVER_JS = path.join(__dirname, 'server.js');
+const SERVER_NAME = 'pack-__PACK_ID__';
+
+// Envia mensagens NDJSON ao server e resolve com as respostas lidas do
+// stdout (em ordem). Encerra quando recebe `expect` linhas JSON válidas.
+function talk(messages, { expect = messages.length, timeoutMs = 15000, serverJs = SERVER_JS } = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [serverJs], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const got = [];
+    let buf = '';
+    let done = false;
+    const finish = (err) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      try { child.kill(); } catch (_) {}
+      if (err) reject(err); else resolve(got);
+    };
+    const timer = setTimeout(() => {
+      finish(new Error(`timeout: esperava ${expect} resposta(s), recebi ${got.length} — ${JSON.stringify(got)}`));
+    }, timeoutMs);
+    child.stdout.on('data', (chunk) => {
+      buf += chunk.toString('utf8');
+      let nl;
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl).trim();
+        buf = buf.slice(nl + 1);
+        if (!line) continue;
+        let parsed;
+        try { parsed = JSON.parse(line); } catch (_) { continue; }
+        got.push(parsed);
+        if (got.length >= expect) finish();
+      }
+    });
+    child.stderr.on('data', () => {}); // logs do server não falham o teste
+    child.on('error', (e) => finish(e));
+    child.stdin.on('error', () => {}); // EPIPE se o server sair antes — não é falha do teste
+    for (const m of messages) {
+      child.stdin.write((typeof m === 'string' ? m : JSON.stringify(m)) + '\n');
+    }
+    child.stdin.end();
+  });
+}
+
+const INIT = (version) => ({
+  jsonrpc: '2.0',
+  id: 1,
+  method: 'initialize',
+  params: { protocolVersion: version, capabilities: {}, clientInfo: { name: 'server.test.mjs', version: '0' } },
+});
+
+describe('server MCP do pack (wire protocol via spawn)', () => {
+  test('negociação: versão suportada é ecoada; desconhecida cai para a mais recente', async () => {
+    const [res] = await talk([INIT('2025-06-18')]);
+    assert.equal(res.result.protocolVersion, '2025-06-18');
+    assert.equal(res.result.serverInfo.name, SERVER_NAME);
+    assert.ok(res.result.serverInfo.version, 'version deve vir do pack.yaml');
+    const [fb] = await talk([INIT('2099-01-01')]);
+    assert.equal(fb.result.protocolVersion, '2025-11-25');
+  });
+
+  test('tools/list: ordenado por name e toda tool com inputSchema', async () => {
+    const [, res] = await talk([
+      INIT('2025-11-25'),
+      { jsonrpc: '2.0', id: 3, method: 'tools/list', params: {} },
+    ]);
+    const tools = res.result.tools;
+    assert.ok(tools.length >= 1, 'registry deve ter ao menos 1 tool (a de exemplo do skeleton)');
+    const names = tools.map((t) => t.name);
+    assert.deepEqual(names, [...names].sort(), 'tools/list deve vir ordenado alfabeticamente');
+    for (const t of tools) {
+      assert.ok(t.inputSchema, `tool ${t.name} sem inputSchema`);
+      // B3: annotations só quando o módulo declara — sem default inventado
+      if (t.annotations) {
+        assert.equal(typeof t.annotations.readOnlyHint, 'boolean');
+      }
+    }
+  });
+
+  test('validação: argumento obrigatório ausente → isError com fix acionável (fixture estrito)', async () => {
+    // Fixture em tmp com tool estrita (required + additionalProperties:false
+    // + annotations) — exercita o validador e a honestidade das annotations
+    // SEM acoplar o teste aos nomes das tools reais do pack.
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skeleton-mcp-test-'));
+    try {
+      const toolsDir = path.join(tmp, 'tools');
+      fs.mkdirSync(toolsDir);
+      fs.writeFileSync(path.join(toolsDir, 'estrita.js'), [
+        "'use strict';",
+        'module.exports = {',
+        "  name: 'estrita',",
+        "  description: 'tool de teste do skeleton',",
+        '  inputSchema: {',
+        "    type: 'object',",
+        '    additionalProperties: false,',
+        "    properties: { mensagem: { type: 'string' } },",
+        "    required: ['mensagem'],",
+        '  },',
+        '  annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },',
+        '  handler: () => ({ ok: true }),',
+        '};',
+      ].join('\n'));
+      const serverCopy = path.join(tmp, 'server.js');
+      fs.copyFileSync(SERVER_JS, serverCopy);
+      const [, list] = await talk(
+        [INIT('2025-11-25'), { jsonrpc: '2.0', id: 5, method: 'tools/list', params: {} }],
+        { serverJs: serverCopy },
+      );
+      const estrita = list.result.tools.find((t) => t.name === 'estrita');
+      assert.ok(estrita, 'fixture deve estar listada');
+      assert.deepEqual(
+        estrita.annotations,
+        { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+        'annotations declaradas no módulo devem aparecer sem alteração',
+      );
+      const [, res] = await talk(
+        [
+          INIT('2025-11-25'),
+          { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'estrita', arguments: {} } },
+        ],
+        { serverJs: serverCopy },
+      );
+      assert.equal(res.result.isError, true, 'validação deve vir como result isError');
+      const payload = JSON.parse(res.result.content[0].text);
+      assert.equal(payload.isError, true);
+      assert.equal(payload.error, 'invalid_arguments');
+      assert.match(payload.detail, /mensagem/);
+      assert.ok(payload.fix, 'fix deve orientar a correção');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('tool desconhecida → isError (não erro de protocolo)', async () => {
+    const [, res] = await talk([
+      INIT('2025-11-25'),
+      { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'tool_que_nao_existe', arguments: {} } },
+    ]);
+    assert.equal(res.result.isError, true);
+    assert.match(res.result.content[0].text, /tool desconhecida/);
+  });
+});

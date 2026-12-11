@@ -153,7 +153,7 @@ func TestParseMCPSelectionWithParam(t *testing.T) {
 
 	// azure sem =valor → erro claro citando a sintaxe
 	if _, err := ParseMCPSelection([]string{"azure-devops"}); err == nil ||
-		!strings.Contains(err.Error(), "exige o parâmetro") {
+		!strings.Contains(err.Error(), "requires the") {
 		t.Errorf("param ausente deveria falhar com sintaxe, veio %v", err)
 	}
 	// = em mcp sem Param → erro
@@ -162,7 +162,7 @@ func TestParseMCPSelectionWithParam(t *testing.T) {
 	}
 	// desconhecido → erro com catálogo
 	if _, err := ParseMCPSelection([]string{"warp"}); err == nil ||
-		!strings.Contains(err.Error(), "não existe no catálogo") {
+		!strings.Contains(err.Error(), "does not exist in the catalog") {
 		t.Errorf("desconhecido deveria falhar com catálogo")
 	}
 }
@@ -231,7 +231,7 @@ func TestAzureDevopsWithoutParamPending(t *testing.T) {
 
 	// flag SEM "=" → erro de uso com a sintaxe (ParseMCPSelection)
 	if _, err := ParseMCPSelection([]string{"azure-devops"}); err == nil ||
-		!strings.Contains(err.Error(), "sintaxe: --mcp azure-devops=<ORG>") {
+		!strings.Contains(err.Error(), "syntax: --mcp azure-devops=<ORG>") {
 		t.Errorf("flag sem = deveria falhar com a sintaxe, veio %v", err)
 	}
 }

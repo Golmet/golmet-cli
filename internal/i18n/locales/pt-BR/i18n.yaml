@@ -1,0 +1,98 @@
+# Domínio i18n.* — o engine `golmet i18n` (lint/status/diff/scaffold +
+# subset plural ICU). Espelho PT-BR das keys do catálogo EN canônico.
+# Identificadores (gm-*, GOLMET_LOCALES_DIR, nomes de keys, nomes de
+# formatos) nunca traduzem. UTF-8, LF.
+
+# ---- comando ----
+i18n.short: "Gestão dos catálogos de locale: lint, status, diff e scaffold"
+i18n.long: "A camada i18n do CLI: faz o lint dos catálogos de locale contra a base EN canônica (cobertura, paridade de placeholders, parse ICU, marcadores de vazamento pt, glossário, staleness), reporta status e diff por locale e faz o scaffold do pacote rich de locale para traduções novas."
+
+# ---- lint ----
+i18n.lint.short: "Lint dos catálogos de locale de um diretório contra o catálogo EN embarcado"
+i18n.lint.long: "Checks por locale (flat legado ou pacote rich): cobertura vs EN, paridade de placeholders (%s/%d/%q na ordem), parse do plural ICU, marcadores léxicos de pt (locales latinos próximos), shape do glossário e staleness (source_hash do manifest). Exit 0 sem erros, 1 com erros, 2 uso. Warnings (keys extra, staleness, marcadores ambíguos) são consultivos: imprimem, não travam."
+
+i18n.lint.flag_locale: "lint de um único locale (default: todos os descobertos no dir)"
+i18n.lint.flag_dir: "diretório de locales (default: GOLMET_EXTRA_LOCALES_DIR / GOLMET_LOCALES_DIR, depois os packs dos engines instalados)"
+i18n.lint.flag_json: "relatório machine-readable (o render human deriva do mesmo payload)"
+
+# ---- status ----
+i18n.status.short: "Status read-only dos catálogos de locale (cobertura, fallback, staleness)"
+i18n.status.long: "Por locale: formato (embedded/legacy-flat/rich), cobertura vs EN, keys servidas pelo fallback EN, staleness e info do manifest. Sem argumento de locale, reporta todo locale conhecido (os embarcados primeiro)."
+i18n.status.flag_json: "relatório machine-readable"
+i18n.status.flag_dir: "diretório de locales (default: env, depois os packs dos engines instalados)"
+
+# ---- diff ----
+i18n.diff.short: "Delta de um locale vs o core atual: keys faltantes, stale e órfãs"
+i18n.diff.long: "Faltantes = keys do EN ausentes no locale (servidas pelo fallback EN). Stale = keys cujo valor EN mudou depois do scaffold (manifests rich com key_hashes). Órfãs = keys do locale sem base EN."
+i18n.diff.flag_json: "relatório machine-readable"
+i18n.diff.flag_dir: "diretório de locales (default: env, depois os packs dos engines instalados)"
+
+# ---- scaffold ----
+i18n.scaffold.short: "Scaffold do pacote rich de locale para uma tradução nova"
+i18n.scaffold.long: "Escreve <locale>.yaml com TODAS as keys do EN (texto EN como seed de tradução), <locale>.manifest.json (source_hash + hashes por key na hora do scaffold, reviewed:false), <locale>.glossary.yaml e overrides.yaml (esqueletos vazios). Recusa sobrescrever locale existente sem --force-confirm; recusa os locales embarcados (en é a fonte canônica, pt-BR nunca mora em pack)."
+i18n.scaffold.flag_dir: "diretório alvo (default: env, depois os packs dos engines instalados)"
+i18n.scaffold.flag_confirm: "confirma a sobrescrita de um locale existente (catálogo + manifest são reescritos; glossário e overrides são preservados)"
+
+# ---- erros ----
+i18n.err.no_locales_dir: "nenhum diretório de locales: passe --dir, defina GOLMET_EXTRA_LOCALES_DIR (ou GOLMET_LOCALES_DIR) ou instale um pack com catálogos i18n/cli"
+i18n.err.locale_not_found: "locale %q não encontrado em %s"
+i18n.err.invalid_locale: "código de locale inválido: %q (esperado ex.: es, ja, pt-BR)"
+i18n.err.embedded_refused: "%s é um locale embarcado: en é a base canônica e pt-BR é o secundário embarcado (nunca mora em diretório de pack)"
+i18n.err.empty_base: "o catálogo EN está vazio - nada para scaffoldar"
+i18n.err.exists_confirm: "o locale %s já existe neste diretório - passe --force-confirm para sobrescrever (glossário e overrides são preservados)"
+
+# ---- erros das tools MCP (gm_i18n_*; a redação de flag acima fica só do CLI) ----
+i18n.err.mcp.locale_required: "%s exige o parâmetro locale"
+i18n.err.mcp.exists_confirm: "o locale %s já existe em %s - chame a tool novamente com confirm=true para sobrescrever (glossário e overrides são preservados)"
+
+# ---- findings do lint ----
+i18n.find.catalog_unreadable: "catálogo de %s ilegível: %s"
+i18n.find.coverage_missing: "o locale %s está sem %d key(s) do EN: %s"
+i18n.find.coverage_extra: "o locale %s carrega %d key(s) sem base EN: %s"
+i18n.find.placeholder: "o locale %s quebra a paridade de placeholders com o EN em %d key(s): %s"
+i18n.find.icu: "o locale %s tem %d valor(es) com sintaxe de plural ICU malformada: %s"
+i18n.find.no_leak: "marcador pt %q aparece %d vez(es) em %s (exemplos: %s)"
+i18n.find.glossary_unreadable: "glossário de %s ilegível: %s"
+i18n.find.glossary_pair: "glossário de %s com par vazia ou malformada: %q"
+i18n.find.overrides_unreadable: "overrides.yaml ilegível: %s"
+i18n.find.overrides_orphan: "overrides.yaml referencia %d key(s) ausentes do catálogo EN: %s"
+i18n.find.manifest_unreadable: "manifest de %s ilegível: %s"
+i18n.find.manifest_mismatch: "o manifest declara o locale %q mas o arquivo de catálogo é %s"
+i18n.find.staleness_unknown: "manifest de %s sem source_hash - staleness desconhecido"
+i18n.find.staleness_stale: "o locale %s está stale: o catálogo EN mudou depois do scaffold (%d key(s) com valor novo: %s) - refaça o scaffold ou revise"
+
+# ---- fixes sugeridos ----
+i18n.fix.catalog_unreadable: "corrija a sintaxe YAML do catálogo (UTF-8, keys flat em dot-notation)"
+i18n.fix.coverage: "traduza as keys faltantes para %s (o fallback EN as serve enquanto isso - o gate de PR exige cobertura completa)"
+i18n.fix.coverage_extra: "remova as keys ou acrescente-as ao catálogo EN se forem legítimas"
+i18n.fix.placeholder: "restaure os verbos %s/%d/%q na mesma ordem do valor EN (bloco plural ICU conta como um slot)"
+i18n.fix.icu: "corrija a sintaxe do plural ICU: {count, plural, one {...} other {...}} - `other` é obrigatório"
+i18n.fix.no_leak: "audite as keys listadas: marcadores inequívocos são vazamento pt (corrija a tradução); o/a/as também existem em es/it/en - consultivo por design"
+i18n.fix.glossary_shape: "um par termo -> tradução por linha; tradução vazia falha"
+i18n.fix.overrides: "overrides só referenciam keys que existem no catálogo EN (órfãs são erro)"
+i18n.fix.manifest: "regenere o manifest (re-scaffold com --force-confirm) ou corrija o campo locale"
+i18n.fix.staleness_rescaffold: "refaça o scaffold (golmet i18n scaffold <locale> --force-confirm) e revise as keys mudadas"
+i18n.fix.staleness_stale: "revise as keys listadas contra os novos valores EN (ou refaça o scaffold)"
+
+# ---- render human do lint ----
+i18n.lint.human_header: "i18n lint — %s\n"
+i18n.lint.human_locale: "%s (%s) — %d keys, cobertura %.1f%%, staleness %s\n"
+i18n.lint.human_finding: "%s [%s] %s: %s\n"
+i18n.lint.human_fix: "  fix: %s\n"
+i18n.lint.human_summary: "\n%d error(s), %d warning(s) — i18n lint concluído (exit 1 = erros; warnings são consultivos)\n"
+
+# ---- render human do status ----
+i18n.status.human_header: "i18n status — %s\n"
+i18n.status.human_header_embedded: "i18n status — catálogos embarcados\n"
+i18n.status.human_row: "%s (%s): %d keys, cobertura %.1f%%, %d em fallback EN, %d órfã(s), staleness %s\n"
+
+# ---- render human do diff ----
+i18n.diff.human_header: "i18n diff — %s (%s)\n"
+i18n.diff.human_missing: "faltantes (servidas pelo fallback EN): %d\n"
+i18n.diff.human_orphan: "órfãs (sem base EN): %d\n"
+i18n.diff.human_stale: "stale (valor EN mudou pós-scaffold): %d (staleness: %s)\n"
+
+# ---- render human do scaffold ----
+i18n.scaffold.done: "locale %s scaffoldado (%d keys semeadas do EN)\n"
+i18n.scaffold.file: "  escreveu %s\n"
+i18n.scaffold.skipped: "  preservou %s\n"

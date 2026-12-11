@@ -9,15 +9,25 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
-// kitFixture monta um sandbox kit mínimo: registry + sources/rules/docs.
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
+
+// kitFixture monta um sandbox kit mínimo: registry + full/rules/docs.
 func kitFixture(t *testing.T) string {
 	t.Helper()
 	ws := t.TempDir()
-	os.MkdirAll(filepath.Join(ws, "coredata", "sources"), 0o755)
+	os.MkdirAll(filepath.Join(ws, "coredata", "full"), 0o755)
 	os.WriteFile(filepath.Join(ws, "coredata", "registry.yaml"), []byte(
-		"version: pilot-1\nitems:\n  - id: gm-a\n    kind: skill\n    body: sources/gm-a.md\n"), 0o644)
+		"version: pilot-1\nitems:\n  - id: gm-a\n    kind: skill\n    body: full/gm-a.md\n"), 0o644)
 	return ws
 }
 
@@ -44,9 +54,9 @@ func runLint(t *testing.T, ws, home string) *Report {
 
 func TestL1DeadRefsAndFalsePositives(t *testing.T) {
 	ws := kitFixture(t)
-	src := filepath.Join(ws, "coredata", "sources", "gm-a.md")
+	src := filepath.Join(ws, "coredata", "full", "gm-a.md")
 	os.WriteFile(src, []byte(strings.Join([]string{
-		"- [ok](README.md) e `FORMAT.md` — existem na raiz do kit",
+		"- [ok](README.md) e `METHODOLOGY.md` — existem na raiz do kit",
 		"- `docs/guia.md` — existe em docs/",
 		"- [morto](sub/nada-disso.md) — não existe → L1",
 		"- `profile/context7.md` — resolve via coredata/rules (mapping canônico)",
@@ -67,7 +77,7 @@ func TestL1DeadRefsAndFalsePositives(t *testing.T) {
 	os.MkdirAll(filepath.Join(ws, "docs"), 0o755)
 	os.WriteFile(filepath.Join(ws, "docs", "guia.md"), []byte("guia\n"), 0o644)
 	os.WriteFile(filepath.Join(ws, "README.md"), []byte("readme\n"), 0o644)
-	os.WriteFile(filepath.Join(ws, "FORMAT.md"), []byte("formato\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "METHODOLOGY.md"), []byte("formato\n"), 0o644)
 	os.MkdirAll(filepath.Join(ws, "coredata", "rules"), 0o755)
 	os.WriteFile(filepath.Join(ws, "coredata", "rules", "context7.md"), []byte("rule\n"), 0o644)
 
@@ -217,7 +227,7 @@ func TestL5NamesPTAndNonKebab(t *testing.T) {
 
 func TestL6GhostsByContext(t *testing.T) {
 	ws := kitFixture(t)
-	os.WriteFile(filepath.Join(ws, "coredata", "sources", "gm-a.md"), []byte("usa `gm-fantasma` e `gm-a` ok\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "coredata", "full", "gm-a.md"), []byte("usa `gm-fantasma` e `gm-a` ok\n"), 0o644)
 	os.MkdirAll(filepath.Join(ws, "docs"), 0o755)
 	os.WriteFile(filepath.Join(ws, "docs", "historia.md"), []byte("no passado o `gm-antigo` existia\n"), 0o644)
 
@@ -227,7 +237,7 @@ func TestL6GhostsByContext(t *testing.T) {
 		t.Fatalf("L6 = %+v, want 2 (gm-fantasma error em source, gm-antigo warning em docs)", l6)
 	}
 	for _, f := range l6 {
-		if f.File == "coredata/sources/gm-a.md" && f.Severity != "error" {
+		if f.File == "coredata/full/gm-a.md" && f.Severity != "error" {
 			t.Errorf("fantasma em source deveria ser error: %+v", f)
 		}
 		if f.File == "docs/historia.md" && f.Severity != "warning" {
@@ -302,8 +312,8 @@ func TestL6ScopeRegistryGoldensSkills(t *testing.T) {
 	os.MkdirAll(filepath.Join(ws, "internal", "core", "content", "testdata", "golden"), 0o755)
 	os.WriteFile(filepath.Join(ws, "internal", "core", "content", "testdata", "golden", "x.md"), []byte("render citando `gm-fantasma-gold`\n"), 0o644)
 	// fantasma em skill BASE (subdir — o walker do L6 é recursivo)
-	os.MkdirAll(filepath.Join(ws, "skills", "gm-b"), 0o755)
-	os.WriteFile(filepath.Join(ws, "skills", "gm-b", "SKILL.md"), []byte("delega para `gm-fantasma-skill`\n"), 0o644)
+	os.MkdirAll(filepath.Join(ws, "coredata", "minimum", "gm-b"), 0o755)
+	os.WriteFile(filepath.Join(ws, "coredata", "minimum", "gm-b", "SKILL.md"), []byte("delega para `gm-fantasma-skill`\n"), 0o644)
 
 	rep := runLint(t, ws, t.TempDir())
 	l6 := findingsOf(rep, "L6")
@@ -320,7 +330,7 @@ func TestL6ScopeRegistryGoldensSkills(t *testing.T) {
 	for _, want := range []string{
 		"coredata/registry.yaml",
 		filepath.ToSlash(filepath.Join("internal", "core", "content", "testdata", "golden", "x.md")),
-		filepath.ToSlash(filepath.Join("skills", "gm-b", "SKILL.md")),
+		filepath.ToSlash(filepath.Join("coredata", "minimum", "gm-b", "SKILL.md")),
 	} {
 		if !files[want] {
 			t.Errorf("L6 deveria cobrir %s: %+v", want, l6)
@@ -330,7 +340,7 @@ func TestL6ScopeRegistryGoldensSkills(t *testing.T) {
 
 func TestL6AllowlistSurfacesInUse(t *testing.T) {
 	ws := kitFixture(t)
-	os.WriteFile(filepath.Join(ws, "coredata", "sources", "gm-a.md"), []byte("menciona `gm-legado` duas vezes: `gm-legado`\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "coredata", "full", "gm-a.md"), []byte("menciona `gm-legado` duas vezes: `gm-legado`\n"), 0o644)
 	ghostAllowlist["gm-legado"] = "renomeada na onda M6 (motivo)"
 	defer delete(ghostAllowlist, "gm-legado")
 
@@ -342,7 +352,7 @@ func TestL6AllowlistSurfacesInUse(t *testing.T) {
 	if len(al) != 1 {
 		t.Fatalf("L6-allowlist = %+v, want 1 (agregado por nome)", al)
 	}
-	if !strings.Contains(al[0].Description, "gm-legado") || !strings.Contains(al[0].Description, "2 ocorrência") {
+	if !strings.Contains(al[0].Description, "gm-legado") || !strings.Contains(al[0].Description, "2 occurrence(s)") {
 		t.Errorf("descrição deveria citar nome e contagem: %+v", al[0])
 	}
 }
@@ -364,20 +374,71 @@ func TestL7CanonicalStructure(t *testing.T) {
 		t.Fatalf("L7 = %+v, want 2 error (uploads, downloads)", l7)
 	}
 
-	// kit: coredata com dir extra + sources com subdir + skills != 16
+	// kit: coredata com dir extra + full com subdir + minimum != 16
 	ws := kitFixture(t)
 	os.MkdirAll(filepath.Join(ws, "coredata", "extra"), 0o755)
-	os.MkdirAll(filepath.Join(ws, "coredata", "sources", "aninhado"), 0o755)
-	os.MkdirAll(filepath.Join(ws, "skills"), 0o755)
+	os.MkdirAll(filepath.Join(ws, "coredata", "full", "aninhado"), 0o755)
+	os.MkdirAll(filepath.Join(ws, "coredata", "minimum"), 0o755)
 	for i := 0; i < 15; i++ {
-		d := filepath.Join(ws, "skills", "gm-"+string(rune('a'+i)))
+		d := filepath.Join(ws, "coredata", "minimum", "gm-"+string(rune('a'+i)))
 		os.MkdirAll(d, 0o755)
 		os.WriteFile(filepath.Join(d, "SKILL.md"), []byte("---\nname: x\n---\n"), 0o644)
 	}
 	rep2 := runLint(t, ws, t.TempDir())
 	l7kit := findingsOf(rep2, "L7")
 	if len(l7kit) != 3 {
-		t.Fatalf("L7 kit = %+v, want 3 (coredata/extra, sources/aninhado, skills != 16)", l7kit)
+		t.Fatalf("L7 kit = %+v, want 3 (coredata/extra, full/aninhado, minimum != 16)", l7kit)
+	}
+}
+
+func TestL7PackRootEcosystemDirsCanonical(t *testing.T) {
+	// i18n/mcp/scripts/.github na raiz do state pack = infraestrutura do
+	// ecossistema de packs — canônicos (contrato declarado em
+	// packStateRootDirs; caso real: pack techminds v1.8).
+	home := t.TempDir()
+	cfg := filepath.Join(home, ".config", "opencode")
+	pack := filepath.Join(cfg, "packs", "org-pack")
+	os.WriteFile(filepath.Join(pack, "pack.yaml"), []byte("id: org-pack\nversion: 1\nname: Org\nkind: state\n"), 0o644)
+	for _, d := range []string{"i18n", "mcp", "scripts", ".github", "skills"} {
+		os.MkdirAll(filepath.Join(pack, d), 0o755)
+	}
+
+	rep := runLint(t, t.TempDir(), home)
+	for _, f := range findingsOf(rep, "L7") {
+		if strings.HasPrefix(f.File, "packs/org-pack/") {
+			t.Errorf("dir de ecossistema na raiz do pack deveria ser canônico: %+v", f)
+		}
+	}
+}
+
+func TestL7ConfigRootPersonalDesignated(t *testing.T) {
+	// dir desconhecido no 1º nível do config: warning; designado
+	// pessoal-por-design (.golmet/personal.json) = skip — a remediação
+	// do próprio check oferta a designação.
+	home := t.TempDir()
+	cfg := filepath.Join(home, ".config", "opencode")
+	os.MkdirAll(filepath.Join(cfg, "quality"), 0o755)
+	os.MkdirAll(filepath.Join(cfg, "solto"), 0o755)
+
+	rep := runLint(t, t.TempDir(), home)
+	var found []string
+	for _, f := range findingsOf(rep, "L7") {
+		found = append(found, f.File)
+	}
+	if len(found) != 2 || !containsStr(found, "quality") || !containsStr(found, "solto") {
+		t.Fatalf("L7 config root = %v, want quality + solto", found)
+	}
+
+	os.MkdirAll(filepath.Join(cfg, ".golmet"), 0o755)
+	os.WriteFile(filepath.Join(cfg, ".golmet", "personal.json"), []byte(`{"version":1,"paths":["quality/"]}`), 0o644)
+	rep2 := runLint(t, t.TempDir(), home)
+	for _, f := range findingsOf(rep2, "L7") {
+		if f.File == "quality" {
+			t.Errorf("dir designado pessoal deveria ser skip: %+v", f)
+		}
+	}
+	if len(findingsOf(rep2, "L7")) != 1 || findingsOf(rep2, "L7")[0].File != "solto" {
+		t.Fatalf("L7 pós-designação = %+v, want só solto", findingsOf(rep2, "L7"))
 	}
 }
 
@@ -421,8 +482,8 @@ func TestL7PackStateMCPDir(t *testing.T) {
 
 func TestLintCleanSandboxAndInvalidWorkspace(t *testing.T) {
 	ws := kitFixture(t)
-	os.WriteFile(filepath.Join(ws, "coredata", "sources", "gm-a.md"), []byte("- `gm-a.md` no registry e `FORMAT.md` na raiz\n"), 0o644)
-	os.WriteFile(filepath.Join(ws, "FORMAT.md"), []byte("formato\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "coredata", "full", "gm-a.md"), []byte("- `gm-a.md` no registry e `METHODOLOGY.md` na raiz\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "METHODOLOGY.md"), []byte("formato\n"), 0o644)
 	rep := runLint(t, ws, t.TempDir())
 	if rep.Errors != 0 || rep.Warnings != 0 {
 		t.Fatalf("sandbox limpo deveria zerar findings: %+v", rep.Findings)
@@ -594,7 +655,7 @@ func TestL7SpecAggregatesUnitaryAndBroken(t *testing.T) {
 	if len(l75) != 1 || l75[0].Severity != "error" || l75[0].File != "specs/data_model" {
 		t.Fatalf("quebrado sem INDEX = %+v, want 1 error em specs/data_model", l75)
 	}
-	if !strings.Contains(l75[0].Fix, "crie o INDEX") || !strings.Contains(l75[0].Fix, "gm-datamodel Split") {
+	if !strings.Contains(l75[0].Fix, "create the INDEX") || !strings.Contains(l75[0].Fix, "gm-datamodel Split") {
 		t.Errorf("remediação deveria citar o INDEX e o Split: %+v", l75[0])
 	}
 }
@@ -644,7 +705,7 @@ func TestL7SizeWarningsEarlyCandidates(t *testing.T) {
 		if f.Severity != "warning" || f.File != tc.path {
 			t.Errorf("aviso %s = %+v, want warning em %s", tc.path, f, tc.path)
 		}
-		if !strings.Contains(f.Fix, "gm-doc") || !strings.Contains(f.Fix, "ainda não está declarada no FORMAT") {
+		if !strings.Contains(f.Fix, "gm-doc") || !strings.Contains(f.Fix, "not yet declared in the METHODOLOGY") {
 			t.Errorf("remediação deveria apontar planejamento com gm-doc (sem gramática declarada): %+v", f)
 		}
 	}
@@ -822,8 +883,8 @@ func TestL9StackTemplatesSchema(t *testing.T) {
 		content string
 		want    string // substring esperada na description do finding
 	}{
-		"yaml quebrado":       {"boilerplate_org: [unclosed\n  templates: {", "não é YAML parseável"},
-		"arquivo vazio":       {"\n", "vazio"},
+		"yaml quebrado":       {"boilerplate_org: [unclosed\n  templates: {", "is not parseable YAML"},
+		"arquivo vazio":       {"\n", "is empty"},
 		"sem boilerplate_org": {"templates:\n  .NET:\n    boilerplate: null\n    detect: [\"x\"]\n", "boilerplate_org"},
 		"boilerplate_org vazio": {"boilerplate_org: \"\"\ntemplates:\n  .NET:\n    boilerplate: null\n    detect: [\"x\"]\n",
 			"boilerplate_org"},
@@ -833,7 +894,7 @@ func TestL9StackTemplatesSchema(t *testing.T) {
 		"detect vazio": {"boilerplate_org: Acme\ntemplates:\n  .NET:\n    boilerplate: null\n    detect: []\n",
 			"detect"},
 		"sem chave boilerplate": {"boilerplate_org: Acme\ntemplates:\n  .NET:\n    detect: [\"x\"]\n    description: d\n",
-			"chave `boilerplate`"},
+			"the `boilerplate` key"},
 		"sem description": {"boilerplate_org: Acme\ntemplates:\n  .NET:\n    boilerplate: Acme/Boilerplate.NET-API\n    detect: [\"x\"]\n",
 			"description"},
 	}
@@ -1139,10 +1200,159 @@ func TestL13Anchors(t *testing.T) {
 	}
 }
 
-// ---- L14 - front matter YAML parseável ----
+// ---- L13 - âncoras de idioma ----
 
-// TestL14FrontMatter cobre o check L14 via l14CheckFile direto + walker
-// lintL14FrontMatter em sandbox não-kit: front matter inválido (o caso
+// ---- L13 - seções por locale (sections.yaml) ----
+
+// writeLintFile helper dos sandboxes de seção.
+func writeLintFile(t *testing.T, ws, rel, content string) {
+	t.Helper()
+	p := filepath.Join(ws, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestL13SectionsDeclaredAnchorsValidated — sections.yaml presente: as
+// âncoras declaradas por locale são validadas contra os docs daquele locale
+// (bucket por sufixo .<slug>.md; docs sem sufixo = EN base) e o pareamento
+// pt-BR segue intacto.
+func TestL13SectionsDeclaredAnchorsValidated(t *testing.T) {
+	ws := t.TempDir()
+	writeLintFile(t, ws, "docs/guide.md", "# Guide\n\n## Installation\n\n## Usage\n")
+	writeLintFile(t, ws, "docs/guide.pt-br.md", "# Guia\n\n## Instalação\n\n## Uso\n\n[base](guide.md)\n")
+	writeLintFile(t, ws, "sections.yaml", "en:\n  - installation\n  - usage\npt-BR:\n  - instalação\n  - uso\n")
+
+	rep := &Report{Findings: []Finding{}, ByCheck: map[string]int{}}
+	lintL13Anchors(rep, ws, false, "")
+	// só o pareamento (o link [base] aponta o par EN existente); nenhuma
+	// âncora declarada faltando
+	if len(rep.Findings) != 1 {
+		t.Fatalf("want 1 finding (pareamento), got %d: %+v", len(rep.Findings), rep.Findings)
+	}
+	if !strings.Contains(rep.Findings[0].Description, "guide.md") {
+		t.Fatalf("finding não é o pareamento: %+v", rep.Findings[0])
+	}
+}
+
+// TestL13SectionsMissingAnchorAndLocale — âncora declarada ausente nos docs
+// do locale vira warning; locale declarado sem nenhum doc vira um finding
+// próprio; ordem determinística.
+func TestL13SectionsMissingAnchorAndLocale(t *testing.T) {
+	ws := t.TempDir()
+	writeLintFile(t, ws, "guide.md", "# Guide\n\n## Installation\n") // "usage" NÃO existe
+	writeLintFile(t, ws, "guide.pt-br.md", "# Guia\n\n## Instalação\n")
+	writeLintFile(t, ws, "sections.yaml", "en:\n  - installation\n  - usage\nja:\n  - セットアップ\n")
+
+	rep := &Report{Findings: []Finding{}, ByCheck: map[string]int{}}
+	lintL13Anchors(rep, ws, false, "")
+	var missing, noDocs int
+	for _, f := range rep.Findings {
+		switch {
+		case strings.Contains(f.Description, "#usage"):
+			missing++
+			if f.Severity != "warning" || !strings.Contains(f.Description, "en") {
+				t.Errorf("finding de âncora = %+v, want warning do locale en", f)
+			}
+		case strings.Contains(f.Description, "ja"):
+			noDocs++
+		}
+	}
+	if missing != 1 || noDocs != 1 {
+		t.Fatalf("want 1 missing-anchor + 1 no-docs, got %+v", rep.Findings)
+	}
+}
+
+// TestL13SectionsUnreadableYAML — sections.yaml com YAML inválido vira um
+// warning próprio e o check segue SEM validação de seções (o pareamento
+// pt-BR permanece — never panic).
+func TestL13SectionsUnreadableYAML(t *testing.T) {
+	ws := t.TempDir()
+	writeLintFile(t, ws, "guide.pt-br.md", "# Guia\n[base](guide.md)\n")
+	writeLintFile(t, ws, "guide.md", "# Guide\n")
+	writeLintFile(t, ws, "sections.yaml", "pt-BR: [sem fechar\n")
+
+	rep := &Report{Findings: []Finding{}, ByCheck: map[string]int{}}
+	lintL13Anchors(rep, ws, false, "")
+	if len(rep.Findings) != 2 {
+		t.Fatalf("want 2 findings (unreadable + pareamento), got %d: %+v", len(rep.Findings), rep.Findings)
+	}
+	if !strings.Contains(rep.Findings[0].File, "sections.yaml") {
+		t.Fatalf("1º finding deveria apontar sections.yaml: %+v", rep.Findings[0])
+	}
+}
+
+// TestL13FrozenWithoutSectionsYAML — CONGELADO: sem sections.yaml, um
+// workspace não-kit produz EXATAMENTE o resultado legado (o pareamento
+// pt-BR; nada de validação de seções, nada de L14 fora do kit). Prova por
+// Run() completo: os docs têm seções "validáveis", mas como nada está
+// declarado, o output é o de antes do sections.yaml existir.
+func TestL13FrozenWithoutSectionsYAML(t *testing.T) {
+	ws := t.TempDir()
+	writeLintFile(t, ws, "guide.md", "# Guide\n\n## Installation\n\n## Usage\n")
+	writeLintFile(t, ws, "guide.pt-br.md", "# Guia\n\n## Instalação\n\n## Uso\n\n[base](guide.md)\n")
+
+	rep := runLint(t, ws, t.TempDir())
+	if len(rep.Findings) != 1 {
+		t.Fatalf("frozen: want exatamente 1 finding, got %d: %+v", len(rep.Findings), rep.Findings)
+	}
+	f := rep.Findings[0]
+	if f.Check != "L13" || f.Severity != "warning" || !strings.Contains(f.Description, "guide.md") {
+		t.Fatalf("frozen: finding divergente do legado: %+v", f)
+	}
+	if rep.Errors != 0 || rep.Warnings != 1 {
+		t.Fatalf("frozen: contagens = %d/%d, want 0/1", rep.Errors, rep.Warnings)
+	}
+}
+
+// ---- L14 - reforço i18n nos agents full ----
+
+// TestL14Reinforcement — wiring completo zera; marcador removido e arquivo
+// apagado viram error; o check é exclusivo do REPO do kit (kit mode com
+// go.mod do kit) — sandbox kit-mode sem go.mod fica em silêncio.
+func TestL14Reinforcement(t *testing.T) {
+	ws := kitFixture(t)
+	writeLintFile(t, ws, "go.mod", "module github.com/Golmet/golmet-cli\n\ngo 1.24\n")
+	writeLintFile(t, ws, "coredata/full/gm-dev.md", "- **Artifact locale (i18n reinforcements - mandatory):** every executor\n")
+	for _, n := range []string{"gm-dev-backend", "gm-dev-frontend", "gm-dev-qa", "gm-dev-reviewer"} {
+		writeLintFile(t, ws, "coredata/full/"+n+".md", "Artifact language: the artifact ships in the repo language.\n")
+	}
+	if l14 := findingsOf(runLint(t, ws, t.TempDir()), "L14"); len(l14) != 0 {
+		t.Fatalf("wiring completo deveria zerar L14: %+v", l14)
+	}
+
+	// regressão: marcador removido de um executor → 1 error
+	writeLintFile(t, ws, "coredata/full/gm-dev-qa.md", "obrigação removida por engano\n")
+	l14 := findingsOf(runLint(t, ws, t.TempDir()), "L14")
+	if len(l14) != 1 || l14[0].Severity != "error" || !strings.Contains(l14[0].File, "gm-dev-qa.md") {
+		t.Fatalf("L14 = %+v, want 1 error (gm-dev-qa)", l14)
+	}
+
+	// arquivo apagado → error próprio (2 no total)
+	if err := os.Remove(filepath.Join(ws, "coredata", "full", "gm-dev-reviewer.md")); err != nil {
+		t.Fatal(err)
+	}
+	l14 = findingsOf(runLint(t, ws, t.TempDir()), "L14")
+	if len(l14) != 2 {
+		t.Fatalf("L14 pós-remoção = %d findings, want 2: %+v", len(l14), l14)
+	}
+
+	// kit mode SEM o go.mod do kit (outro repo / sandbox): L14 não roda —
+	// os sources full são contrato do golmet-cli, não de qualquer workspace
+	// com cara de kit
+	sandbox := kitFixture(t)
+	if l14 := findingsOf(runLint(t, sandbox, t.TempDir()), "L14"); len(l14) != 0 {
+		t.Fatalf("L14 não deveria rodar fora do repo do kit: %+v", l14)
+	}
+}
+
+// ---- L15 - front matter YAML parseável ----
+
+// TestL15FrontMatter cobre o check L15 via l15CheckFile direto + walker
+// lintL15FrontMatter em sandbox não-kit: front matter inválido (o caso
 // real IMP-013: valor com `: ` sem aspas) = exatamente 1 error; front
 // matter válido (valores quotados) e bloco vazio = sem findings; sem
 // front matter e `---` só no corpo (horizontal rule / abertura sem
@@ -1151,29 +1361,30 @@ func TestL13Anchors(t *testing.T) {
 // kit-mode (coredata/*, docs, *.md raiz + AGENTS.md, packs/<pack>/** e
 // profile/ do configRoot; evals/testdata fora — a invariante de fixtures
 // vale também DENTRO dos packs) contribui findings de cada zona e não
-// vaza evals/testdata.
-func TestL14FrontMatter(t *testing.T) {
-	// l14CheckFile direto — os casos de front matter
+// vaza evals/testdata. Portado do main (era L14; o L14 do kit é o
+// reforço i18n).
+func TestL15FrontMatter(t *testing.T) {
+	// l15CheckFile direto — os casos de front matter
 	fmFindings := func(content string) []Finding {
 		t.Helper()
 		rep := &Report{Findings: []Finding{}, ByCheck: map[string]int{}}
-		l14CheckFile(rep, "doc.md", []byte(content))
+		l15CheckFile(rep, "doc.md", []byte(content))
 		return rep.Findings
 	}
-	// caso real IMP-013: `- titulo: X: Y` sem aspas → exatamente 1 error L14
+	// caso real IMP-013: `- titulo: X: Y` sem aspas → exatamente 1 error L15
 	bad := "---\nitems:\n  - titulo: X: Y\n---\n\ncorpo\n"
 	got := fmFindings(bad)
 	if len(got) != 1 {
 		t.Fatalf("front matter inválido: want 1 finding, got %d: %+v", len(got), got)
 	}
 	f := got[0]
-	if f.Check != "L14" || f.Severity != "error" {
-		t.Fatalf("finding = %+v, want check L14 / severity error", f)
+	if f.Check != "L15" || f.Severity != "error" {
+		t.Fatalf("finding = %+v, want check L15 / severity error", f)
 	}
 	if f.Line != 3 {
 		t.Errorf("line = %d, want 3 (a linha do valor quebrado no arquivo)", f.Line)
 	}
-	if !strings.Contains(f.Description, "front matter YAML inválido") || !strings.Contains(f.Fix, "aspas duplas") {
+	if !strings.Contains(f.Description, "invalid front matter YAML") || !strings.Contains(f.Fix, "double quotes") {
 		t.Errorf("description/fix = %q / %q", f.Description, f.Fix)
 	}
 	// front matter válido (valores com `: ` quotados) → sem findings
@@ -1189,7 +1400,7 @@ func TestL14FrontMatter(t *testing.T) {
 		t.Fatalf("`---` no corpo (sem abertura na 1ª linha) flagado: %+v", got)
 	}
 
-	// lintL14FrontMatter em sandbox não-kit — o walker em ação com os
+	// lintL15FrontMatter em sandbox não-kit — o walker em ação com os
 	// casos da spec juntos (inválido, válido, sem FM, abertura órfã)
 	ws := t.TempDir()
 	write := func(rel, content string) {
@@ -1207,13 +1418,13 @@ func TestL14FrontMatter(t *testing.T) {
 	write("sem-fm.md", "# sem front matter\n")
 	write("nested/abertura-orfa.md", "---\n\nhr — abertura sem fechamento, skip\n")
 	rep := &Report{Findings: []Finding{}, ByCheck: map[string]int{}}
-	lintL14FrontMatter(rep, ws, false, "")
-	l14 := findingsOf(rep, "L14")
-	if len(l14) != 1 || l14[0].File != "quebrado.md" {
-		t.Fatalf("L14 walker = %+v, want 1 finding em quebrado.md", l14)
+	lintL15FrontMatter(rep, ws, false, "")
+	l15 := findingsOf(rep, "L15")
+	if len(l15) != 1 || l15[0].File != "quebrado.md" {
+		t.Fatalf("L15 walker = %+v, want 1 finding em quebrado.md", l15)
 	}
-	if l14[0].Severity != "error" {
-		t.Errorf("severity = %q, want error", l14[0].Severity)
+	if l15[0].Severity != "error" {
+		t.Errorf("severity = %q, want error", l15[0].Severity)
 	}
 
 	// CRLF — delimitadores e corpo com \r\n (configs de engine em
@@ -1245,7 +1456,8 @@ func TestL14FrontMatter(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	writeIn(kitWS, "coredata/sources/quebrado.md", bad)
+	writeIn(kitWS, "coredata/full/quebrado.md", bad)
+	writeIn(kitWS, "coredata/minimum/valido.md", "---\ntitulo: \"X: Y\"\n---\n\ncorpo\n")
 	writeIn(kitWS, "coredata/rules/valido.md", "---\ntitulo: \"X: Y\"\n---\n\ncorpo\n")
 	writeIn(kitWS, "docs/guia.md", "---\nname: guia\n---\n\ncorpo\n")
 	writeIn(kitWS, "README.md", "---\nname: kit\n---\n\ncorpo\n")
@@ -1256,27 +1468,27 @@ func TestL14FrontMatter(t *testing.T) {
 	writeIn(cfg, "packs/techminds/testdata/proposital.md", bad) // fora: idem
 	writeIn(cfg, "profile/operator.md", "---\nname: op\n---\n\ncorpo\n")
 	krep := &Report{Findings: []Finding{}, ByCheck: map[string]int{}}
-	lintL14FrontMatter(krep, kitWS, true, cfg)
-	kitL14 := findingsOf(krep, "L14")
-	if len(kitL14) != 3 {
-		t.Fatalf("L14 kit-mode = %+v, want 3 findings (coredata, AGENTS.md, packs)", kitL14)
+	lintL15FrontMatter(krep, kitWS, true, cfg)
+	kitL15 := findingsOf(krep, "L15")
+	if len(kitL15) != 3 {
+		t.Fatalf("L15 kit-mode = %+v, want 3 findings (coredata, AGENTS.md, packs)", kitL15)
 	}
 	wantFiles := map[string]bool{
-		"coredata/sources/quebrado.md": true, "AGENTS.md": true,
+		"coredata/full/quebrado.md": true, "AGENTS.md": true,
 		"techminds/domains/dom.md": true,
 	}
-	for _, f := range kitL14 {
+	for _, f := range kitL15 {
 		if !wantFiles[f.File] {
-			t.Errorf("L14 kit-mode file inesperado: %q (findings: %+v)", f.File, kitL14)
+			t.Errorf("L15 kit-mode file inesperado: %q (findings: %+v)", f.File, kitL15)
 		}
 		delete(wantFiles, f.File)
 	}
 	if len(wantFiles) != 0 {
-		t.Errorf("L14 kit-mode faltou: %v (findings: %+v)", wantFiles, kitL14)
+		t.Errorf("L15 kit-mode faltou: %v (findings: %+v)", wantFiles, kitL15)
 	}
-	for _, f := range kitL14 {
+	for _, f := range kitL15 {
 		if strings.Contains(f.File, "evals/") || strings.Contains(f.File, "testdata/") {
-			t.Errorf("L14 kit-mode vazou evals/testdata (dentro ou fora de packs): %q", f.File)
+			t.Errorf("L15 kit-mode vazou evals/testdata (dentro ou fora de packs): %q", f.File)
 		}
 	}
 }

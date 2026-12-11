@@ -258,13 +258,13 @@ func TestRenderSearchResults(t *testing.T) {
 	if len(lines) != 3 {
 		t.Fatalf("linhas = %d, want 3 (2 resultados + dica):\n%s", len(lines), got)
 	}
-	if !strings.Contains(lines[0], "gm-pack-angular@golmet — ★  7 — Playbook Angular (atualizado 2026-03-20)") {
+	if !strings.Contains(lines[0], "gm-pack-angular@golmet — ★  7 — Playbook Angular (updated 2026-03-20)") {
 		t.Errorf("linha 1 sem alinhamento/data: %q", lines[0])
 	}
-	if !strings.Contains(lines[1], "golmet-core@Golmet — ★120 — Kit Golmet (atualizado 2026-01-15)") {
+	if !strings.Contains(lines[1], "golmet-core@Golmet — ★120 — Kit Golmet (updated 2026-01-15)") {
 		t.Errorf("linha 2 inesperada: %q", lines[1])
 	}
-	if !strings.Contains(lines[2], "golmet pack add https://github.com/<owner>/<repo> --engine <id>") {
+	if !strings.Contains(lines[2], "hint: golmet pack add https://github.com/<owner>/<repo> --engine <id>") {
 		t.Errorf("dica final ausente: %q", lines[2])
 	}
 }
@@ -272,7 +272,7 @@ func TestRenderSearchResults(t *testing.T) {
 func TestRenderSearchResultsEmptyAndWithoutDescription(t *testing.T) {
 	var out strings.Builder
 	RenderSearchResults(&out, nil)
-	if !strings.Contains(out.String(), "nenhum pack encontrado") {
+	if !strings.Contains(out.String(), "no packs found") {
 		t.Errorf("lista vazia sem mensagem: %q", out.String())
 	}
 	out.Reset()
@@ -281,10 +281,10 @@ func TestRenderSearchResultsEmptyAndWithoutDescription(t *testing.T) {
 			Stars: 1, PushedAt: "2026-05-05T00:00:00Z"},
 	})
 	got := out.String()
-	if !strings.Contains(got, "x@org — ★1 (atualizado 2026-05-05)") {
+	if !strings.Contains(got, "x@org — ★1 (updated 2026-05-05)") {
 		t.Errorf("linha sem description inesperada: %q", got)
 	}
-	if !strings.Contains(got, "dica: golmet pack add") {
+	if !strings.Contains(got, "hint: golmet pack add") {
 		t.Errorf("dica final esperada com resultado: %q", got)
 	}
 }

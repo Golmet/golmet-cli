@@ -10,6 +10,7 @@
 package lint
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -18,6 +19,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	golmet "github.com/Golmet/golmet-cli"
@@ -25,18 +27,19 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/content"
 	"github.com/Golmet/golmet-cli/internal/core/doctor"
 	"github.com/Golmet/golmet-cli/internal/core/pack"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"gopkg.in/yaml.v3"
 )
 
 // Finding é um apontamento do lint: severidade, arquivo (+linha quando
-// aplicável), descrição e remediação sugerida (PT-BR).
+// aplicável), descrição e remediação sugerida (catálogo i18n, domínio lint.*).
 type Finding struct {
-	Check       string `json:"check"`          // L1 | L3 | L4 | L5 | L6 | L7 | L7-size | L10 | L8 | L9
+	Check       string `json:"check"`          // L1 | L3 | L4 | L5 | L6 | L7 | L7-size | L10 | L8 | L9 | L11 | L12 | L13 | L14
 	Severity    string `json:"severity"`       // error | warning
 	File        string `json:"file,omitempty"` // rel ao alvo do check (slash)
 	Line        int    `json:"line,omitempty"` // 0 = arquivo inteiro
 	Description string `json:"description"`
-	Fix         string `json:"fix"` // remediação sugerida (PT-BR)
+	Fix         string `json:"fix"` // remediação sugerida (catálogo i18n, domínio lint.*)
 }
 
 // Report do lint — o CLI imprime Human(); o MCP devolve o struct.
@@ -44,7 +47,7 @@ type Report struct {
 	Workspace  string         `json:"workspace"`
 	ConfigRoot string         `json:"config_root,omitempty"`
 	KitMode    bool           `json:"kit_mode"`
-	Container  bool           `json:"container,omitempty"` // golmet.yaml com container: true (FORMAT §2)
+	Container  bool           `json:"container,omitempty"` // golmet.yaml com container: true (METHODOLOGY §2)
 	Findings   []Finding      `json:"findings"`
 	Errors     int            `json:"errors"`
 	Warnings   int            `json:"warnings"`
@@ -52,13 +55,16 @@ type Report struct {
 }
 
 // ---- padrões canônicos DECLARADOS (contrato da estrutura — fonte única
-// em código; documentado no FORMAT §9.1) ----
+// em código; documentado no METHODOLOGY §9.1) ----
 
 // packStateRootDirs — dirs canônicos na raiz de um state pack (working
 // copy): pack.yaml + qualquer subconjunto destes (+ meta .git/README/LICENSE).
-// `mcp` é a convenção do server MCP próprio do pack (`golmet pack mcp`):
+// i18n/mcp/scripts são infraestrutura do ecossistema de packs (traduções,
+// MCP server do pack, scripts de manutenção) e .github é o CI do próprio
+// pack — o contrato acompanha o ecossistema (METHODOLOGY §9.1). `mcp` é a
+// convenção do server MCP próprio do pack (`golmet pack mcp`):
 // mcp/server.js (server stdio Node) com registry dinâmico em mcp/tools/.
-var packStateRootDirs = []string{"skills", "agents", "rules", "domains", "accumulation", "mcp"}
+var packStateRootDirs = []string{"skills", "agents", "rules", "domains", "accumulation", "i18n", "mcp", "scripts", ".github"}
 
 // mcpOnly — único subdir canônico de mcp/ (mesmo padrão do accumulationOnly
 // para accumulation/). Arquivos diretos em mcp/ são canônicos (server.js).
@@ -75,7 +81,7 @@ var accumulationOnly = []string{"patterns", "metrics", "nuances"}
 var patternTypes = []string{"process", "architecture", "code", "ui", "test", "data"}
 
 // specAggregates — agregados técnicos do workspace de produto que aceitam
-// QUEBRA por micro-contexto (FORMAT §7.7.1): `specs/<dir>/` (formato
+// QUEBRA por micro-contexto (METHODOLOGY §7.7.1): `specs/<dir>/` (formato
 // quebrado — INDEX.md obrigatório + `<escopo>.md` auto-contidos) ou o
 // unitário `specs/<file>.md` (continua válido). AS DUAS formas são
 // canônicas simultaneamente; a implantação começa no DATA_MODEL.
@@ -92,13 +98,13 @@ var specAggregates = []struct {
 // unitário specs/DATA_MODEL.md: acima disso o lint emite warning
 // (categoria L7-size) recomendando o split por micro-contexto. Constante
 // COMPARTILHADA com o gm-datamodel (a skill cita o mesmo número no
-// procedimento de Split) e declarada no FORMAT §7.7.1 — mudar aqui =
+// procedimento de Split) e declarada no METHODOLOGY §7.7.1 — mudar aqui =
 // mudar lá.
 const DataModelSplitLines = 800
 
 // aggregateSizeWarns — avisos PRECOCES de tamanho (warning L7-size) para os
 // próximos candidatos a quebra por micro-contexto: agregados que crescem
-// mas AINDA NÃO TÊM gramática quebrada declarada no FORMAT (só o
+// mas AINDA NÃO TÊM gramática quebrada declarada no METHODOLOGY (só o
 // data_model tem — §7.7.1). Acima do limiar de aviso, o warning recomenda
 // PLANEJAR a quebra com o gm-doc — a gramática de cada artefato será
 // declarada quando o volume justificar (decisão do operador). Limiar
@@ -122,7 +128,7 @@ var configRootDirs = []string{"agents", "skills", "profile", "packs", "plugins",
 // do engine (órfãos-legítimos: artefatos de runtime, plugins de terceiros,
 // settings raiz já cobertos pelo design). Declarativa e versionada aqui —
 // ampliar com julgamento, nunca silenciosamente.
-var orphanAllowlist = []string{"plugins/", "quality/health", ".github/", "cli.json", "service.json", "opencode.jsonc", "AGENTS.md", ".gitignore"}
+var orphanAllowlist = []string{"plugins/", "quality/health", ".github/", "cli.json", "service.json", "opencode.jsonc", "opencode.json", "AGENTS.md", ".gitignore"}
 
 // ghostAllowlist — nomes gm-* legados/removidos/exemplificativos que ainda
 // constam em prosa, com o motivo. Declarativa e versionada aqui — ampliar
@@ -131,26 +137,42 @@ var ghostAllowlist = map[string]string{
 	"gm-pack-accumulation": "bloco <!-- gm-pack-accumulation --> do AGENTS.md (marcador de acúmulo) — não é componente",
 	"gm-scan":              "renomeada — a varredura hoje é `golmet validate` / gm_validate (histórico de prosa)",
 	"gm-stack-react":       "playbook React não criado — o frontend da casa é Angular (gm-stack-angular)",
-	"gm-coverage-audit":    "avaliada e não criada — cobertura é do gm-dev-qa/playbook da stack",
-	"gm-a11y":              "exemplo ilustrativo do FORMAT §6",
-	"gm-a11y-reviewer":     "exemplo ilustrativo do FORMAT §6",
-	"gm-xxx":               "exemplo ilustrativo (gm-registry-render)",
-	"gm-yyy":               "exemplo ilustrativo (gm-registry-render)",
-	"gm-zzz":               "exemplo ilustrativo (gm-registry-render)",
-	"gm-orchestrator":      "exemplo ilustrativo (gm-registry-render)",
-	"gm-s1":                "referência de seção S1 do FORMAT, não componente",
-	"gm-docs":              "exemplo de nome de REPO_DOCS no gm-init (`minha-org/gm-docs`) — não é componente",
-	"gm-x":                 "exemplo de id no front matter do FORMAT §10",
+	"gm-pia-connect-setup": "skill opcional de pack (IMP-105) — só existe quando o pack a fornece",
+	// componentes FORNECIDOS pelo pack da org (manifest layer pack:<id>) —
+	// o registry do kit não os carrega (o pack é a casa canônica — regra
+	// component-lifecycle); a prosa do kit os cita por design.
+	"gm-ui-audit":            "componente do pack da org (fornecido pelo pack techminds) — a casa canônica é o pack, fora do registry do kit",
+	"gm-design-system-check": "componente do pack da org (fornecido pelo pack techminds) — a casa canônica é o pack, fora do registry do kit",
+	"gm-dev-waves":           "componente do pack da org (fornecido pelo pack techminds) — a casa canônica é o pack, fora do registry do kit",
+	"gm-quick-task":          "componente do pack da org (fornecido pelo pack techminds) — a casa canônica é o pack, fora do registry do kit",
+	"gm-design-orchestrator": "componente do pack da org (fornecido pelo pack techminds) — a casa canônica é o pack, fora do registry do kit",
+	"gm-mkt":                 "primary do pack da org (fornecido pelo pack techminds) — citado pelo AGENTS.md do operador",
+	"gm-mkt-orchestrator":    "orquestrador do pack da org (fornecido pelo pack techminds) — citado pelo AGENTS.md do operador",
+	"gm-home":                "primary do pack da org (fornecido pelo pack techminds) — citado pelo AGENTS.md do operador",
+	"gm-home-review":         "skill do pack da org (fornecida pelo pack techminds) — citada pelo AGENTS.md do operador",
+	"gm-home-dossie":         "skill do pack da org (fornecida pelo pack techminds) — citada pelo AGENTS.md do operador",
+	"gm-coverage-audit":      "avaliada e não criada — cobertura é do gm-dev-qa/playbook da stack",
+	"gm-a11y":                "exemplo ilustrativo do METHODOLOGY §6",
+	"gm-a11y-reviewer":       "exemplo ilustrativo do METHODOLOGY §6",
+	"gm-xxx":                 "exemplo ilustrativo (gm-registry-render)",
+	"gm-yyy":                 "exemplo ilustrativo (gm-registry-render)",
+	"gm-zzz":                 "exemplo ilustrativo (gm-registry-render)",
+	"gm-orchestrator":        "exemplo ilustrativo (gm-registry-render)",
+	"gm-s1":                  "referência de seção S1 do METHODOLOGY, não componente",
+	"gm-docs":                "exemplo de nome de REPO_DOCS no gm-init (`minha-org/gm-docs`) — não é componente",
+	"gm-x":                   "exemplo de id no front matter do METHODOLOGY §10",
+	"gm-mcp-skeleton":        "marker do skeleton versionado do server MCP de pack (`gm-mcp-skeleton: vN` na 1ª linha do server gerado) — não é componente",
 }
 
 // refAllowlist — paths citados sabidamente mortos, com motivo (pendências
 // declaradas). Declarativa e versionada — o L1 não apina o que está aqui.
 var refAllowlist = map[string]string{
-	"AGENTS.template.md": "pendência declarada da wave do template AGENTS — o render ainda não existe no kit",
+	"AGENTS.template.md":  "pendência declarada da wave do template AGENTS — o render ainda não existe no kit",
+	"mcp/server.test.mjs": "convenção do server MCP do pack (<pack>/mcp/) — gerado pelo gm_pack_mcp_scaffold no working copy do pack; não existe no kit",
 }
 
 // ---- L8 — estrutura mínima definitivo ↔ template (declarativa; política
-// anti-ruído do FORMAT §9.1: evolução NÃO flaga — o mínimo é o que não
+// anti-ruído do METHODOLOGY §9.1: evolução NÃO flaga — o mínimo é o que não
 // muda entre versões do kit; template ganhar seção nova não obriga
 // definitivos antigos; só a PERDA/ausência da estrutura mínima flaga) ----
 
@@ -201,7 +223,8 @@ var moduleStoreNames = map[string]bool{
 	"golmet.yaml": true, "pack.yaml": true, "criteria.yaml": true,
 	".mcp.json": true, "checksums.txt": true, "CONSTITUTION.md": true,
 	"opencode.json": true, "deploy.yml": true, "deploy.sh": true,
-	"daemon.json": true, "credentials.json": true, "config.yml": true,
+	"governance.yml": true, // workflow de gate gerado pelo gm-cicd-workflow no repo-alvo (IMP-021) — por design não existe no kit
+	"daemon.json":    true, "credentials.json": true, "config.yml": true,
 	"SKILL.md": true, "pack-lock.json": true,
 }
 
@@ -233,7 +256,7 @@ var (
 
 // knownExt — extensões que caracterizam um path citado verificável (ref de
 // DIR sem extensão não é verificada — heurística anti-falso-positivo
-// documentada no FORMAT §9.1).
+// documentada no METHODOLOGY §9.1).
 var knownExt = map[string]bool{
 	".md": true, ".json": true, ".yaml": true, ".yml": true, ".go": true,
 	".sh": true, ".ps1": true, ".mjs": true, ".txt": true, ".toml": true,
@@ -256,7 +279,7 @@ func Run(opt Options) (*Report, error) {
 		ws = "."
 	}
 	if st, serr := os.Stat(ws); serr != nil || !st.IsDir() {
-		return nil, fmt.Errorf("workspace %q não existe", ws)
+		return nil, errors.New(i18n.T("lint.workspace_missing", ws))
 	}
 	engine := opt.EngineID
 	if engine == "" {
@@ -272,7 +295,7 @@ func Run(opt Options) (*Report, error) {
 	kitMode := fileExists(filepath.Join(ws, "coredata", "registry.yaml"))
 	rep.KitMode = kitMode
 
-	// container de organização (FORMAT §2): golmet.yaml com container: true
+	// container de organização (METHODOLOGY §2): golmet.yaml com container: true
 	// — a raiz é um CONTAINER, não um workspace-produto: os checks ganham a
 	// visão de hierarquia (produtos declarados, docs/, meetings/, migrations/)
 	// e o L1 varre os *.md do container.
@@ -305,7 +328,7 @@ func Run(opt Options) (*Report, error) {
 	// ---- alvos de scan ----
 	var kitMDs []string // rel ao ws
 	if kitMode {
-		kitMDs = append(kitMDs, mdFilesUnder(ws, "coredata/sources")...)
+		kitMDs = append(kitMDs, mdFilesUnder(ws, "coredata/full")...)
 		kitMDs = append(kitMDs, mdFilesUnder(ws, "coredata/rules")...)
 		kitMDs = append(kitMDs, mdFilesUnder(ws, "docs")...)
 		kitMDs = append(kitMDs, mdFilesUnder(ws, "")...)
@@ -317,7 +340,7 @@ func Run(opt Options) (*Report, error) {
 		for _, rel := range kitMDs {
 			// o doc de migração DESCREVE o modelo antigo por natureza
 			// (paths mortos, componentes extintos citados como passado) —
-			// L1/L6 não se aplicam a ele (exceção declarada no FORMAT §9.1)
+			// L1/L6 não se aplicam a ele (exceção declarada no METHODOLOGY §9.1)
 			if strings.HasPrefix(rel, "docs/migration") {
 				continue
 			}
@@ -392,7 +415,7 @@ func Run(opt Options) (*Report, error) {
 	// ---- L7 — agregados de spec do workspace (unitário | quebrado, §7.7.1) ----
 	lintL7SpecAggregates(rep, ws)
 
-	// ---- L7/L1 — container de organização (FORMAT §2) ----
+	// ---- L7/L1 — container de organização (METHODOLOGY §2) ----
 	if rep.Container {
 		lintL7Container(rep, ws, container.Inspect(ws, contProducts))
 		lintL1Container(rep, ws, configRoot)
@@ -419,11 +442,14 @@ func Run(opt Options) (*Report, error) {
 	// ---- L12 - encoding e texto quebrado (error; BOM = warning) ----
 	lintL12Encoding(rep, ws, kitMode, configRoot)
 
-	// ---- L13 - âncoras de idioma (warning) ----
+	// ---- L13 - âncoras de idioma (warning) + seções por locale ----
 	lintL13Anchors(rep, ws, kitMode, configRoot)
 
-	// ---- L14 - front matter YAML parseável (error) ----
-	lintL14FrontMatter(rep, ws, kitMode, configRoot)
+	// ---- L14 - reforço i18n nos agents full (error, kit mode) ----
+	lintL14Reinforcement(rep, ws, kitMode)
+
+	// ---- L15 - front matter YAML parseável (error) ----
+	lintL15FrontMatter(rep, ws, kitMode, configRoot)
 
 	// ---- resumo ----
 	for _, f := range rep.Findings {
@@ -515,8 +541,8 @@ func checkMDRefs(rep *Report, rel, fpath string, roots []string, extra func(stri
 			}
 			rep.Findings = append(rep.Findings, Finding{
 				Check: "L1", Severity: "error", File: rel, Line: i + 1,
-				Description: "referência morta: `" + cand + "` não existe em nenhuma raiz conhecida",
-				Fix:         "corrija o path citado, crie o arquivo referido ou remova a referência",
+				Description: i18n.T("lint.l1_dead_ref", cand),
+				Fix:         i18n.T("lint.l1_dead_ref_fix"),
 			})
 		}
 	}
@@ -525,7 +551,7 @@ func checkMDRefs(rep *Report, rel, fpath string, roots []string, extra func(stri
 // isModuleStoreRef — o candidate aponta para artefato de WORKSPACE DE
 // PRODUTO citado por design (store de módulo/dir de store/relatório com
 // timestamp)? O destino existe no workspace do operador, não no kit — o
-// L1 não opina (heurística declarativa documentada no FORMAT §9.1).
+// L1 não opina (heurística declarativa documentada no METHODOLOGY §9.1).
 func isModuleStoreRef(cand string) bool {
 	base := filepath.Base(cand)
 	if moduleStoreNames[base] {
@@ -563,7 +589,7 @@ func extractCandidates(line string) []string {
 			return
 		}
 		if strings.ContainsAny(t, " *{}<>%()") {
-			return // espaços, wildcard, braces, placeholder, format, mal-formado
+			return // espaços, wildcard, braces, placeholder, METHODOLOGY, mal-formado
 		}
 		if strings.HasPrefix(t, "~/") || strings.HasPrefix(t, "$") {
 			return // runtime de máquina (home do operador / env var)
@@ -605,8 +631,8 @@ func lintL4(rep *Report, configRoot string) {
 	if err != nil {
 		rep.Findings = append(rep.Findings, Finding{
 			Check: "L4", Severity: "warning", File: ".golmet/manifest.json",
-			Description: "manifest de conteúdo ilegível: " + err.Error(),
-			Fix:         "corrija o JSON do manifest ou rode o update do kit para reescrevê-lo",
+			Description: i18n.T("lint.l4_manifest_unreadable", err.Error()),
+			Fix:         i18n.T("lint.l4_manifest_unreadable_fix"),
 		})
 		return
 	}
@@ -620,8 +646,8 @@ func lintL4(rep *Report, configRoot string) {
 		if !fileExists(filepath.Join(configRoot, filepath.FromSlash(e.File))) {
 			rep.Findings = append(rep.Findings, Finding{
 				Check: "L4", Severity: "error", File: e.File,
-				Description: "entrada stale no manifest de conteúdo (layer " + e.Layer + ") — o arquivo não existe no disco",
-				Fix:         "remova a entrada stale (o manifest é reescrito pelo próximo materialize) ou re-materialize o arquivo se ele deveria existir",
+				Description: i18n.T("lint.l4_manifest_stale", e.Layer),
+				Fix:         i18n.T("lint.l4_manifest_stale_fix"),
 			})
 		}
 	}
@@ -660,8 +686,8 @@ func lintL3(rep *Report, configRoot string) {
 		}
 		rep.Findings = append(rep.Findings, Finding{
 			Check: "L3", Severity: "warning", File: rel,
-			Description: "arquivo órfão no config do engine — sem proveniência no manifest, sem designação pessoal, fora de state pack, fora da allowlist e não citado pelo AGENTS.md",
-			Fix:         "mova para o lugar canônico (pack/workspace), designe pessoal-por-design (.golmet/personal.json), apague, ou amplie a orphanAllowlist declarativa do lint se for órfão-legítimo",
+			Description: i18n.T("lint.l3_orphan"),
+			Fix:         i18n.T("lint.l3_orphan_fix"),
 		})
 	})
 }
@@ -704,11 +730,11 @@ func lintL5(rep *Report, ws string, kitMode bool, configRoot string) {
 	flag := func(file, name, fix string) {
 		rep.Findings = append(rep.Findings, Finding{
 			Check: "L5", Severity: "warning", File: file,
-			Description: "nome fora do padrão: " + name,
+			Description: i18n.T("lint.l5_name", name),
 			Fix:         fix,
 		})
 	}
-	kebabFix := "renomeie para kebab-case ASCII (a-z0-9-) e atualize as referências cruzadas"
+	kebabFix := i18n.T("lint.l5_kebab_fix")
 	// config 1º nível — dirs estruturais (nomes com ponto/ocultos isentos)
 	if configRoot != "" {
 		if entries, err := os.ReadDir(configRoot); err == nil {
@@ -725,8 +751,8 @@ func lintL5(rep *Report, ws string, kitMode bool, configRoot string) {
 	if !kitMode {
 		return
 	}
-	// kit: coredata/sources flat — base sans extensão em kebab
-	if entries, err := os.ReadDir(filepath.Join(ws, "coredata", "sources")); err == nil {
+	// kit: coredata/full flat — base sans extensão em kebab
+	if entries, err := os.ReadDir(filepath.Join(ws, "coredata", "full")); err == nil {
 		for _, e := range entries {
 			if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") {
 				continue
@@ -734,15 +760,15 @@ func lintL5(rep *Report, ws string, kitMode bool, configRoot string) {
 			base := strings.TrimSuffix(e.Name(), ".agent.md")
 			base = strings.TrimSuffix(base, ".md")
 			if !kebabOK(base) {
-				flag("coredata/sources/"+e.Name(), e.Name(), kebabFix)
+				flag("coredata/full/"+e.Name(), e.Name(), kebabFix)
 			}
 		}
 	}
-	// kit: skills/ raiz — dirs em kebab
-	if entries, err := os.ReadDir(filepath.Join(ws, "skills")); err == nil {
+	// kit: coredata/minimum — dirs em kebab
+	if entries, err := os.ReadDir(filepath.Join(ws, "coredata", "minimum")); err == nil {
 		for _, e := range entries {
 			if e.IsDir() && !kebabOK(e.Name()) {
-				flag("skills/"+e.Name(), e.Name(), kebabFix)
+				flag("coredata/minimum/"+e.Name(), e.Name(), kebabFix)
 			}
 		}
 	}
@@ -770,8 +796,8 @@ func lintPackNames(rep *Report, configRoot string) {
 			if !kebabOK(base) {
 				rep.Findings = append(rep.Findings, Finding{
 					Check: "L5", Severity: "warning", File: "packs/" + packID + "/" + rel,
-					Description: "nome de norma fora do padrão kebab-case ASCII: " + base,
-					Fix:         "renomeie o arquivo da norma (uma norma por arquivo, tema kebab-case ASCII) e atualize o lazy index",
+					Description: i18n.T("lint.l5_rule_name", base),
+					Fix:         i18n.T("lint.l5_rule_name_fix"),
 				})
 			}
 		}
@@ -788,8 +814,8 @@ func lintPackNames(rep *Report, configRoot string) {
 						if s.IsDir() && !kebabOK(s.Name()) {
 							rep.Findings = append(rep.Findings, Finding{
 								Check: "L5", Severity: "warning", File: "packs/" + packID + "/accumulation/patterns/" + t.Name() + "/" + s.Name(),
-								Description: "slug de pattern fora do padrão kebab-case ASCII: " + s.Name(),
-								Fix:         "renomeie o dir do slug (kebab-case ASCII) e atualize o INDEX.md",
+								Description: i18n.T("lint.l5_pattern_slug", s.Name()),
+								Fix:         i18n.T("lint.l5_pattern_slug_fix"),
 							})
 						}
 					}
@@ -805,8 +831,8 @@ func lintPackNames(rep *Report, configRoot string) {
 				if !kebabOK(theme) {
 					rep.Findings = append(rep.Findings, Finding{
 						Check: "L5", Severity: "warning", File: "packs/" + packID + "/accumulation/nuances/" + n.Name(),
-						Description: "tema de nuances fora do padrão kebab-case ASCII: " + theme,
-						Fix:         "renomeie o arquivo do tema para <tema>-nuances.md em kebab-case ASCII",
+						Description: i18n.T("lint.l5_nuance_theme", theme),
+						Fix:         i18n.T("lint.l5_nuance_theme_fix"),
 					})
 				}
 			}
@@ -856,8 +882,8 @@ func lintL6(rep *Report, ws string, kitMode bool, configRoot string, kitMDs []st
 				}
 				rep.Findings = append(rep.Findings, Finding{
 					Check: "L6", Severity: sev, File: rel, Line: i + 1,
-					Description: "componente fantasma: `" + m + "` não existe no registry.yaml",
-					Fix:         "corrija o nome do componente, crie o componente, ou amplie a ghostAllowlist declarativa do lint com o motivo (nomes legados/removidos)",
+					Description: i18n.T("lint.l6_ghost", m),
+					Fix:         i18n.T("lint.l6_ghost_fix"),
 				})
 			}
 		}
@@ -869,11 +895,11 @@ func lintL6(rep *Report, ws string, kitMode bool, configRoot string, kitMDs []st
 	l6targets := append([]string{}, kitMDs...)
 	if kitMode {
 		l6targets = append(l6targets, "coredata/registry.yaml")
-		l6targets = append(l6targets, mdFilesDeep(ws, "skills")...)
+		l6targets = append(l6targets, mdFilesDeep(ws, "coredata/minimum")...)
 		l6targets = append(l6targets, mdFilesDeep(ws, filepath.Join("internal", "core", "content", "testdata"))...)
 	}
-	// severidade por contexto: contrato vivo = error (sources, rules, skills
-	// BASE, registry, goldens de render); histórico = warning; docs/migration
+	// severidade por contexto: contrato vivo = error (full, minimum, rules,
+	// registry, goldens de render); histórico = warning; docs/migration
 	// descreve o modelo antigo por natureza — skip
 	if kitMode {
 		for _, rel := range l6targets {
@@ -884,9 +910,9 @@ func lintL6(rep *Report, ws string, kitMode bool, configRoot string, kitMDs []st
 			}
 			sev := "warning"
 			switch {
-			case strings.HasPrefix(rel, "coredata/sources/"),
+			case strings.HasPrefix(rel, "coredata/full/"),
+				strings.HasPrefix(rel, "coredata/minimum/"),
 				strings.HasPrefix(rel, "coredata/rules/"),
-				strings.HasPrefix(rel, "skills/"),
 				strings.HasPrefix(rel, "internal/core/content/testdata/"), // rels do walker são ToSlash — literal /, não filepath.Join
 				rel == "coredata/registry.yaml":
 				sev = "error"
@@ -919,8 +945,8 @@ func lintL6(rep *Report, ws string, kitMode bool, configRoot string, kitMDs []st
 			Severity:    "warning",
 			File:        h.file,
 			Line:        h.line,
-			Description: fmt.Sprintf("ghostAllowlist em uso: `%s` — %d ocorrência(s) silenciada(s) nesta varredura; revisar se a exceção ainda se aplica", n, h.count),
-			Fix:         "remova a entrada se o nome deixou de ser citado, ou mantenha com o motivo atualizado no mapa ghostAllowlist (referência de IMP)",
+			Description: i18n.T("lint.l6_allowlist_use", n, h.count),
+			Fix:         i18n.T("lint.l6_allowlist_fix"),
 		})
 	}
 }
@@ -934,39 +960,39 @@ func lintL7(rep *Report, ws string, kitMode bool, configRoot string) {
 	if kitMode {
 		if entries, err := os.ReadDir(filepath.Join(ws, "coredata")); err == nil {
 			for _, e := range entries {
-				if e.IsDir() && !containsStr([]string{"sources", "rules", "templates"}, e.Name()) {
-					structErr("coredata/"+e.Name(), "dir não canônico em coredata/ (canônico: sources/, rules/, templates/, registry.yaml)",
-						"mova o conteúdo para o lugar canônico ou declare a exceção no lint (L7)")
+				if e.IsDir() && !containsStr([]string{"full", "minimum", "rules", "templates"}, e.Name()) {
+					structErr("coredata/"+e.Name(), i18n.T("lint.l7_coredata_dir"),
+						i18n.T("lint.l7_coredata_dir_fix"))
 				}
 				if !e.IsDir() && e.Name() != "registry.yaml" {
-					structErr("coredata/"+e.Name(), "arquivo não canônico em coredata/ (canônico: registry.yaml)",
-						"mova o arquivo para o lugar canônico ou declare a exceção no lint (L7)")
+					structErr("coredata/"+e.Name(), i18n.T("lint.l7_coredata_file"),
+						i18n.T("lint.l7_coredata_file_fix"))
 				}
 			}
 		}
-		if entries, err := os.ReadDir(filepath.Join(ws, "coredata", "sources")); err == nil {
+		if entries, err := os.ReadDir(filepath.Join(ws, "coredata", "full")); err == nil {
 			for _, e := range entries {
 				if e.IsDir() {
-					structErr("coredata/sources/"+e.Name(), "subdir em coredata/sources/ — a fonte é FLAT (*.md e *.agent.md)",
-						"movimente o conteúdo para o nível flat ou declare a exceção no lint (L7)")
+					structErr("coredata/full/"+e.Name(), i18n.T("lint.l7_sources_subdir"),
+						i18n.T("lint.l7_sources_subdir_fix"))
 				}
 			}
 		}
-		if entries, err := os.ReadDir(filepath.Join(ws, "skills")); err == nil {
+		if entries, err := os.ReadDir(filepath.Join(ws, "coredata", "minimum")); err == nil {
 			n := 0
 			for _, e := range entries {
 				if !e.IsDir() {
 					continue
 				}
 				n++
-				if !fileExists(filepath.Join(ws, "skills", e.Name(), "SKILL.md")) {
-					structErr("skills/"+e.Name(), "dir de skill BASE sem SKILL.md",
-						"crie o SKILL.md ou remova o dir (zona BASE = skills/gm-*/SKILL.md, 16 skills)")
+				if !fileExists(filepath.Join(ws, "coredata", "minimum", e.Name(), "SKILL.md")) {
+					structErr("coredata/minimum/"+e.Name(), i18n.T("lint.l7_skill_no_skillmd"),
+						i18n.T("lint.l7_skill_no_skillmd_fix"))
 				}
 			}
 			if n != 16 {
-				structErr("skills/", fmt.Sprintf("zona BASE com %d skills — o embed espera 16", n),
-					"restaure/remova skills da zona BASE até 16 (o subset embutido é o contrato do perfil essencial)")
+				structErr("coredata/minimum/", i18n.T("lint.l7_skills_count", n),
+					i18n.T("lint.l7_skills_count_fix"))
 			}
 		}
 		golden := filepath.Join(ws, "internal", "core", "content", "testdata", "golden-opencode")
@@ -974,8 +1000,8 @@ func lintL7(rep *Report, ws string, kitMode bool, configRoot string) {
 			for _, e := range entries {
 				if e.IsDir() && !containsStr([]string{"agents", "skills", "profile"}, e.Name()) {
 					structErr("internal/core/content/testdata/golden-opencode/"+e.Name(),
-						"dir não canônico no golden (espelha o render: agents/, skills/, profile/)",
-						"regenere o golden (GOLMET_UPDATE_GOLDEN=1) ou mova o dir")
+						i18n.T("lint.l7_golden_dir"),
+						i18n.T("lint.l7_golden_dir_fix"))
 				}
 			}
 		}
@@ -999,8 +1025,8 @@ func lintL7(rep *Report, ws string, kitMode bool, configRoot string) {
 						r.Name() == "README.md" || r.Name() == "LICENSE.md" || r.Name() == "LICENSE"
 					if r.IsDir() && !canonical {
 						structErr("packs/"+packID+"/"+r.Name(),
-							"dir não canônico na raiz do state pack (canônico: pack.yaml + "+strings.Join(packStateRootDirs, ", ")+")",
-							"mova o conteúdo para o lugar canônico ou declare a exceção na allowlist do lint")
+							i18n.T("lint.l7_pack_root_dir", strings.Join(packStateRootDirs, ", ")),
+							i18n.T("lint.l7_pack_root_dir_fix"))
 					}
 				}
 			}
@@ -1008,8 +1034,8 @@ func lintL7(rep *Report, ws string, kitMode bool, configRoot string) {
 				for _, a := range aentries {
 					if a.IsDir() && !containsStr(accumulationOnly, a.Name()) {
 						structErr("packs/"+packID+"/accumulation/"+a.Name(),
-							"dir não canônico em accumulation/ (canônico: "+strings.Join(accumulationOnly, ", ")+")",
-							"mova o conteúdo (patterns → gm-pattern-extractor, metrics → gm-metrics-collector, nuances → gm-nuance-collector) ou declare a exceção na allowlist do lint")
+							i18n.T("lint.l7_accumulation_dir", strings.Join(accumulationOnly, ", ")),
+							i18n.T("lint.l7_accumulation_dir_fix"))
 					}
 				}
 			}
@@ -1026,21 +1052,30 @@ func lintL7(rep *Report, ws string, kitMode bool, configRoot string) {
 	}
 	// CONFIG — 1º nível: unknown dir = warning (padrão declarado); template
 	// depositado no config = warning específico (M12: template é etapa de
-	// construção — vive no kit; obtenha via `golmet template`)
+	// construção — vive no kit; obtenha via `golmet template`). Dir designado
+	// pessoal-por-design (.golmet/personal.json, mesma chave do L3) = skip —
+	// a remediação do próprio check oferta a designação.
 	if entries, err := os.ReadDir(configRoot); err == nil {
+		personal, perr := doctor.ReadPersonalPaths(configRoot)
+		if perr != nil {
+			personal = nil
+		}
 		for _, e := range entries {
 			if e.IsDir() && !containsStr(configRootDirs, e.Name()) {
+				if personal != nil && personal.Match(e.Name()+"/") {
+					continue
+				}
 				rep.Findings = append(rep.Findings, Finding{
 					Check: "L7", Severity: "warning", File: e.Name(),
-					Description: "dir não reconhecido no 1º nível do config do engine (padrão declarado: " + strings.Join(configRootDirs, ", ") + ")",
-					Fix:         "mova o conteúdo para o lugar canônico, designe pessoal-por-design, ou amplie configRootDirs declarativa no lint",
+					Description: i18n.T("lint.l7_config_unknown_dir", strings.Join(configRootDirs, ", ")),
+					Fix:         i18n.T("lint.l7_config_unknown_dir_fix"),
 				})
 			}
 			if !e.IsDir() && e.Name() == "AGENTS.template.md" {
 				rep.Findings = append(rep.Findings, Finding{
 					Check: "L7", Severity: "warning", File: e.Name(),
-					Description: "template depositado no config — template é etapa de construção: vive no KIT, o config carrega só os definitivos",
-					Fix:         "apague o arquivo e use `golmet template agents` para emitir o esqueleto quando precisar",
+					Description: i18n.T("lint.l7_template_deposit"),
+					Fix:         i18n.T("lint.l7_template_deposit_fix"),
 				})
 			}
 		}
@@ -1050,7 +1085,7 @@ func lintL7(rep *Report, ws string, kitMode bool, configRoot string) {
 // ---- L7 — agregados de spec do workspace (unitário | quebrado) ----
 
 // lintL7SpecAggregates — L7 sobre os agregados técnicos do WORKSPACE de
-// produto (specs/, FORMAT §7.7.1): reconhece AS DUAS formas canônicas —
+// produto (specs/, METHODOLOGY §7.7.1): reconhece AS DUAS formas canônicas —
 // unitário (`specs/DATA_MODEL.md`) e quebrado (`specs/data_model/` com
 // INDEX.md OBRIGATÓRIO, o mestre: visão global + índice dos escopos) —,
 // avisa quando o unitário passa do limiar de quebra (DataModelSplitLines)
@@ -1063,22 +1098,22 @@ func lintL7SpecAggregates(rep *Report, ws string) {
 		if dirExists(dir) && !fileExists(filepath.Join(dir, "INDEX.md")) {
 			rep.Findings = append(rep.Findings, Finding{
 				Check: "L7", Severity: "error", File: "specs/" + agg.Dir,
-				Description: "agregado quebrado sem INDEX.md — no formato quebrado o mestre é o INDEX (visão global, ER agregado e índice dos escopos; o leitor começa por ele)",
-				Fix:         "crie o INDEX — veja gm-datamodel Split (procedimento de quebra por micro-contexto)",
+				Description: i18n.T("lint.l7_spec_broken_no_index"),
+				Fix:         i18n.T("lint.l7_spec_broken_no_index_fix"),
 			})
 		}
 	}
-	// DATA_MODEL — gramática quebrada JÁ declarada (FORMAT §7.7.1): o
+	// DATA_MODEL — gramática quebrada JÁ declarada (METHODOLOGY §7.7.1): o
 	// aviso aponta o Split do gm-datamodel
 	if n, ok := lineCount(filepath.Join(ws, "specs", "DATA_MODEL.md")); ok && n > DataModelSplitLines {
 		rep.Findings = append(rep.Findings, Finding{
 			Check: "L7-size", Severity: "warning", File: "specs/DATA_MODEL.md",
-			Description: fmt.Sprintf("agregado unitário com %d linhas (limiar de quebra: %d) — contexto inteiro carregado a cada RN deixa de pagar o preço", n, DataModelSplitLines),
-			Fix:         "considere quebrar por micro-contexto (specs/data_model/ com INDEX.md + escopos auto-contidos) — veja gm-datamodel Split",
+			Description: i18n.T("lint.l7_size_unitary", n, DataModelSplitLines),
+			Fix:         i18n.T("lint.l7_size_unitary_fix"),
 		})
 	}
 	// Candidatos PRECOCES — sem gramática quebrada declarada ainda: o aviso
-	// só recomenda PLANEJAR a quebra (gramática será definida no FORMAT
+	// só recomenda PLANEJAR a quebra (gramática será definida no METHODOLOGY
 	// quando o volume justificar). 1º path existente do agregado vale.
 	for _, a := range aggregateSizeWarns {
 		for _, p := range a.Paths {
@@ -1089,8 +1124,8 @@ func lintL7SpecAggregates(rep *Report, ws string) {
 			if n > a.Lines {
 				rep.Findings = append(rep.Findings, Finding{
 					Check: "L7-size", Severity: "warning", File: p,
-					Description: fmt.Sprintf("agregado candidato à quebra com %d linhas (limiar de aviso: %d) — crescendo sem gramática quebrada declarada", n, a.Lines),
-					Fix:         "considere planejar a quebra por micro-contexto deste agregado com o gm-doc — a gramática quebrada deste artefato ainda não está declarada no FORMAT (será definida quando o volume justificar)",
+					Description: i18n.T("lint.l7_size_candidate", n, a.Lines),
+					Fix:         i18n.T("lint.l7_size_candidate_fix"),
 				})
 			}
 			break
@@ -1125,8 +1160,8 @@ func lintL8(rep *Report, configRoot string) {
 		if _, terr := fs.ReadFile(golmet.CoreDataFS(), "coredata/"+p.Template); terr != nil {
 			rep.Findings = append(rep.Findings, Finding{
 				Check: "L8", Severity: "error", File: p.Template,
-				Description: "erro de ambiente: template ausente no embed do kit (" + p.Template + ")",
-				Fix:         "restaure o template no coredata do kit — o L8 não pode validar sem a referência",
+				Description: i18n.T("lint.l8_template_missing", p.Template),
+				Fix:         i18n.T("lint.l8_template_missing_fix"),
 			})
 			continue
 		}
@@ -1136,7 +1171,7 @@ func lintL8(rep *Report, configRoot string) {
 			continue // definitivo ausente (máquina nova antes do setup) — skip silencioso
 		}
 		final := string(data)
-		syncFix := "definitivo distanciou-se da estrutura do template — sincronize a seção (o conteúdo pode divergir, a estrutura não); re-emita o esqueleto com `golmet template` se a perda foi acidental"
+		syncFix := i18n.T("lint.l8_sync_fix")
 		if p.Min == nil {
 			// caso especial AGENTS.md: blocos marcadores abertos E fechados —
 			// a casa usa DUAS convenções: token único repetido
@@ -1148,7 +1183,7 @@ func lintL8(rep *Report, configRoot string) {
 				if tokens < 2 {
 					rep.Findings = append(rep.Findings, Finding{
 						Check: "L8", Severity: "warning", File: p.Final,
-						Description: "bloco marcador ausente ou não fechado no definitivo: " + b + " (" + fmt.Sprint(tokens) + " delimitador(es) de 2)",
+						Description: i18n.T("lint.l8_marker_block", b, tokens),
 						Fix:         syncFix,
 					})
 				}
@@ -1157,7 +1192,7 @@ func lintL8(rep *Report, configRoot string) {
 				if !strings.Contains(final, s) {
 					rep.Findings = append(rep.Findings, Finding{
 						Check: "L8", Severity: "warning", File: p.Final,
-						Description: "seção canônica ausente no definitivo: \"" + s + "\"",
+						Description: i18n.T("lint.l8_missing_section", s),
 						Fix:         syncFix,
 					})
 				}
@@ -1168,7 +1203,7 @@ func lintL8(rep *Report, configRoot string) {
 			if !strings.Contains(final, s) {
 				rep.Findings = append(rep.Findings, Finding{
 					Check: "L8", Severity: "warning", File: p.Final,
-					Description: "seção/campo canônico ausente no definitivo: \"" + s + "\"",
+					Description: i18n.T("lint.l8_missing_field", s),
 					Fix:         syncFix,
 				})
 			}
@@ -1191,14 +1226,14 @@ func lintL8(rep *Report, configRoot string) {
 // do install; pack sem registry é estado legítimo). Check SEPARADO do L7
 // de propósito: L7 é estrutura de DIRETÓRIOS declarativa; L9 é schema de
 // CONTEÚDO de arquivos específicos — separados, o by_check do gm_lint
-// diagnostica com precisão (contrato documentado no FORMAT §9.1 e §2.2).
+// diagnostica com precisão (contrato documentado no METHODOLOGY §9.1 e §2.2).
 func lintL9(rep *Report, configRoot string) {
 	// (1) registry kit-canônico materializado no config.
 	const rel = "profile/stack-templates.yaml"
 	if data, err := os.ReadFile(filepath.Join(configRoot, filepath.FromSlash(rel))); err == nil {
 		l9CheckRegistry(rep, rel, data,
-			"restaure o registry a partir do kit-canônico (`coredata/rules/stack-templates.yaml` — materializado pelo install FULL) ou corrija o schema local",
-			"corrija a sintaxe YAML do registry de boilerplates (fonte kit-canônica: coredata/rules/stack-templates.yaml)")
+			i18n.T("lint.l9_fix_root_kit"),
+			i18n.T("lint.l9_fix_parse_kit"))
 	}
 	// (2) registries de pack (registry da org in-place — M15 pack-first):
 	// mesmo schema do kit; a remediação aponta o working copy do pack.
@@ -1217,8 +1252,8 @@ func lintL9(rep *Report, configRoot string) {
 			continue // pack sem registry = skip silencioso (estado legítimo)
 		}
 		l9CheckRegistry(rep, rel, data,
-			"corrija o schema no registry do pack (working copy `packs/"+e.Name()+"/` — repo da org) e publique (`golmet pack publish`)",
-			"corrija a sintaxe YAML do registry de boilerplates do pack (working copy: packs/"+e.Name()+"/rules/stack-templates.yaml)")
+			i18n.T("lint.l9_fix_root_pack", e.Name()),
+			i18n.T("lint.l9_fix_parse_pack", e.Name()))
 	}
 }
 
@@ -1234,16 +1269,16 @@ func l9CheckRegistry(rep *Report, rel string, data []byte, fixRoot, fixParse str
 	}
 	var root yaml.Node
 	if uerr := yaml.Unmarshal(data, &root); uerr != nil {
-		flag(0, "stack-templates.yaml não é YAML parseável: "+uerr.Error(), fixParse)
+		flag(0, i18n.T("lint.l9_not_yaml", uerr.Error()), fixParse)
 		return
 	}
 	if root.Kind == 0 || len(root.Content) == 0 {
-		flag(0, "stack-templates.yaml está vazio (sem mapeamento raiz)", fixRoot)
+		flag(0, i18n.T("lint.l9_empty"), fixRoot)
 		return
 	}
 	doc := root.Content[0]
 	if doc.Kind != yaml.MappingNode {
-		flag(doc.Line, "stack-templates.yaml não tem mapeamento raiz (esperado: `boilerplate_org` + `templates`)", fixRoot)
+		flag(doc.Line, i18n.T("lint.l9_no_root_mapping"), fixRoot)
 		return
 	}
 	// mappingValue devolve o value node da chave name (nil se ausente) —
@@ -1269,8 +1304,7 @@ func l9CheckRegistry(rep *Report, rel string, data []byte, fixRoot, fixParse str
 		if org != nil {
 			line = org.Line
 		}
-		flag(line, "campo `boilerplate_org` ausente ou vazio no registry de stack-templates",
-			"declare `boilerplate_org` (org donosa dos boilerplates — resolve a partir do client-profile, IMP-105; placeholder `<...>` é aceito)")
+		flag(line, i18n.T("lint.l9_org_missing"), i18n.T("lint.l9_org_missing_fix"))
 	}
 	// templates: mapeamento obrigatório — um template por stack.
 	templates := mappingValue(doc, "templates")
@@ -1279,12 +1313,11 @@ func l9CheckRegistry(rep *Report, rel string, data []byte, fixRoot, fixParse str
 		if templates != nil {
 			line = templates.Line
 		}
-		flag(line, "seção `templates` ausente ou vazia no registry de stack-templates",
-			"declare a seção `templates:` com um template por stack (detect + boilerplate) — "+fixRoot)
+		flag(line, i18n.T("lint.l9_templates_missing"), i18n.T("lint.l9_templates_missing_fix", fixRoot))
 		return
 	}
 	if templates.Kind != yaml.MappingNode {
-		flag(templates.Line, "seção `templates` não é um mapeamento (esperado: nome da stack → campos do template)", fixRoot)
+		flag(templates.Line, i18n.T("lint.l9_templates_not_mapping"), fixRoot)
 		return
 	}
 	for i := 0; i+1 < len(templates.Content); i += 2 {
@@ -1292,7 +1325,7 @@ func l9CheckRegistry(rep *Report, rel string, data []byte, fixRoot, fixParse str
 		line := templates.Content[i].Line
 		t := templates.Content[i+1]
 		if t.Kind != yaml.MappingNode {
-			flag(t.Line, "template `"+stack+"` não é um mapeamento de campos (esperado: detect, boilerplate, …)", fixRoot)
+			flag(t.Line, i18n.T("lint.l9_template_not_mapping", stack), fixRoot)
 			continue
 		}
 		// (c) detect: sequência não-vazia de padrões não-vazios.
@@ -1307,22 +1340,22 @@ func l9CheckRegistry(rep *Report, rel string, data []byte, fixRoot, fixParse str
 			}
 		}
 		if !detectOK {
-			flag(line, "template `"+stack+"` sem `detect` não-vazio (array de padrões de arquivo para detectar a stack)",
-				"declare `detect: [<glob>, …]` (ex.: [\"*.csproj\", \"*.sln\"]) no template `"+stack+"`")
+			flag(line, i18n.T("lint.l9_detect_missing", stack),
+				i18n.T("lint.l9_detect_missing_fix", stack))
 		}
 		// (d) chave `boilerplate` presente — null aceito (placeholder de
 		// stack cujo boilerplate ainda não existe na org).
 		bp := mappingValue(t, "boilerplate")
 		if bp == nil {
-			flag(line, "template `"+stack+"` sem a chave `boilerplate`",
-				"declare `boilerplate: <boilerplate_org>/<repo>` ou `boilerplate: null` (stack sem boilerplate criado na org ainda) no template `"+stack+"`")
+			flag(line, i18n.T("lint.l9_boilerplate_missing", stack),
+				i18n.T("lint.l9_boilerplate_missing_fix", stack))
 			continue
 		}
 		// (e) boilerplate definido ⇒ description presente.
 		if !isEmptyScalar(bp) {
 			if desc := mappingValue(t, "description"); isEmptyScalar(desc) {
-				flag(line, "template `"+stack+"` com `boilerplate` definido exige `description`",
-					"declare a `description` do boilerplate no template `"+stack+"` (o que o boilerplate traz)")
+				flag(line, i18n.T("lint.l9_description_missing", stack),
+					i18n.T("lint.l9_description_missing_fix", stack))
 			}
 		}
 	}
@@ -1353,7 +1386,7 @@ var mermaidTypes = []string{
 // Anti-falso-positivo (política da casa): a heurística pega os ERROS
 // COMUNS - construção exótica válida passa (ex.: sequenceDiagram ->>
 // não tem pontas validadas); falso-positivo é pior que falso-negativo.
-// Limitação documentada no FORMAT §9.1.
+// Limitação documentada no METHODOLOGY §9.1.
 func lintL11Mermaid(rep *Report, ws string, kitMDs []string, kitMode bool, configRoot string) {
 	type lintMD struct {
 		rel, abs string
@@ -1434,8 +1467,8 @@ func lintMermaidFile(rep *Report, rel string, content string) {
 		if !closed {
 			rep.Findings = append(rep.Findings, Finding{
 				Check: "L11", Severity: "warning", File: rel, Line: startLine,
-				Description: "bloco ```mermaid``` aberto sem fechamento (fence de fechamento ausente)",
-				Fix:         "feche o bloco com ``` - o render exibe o código cru quando o Mermaid está quebrado",
+				Description: i18n.T("lint.l11_fence_unclosed"),
+				Fix:         i18n.T("lint.l11_fence_unclosed_fix"),
 			})
 			return
 		}
@@ -1450,11 +1483,11 @@ func lintMermaidBlock(rep *Report, rel string, startLine int, body []string) {
 		rep.Findings = append(rep.Findings, Finding{
 			Check: "L11", Severity: "warning", File: rel, Line: line,
 			Description: desc,
-			Fix:         "corrija a sintaxe do diagrama - o render exibe o código cru quando o Mermaid está quebrado (tipo válido na 1ª linha, delimitadores balanceados, setas com origem e destino, subgraph/end pareados)",
+			Fix:         i18n.T("lint.l11_fix"),
 		})
 	}
 	if len(body) == 0 {
-		find(startLine, "bloco ```mermaid``` vazio")
+		find(startLine, i18n.T("lint.l11_empty_block"))
 		return
 	}
 	// (1) tipo de diagrama válido na primeira linha significativa
@@ -1469,8 +1502,7 @@ func lintMermaidBlock(rep *Report, rel string, startLine int, body []string) {
 	}
 	firstWord := strings.Fields(first)[0]
 	if !containsStr(mermaidTypes, firstWord) {
-		find(startLine, "primeira linha do bloco mermaid não inicia com um tipo de diagrama conhecido: \""+
-			firstWord+"\" (esperado ex.: flowchart, sequenceDiagram, erDiagram, stateDiagram, gantt, pie, mindmap, C4*)")
+		find(startLine, i18n.T("lint.l11_invalid_type", firstWord))
 		return // sem tipo válido, as demais heurísticas são ruído
 	}
 	// (2..5) corpo: aspas, setas, subgraph/end — os delimitadores são
@@ -1495,7 +1527,7 @@ func lintMermaidBlock(rep *Report, rel string, startLine int, body []string) {
 		}
 		// aspas em pares (número par de " fora de comentário)
 		if n := strings.Count(t, `"`); n%2 == 1 {
-			find(line, "aspas desbalanceadas na linha do diagrama ("+fmt.Sprint(n)+" aspas)")
+			find(line, i18n.T("lint.l11_unbalanced_quotes", n))
 			continue
 		}
 		// delimitadores: conteúdo dentro de aspas removido (pode conter
@@ -1511,11 +1543,11 @@ func lintMermaidBlock(rep *Report, rel string, startLine int, body []string) {
 		noStr := regexp.MustCompile(`"[^"]*"`).ReplaceAllString(t, "")
 		for _, pair := range []struct {
 			open, close rune
-			name        string
+			key         string // key i18n do nome do delimitador (lint.delim_*)
 		}{
-			{'[', ']', "colchetes"}, {'(', ')', "parênteses"}, {'{', '}', "chaves"},
+			{'[', ']', "lint.delim_brackets"}, {'(', ')', "lint.delim_parens"}, {'{', '}', "lint.delim_braces"},
 		} {
-			balance[pair.name] += strings.Count(noStr, string(pair.open)) -
+			balance[pair.key] += strings.Count(noStr, string(pair.open)) -
 				strings.Count(noStr, string(pair.close))
 		}
 		// seta com origem E destino (labels |...| removidos; sequenceDiagram
@@ -1539,8 +1571,7 @@ func lintMermaidBlock(rep *Report, rel string, startLine int, body []string) {
 				}
 			}
 			if before == "" || after == "" {
-				find(line, "seta sem origem ou sem destino no diagrama (antes: \""+
-					before+"\" / depois: \""+after+"\")")
+				find(line, i18n.T("lint.l11_arrow_dangling", before, after))
 			}
 			break // uma validação de seta por linha basta
 		}
@@ -1548,20 +1579,18 @@ func lintMermaidBlock(rep *Report, rel string, startLine int, body []string) {
 	// delimitadores: o SALDO do bloco inteiro (abertura e fechamento podem
 	// estar em linhas diferentes — padrão ER de atributos)
 	var dangle []string
-	for _, name := range []string{"colchetes", "parênteses", "chaves"} {
-		if balance[name] != 0 {
-			dangle = append(dangle, fmt.Sprintf("%s (%+d)", name, balance[name]))
+	for _, key := range []string{"lint.delim_brackets", "lint.delim_parens", "lint.delim_braces"} {
+		if balance[key] != 0 {
+			dangle = append(dangle, i18n.T("lint.l11_delim_item", i18n.T(key), balance[key]))
 		}
 	}
 	if len(dangle) > 0 {
-		find(startLine+len(body), "delimitadores desbalanceados no diagrama: "+
-			strings.Join(dangle, ", "))
+		find(startLine+len(body), i18n.T("lint.l11_unbalanced_delims", strings.Join(dangle, ", ")))
 	}
 	// openers (subgraph no flowchart; alt/opt/loop/par/critical/break/rect
 	// no sequenceDiagram) vs end — o par universal do Mermaid
 	if openers != ends {
-		find(startLine+len(body), "aberturas/end desbalanceados no diagrama ("+
-			fmt.Sprint(openers)+" opener / "+fmt.Sprint(ends)+" end)")
+		find(startLine+len(body), i18n.T("lint.l11_unbalanced_openers", openers, ends))
 	}
 }
 
@@ -1589,7 +1618,7 @@ func lintL12Encoding(rep *Report, ws string, kitMode bool, configRoot string) {
 	}
 	if kitMode {
 		// docs vivos do kit — evals fora (fixtures com conteúdo proposital)
-		for _, sub := range []string{"coredata/sources", "coredata/rules", "coredata/templates", "docs"} {
+		for _, sub := range []string{"coredata/full", "coredata/minimum", "coredata/rules", "coredata/templates", "docs"} {
 			for _, p := range mdFilesUnder(ws, sub) {
 				add(p, filepath.Join(ws, filepath.FromSlash(p)))
 			}
@@ -1659,9 +1688,9 @@ func l12CheckFile(rep *Report, rel string, data []byte) {
 			Description: desc, Fix: fix,
 		})
 	}
-	utf16Fix := "regravar o arquivo como UTF-8 (sem BOM) — o conteúdo UTF-16 não renderiza nos mostradores"
+	utf16Fix := i18n.T("lint.l12_utf16_fix")
 	if len(data) >= 2 && ((data[0] == 0xFF && data[1] == 0xFE) || (data[0] == 0xFE && data[1] == 0xFF)) {
-		l12Find("error", "arquivo em UTF-16 (BOM UTF-16 detectado) — o conteúdo não é UTF-8", utf16Fix)
+		l12Find("error", i18n.T("lint.l12_utf16"), utf16Fix)
 		return
 	}
 	bom := len(data) >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF
@@ -1670,26 +1699,29 @@ func l12CheckFile(rep *Report, rel string, data []byte) {
 		body = data[3:]
 	}
 	if !utf8.Valid(body) {
-		l12Find("error", "arquivo NÃO é UTF-8 válido — bytes de Latin-1/Windows-1252 salvos crus (o render decodifica errado)",
-			"regravar como UTF-8 (sem BOM) — converter o encoding de origem para UTF-8 antes de gravar")
+		l12Find("error", i18n.T("lint.l12_not_utf8"), i18n.T("lint.l12_reencode_fix"))
 		return // sem UTF-8 válido, as heurísticas de texto são ruído
 	}
 	if bom {
-		l12Find("warning", "BOM UTF-8 presente (o padrão do kit é UTF-8 SEM BOM — IMP-096)",
-			"regravar o arquivo sem BOM")
+		l12Find("warning", i18n.T("lint.l12_bom"), i18n.T("lint.l12_bom_fix"))
 	}
 	s := string(body)
 	if strings.Contains(s, "\uFFFD") {
-		l12Find("error", "replacement character (U+FFFD) presente — o conteúdo JÁ está corrompido no arquivo (a decodificação de origem perdeu bytes)",
-			"recuperar o texto da fonte original e regravar como UTF-8 — o replacement não é reversível no arquivo atual")
+		l12Find("error", i18n.T("lint.l12_replacement"), i18n.T("lint.l12_replacement_fix"))
 	}
 	if m := mojibakeRe.FindString(s); m != "" {
-		l12Find("error", "dupla codificação detectada (ex.: \""+m+"\" — UTF-8 lido como Latin-1/Windows-1252 e regravado: o acento virou dois caracteres ilegíveis)",
-			"regravar o arquivo com a decodificação correta (converter de Latin-1 para UTF-8 — o texto original é recuperável")
+		l12Find("error", i18n.T("lint.l12_mojibake", m), i18n.T("lint.l12_mojibake_fix"))
 	}
 }
 
-// ---- L13 - âncoras de idioma (warning) ----
+// ---- L13 - âncoras de idioma (warning) + seções por locale ----
+
+// sectionsFile — o opcional sections.yaml na raiz (kit em kit mode /
+// workspace de produto — ARCHITECTURE-I18N §11): locale → âncoras de seção
+// esperadas nos docs do locale. Presente, o L13 valida as seções POR
+// LOCALE declarado além do pareamento pt-BR; ausente, o comportamento é
+// CONGELADO (só o pareamento, byte-idêntico).
+const sectionsFile = "sections.yaml"
 
 // lintL13Anchors valida as âncoras de navegação dos docs PT-BR: um link de
 // um *.pt-br.md deve apontar o PAR PT do destino quando o par existe no
@@ -1700,7 +1732,18 @@ func l12CheckFile(rep *Report, rel string, data []byte) {
 // idioma, não estrutura. Anti-falso-positivo: o par PT DEVE existir no
 // disco (senão o link EN é o único destino possível); âncoras (#seção)
 // mantêm o fragmento e a remediação avisa para conferir a âncora no idioma.
+// Com sections.yaml presente na raiz, ACRESCENTA a validação das âncoras de
+// seção declaradas por locale (lintL13Sections) — o pareamento pt-BR segue
+// intacto (navegação e seções são doenças distintas).
 func lintL13Anchors(rep *Report, ws string, kitMode bool, configRoot string) {
+	sections, serr := loadSectionsYAML(filepath.Join(ws, sectionsFile))
+	if serr != nil {
+		rep.Findings = append(rep.Findings, Finding{
+			Check: "L13", Severity: "warning", File: sectionsFile,
+			Description: i18n.T("lint.l13_sections_unreadable", serr.Error()),
+			Fix:         i18n.T("lint.l13_sections_unreadable_fix"),
+		})
+	}
 	var targets []string
 	add := func(abs string) { targets = append(targets, abs) }
 	skipDir := func(name string) bool {
@@ -1782,28 +1825,255 @@ func lintL13Anchors(rep *Report, ws string, kitMode bool, configRoot string) {
 				if !fileExists(absPt) {
 					continue // o par PT não existe - o EN é o único destino
 				}
-				fix := "troque o link para o par PT-BR: `" + absPt + "`"
+				fix := i18n.T("lint.l13_switch_link", absPt)
 				if frag != "" {
-					fix += " — e confira a âncora `#...` no idioma (a âncora da seção muda com o idioma)"
+					fix += i18n.T("lint.l13_check_anchor")
 				}
 				rep.Findings = append(rep.Findings, Finding{
 					Check: "L13", Severity: "warning", File: f,
 					Line:        li + 1,
-					Description: "âncora de doc PT-BR aponta o destino em EN — e o par PT-BR existe no disco (\"" + path + "\")",
+					Description: i18n.T("lint.l13_en_anchor", path),
 					Fix:         fix,
+				})
+			}
+		}
+	}
+
+	// seções declaradas por locale (sections.yaml presente) — ausente/vazio
+	// = nil e o check termina aqui (comportamento congelado).
+	if len(sections) > 0 {
+		lintL13Sections(rep, ws, kitMode, configRoot, sections)
+	}
+}
+
+// loadSectionsYAML parseia o sections.yaml opcional da raiz: locale →
+// âncoras de seção esperadas. Ausente/vazio/sem locale com âncoras →
+// (nil, nil) — comportamento congelado; YAML ilegível → erro (o caller
+// reporta como finding L13 e segue SEM seções — never panic). Locale fora
+// do contrato (§ choke point i18n.ExternalLocaleName — o mesmo do engine,
+// com pt_br→pt-BR) é dropado: não é doc de nenhum bucket.
+func loadSectionsYAML(path string) (map[string][]string, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var m map[string][]string
+	if uerr := yaml.Unmarshal(data, &m); uerr != nil {
+		return nil, uerr
+	}
+	out := map[string][]string{}
+	for loc, anchors := range m {
+		if len(anchors) == 0 {
+			continue
+		}
+		key, kerr := i18n.ExternalLocaleName(loc)
+		if kerr != nil {
+			continue
+		}
+		out[key] = anchors
+	}
+	if len(out) == 0 {
+		return nil, nil
+	}
+	return out, nil
+}
+
+// localeSuffixRe — docs com sufixo de locale no nome (<base>.<locale>.md,
+// ex.: guide.pt-br.md, guide.es.md): o trecho entre os últimos pontos tem
+// cara de código de locale (2-3 letras + subtags opcionais).
+var localeSuffixRe = regexp.MustCompile(`\.([a-z]{2,3}(?:-[a-z0-9]+)*)\.md$`)
+
+// lintL13Sections valida as âncoras declaradas no sections.yaml: para cada
+// locale, os docs daquele locale (todos os <base>.<slug>.md sob os mesmos
+// alvos do pareamento; docs sem sufixo = bucket EN base) têm que conter
+// TODAS as âncoras declaradas — o drift de seção da tradução aparece aqui.
+// Warning (a navegação por âncora quebra, mas o doc existe). Locale
+// declarado sem nenhum doc no disco = um finding próprio (a tradução
+// inteira sumiu, não anchor a anchor).
+func lintL13Sections(rep *Report, ws string, kitMode bool, configRoot string, sections map[string][]string) {
+	byLocale := map[string][]string{}
+	plain := []string{} // docs sem sufixo de locale (bucket EN base)
+	walk := func(root string) {
+		_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return nil
+			}
+			if d.IsDir() {
+				if d.Name() == ".git" || d.Name() == "node_modules" || d.Name() == ".golmet" ||
+					d.Name() == "evals" || d.Name() == "testdata" || d.Name() == "coredata" {
+					return fs.SkipDir
+				}
+				return nil
+			}
+			if !strings.HasSuffix(p, ".md") {
+				return nil
+			}
+			if m := localeSuffixRe.FindStringSubmatch(strings.ToLower(filepath.Base(p))); m != nil {
+				if loc, lerr := i18n.ExternalLocaleName(m[1]); lerr == nil && sections[loc] != nil {
+					byLocale[loc] = append(byLocale[loc], p)
+				}
+				return nil // sufixo de locale não declarado — não é doc de nenhum bucket
+			}
+			if _, ok := sections["en"]; ok {
+				plain = append(plain, p)
+			}
+			return nil
+		})
+	}
+	// os mesmos alvos do pareamento (ws em qualquer modo; packs do config
+	// quando há config root) — docs de locale de pack também aderem.
+	walk(ws)
+	if configRoot != "" {
+		if packsRoot := filepath.Join(configRoot, "packs"); dirExists(packsRoot) {
+			walk(packsRoot)
+		}
+	}
+	if _, ok := sections["en"]; ok {
+		byLocale["en"] = append(byLocale["en"], plain...)
+	}
+
+	locs := make([]string, 0, len(sections))
+	for loc := range sections {
+		locs = append(locs, loc)
+	}
+	sort.Strings(locs)
+	for _, loc := range locs {
+		docs := byLocale[loc]
+		if len(docs) == 0 {
+			rep.Findings = append(rep.Findings, Finding{
+				Check: "L13", Severity: "warning", File: sectionsFile,
+				Description: i18n.T("lint.l13_locale_no_docs", loc),
+				Fix:         i18n.T("lint.l13_locale_no_docs_fix", loc),
+			})
+			continue
+		}
+		present := map[string]bool{}
+		for _, d := range docs {
+			data, rerr := os.ReadFile(d)
+			if rerr != nil {
+				continue // ilegível: as âncoras presentes são as que deram
+			}
+			collectAnchors(string(data), present)
+		}
+		anchors := append([]string{}, sections[loc]...)
+		sort.Strings(anchors)
+		for _, a := range anchors {
+			if !present[a] {
+				rep.Findings = append(rep.Findings, Finding{
+					Check: "L13", Severity: "warning", File: sectionsFile,
+					Description: i18n.T("lint.l13_section_missing", loc, a),
+					Fix:         i18n.T("lint.l13_section_missing_fix", loc),
 				})
 			}
 		}
 	}
 }
 
-// ---- L14 - front matter YAML parseável (error) ----
+// headingRe — heading markdown ATX (1-6 #) no início da linha.
+var headingRe = regexp.MustCompile(`^#{1,6}\s+(.+?)\s*$`)
+
+// collectAnchors coleta os slugs das âncoras de seção do conteúdo (fences
+// pulados — heading dentro de exemplo não é seção).
+func collectAnchors(content string, into map[string]bool) {
+	inFence := false
+	for _, line := range strings.Split(content, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "```") {
+			inFence = !inFence
+			continue
+		}
+		if inFence {
+			continue
+		}
+		if m := headingRe.FindStringSubmatch(line); m != nil {
+			into[anchorSlug(m[1])] = true
+		}
+	}
+}
+
+// anchorSlug — slug GitHub-style do heading: lowercase; letras/dígitos
+// Unicode ficam (Instalação → instalação); espaços viram hífen; hífen
+// explícito fica; resto (pontuação) cai. Determinístico, sem parser.
+func anchorSlug(heading string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(strings.TrimSpace(heading)) {
+		switch {
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			b.WriteRune(r)
+		case r == ' ' || r == '-':
+			b.WriteRune('-')
+		}
+	}
+	return b.String()
+}
+
+// ---- L14 - reforço i18n nos agents full (error, kit mode) ----
+
+// l14Reinforcements — o wiring do reforço i18n nos sources full do kit
+// (commit 5c98fba) que o repo PRECISA manter: o gm-dev.md carrega a
+// obrigação de locale do artefato (marcador grep-estável "Artifact locale")
+// e cada executor especializado a obrigação de language (marcador "Artifact
+// language"). Arquivo apagado ou marcador removido = regressão do reforço →
+// error (o lint é o cinto de segurança do wiring — sem ele, um refactor
+// derruba a obrigação silenciosamente).
+var l14Reinforcements = []struct {
+	File   string // rel ao ws (coredata/full)
+	Marker string // substring grep-estável
+}{
+	{"coredata/full/gm-dev.md", "Artifact locale"},
+	{"coredata/full/gm-dev-backend.md", "Artifact language"},
+	{"coredata/full/gm-dev-frontend.md", "Artifact language"},
+	{"coredata/full/gm-dev-qa.md", "Artifact language"},
+	{"coredata/full/gm-dev-reviewer.md", "Artifact language"},
+}
+
+// l14KitModule — o module path canônico do repo do kit (go.mod): o L14
+// só faz sentido NO repo do kit — registry.yaml identifica "kit mode"
+// (estrutura), não o repo (qualquer sandbox sintético tem registry).
+const l14KitModule = "module github.com/Golmet/golmet-cli"
+
+// isKitRepo — o workspace é o repo do kit? Marcador estável: go.mod na
+// raiz com o module path canônico.
+func isKitRepo(ws string) bool {
+	data, err := os.ReadFile(filepath.Join(ws, "go.mod"))
+	return err == nil && strings.Contains(string(data), l14KitModule)
+}
+
+// lintL14Reinforcement verifica o wiring do reforço i18n (kit mode E repo
+// do kit apenas — os sources full só existem no golmet-cli).
+func lintL14Reinforcement(rep *Report, ws string, kitMode bool) {
+	if !kitMode || !isKitRepo(ws) {
+		return
+	}
+	for _, r := range l14Reinforcements {
+		data, err := os.ReadFile(filepath.Join(ws, filepath.FromSlash(r.File)))
+		if err != nil {
+			rep.Findings = append(rep.Findings, Finding{
+				Check: "L14", Severity: "error", File: r.File,
+				Description: i18n.T("lint.l14_file_missing", r.File),
+				Fix:         i18n.T("lint.l14_fix"),
+			})
+			continue
+		}
+		if !strings.Contains(string(data), r.Marker) {
+			rep.Findings = append(rep.Findings, Finding{
+				Check: "L14", Severity: "error", File: r.File,
+				Description: i18n.T("lint.l14_missing_marker", r.Marker, r.File),
+				Fix:         i18n.T("lint.l14_fix"),
+			})
+		}
+	}
+}
+
+// ---- L15 - front matter YAML parseável (error) ----
 
 // yamlLineRe extrai a linha do erro de parse reportada pelo yaml.v3
 // ("yaml: line N: ...") — quando presente, vira o Line do finding.
 var yamlLineRe = regexp.MustCompile(`yaml: line (\d+):`)
 
-// lintL14FrontMatter valida o FRONT MATTER YAML dos *.md de conteúdo: um
+// lintL15FrontMatter valida o FRONT MATTER YAML dos *.md de conteúdo: um
 // bloco delimitado por `---` na primeira linha deve parsear como YAML
 // genérico (sem schema de componente — skills/agents têm suas regras
 // próprias de front matter). O achado real (IMP-013): `titulo: X: Y` sem
@@ -1812,8 +2082,8 @@ var yamlLineRe = regexp.MustCompile(`yaml: line (\d+):`)
 // ---) = skip silencioso; bloco vazio entre delimitadores = parse válido.
 // Alvos: os mesmos *.md do L12 (mesmo walker: kit/config/packs; evals e
 // testdata fora no walk de runtime — fixtures podem conter conteúdo
-// proposital).
-func lintL14FrontMatter(rep *Report, ws string, kitMode bool, configRoot string) {
+// proposital). Portado do main (L14 → L15: o L14 do kit é o reforço i18n).
+func lintL15FrontMatter(rep *Report, ws string, kitMode bool, configRoot string) {
 	type lintFile struct{ rel, abs string }
 	var targets []lintFile
 	add := func(rel, abs string) { targets = append(targets, lintFile{rel, abs}) }
@@ -1823,7 +2093,7 @@ func lintL14FrontMatter(rep *Report, ws string, kitMode bool, configRoot string)
 	}
 	if kitMode {
 		// docs vivos do kit — evals fora (fixtures com conteúdo proposital)
-		for _, sub := range []string{"coredata/sources", "coredata/rules", "coredata/templates", "docs"} {
+		for _, sub := range []string{"coredata/full", "coredata/minimum", "coredata/rules", "coredata/templates", "docs"} {
 			for _, p := range mdFilesUnder(ws, sub) {
 				add(p, filepath.Join(ws, filepath.FromSlash(p)))
 			}
@@ -1877,16 +2147,16 @@ func lintL14FrontMatter(rep *Report, ws string, kitMode bool, configRoot string)
 		if rerr != nil {
 			continue
 		}
-		l14CheckFile(rep, t.rel, data)
+		l15CheckFile(rep, t.rel, data)
 	}
 }
 
-// l14CheckFile extrai o front matter de um arquivo (dados crus): primeira
+// l15CheckFile extrai o front matter de um arquivo (dados crus): primeira
 // linha `---` até a linha de fechamento `---` (a primeira após a abertura),
 // parseado como YAML genérico. O `---` solto no corpo (sem abertura na
 // primeira linha) é horizontal rule markdown — não é front matter. CRLF é
 // tolerado na comparação dos delimitadores (configs de engine em Windows).
-func l14CheckFile(rep *Report, rel string, data []byte) {
+func l15CheckFile(rep *Report, rel string, data []byte) {
 	lines := strings.Split(string(data), "\n")
 	if len(lines) == 0 || strings.TrimSuffix(lines[0], "\r") != "---" {
 		return // sem front matter — skip silencioso, não é erro
@@ -1914,9 +2184,9 @@ func l14CheckFile(rep *Report, rel string, data []byte) {
 			}
 		}
 		rep.Findings = append(rep.Findings, Finding{
-			Check: "L14", Severity: "error", File: rel, Line: line,
-			Description: "front matter YAML inválido: " + uerr.Error(),
-			Fix:         "corrija o YAML do front matter — valores com dois-pontos-e-espaço devem ser quotados com aspas duplas",
+			Check: "L15", Severity: "error", File: rel, Line: line,
+			Description: i18n.T("lint.l15_frontmatter_invalid", uerr.Error()),
+			Fix:         i18n.T("lint.l15_frontmatter_fix"),
 		})
 	}
 }
@@ -2142,15 +2412,16 @@ func sortFindings(fs []Finding) {
 	})
 }
 
-// Human — render textual PT-BR (o JSON é o próprio Report).
+// Human — render textual do Report (o JSON é o próprio Report). Strings
+// via catálogo i18n (domínio lint.*); glifos/ícones são locale-neutros.
 func (r *Report) Human() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "golmet lint — %s", r.Workspace)
+	b.WriteString(i18n.T("lint.human_header", r.Workspace))
 	if r.ConfigRoot != "" {
-		fmt.Fprintf(&b, " [config %s]", r.ConfigRoot)
+		b.WriteString(i18n.T("lint.human_config", r.ConfigRoot))
 	}
 	if r.KitMode {
-		b.WriteString(" [kit]")
+		b.WriteString(i18n.T("lint.human_kit"))
 	}
 	b.WriteString("\n")
 	for _, f := range r.Findings {
@@ -2162,11 +2433,11 @@ func (r *Report) Human() string {
 		if f.Line > 0 {
 			loc = fmt.Sprintf("%s:%d", f.File, f.Line)
 		}
-		fmt.Fprintf(&b, "%s %s %s — %s\n", icon, f.Check, loc, f.Description)
+		b.WriteString(i18n.T("lint.human_finding", icon, f.Check, loc, f.Description))
 		if f.Fix != "" {
-			fmt.Fprintf(&b, "     fix: %s\n", f.Fix)
+			b.WriteString(i18n.T("lint.human_fix", f.Fix))
 		}
 	}
-	fmt.Fprintf(&b, "\n%d error(s), %d warning(s) — lint concluído\n", r.Errors, r.Warnings)
+	b.WriteString(i18n.T("lint.human_summary", r.Errors, r.Warnings))
 	return b.String()
 }

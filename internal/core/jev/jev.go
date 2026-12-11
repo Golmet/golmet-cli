@@ -1,5 +1,5 @@
 // Package jev é o cliente do classificador calibrado Typesafe/Jev
-// (FORMAT §10 — kit.jev, DR-015): POST para a API com texto + critérios
+// (METHODOLOGY §10 — kit.jev, DR-015): POST para a API com texto + critérios
 // TypeSafe. SEM degradação silenciosa: key ausente ou API indisponível
 // devolve resposta ESTRUTURADA com Offline=true e motivo declarado.
 package jev
@@ -8,11 +8,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"os"
 	"strings"
 	"time"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // EndpointDefault é o endpoint público do runtime Typesafe (DR-015) —
@@ -49,7 +50,7 @@ func Classify(ctx context.Context, text, questions string) *Response {
 	key := APIKey()
 	if key == "" {
 		return &Response{Offline: true,
-			Reason: "TYPESAFE_API_KEY ausente — classificação offline (degradação heurística declarada)"}
+			Reason: i18n.T("jev.key_missing")}
 	}
 	// questions chega como JSON string do tool; o runtime espera OBJETO no wire.
 	var questionsJSON json.RawMessage
@@ -57,7 +58,7 @@ func Classify(ctx context.Context, text, questions string) *Response {
 		questionsJSON = json.RawMessage("{}")
 	} else if !json.Valid([]byte(questions)) {
 		return &Response{Offline: true,
-			Reason: "critérios questions não são JSON válido — verifique o formato TypeSafe"}
+			Reason: i18n.T("jev.questions_invalid")}
 	}
 	questionsJSON = json.RawMessage(questions)
 	body, err := json.Marshal(map[string]any{
@@ -66,28 +67,28 @@ func Classify(ctx context.Context, text, questions string) *Response {
 		"questions": questionsJSON,
 	})
 	if err != nil {
-		return &Response{Offline: true, Reason: "payload ilegível: " + err.Error()}
+		return &Response{Offline: true, Reason: i18n.T("jev.payload_invalid", err.Error())}
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, Endpoint(), bytes.NewReader(body))
 	if err != nil {
-		return &Response{Offline: true, Reason: "endpoint inválido: " + err.Error()}
+		return &Response{Offline: true, Reason: i18n.T("jev.endpoint_invalid", err.Error())}
 	}
 	req.Header.Set("Authorization", "Bearer "+key)
 	req.Header.Set("Content-Type", "application/json")
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return &Response{Offline: true, Reason: "runtime Jev indisponível: " + err.Error()}
+		return &Response{Offline: true, Reason: i18n.T("jev.runtime_unavailable", err.Error())}
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return &Response{Offline: true, Status: resp.StatusCode,
-			Reason: fmt.Sprintf("runtime Jev respondeu %d — verifique a key/endpoint", resp.StatusCode)}
+			Reason: i18n.T("jev.runtime_status", resp.StatusCode)}
 	}
 	var raw json.RawMessage
 	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
 		return &Response{Offline: true, Status: resp.StatusCode,
-			Reason: "resposta ilegível do runtime Jev: " + err.Error()}
+			Reason: i18n.T("jev.response_unreadable", err.Error())}
 	}
 	return &Response{Offline: false, Status: resp.StatusCode, Raw: raw}
 }
@@ -106,27 +107,27 @@ const (
 func SmokeHealth(ctx context.Context) (SmokeOutcome, string) {
 	key := APIKey()
 	if key == "" {
-		return SmokeUnavailable, "TYPESAFE_API_KEY ausente"
+		return SmokeUnavailable, i18n.T("jev.smoke_key_missing")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, Endpoint(),
 		strings.NewReader(`{"state":"golmet doctor smoke","model":"`+modelDefault+`","questions":{"sanidade":{"type":"choice","criteria":{"ok":"runtime acessivel","nok":"runtime inacessivel"}}}}`))
 	if err != nil {
-		return SmokeUnavailable, "smoke não disparado (" + err.Error() + ")"
+		return SmokeUnavailable, i18n.T("jev.smoke_not_fired", err.Error())
 	}
 	req.Header.Set("Authorization", "Bearer "+key)
 	req.Header.Set("Content-Type", "application/json")
 	client := &http.Client{Timeout: 5 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return SmokeUnavailable, "smoke indisponível (rede?) — key presente"
+		return SmokeUnavailable, i18n.T("jev.smoke_unavailable")
 	}
 	defer resp.Body.Close()
 	switch {
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
-		return SmokeRejected, fmt.Sprintf("smoke respondeu %d — key rejeitada", resp.StatusCode)
+		return SmokeRejected, i18n.T("jev.smoke_rejected", resp.StatusCode)
 	case resp.StatusCode >= 200 && resp.StatusCode < 300:
-		return SmokeOK, fmt.Sprintf("smoke respondeu %d — runtime Jev operacional", resp.StatusCode)
+		return SmokeOK, i18n.T("jev.smoke_ok", resp.StatusCode)
 	default:
-		return SmokeUnavailable, fmt.Sprintf("smoke respondeu %d — verifique o endpoint", resp.StatusCode)
+		return SmokeUnavailable, i18n.T("jev.smoke_check_endpoint", resp.StatusCode)
 	}
 }

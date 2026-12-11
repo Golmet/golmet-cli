@@ -7,16 +7,31 @@ package pack
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core/content"
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
 	"github.com/Golmet/golmet-cli/internal/core/source"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// IDPattern — allowlist do id do pack (fonte única: ParseSpec valida e os
+// consumidores de segurança re-checam). O id vira nome de server JS
+// (`pack-<id>`), path de cache e chave de registro — só lowercase/dígitos/
+// hífen/underscore, começando com alfanumérico: nada que quebre string,
+// template literal ou path.
+const IDPattern = `^[a-z0-9][a-z0-9_-]+$`
+
+var idPatternRe = regexp.MustCompile(IDPattern)
+
+// ValidID — true quando o id casa com a allowlist IDPattern.
+func ValidID(id string) bool { return idPatternRe.MatchString(id) }
 
 type Spec struct {
 	ID           string   `json:"id"`
@@ -93,25 +108,31 @@ func ParseSpec(data []byte) (Spec, error) {
 		}
 	}
 	if s.ID == "" {
-		return s, fmt.Errorf("pack.yaml sem id")
+		return s, errors.New(i18n.T("pack.missing_id"))
+	}
+	// segurança (HIGH): o id vira nome de server JS (`pack-<id>`), path de
+	// cache e interpolação de template — sem allowlist, um id hostil
+	// quebra/executa no module-load do server gerado
+	if !ValidID(s.ID) {
+		return s, fmt.Errorf(i18n.T("pack.id_outside_pattern"), s.ID, IDPattern)
 	}
 	if s.Version == "" {
-		return s, fmt.Errorf("pack %s sem version", s.ID)
+		return s, fmt.Errorf(i18n.T("pack.missing_version"), s.ID)
 	}
 	if s.Name == "" {
-		return s, fmt.Errorf("pack %s sem name", s.ID)
+		return s, fmt.Errorf(i18n.T("pack.missing_name"), s.ID)
 	}
 	if s.Kind == "" {
 		s.Kind = KindOverlay
 	}
 	if s.Kind != KindOverlay && s.Kind != KindState {
-		return s, fmt.Errorf("pack %s com kind desconhecido: %q — valores aceitos: overlay (padrão) | state", s.ID, s.Kind)
+		return s, fmt.Errorf(i18n.T("pack.unknown_kind"), s.ID, s.Kind)
 	}
 	if s.Kind == KindState && len(s.Provides) > 0 {
-		return s, fmt.Errorf("pack state %s não pode declarar provides — em state o conteúdo é o próprio working copy (exceto pack.yaml)", s.ID)
+		return s, fmt.Errorf(i18n.T("pack.state_provides_forbidden"), s.ID)
 	}
 	if s.Kind == KindOverlay && len(s.Provides) == 0 {
-		return s, fmt.Errorf("pack %s sem provides", s.ID)
+		return s, fmt.Errorf(i18n.T("pack.missing_provides"), s.ID)
 	}
 	for i, p := range s.Provides {
 		clean, err := normalizeProvidedPath(p)
@@ -128,15 +149,15 @@ func normalizeProvidedPath(raw string) (string, error) {
 	normalized := strings.ReplaceAll(filepath.ToSlash(value), "\\", "/")
 	if normalized == "" || strings.HasPrefix(normalized, "/") ||
 		(len(normalized) > 1 && normalized[1] == ':') {
-		return "", fmt.Errorf("provides fora do escopo: %s", raw)
+		return "", errors.New(i18n.T("pack.provides_out_of_scope", raw))
 	}
 	for _, part := range strings.Split(normalized, "/") {
 		if part == "" || part == "." || part == ".." {
-			return "", fmt.Errorf("provides contém componente inseguro: %s", raw)
+			return "", errors.New(i18n.T("pack.provides_unsafe_component", raw))
 		}
 	}
 	if !strings.HasPrefix(normalized, "agents/") && !strings.HasPrefix(normalized, "skills/") {
-		return "", fmt.Errorf("provides deve estar em agents/ ou skills/: %s", raw)
+		return "", errors.New(i18n.T("pack.provides_not_in_agents_skills", raw))
 	}
 	return normalized, nil
 }
@@ -182,7 +203,7 @@ func AddWithOptions(home, configRoot, engine, sourceURL string, force, dryRun bo
 	for _, rel := range spec.Provides {
 		data, err := readProvidedFile(sync.Path, rel)
 		if err != nil {
-			return nil, fmt.Errorf("pack %s: arquivo %s: %w", spec.ID, rel, err)
+			return nil, fmt.Errorf(i18n.T("pack.provided_file_error", spec.ID, rel), err)
 		}
 		files = append(files, content.OverlayFile{Rel: rel, Data: data})
 	}
@@ -199,7 +220,7 @@ func AddWithOptions(home, configRoot, engine, sourceURL string, force, dryRun bo
 func readProvidedFile(root, rel string) ([]byte, error) {
 	rootReal, err := filepath.EvalSymlinks(root)
 	if err != nil {
-		return nil, fmt.Errorf("raiz do pack ilegível: %w", err)
+		return nil, fmt.Errorf(i18n.T("pack.root_unreadable"), err)
 	}
 	target := filepath.Join(root, filepath.FromSlash(rel))
 	info, err := os.Stat(target)
@@ -207,7 +228,7 @@ func readProvidedFile(root, rel string) ([]byte, error) {
 		return nil, err
 	}
 	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("não é arquivo regular")
+		return nil, errors.New(i18n.T("pack.not_regular_file"))
 	}
 	targetReal, err := filepath.EvalSymlinks(target)
 	if err != nil {
@@ -215,7 +236,7 @@ func readProvidedFile(root, rel string) ([]byte, error) {
 	}
 	relReal, err := filepath.Rel(rootReal, targetReal)
 	if err != nil || filepath.IsAbs(relReal) || relReal == ".." || strings.HasPrefix(relReal, ".."+string(filepath.Separator)) {
-		return nil, fmt.Errorf("caminho real escapa da raiz do pack")
+		return nil, errors.New(i18n.T("pack.real_path_escapes_root"))
 	}
 	return os.ReadFile(targetReal)
 }
@@ -230,15 +251,15 @@ func ValidateRequiresCore(requirement, current string) error {
 		return nil
 	}
 	if !strings.HasPrefix(requirement, ">=") {
-		return fmt.Errorf("requires-core não suportado: %q — formato aceito: \">=X.Y\" (ex.: \">=0.3\"); ranges (ex.: \">=X <Y\") não são suportados", requirement)
+		return errors.New(i18n.T("pack.requires_core_unsupported", requirement))
 	}
 	required, err := parseVersion(strings.TrimSpace(strings.TrimPrefix(requirement, ">=")))
 	if err != nil {
-		return fmt.Errorf("requires-core não suportado: %q — formato aceito: \">=X.Y\" (ex.: \">=0.3\"); ranges (ex.: \">=X <Y\") não são suportados", requirement)
+		return errors.New(i18n.T("pack.requires_core_unsupported", requirement))
 	}
 	actual, err := parseVersion(current)
 	if err != nil || compareVersion(actual, required) < 0 {
-		return fmt.Errorf("requires-core %q exige core >= %s (core atual %s)", requirement, formatVersion(required), current)
+		return errors.New(i18n.T("pack.requires_core_too_low", requirement, formatVersion(required), current))
 	}
 	return nil
 }
@@ -247,12 +268,12 @@ func parseVersion(raw string) ([3]int, error) {
 	var out [3]int
 	parts := strings.Split(strings.TrimPrefix(strings.TrimSpace(raw), "v"), ".")
 	if len(parts) < 2 || len(parts) > 3 {
-		return out, fmt.Errorf("versão inválida")
+		return out, errors.New(i18n.T("pack.invalid_version"))
 	}
 	for i := range parts {
 		value, err := strconv.Atoi(parts[i])
 		if err != nil || value < 0 {
-			return out, fmt.Errorf("versão inválida")
+			return out, errors.New(i18n.T("pack.invalid_version"))
 		}
 		out[i] = value
 	}

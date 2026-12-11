@@ -1,0 +1,16 @@
+# jev domain catalog - populated by the jev i18n batch (G2e2)
+# the smoke wire payload criteria ("runtime acessivel"/"runtime inacessivel")
+# stay pt by design: they are API payload content, not user-facing output
+jev.key_missing: "TYPESAFE_API_KEY missing — offline classification (declared heuristic degradation)"
+jev.questions_invalid: "questions criteria are not valid JSON — check the TypeSafe format"
+jev.payload_invalid: "unreadable payload: %s"
+jev.endpoint_invalid: "invalid endpoint: %s"
+jev.runtime_unavailable: "Jev runtime unavailable: %s"
+jev.runtime_status: "Jev runtime responded %d — check the key/endpoint"
+jev.response_unreadable: "unreadable response from the Jev runtime: %s"
+jev.smoke_key_missing: "TYPESAFE_API_KEY missing"
+jev.smoke_not_fired: "smoke not fired (%s)"
+jev.smoke_unavailable: "smoke unavailable (network?) — key present"
+jev.smoke_rejected: "smoke responded %d — key rejected"
+jev.smoke_ok: "smoke responded %d — Jev runtime operational"
+jev.smoke_check_endpoint: "smoke responded %d — check the endpoint"

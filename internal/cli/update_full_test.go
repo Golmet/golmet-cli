@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	coreinstall "github.com/Golmet/golmet-cli/internal/core/install"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // writeFullManifest grava um manifest de conteúdo FULL no config root do
@@ -39,7 +40,18 @@ func writeFullManifest(t *testing.T, home, engineID, version string) {
 
 // FULL ativo sem --base → skip honesto: exit 0, zona intocada, mensagem
 // com os caminhos de ação (--base / update --full --engine).
+// pinPT — os testes deste arquivo ancoram as mensagens do catálogo PT-BR
+// (os textos originais do código pré-migração i18n); o SetLocale é global e
+// o pacote roda sequencial (sem t.Parallel) — seguro. Restore via cleanup
+// para não vazar para testes que assumem outro locale.
+func pinPT(t *testing.T) {
+	t.Helper()
+	i18n.SetLocale("pt-BR")
+	t.Cleanup(func() { i18n.SetLocale(i18n.BaseLocale) })
+}
+
 func TestUpdateCmdFullActiveSkipsBaseInstall(t *testing.T) {
+	pinPT(t)
 	home := isolatedHome(t)
 	ws := scaffoldWs(t)
 	writeFullManifest(t, home, "opencode", "1.2.3")
@@ -82,6 +94,7 @@ func TestUpdateCmdFullActiveSkipsBaseInstall(t *testing.T) {
 // conteúdo no WORKSPACE não prova FULL (a zona .golmet/ do workspace é do
 // BASE: o scaffold já grava manifest com version lá).
 func TestUpdateCmdWithoutFullInstallsAsToday(t *testing.T) {
+	pinPT(t)
 	_ = isolatedHome(t) // home isolado: a detecção nunca vê o config do operador
 	ws := scaffoldWs(t)
 	// o scaffold já cria .golmet/manifest.json com version — explicitamente
@@ -118,6 +131,7 @@ func TestUpdateCmdWithoutFullInstallsAsToday(t *testing.T) {
 // FULL ativo + --base → instala mesmo assim (coexistência/herança em
 // org-repo), com nota da override na saída.
 func TestUpdateCmdBaseFlagOverridesFull(t *testing.T) {
+	pinPT(t)
 	home := isolatedHome(t)
 	ws := scaffoldWs(t)
 	writeFullManifest(t, home, "opencode", "1.2.3")
@@ -140,6 +154,7 @@ func TestUpdateCmdBaseFlagOverridesFull(t *testing.T) {
 // --check com FULL ativo → full_profiles populado (engine/versão/config
 // root) e o report da zona permanece; no texto, linha "perfil FULL ativo:".
 func TestUpdateCmdCheckReportsFullProfiles(t *testing.T) {
+	pinPT(t)
 	home := isolatedHome(t)
 	ws := scaffoldWs(t)
 	writeFullManifest(t, home, "claude-code", "2.0.0")
@@ -186,6 +201,7 @@ func TestUpdateCmdCheckReportsFullProfiles(t *testing.T) {
 // --base + --full → erro de uso (mutuamente exclusivas; mensagem no
 // stderr, exit 2).
 func TestUpdateCmdBaseAndFullAreExclusive(t *testing.T) {
+	pinPT(t)
 	_ = isolatedHome(t)
 	ws := scaffoldWs(t)
 	out, err := runCmd(t, "update", ws, "--base", "--full", "--engine", "opencode")
@@ -203,6 +219,7 @@ func TestUpdateCmdBaseAndFullAreExclusive(t *testing.T) {
 // --base + --check → erro de uso: --base não se aplica ao modo consulta
 // (mesmo estilo das exclusões — mensagem no stderr, exit 2).
 func TestUpdateCmdBaseAndCheckAreExclusive(t *testing.T) {
+	pinPT(t)
 	out, err := runCmd(t, "update", "--base", "--check")
 	if err == nil {
 		t.Fatal("--base --check deveria falhar")
@@ -218,6 +235,7 @@ func TestUpdateCmdBaseAndCheckAreExclusive(t *testing.T) {
 // 2+ perfis FULL detectados → engines listados um por linha (com versão)
 // e o hint de ação UMA única vez ao final (não repete por engine).
 func TestUpdateCmdFullMultiEngineSingleHint(t *testing.T) {
+	pinPT(t)
 	home := isolatedHome(t)
 	ws := scaffoldWs(t)
 	writeFullManifest(t, home, "opencode", "1.0.0")

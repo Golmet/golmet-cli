@@ -1,0 +1,46 @@
+# uninstall domain catalog — `golmet uninstall` (plan render, wizard
+# labels/hints, run report). KEPT pt BY DESIGN (identifiers, not user-facing
+# prose): the layer IDs ("ferramental", "estado", "packs", "pessoal",
+# "nao-geridos", "engine") are --only flag values and JSON ids — never
+# translated.
+
+uninstall.err_engine_only: "uninstall supports only --engine opencode in this version (requested: %q)"
+uninstall.err_no_home: "no HOME for the uninstall"
+uninstall.err_no_config: "engine config does not exist at %s — nothing to uninstall"
+
+uninstall.layer_ferramental_label: "Materialized tooling"
+uninstall.layer_ferramental_hint: "agents/, skills/, profile/ (manifest-managed layer core files)"
+uninstall.layer_estado_label: "Kit state (.golmet/)"
+uninstall.layer_estado_hint: "manifest.json + personal.json — the Golmet inventory on this machine"
+uninstall.layer_packs_label: "Installed packs (local working copy)"
+uninstall.layer_packs_hint: "ONLY the local working copy — the remote repository is NOT touched (manual delete on GitHub)"
+uninstall.layer_pessoal_label: "Personal-by-design data"
+uninstall.layer_pessoal_hint: "AGENTS.md, profile/client-profile.md, profile/operator-profile.md, cli.json, service.json (opencode.jsonc NOT — it belongs to the engine)"
+uninstall.layer_naogeridos_label: "Unmanaged"
+uninstall.layer_naogeridos_hint: "files in the config that are neither managed, nor personal, nor pack (e.g.: plugins/)"
+uninstall.layer_engine_label: "Engine registration (opencode.jsonc)"
+uninstall.layer_engine_hint: "removes ONLY the Golmet entries (golmet MCP, gm-dev-* overrides) — the file and the rest of the config remain"
+
+uninstall.plan_header: "golmet uninstall — PLAN (dry-run: nothing was deleted) [%s]\n"
+uninstall.plan_layer: "\n%s [default: %v] — %d target(s)\n"
+uninstall.plan_layer_hint: "  %s\n"
+
+uninstall.report_header: "golmet uninstall — %s [%s]\n"
+uninstall.report_layer_nothing: "  (nothing — not selected or no targets)\n"
+uninstall.report_removed: "  removed: %s\n"
+uninstall.report_error: "  error: %s\n"
+uninstall.report_note: "  note: %s\n"
+uninstall.report_pack_reminder: "\n⚠️ PACKS: only the LOCAL working copy was deleted. The remote repository\n   (e.g.: github.com/<org>/<pack-repo>) is NOT touched — delete it\n   manually on GitHub if you want to remove it for good.\n"
+uninstall.report_total: "\n%d file(s)/dir(s) removed.\n"
+
+uninstall.note_estado: "Golmet inventory removed from this machine"
+uninstall.note_packs: "only the LOCAL working copy - the remote repository is NOT touched (manual delete on GitHub)"
+uninstall.note_engine: "the opencode engine remains installed — Golmet only left it"
+uninstall.err_not_regular_dir: "%s: not a regular directory"
+uninstall.layer_empty_label: "Removed empty directories"
+
+uninstall.engine_note_missing: "opencode.jsonc does not exist — nothing to remove"
+uninstall.engine_entry_removed: "opencode.jsonc: entry \"%s\" removed"
+uninstall.engine_note_noop: "no Golmet entries in opencode.jsonc - no-op"
+uninstall.engine_err_invalid_json: "opencode.jsonc: the removal would produce invalid JSON — file INTACT, remove the keys manually (mcp.golmet, agent.gm-dev-*)"
+uninstall.engine_note_kept: "the opencode.jsonc file and the rest of the engine config remain"

@@ -1,137 +1,140 @@
 ---
 name: gm-legacy-guide
 description: >-
-   Gera docs/legacy/ - a camada humana do legado para migracoes e evolutivas: visao geral por dominios derivados do codigo, mapa de impacto (armadilhas + regras confirmadas com dente), guias por dominio como superficie de confirmacao das CANDs (detalhe regra a regra com ciclo de vida) e formulario para o cliente responder as regras de negocio (Confirma/Correcao/Nao e regra/Nao sei com write-back para RN/CR/PEND). Le reverse + LEGACY_CONTEXT + DECISIONS + codigo legado (read-only). Anti-alucinacao: todo fato tecnico rastreia para reverse, DECISIONS ou codigo com path.
+   Generates docs/legacy/ - the human layer of the legacy for migrations and evolutives: overview by domains derived from the code, impact map (pitfalls + confirmed rules with teeth), per-domain guides as the confirmation surface of the CANDs (rule-by-rule detail with lifecycle) and a form for the client to answer the business rules (Confirma/Correcao/Nao e regra/Nao sei with write-back to RN/CR/PEND). Reads reverse + LEGACY_CONTEXT + DECISIONS + legacy code (read-only). Anti-hallucination: every technical fact traces to reverse, DECISIONS or code with path.
 requires: [file, shell]
 ---
 
-# gm-legacy-guide — Camada Humana do Legado
 
-O reverse produz **substrato de júri** (CANDIDATES com âncoras, COVERAGE,
-LEGACY_CONTEXT — legível por máquina e auditoria). Esta skill produz a
-**camada humana**: prosa organizada para (a) o operador CONFIRMAR as regras
-extraídas e (b) qualquer pessoa entender e EVOLUIR o legado com segurança.
+# gm-legacy-guide — The Human Layer of the Legacy
 
-## Regra anti-alucinação (o coração)
+The reverse produces the **jury substrate** (CANDIDATES with anchors, COVERAGE,
+LEGACY_CONTEXT — machine- and audit-readable). This skill produces the
+**human layer**: organized prose so that (a) the operator CONFIRMS the extracted
+rules and (b) anyone can understand and safely EVOLVE the legacy.
 
-**Todo fato técnico citado na camada humana rastreia para uma fonte**:
-artefato de reverse (CANDIDATES/REVERSE_REPORT/LEGACY_CONTEXT), DECISIONS
-da org, ou código real com path. Prosa sem fonte é o mesmo veneno do
-reverse sem evidência. **Regra de negócio extraída do legado nasce CAND**
-(pending) — nunca RN direta; a graduação só acontece com confirmação
-humana (Passo 4).
+## Anti-hallucination rule (the heart)
 
-## Lê (upstream)
+**Every technical fact cited in the human layer traces to a source**:
+a reverse artifact (CANDIDATES/REVERSE_REPORT/LEGACY_CONTEXT), the org's DECISIONS,
+or real code with path. Prose without a source is the same poison as
+reverse without evidence. **A business rule extracted from the legacy is born as a CAND**
+(pending) — never a direct RN; graduation only happens with human
+confirmation (Step 4).
 
-- `reverse/CANDIDATES.md` (todas as CANDs: approved, pending, rejected)
+## Reads (upstream)
+
+- `reverse/CANDIDATES.md` (all CANDs: approved, pending, rejected)
 - `reverse/REVERSE_REPORT.md` + `reverse/COVERAGE.md` + `reverse/UNKNOWNS.md`
-- `support/LEGACY_CONTEXT.md` (stack, integrações, armadilhas)
-- `DECISIONS.md` da org (decisões com dente: DEC-002 UTC-3 etc.)
-- Código legado (read-only — agrupamento de domínios, paths reais)
+- `support/LEGACY_CONTEXT.md` (stack, integrations, pitfalls)
+- The org's `DECISIONS.md` (decisions with teeth: DEC-002 UTC-3 etc.)
+- Legacy code (read-only — domain grouping, real paths)
 
-## Gera (downstream) — `reverse/guide/` (a camada humana mora na pasta do legado; **nomes de ARQUIVO em inglês**, conteúdo no idioma do cliente)
+## Generates (downstream) — `reverse/guide/` (the human layer lives in the legacy folder; **FILE names in English**, content in the client's language)
 
-| Artefato | Papel | Público |
+| Artifact | Role | Audience |
 |---|---|---|
-| `guide/OVERVIEW.md` | Orientação: o que o sistema é, domínios (derivados do código), como se conversam, por onde começar | todos |
-| `guide/IMPACT_MAP.md` | O mapa de minas: armadilhas técnicas globais + regras **confirmadas** com dente (penalidade/dinheiro/tenants), classificadas 🔴🟡🟢 | quem vai mexer (obrigatório antes) |
-| `guide/GUIDES/<domínio>.md` | **A superfície de confirmação + evolutiva**: narrativa do domínio + TODAS as regras com ciclo de vida (✅ graduada RN-NNN / ⏳ CAND pendente) + arquivos reais + cenários de evolutiva | operador + implementador |
-| `guide/FORMS/<domínio>.md` | O formulário do cliente: cada CAND pendente como pergunta em linguagem de cliente com **RESPONSE LIVRE** (sem múltipla escolha — o cliente escreve; o agente classifica no write-back) | o cliente/produto owner |
+| `guide/OVERVIEW.md` | Orientation: what the system is, domains (derived from the code), how they talk to each other, where to start | everyone |
+| `guide/IMPACT_MAP.md` | The mine map: global technical pitfalls + **confirmed** rules with teeth (penalty/money/tenants), classified 🔴🟡🟢 | whoever will touch it (mandatory before) |
+| `guide/GUIDES/<domain>.md` | **The confirmation + evolutive surface**: domain narrative + ALL rules with lifecycle (✅ graduated RN-NNN / ⏳ pending CAND) + real files + evolutive scenarios | operator + implementer |
+| `guide/FORMS/<domain>.md` | The client's form: each pending CAND as a question in client language with **FREE RESPONSE** (no multiple choice — the client writes; the agent classifies in the write-back) | the client/product owner |
 
-## Nunca edita
+## Never edits
 
-- `reverse/*` e `CANDIDATES.md` (o ledger é fonte do ESTADO — a skill lê e
-  aponta, o write-back de confirmação é feito pelo workflow na conversa)
-- REQUIREMENTS.md, charter, código legado
+- `reverse/*` and `CANDIDATES.md` (the ledger is the source of STATE — the skill reads and
+  points; the confirmation write-back is done by the workflow in the conversation)
+- REQUIREMENTS.md, charter, legacy code
 
-## Capacidades
+## Capabilities
 
-- `file` — ler substrato e código, escrever docs/legacy/
-- `shell` — glob/grep no código legado (agrupamento de domínios, paths reais)
-- `ask` — modo de confirmação (conversa) e decisões de escopo
+- `file` — read the substrate and code, write docs/legacy/
+- `shell` — glob/grep in the legacy code (domain grouping, real paths)
+- `ask` — confirmation mode (conversation) and scope decisions
 
-## Os 3 modos de confirmação (pergunte no Passo 2)
+## The 3 confirmation modes (ask in Step 2)
 
-1. **Operador na conversa**: lote por domínio ou um a uma
-2. **Cliente via formulário**: gera `guide/FORMS/<domínio>.md` para o cliente responder e devolver
-3. **Híbrido (default recomendado)**: operador pré-triagem (regras óbvias → lote;
-   regras que só o cliente sabe → formulário)
+1. **Operator in the conversation**: batch per domain or one at a time
+2. **Client via form**: generates `guide/FORMS/<domain>.md` for the client to answer and return
+3. **Hybrid (recommended default)**: operator pre-triage (obvious rules → batch;
+   rules only the client knows → form)
 
-## O write-back do formulário (mapeamento fixo — o ciclo de vida da CAND)
+## The form write-back (fixed mapping — the CAND lifecycle)
 
-| Resposta do cliente | Write-back |
+| Client response | Write-back |
 |---|---|
-| **Confirma** | CAND `approved` → gradua **RN-NNN** no REQUIREMENTS.md |
-| **Confirma com correção** | RN nasce com o **conteúdo corrigido pelo cliente** (a palavra dele vence o código) + divergência código↔intenção vira nota — e se exigir mudança de código, o agente pergunta se registra como **CR** |
-| **Não é regra** | CAND `rejected` + pergunta: o sistema faz X por acidente — registra como **CR** (bug/decisão-cliente)? |
-| **Não sei** | CAND → **PEND-XXX** no REQUIREMENTS.md (incerteza registrada, nunca perdida) |
+| **Confirma** | CAND `approved` → graduates to **RN-NNN** in REQUIREMENTS.md |
+| **Confirma com correção** | RN is born with the **content corrected by the client** (the client's wording wins over the code) + the code↔intent divergence becomes a note — and if it requires a code change, the agent asks whether to record it as a **CR** |
+| **Não é regra** | CAND `rejected` + question: the system does X by accident — record it as a **CR** (bug/client decision)? |
+| **Não sei** | CAND → **PEND-XXX** in REQUIREMENTS.md (uncertainty recorded, never lost) |
 
-O formulário usa **vocabulário parseável fixo** (Confirma / Confirma com
-correção / Não é regra / Não sei) para o read-back ser determinístico.
+(The first-column vocabulary is the fixed parseable enum read from returned forms — kept verbatim: Confirma / Confirma com correção / Não é regra / Não sei; EN glosses: Confirm / Confirm with correction / Not a rule / Don't know.)
+
+The form uses the **fixed parseable vocabulary** (Confirma / Confirma com
+correção / Não é regra / Não sei) so the read-back is deterministic.
 
 ## Workflow
 
-### Passo 1 — Derivar os domínios do código (nunca inventar)
+### Step 1 — Derive the domains from the code (never invent)
 
-Agrupe os controllers/features do código legado por prefixo/pasta
-(ex.: `Agendamento*`, `WhatsApp*`, `Assinatura*` → domínio Agendamento).
-**O domínio existe se e somente se existe código real para ele.**
+Group the legacy code's controllers/features by prefix/folder
+(e.g. `Scheduling*`, `WhatsApp*`, `Subscription*` → the Scheduling domain).
+**The domain exists if and only if real code exists for it.**
 
-### Passo 2 — Join das CANDs por domínio
+### Step 2 — Join the CANDs per domain
 
-Para cada domínio, junte as CANDs (qualquer status) cuja evidência
-aponta para os arquivos do domínio. CANDs de arquivos não mapeados
-ficam num bloco "sem domínio atribuído" no fim (nunca descartadas).
+For each domain, join the CANDs (any status) whose evidence
+points to the domain's files. CANDs from unmapped files
+stay in a "no domain assigned" block at the end (never discarded).
 
-### Passo 3 — VISAO_GERAL + MAPA_IMPACTO
+### Step 3 — OVERVIEW + IMPACT_MAP
 
-VISAO_GERAL: narrativa por domínio + mapa de conversação (só regras já
-confirmadas alimentam o "como se conversam" — pendentes não afirmam).
-MAPA_IMPACTO: armadilhas técnicas (LEGACY_CONTEXT + DECISIONS) + regras
-**confirmadas com dente**, classificadas 🔴🟡🟢.
+OVERVIEW: narrative per domain + conversation map (only already
+confirmed rules feed the "how they talk to each other" — pending ones do not assert).
+IMPACT_MAP: technical pitfalls (LEGACY_CONTEXT + DECISIONS) + rules
+**confirmed with teeth**, classified 🔴🟡🟢.
 
-### Passo 4 — GUIAS: detalhe regra por regra (a superfície de confirmação)
+### Step 4 — GUIDES: rule-by-rule detail (the confirmation surface)
 
-Por domínio: narrativa (fluxo ponta a ponta em prosa) → arquivos reais →
-**regras em 2 blocos**: ✅ já confirmadas (graduadas RN-NNN, prosa +
-evidência + data) e ⏳ pendentes (CAND detalhada em prosa de negócio +
-evidência + prompt de decisão). **Cenários de evolutiva** por domínio.
+Per domain: narrative (end-to-end flow in prose) → real files →
+**rules in 2 blocks**: ✅ already confirmed (graduated RN-NNN, prose +
+evidence + date) and ⏳ pending (detailed CAND in business prose +
+evidence + decision prompt). **Evolutive scenarios** per domain.
 
-### Passo 5 — FORMS (se o modo for cliente/híbrido)
+### Step 5 — FORMS (if the mode is client/hybrid)
 
-Por domínio: cada CAND pendente como pergunta em linguagem de cliente
-(prosa de negócio; a âncora técnica vai para o apêndice), com **RESPONSE
-LIVRE** — sem múltipla escolha (o vocabulário Confirma/Correção/Rejeita é
-JARGÃO do workflow: nunca empurre para o cliente). O campo de resposta é
-aberto; o agente classifica no write-back.
+Per domain: each pending CAND as a question in client language
+(business prose; the technical anchor goes to the appendix), with **FREE
+RESPONSE** — no multiple choice (the Confirm/Correct/Reject vocabulary is
+workflow JARGON: never push it to the client). The response field is
+open; the agent classifies in the write-back.
 
-### Passo 6 — Write-back e regeneração (o agente classifica a resposta livre)
+### Step 6 — Write-back and regeneration (the agent classifies the free response)
 
-Leia a resposta livre do cliente e CLASSIFIQUE-A no vocabulário do
-workflow (o cliente escreve à vontade; a decisão de classe é do agente,
-documentada):
-- resposta positiva, eventualmente corrigindo um detalhe → CAND `approved`
-  (RN nasce com o conteúdo corrigido pelo cliente — a palavra dele vence o
-  código) + divergência código↔intenção vira nota; se exigir mudança de
-  código, pergunte se registra como **CR**
-- resposta negativa ("não é assim que deveria ser") → CAND `rejected` +
-  pergunte se registra como **CR** (bug/decisão-cliente)
-- resposta incerta ("não sei", "preciso verificar") → CAND → **PEND-XXX**
-  (incerteza registrada, nunca perdida)
-- sem resposta no formulário devolvido → CAND fica pendente (nunca invente)
-**Regenere os guias dos domínios afetados** (a regra confirmada muda de
-⏳ para ✅ RN-NNN). Delta: reverse ganhou rodada nova → só os domínios
-afetados regeneram.
+Read the client's free response and CLASSIFY it into the workflow
+vocabulary (the client writes freely; the class decision is the agent's,
+documented):
+- positive response, possibly correcting a detail → CAND `approved`
+  (the RN is born with the content corrected by the client — the client's wording wins over the
+  code) + the code↔intent divergence becomes a note; if it requires a code
+  change, ask whether to record it as a **CR**
+- negative response ("that's not how it should be") → CAND `rejected` +
+  ask whether to record it as a **CR** (bug/client decision)
+- uncertain response ("I don't know", "I need to check") → CAND → **PEND-XXX**
+  (uncertainty recorded, never lost)
+- no response in the returned form → the CAND stays pending (never invent)
+**Regenerate the guides of the affected domains** (the confirmed rule changes from
+⏳ to ✅ RN-NNN). Delta: reverse gained a new round → only the affected
+domains regenerate.
 
-## Escopo negativo
+## Negative scope
 
-- Não documenta feature nova (isso é gm-howto pós-`[done]`)
-- Não substitui o júri (CANDIDATES/COVERAGE ficam como estão)
-- Não cria domínio sem código real, nem regra sem CAND (toda regra na
-  camada humana nasceu CAND — a prosa narra, o ledger governa)
+- Does not document a new feature (that is gm-howto post-`[done]`)
+- Does not replace the jury (CANDIDATES/COVERAGE stay as they are)
+- Does not create a domain without real code, nor a rule without a CAND (every rule in the
+  human layer was born a CAND — the prose narrates, the ledger governs)
 
-## Formato de commit
+## Commit format
 
 ```
-docs: camada humana do legado para <produto> (visão geral, mapa de impacto, guias)
+docs: human layer of the legacy for <product> (overview, impact map, guides)
 ```

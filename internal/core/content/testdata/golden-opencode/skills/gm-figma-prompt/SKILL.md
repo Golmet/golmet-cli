@@ -1,57 +1,58 @@
 ---
 name: gm-figma-prompt
 description: >-
-   Gera prompt para protótipo visual no Figma Make a partir de REQUIREMENTS.md, UI_SPEC.md, DATA_MODEL.md e API_CONTRACTS.md. Mapeamento RN→tela, árvore de componentes, delta incremental via git diff e persistência append-only em FIGMA_PROMPTS.md. Modo continue.
+   Generates the prompt for a visual prototype in Figma Make from REQUIREMENTS.md, UI_SPEC.md, DATA_MODEL.md and API_CONTRACTS.md. RN→screen mapping, component tree, incremental delta via git diff and append-only persistence in FIGMA_PROMPTS.md. Continue mode.
 requires: [file, glob, shell, ask]
 degrades: [edit, write]
 ---
 
-# gm-figma-prompt — Prompt para Figma Make
 
-Gera prompt textual pronto para colar no Figma Make, descrevendo a interface
-a ser prototipada — telas, componentes, campos, estados visuais e comportamentos.
-Quando `UI_SPEC.md` existe, usa sua estrutura rica de telas, componentes e estados.
-Quando não existe, faz fallback para `REQUIREMENTS.md` apenas (mesmo comportamento
-do prompt Figma legado).
+# gm-figma-prompt — Prompt for Figma Make
 
-## Referências
+Generates a ready-to-paste textual prompt for Figma Make, describing the interface
+to be prototyped — screens, components, fields, visual states and behaviors.
+When `UI_SPEC.md` exists, uses its rich structure of screens, components and states.
+When it does not exist, falls back to `REQUIREMENTS.md` only (same behavior
+as the legacy Figma prompt).
+
+## References
 
 - Front matter: `CONSTITUTION.md §2`
 - DAG: `CONSTITUTION.md §4`
 
-## Resolução de caminhos (IMP-011)
+## Path resolution (IMP-011)
 
-Os artefatos do módulo seguem a estrutura com subpastas (IMP-011):
+Module artifacts follow the subfolder structure (IMP-011):
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
-- **`delivery/`:** arquivos de feature, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
+- **`delivery/`:** feature files, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
-- **`glossaries/`:** os 3 glossários e variações
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`glossaries/`:** the 3 glossaries and variations
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do módulo (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Módulos ainda não migrados via `gm-restructure`
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check the new path
+first (e.g. `specs/DATA_MODEL.md`); if it does not exist, use the legacy path at
+the module root (e.g. `DATA_MODEL.md`). When **WRITING/GENERATING**, always use
+the new path. Modules not yet migrated via `gm-restructure`
+remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<modulo>/<projeto>/REQUIREMENTS.md` (obrigatório — §1 Scope, §2 Atores, §5 RNs de UI, §7 Casos de Uso, §8 Saídas, §10 Decisions/Out of Scope)
-- `<modulo>/<projeto>/specs/UI_SPEC.md` (obrigatório se existir — telas, componentes, campos, estados, árvore de componentes, regras condicionais; fallback: raiz)
-- `<modulo>/<projeto>/specs/DATA_MODEL.md` (opcional — enriquece tipos de campo; fallback: raiz)
-- `<modulo>/<projeto>/specs/API_CONTRACTS.md` (opcional — enriquece validações de frontend; fallback: raiz)
-- `<modulo>/<projeto>/specs/DESIGN_BRIEF.md` (opcional — identidade visual/estilo do produto; fallback: raiz)
+- `<module>/<project>/REQUIREMENTS.md` (required — §1 Scope, §2 Actors, §5 UI RNs, §7 Use Cases, §8 Outputs, §10 Decisions/Out of Scope)
+- `<module>/<project>/specs/UI_SPEC.md` (required if it exists — screens, components, fields, states, component tree, conditional rules; fallback: root)
+- `<module>/<project>/specs/DATA_MODEL.md` (optional — enriches field types; fallback: root)
+- `<module>/<project>/specs/API_CONTRACTS.md` (optional — enriches frontend validations; fallback: root)
+- `<module>/<project>/specs/DESIGN_BRIEF.md` (optional — visual identity/style of the product; fallback: root)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Prompt textual **na resposta** (exibido ao usuário)
-- `<modulo>/<projeto>/specs/FIGMA_PROMPTS.md` (append-only, com timestamp/versão) — para rastreabilidade
+- Textual prompt **in the response** (shown to the user)
+- `<module>/<project>/specs/FIGMA_PROMPTS.md` (append-only, with timestamp/version) — for traceability
 
-## Nunca edita
+## Never edits
 
 - `REQUIREMENTS.md`
 - `UI_SPEC.md`
@@ -60,129 +61,129 @@ continuam legíveis durante a transição.
 
 ## Tools
 
-- `file` (ler REQUIREMENTS.md, UI_SPEC.md, DATA_MODEL.md, API_CONTRACTS.md)
-- `ask` (perguntar escopo: completo vs. incremental)
-- `shell` (git log/diff para delta incremental)
+- `file` (read REQUIREMENTS.md, UI_SPEC.md, DATA_MODEL.md, API_CONTRACTS.md)
+- `ask` (ask scope: full vs. incremental)
+- `shell` (git log/diff for the incremental delta)
 
-## Modo de erro
+## Error mode
 
-`continue` — se o prompt não for gerado, o time de design perde agilidade mas o desenvolvimento não é bloqueado.
+`continue` — if the prompt is not generated, the design team loses agility but development is not blocked.
 
-## Formato de commit
+## Commit format
 
 ```
-docs: add figma prompt for <projeto>
+docs: add figma prompt for <project>
 ```
 
 ## Workflow
 
-1. Leia `REQUIREMENTS.md` — extraia escopo, atores, RNs de UI, casos de uso, saídas visuais, out of scope
-2. Verifique se `specs/UI_SPEC.md` existe no mesmo módulo (fallback: `UI_SPEC.md` na raiz):
-   - **Se existir:** use como fonte principal para telas, componentes, campos, estados, árvore de componentes
-   - **Se não existir:** faça fallback extraindo apenas de REQUIREMENTS.md
-3. Leia `DATA_MODEL.md` (se existir) — enriqueça tipos de campo no prompt
-4. Leia `API_CONTRACTS.md` (se existir) — enriqueça validações que afetam UI
-5. Pergunte o escopo via `ask`:
+1. Read `REQUIREMENTS.md` — extract scope, actors, UI RNs, use cases, visual outputs, out of scope
+2. Check whether `specs/UI_SPEC.md` exists in the same module (fallback: `UI_SPEC.md` at the root):
+   - **If it exists:** use it as the main source for screens, components, fields, states, component tree
+   - **If it does not exist:** fall back to extracting from REQUIREMENTS.md only
+3. Read `DATA_MODEL.md` (if it exists) — enrich field types in the prompt
+4. Read `API_CONTRACTS.md` (if it exists) — enrich validations that affect the UI
+5. Ask the scope via `ask`:
 
 ```
-Completo ou incremental?
-- "Documentos completos (novo protótipo)"
-- "Apenas mudanças recentes (protótipo existente)"
+Full or incremental?
+- "Complete documents (new prototype)"
+- "Only recent changes (existing prototype)"
 ```
 
-6. Execute o modo escolhido (completo ou delta)
-7. Atualize o arquivo de estado de sincronia do módulo (`.opencode/figma-prompt-state.json` ou equivalente da config do projeto)
+6. Run the chosen mode (full or delta)
+7. Update the module sync state file (`.opencode/figma-prompt-state.json` or the project config equivalent)
 
-## Rastreamento de sincronia
+## Sync tracking
 
-Arquivo de estado (`figma-prompt-state.json` no diretório de config do projeto):
+State file (`figma-prompt-state.json` in the project config directory):
 
 ```json
-{ "last_synced_commit": "<hash>", "last_synced_at": "DD/MM/AAAA" }
+{ "last_synced_commit": "<hash>", "last_synced_at": "DD/MM/YYYY" }
 ```
 
-Regras:
-- **Modo completo:** gera prompt de todos os documentos. Atualiza o estado com o commit atual de `REQUIREMENTS.md`.
-- **Modo delta:** se o estado não existir, avise e oferte modo completo. Se existir, rode `git diff` sobre `REQUIREMENTS.md` e `UI_SPEC.md` entre `last_synced_commit` e `HEAD`. Gere prompt apenas com o delta.
-- Se o repositório Git não estiver disponível, informe e oferte modo completo.
+Rules:
+- **Full mode:** generates the prompt from all documents. Updates the state with the current commit of `REQUIREMENTS.md`.
+- **Delta mode:** if the state does not exist, warn and offer full mode. If it exists, run `git diff` on `REQUIREMENTS.md` and `UI_SPEC.md` between `last_synced_commit` and `HEAD`. Generate the prompt from the delta only.
+- If the Git repository is not available, inform and offer full mode.
 
-## O que entra no prompt (e o que não entra)
+## What goes into the prompt (and what does not)
 
-**Inclua:**
-- Telas/fluxos com propósito, URL, permissão de acesso por ator — de UI_SPEC.md §2 ou REQUIREMENTS.md §7
-- Campos de formulário com tipo de input (text, date, select, checkbox), obrigatoriedade e comportamento condicional — de UI_SPEC.md §2.4 ou REQUIREMENTS.md §6
-- Estados visuais (loading, empty, error, sucesso) — de UI_SPEC.md §2.6
-- Árvore de componentes (layout hierárquico da tela) — de UI_SPEC.md §2.3
-- Regras de exibição condicional (mostrar/esconder baseado em valor) — de UI_SPEC.md §2.5
-- Fluxo de navegação entre telas — de UI_SPEC.md §4 ou REQUIREMENTS.md §7
-- Regras de UI globais (formatação, confirmações, toasts) — de UI_SPEC.md §5
-- Papéis de usuário e o que cada um vê na interface — de REQUIREMENTS.md §2
-- Textos e rótulos de interface (nomes de botões, campos, mensagens) — de REQUIREMENTS.md §8
+**Include:**
+- Screens/flows with purpose, URL, access permission per actor — from UI_SPEC.md §2 or REQUIREMENTS.md §7
+- Form fields with input type (text, date, select, checkbox), required flag and conditional behavior — from UI_SPEC.md §2.4 or REQUIREMENTS.md §6
+- Visual states (loading, empty, error, success) — from UI_SPEC.md §2.6
+- Component tree (hierarchical screen layout) — from UI_SPEC.md §2.3
+- Conditional display rules (show/hide based on value) — from UI_SPEC.md §2.5
+- Navigation flow between screens — from UI_SPEC.md §4 or REQUIREMENTS.md §7
+- Global UI rules (formatting, confirmations, toasts) — from UI_SPEC.md §5
+- User roles and what each one sees in the interface — from REQUIREMENTS.md §2
+- Interface texts and labels (button, field and message names) — from REQUIREMENTS.md §8
 
-**Nunca inclua:**
-- Identificadores técnicos (nomes de campo de banco, endpoints, enums internos) — traduza para o rótulo que o usuário vê
-- IDs internos de regra (`RN-XXX`, `PEND-XXX`)
-- Detalhes de backend/infraestrutura (camadas, serviços, integrações de sistema, persistência)
-- Conteúdo de "Decisions and Out of Scope" — em vez de omitir, inclua instrução explícita "Não incluir" dizendo ao Figma Make para não prototipar essas funcionalidades
+**Never include:**
+- Technical identifiers (database field names, endpoints, internal enums) — translate to the label the user sees
+- Internal rule IDs (`RN-XXX`, `PEND-XXX`)
+- Backend/infrastructure details (layers, services, system integrations, persistence)
+- Content of "Decisions and Out of Scope" — instead of omitting, include an explicit "Do not include" section telling Figma Make not to prototype those features
 
-## Modo: completo
+## Mode: full
 
-Prompt único e estruturado cobrindo:
+Single structured prompt covering:
 
-1. **Contexto** — objetivo do produto (1-2 frases, de REQUIREMENTS.md §1)
-2. **Atores e permissões visuais** — quem vê o quê na interface (REQUIREMENTS.md §2)
-3. **Lista de telas** — para cada tela:
-   - Nome, URL, propósito
-   - Layout / árvore de componentes
-   - Campos com tipo de input, obrigatoriedade, condicionais
-   - Estados visuais
-   - RNs que originam a tela (apenas os números, sem descrição)
-4. **Fluxo de navegação** entre telas
-5. **Regras de UI globais** — formatação, confirmações, toasts
-6. **Seção "Não incluir"** — itens de Decisions and Out of Scope relevantes à interface
-7. **Instrução de estilo** — derivada das fontes de design do módulo (UI_SPEC.md §5 e DESIGN_BRIEF.md quando existirem) para o Figma Make gerar componentes visualmente compatíveis — NUNCA de stack de implementação (frameworks, libs de componentes)
+1. **Context** — product goal (1-2 sentences, from REQUIREMENTS.md §1)
+2. **Actors and visual permissions** — who sees what in the interface (REQUIREMENTS.md §2)
+3. **Screen list** — for each screen:
+   - Name, URL, purpose
+   - Layout / component tree
+   - Fields with input type, required flag, conditionals
+   - Visual states
+   - RNs that originated the screen (numbers only, no description)
+4. **Navigation flow** between screens
+5. **Global UI rules** — formatting, confirmations, toasts
+6. **"Do not include" section** — Decisions and Out of Scope items relevant to the interface
+7. **Style instruction** — derived from the module's design sources (UI_SPEC.md §5 and DESIGN_BRIEF.md when they exist) so Figma Make generates visually compatible components — NEVER from the implementation stack (frameworks, component libraries)
 
-## Modo: delta (mudanças recentes)
+## Mode: delta (recent changes)
 
-Prompt mais curto assumindo que o Figma Make já tem o contexto do protótipo existente:
+Shorter prompt assuming Figma Make already has the existing prototype's context:
 
-1. **Contexto:** "Atualização do protótipo existente com base em mudanças nos requisitos."
-2. **Lista de mudanças:** telas/campos/estados novos, alterados ou removidos — cada item conciso (instrução de edição, não redescrição)
-3. **Remoções explícitas:** se algo foi removido do escopo, inclua "remover X do protótipo"
+1. **Context:** "Update of the existing prototype based on requirement changes."
+2. **Change list:** new, changed or removed screens/fields/states — each item concise (edit instruction, not re-description)
+3. **Explicit removals:** if something was removed from scope, include "remove X from the prototype"
 
-## Saída esperada
+## Expected output
 
-Produza o prompt como texto pronto para copiar e colar no Figma Make, diretamente na resposta. 
-Após entregar o prompt, **grave-o em `<modulo>/<projeto>/specs/FIGMA_PROMPTS.md`** no formato append-only:
+Produce the prompt as text ready to copy and paste into Figma Make, directly in the response.
+After delivering the prompt, **save it to `<module>/<project>/specs/FIGMA_PROMPTS.md`** in the append-only format:
 
 ```markdown
-## Prompt — DD/MM/AAAA HH:MM (modo: completo/delta)
+## Prompt — DD/MM/YYYY HH:MM (mode: full/delta)
 
-> **Versão dos documentos:** <commit hash>
-> **Documentos fonte:** REQUIREMENTS.md, UI_SPEC.md, DATA_MODEL.md, API_CONTRACTS.md
+> **Documents version:** <commit hash>
+> **Source documents:** REQUIREMENTS.md, UI_SPEC.md, DATA_MODEL.md, API_CONTRACTS.md
 
-<prompt gerado>
+<generated prompt>
 
 ---
 ```
 
-Se o arquivo já existir, adicione a nova entrada ao final (append). Se não existir,
-crie-o com front matter:
+If the file already exists, add the new entry at the end (append). If it does not exist,
+create it with front matter:
 
 ```yaml
 ---
-project: <NOME>
+project: <NAME>
 module: figma-prompts
 audience: [design]
 status: draft
 ---
 ```
 
-Após salvar, atualize o arquivo de estado local e informe brevemente que o
-marcador foi atualizado e que o prompt foi persistido em FIGMA_PROMPTS.md.
+After saving, update the local state file and briefly report that the
+marker was updated and that the prompt was persisted to FIGMA_PROMPTS.md.
 
-Em seguida, aponte o próximo passo natural: fechado o conjunto de specs do
-módulo, a camada seguinte da DAG é a de features — proponha gerá-la com
-`gm-taskspec` (análise `analysis/RN-NNN — <título>/` +
-arquivo de feature `delivery/<grupo>/RN-NNN — <título> — Feature.md`) ou confirme
-a ordem com o kit golmet (`next`).
+Then point to the natural next step: with the module's spec set closed, the next
+DAG layer is features — propose generating it with
+`gm-taskspec` (analysis `analysis/RN-NNN — <title>/` +
+feature file `delivery/<group>/RN-NNN — <title> — Feature.md`) or confirm
+the order with the golmet kit (`next`).

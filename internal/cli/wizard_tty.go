@@ -23,6 +23,7 @@ import (
 	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core/install"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"golang.org/x/term"
 )
 
@@ -136,7 +137,7 @@ func runInteractiveTTY(model *install.WizardModel, banner string) (*install.Wiza
 	defer restoreCodepage(oldCP)
 	state, err := term.MakeRaw(int(os.Stdin.Fd()))
 	if err != nil {
-		return nil, false, fmt.Errorf("falha ao entrar em raw mode: %w", err)
+		return nil, false, fmt.Errorf(i18n.T("cli.init_wizard.raw_mode_failed"), err)
 	}
 	defer term.Restore(int(os.Stdin.Fd()), state)
 	w := &rawWriter{out: os.Stdout, c: newTTYColors(true)}
@@ -246,7 +247,7 @@ func applyWizardKey(m *install.WizardModel, step *int, key string) bool {
 		m.Back()
 		*step = int(m.Step)
 		if *step == 0 {
-			m.ProfileNotice = "primeiro passo — não há trás"
+			m.ProfileNotice = i18n.T("cli.wizard_tty.first_step_notice")
 		}
 	case keyQuestion:
 		switch *step {
@@ -270,15 +271,15 @@ func applyWizardKey(m *install.WizardModel, step *int, key string) bool {
 // FILTROU a lista para os compatíveis (skills nativas) — a lista curta
 // fala por si, sem nota adicional.
 func drawEngineStep(w *rawWriter, m *install.WizardModel, c ttyColors, width int) {
-	fmt.Fprintf(w, "\n%s◆ Engine onde as skills gm-* vão rodar%s %s(↑/↓ move · enter confirma · backspace volta · q cancela)%s\n\n",
-		c.bold, c.reset, c.gray, c.reset)
+	fmt.Fprintf(w, "\n%s%s%s %s%s%s\n\n",
+		c.bold, i18n.T("cli.wizard_tty.engine_header"), c.reset, c.gray, i18n.T("cli.wizard_tty.engine_hint"), c.reset)
 	for i, e := range m.Engines {
 		if i > 0 {
 			fmt.Fprint(w, "\n") // respiro entre as opções
 		}
-		mark := c.gray + "[ausente]" + c.reset
+		mark := c.gray + i18n.T("cli.wizard_tty.engine_missing_mark") + c.reset
 		if e.Detected {
-			mark = c.green + "[detectado]" + c.reset
+			mark = c.green + i18n.T("cli.wizard_tty.engine_detected_mark") + c.reset
 		}
 		fmt.Fprintf(w, "%s\n", renderListLineColored(i == m.EngineCursor, c, "", e.ID, mark, 0))
 	}
@@ -292,8 +293,8 @@ func drawEngineStep(w *rawWriter, m *install.WizardModel, c ttyColors, width int
 // cada opção com a copy de 2 linhas (o que é + limitação principal),
 // checkbox na opção ativa.
 func drawProfileStep(w *rawWriter, m *install.WizardModel, c ttyColors, width int) {
-	fmt.Fprintf(w, "\n%s◆ Perfil — que experiência você quer?%s %s(↑/↓ move · espaço alterna · enter confirma · backspace volta)%s\n\n",
-		c.bold, c.reset, c.gray, c.reset)
+	fmt.Fprintf(w, "\n%s%s%s %s%s%s\n\n",
+		c.bold, i18n.T("cli.wizard_tty.profile_header"), c.reset, c.gray, i18n.T("cli.wizard_tty.profile_hint"), c.reset)
 	choices := install.ProfileChoices()
 	for i, ch := range choices {
 		if i > 0 {
@@ -306,8 +307,8 @@ func drawProfileStep(w *rawWriter, m *install.WizardModel, c ttyColors, width in
 		fmt.Fprint(w, renderListLineColored(i == m.ProfileCursor, c, checkbox,
 			ch.ID, "", len(ch.ID))+c.reset+"\n")
 		fmt.Fprintf(w, "%s      %s%s\n", c.gray, install.TruncateWidth(ch.What, width-6), c.reset)
-		fmt.Fprintf(w, "%s      indicado para: %s%s\n", c.gray, install.TruncateWidth(ch.For, width-19), c.reset)
-		fmt.Fprintf(w, "%s      limitação: %s%s\n", c.gray, install.TruncateWidth(ch.Limitation, width-13), c.reset)
+		fmt.Fprintf(w, "%s      %s%s%s\n", c.gray, i18n.T("cli.wizard_tty.indicated_for"), install.TruncateWidth(ch.For, width-19), c.reset)
+		fmt.Fprintf(w, "%s      %s%s%s\n", c.gray, i18n.T("cli.wizard_tty.limitation_label"), install.TruncateWidth(ch.Limitation, width-13), c.reset)
 	}
 	if m.ProfileNotice != "" {
 		fmt.Fprintf(w, "\n%s  %s%s\n", c.yellow, m.ProfileNotice, c.reset)
@@ -322,8 +323,8 @@ func drawMCPStep(w *rawWriter, m *install.WizardModel, c ttyColors, width int) {
 			nameWidth = len(def.Name)
 		}
 	}
-	fmt.Fprintf(w, "\n%s◆ MCPs para registrar%s %s(espaço marca · a alterna todos · ↑/↓ move · enter confirma · backspace volta)%s\n\n",
-		c.bold, c.reset, c.gray, c.reset)
+	fmt.Fprintf(w, "\n%s%s%s %s%s%s\n\n",
+		c.bold, i18n.T("cli.wizard_tty.mcp_header"), c.reset, c.gray, i18n.T("cli.wizard_tty.mcp_hint"), c.reset)
 	for i, def := range m.MCPs {
 		if i > 0 {
 			fmt.Fprint(w, "\n") // respiro entre as opções
@@ -337,7 +338,7 @@ func drawMCPStep(w *rawWriter, m *install.WizardModel, c ttyColors, width int) {
 		// antes de marcar (detecção em cache, 1 chamada de list por wizard)
 		attrs := ""
 		if status, registered := m.Registered[def.Name]; registered {
-			attrs = c.gray + "já registrado (" + status + ")" + c.reset
+			attrs = c.gray + i18n.T("cli.wizard_tty.badge_registered", status) + c.reset
 		} else {
 			attrs = c.gray + strings.Join(install.MCPAttributes(def), " · ") + c.reset
 		}
@@ -354,13 +355,14 @@ func drawMCPStep(w *rawWriter, m *install.WizardModel, c ttyColors, width int) {
 
 func drawPlanStep(w *rawWriter, m *install.WizardModel, c ttyColors) {
 	plan := m.Plan()
-	fmt.Fprintf(w, "\n%s◆ Plano%s %s(enter executa · backspace volta · esc/q cancela)%s\n\n", c.bold, c.reset, c.gray, c.reset)
+	fmt.Fprintf(w, "\n%s%s%s %s%s%s\n\n",
+		c.bold, i18n.T("cli.wizard_tty.plan_header"), c.reset, c.gray, i18n.T("cli.wizard_tty.plan_hint"), c.reset)
 	fmt.Fprintf(w, "  engine:    %s\n", plan.Engine)
-	fmt.Fprintf(w, "  perfil:    %s\n", plan.Profile)
+	fmt.Fprintf(w, i18n.T("cli.wizard_tty.plan_profile"), plan.Profile)
 	if plan.SkillsSupported {
-		fmt.Fprintf(w, "  skills:    16 gm-* em %s\n", plan.SkillsDir)
+		fmt.Fprintf(w, i18n.T("cli.wizard_tty.plan_skills_dir"), plan.SkillsDir)
 	} else {
-		fmt.Fprintf(w, "%s  skills:    ficam na zona .golmet/ do workspace (engine sem sistema de skills)%s\n", c.gray, c.reset)
+		fmt.Fprintf(w, i18n.T("cli.wizard_tty.plan_skills_zone"), c.gray, c.reset)
 	}
 	fmt.Fprintf(w, "  mcps:      %s\n", strings.Join(plan.MCPs, ", "))
 	fmt.Fprintf(w, "  workspace: %s\n", plan.Workspace)

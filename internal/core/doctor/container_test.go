@@ -1,4 +1,4 @@
-// Testes do checklist de container no doctor (FORMAT §2): hierarquia
+// Testes do checklist de container no doctor (METHODOLOGY §2): hierarquia
 // products ↔ disco, base canônica e artefatos org-level soltos; os checks
 // de workspace-produto (índice/scan/manifest/capacidades) não rodam na
 // raiz do container.
@@ -45,7 +45,7 @@ func TestDoctorContainerConformant(t *testing.T) {
 	}
 	// zona de trabalho reconhecida (M19)
 	wz := checksOf(rep, "container-workzone")
-	if len(wz) != 1 || wz[0].Status != OK || !strings.Contains(wz[0].Detail, "reconhecida") {
+	if len(wz) != 1 || wz[0].Status != OK || !strings.Contains(wz[0].Detail, "recognized") {
 		t.Fatalf("container-workzone = %+v, want 1 OK (zona .golmet/ reconhecida)", wz)
 	}
 	for _, c := range rep.Checks {
@@ -96,7 +96,7 @@ func TestDoctorContainerHierarchyFindings(t *testing.T) {
 	// meetings/ na raiz ganha a mensagem própria de migração para a zona (M19)
 	var meetingsWarn bool
 	for _, c := range checksOf(rep, "container-workzone") {
-		if c.Status == Warn && strings.Contains(c.Detail, "meetings/ na raiz do container") && strings.Contains(c.Fix, ".golmet/meetings/") {
+		if c.Status == Warn && strings.Contains(c.Detail, "meetings/ at the container root") && strings.Contains(c.Fix, ".golmet/meetings/") {
 			meetingsWarn = true
 		}
 	}

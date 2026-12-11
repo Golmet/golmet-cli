@@ -141,7 +141,7 @@ func TestParseSpecStateRejectsProvides(t *testing.T) {
 
 func TestParseSpecUnknownKind(t *testing.T) {
 	_, err := ParseSpec([]byte("id: st\nversion: 1.0.0\nname: St\nkind: mystery\n"))
-	if err == nil || !strings.Contains(err.Error(), "kind desconhecido") {
+	if err == nil || !strings.Contains(err.Error(), "unknown kind") {
 		t.Fatalf("kind desconhecido deveria falhar: %v", err)
 	}
 }
@@ -325,7 +325,7 @@ func TestUpdateStateConflictFailsPreservingData(t *testing.T) {
 	w.write("skills/gm-state/SKILL.md", "versão local\n")
 
 	_, err := AddWithOptions(home, configRoot, "opencode", remoteURL, false, false)
-	if err == nil || !strings.Contains(err.Error(), "resolva no git") {
+	if err == nil || !strings.Contains(err.Error(), "resolve it in git") {
 		t.Fatalf("conflito deveria falhar com remediação clara: %v", err)
 	}
 	// dado preservado: o WIP foi commitado antes do rebase (ORIG_HEAD)
@@ -379,7 +379,7 @@ func TestPublishStateViaCLIContract(t *testing.T) {
 	if rep2.Pack != "state-pack" || !rep2.Pushed {
 		t.Errorf("publish por origem falhou: %+v", rep2)
 	}
-	if _, err := PublishState(remoteURL, "x", nil); err == nil || !strings.Contains(err.Error(), "nenhum working copy") {
+	if _, err := PublishState(remoteURL, "x", nil); err == nil || !strings.Contains(err.Error(), "no state pack working copy") {
 		t.Fatalf("publish sem working copy deveria falhar claro: %v", err)
 	}
 }
@@ -438,7 +438,7 @@ func TestAddStateRejectsDivergentOrigin(t *testing.T) {
 	g.run("clone", remoteURL, work)
 	// o pack.yaml semeado aponta para state-pack; other é outro repo idêntico
 	_ = seed
-	if _, err := AddWithOptions(home, configRoot, "opencode", otherURL, false, false); err == nil || !strings.Contains(err.Error(), "origem divergente") {
+	if _, err := AddWithOptions(home, configRoot, "opencode", otherURL, false, false); err == nil || !strings.Contains(err.Error(), "divergent origin") {
 		t.Fatalf("origem divergente deveria falhar claro: %v", err)
 	}
 }

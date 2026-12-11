@@ -1,0 +1,22 @@
+# scan domain catalog (pt-BR) — strings ORIGINAIS do código pré-migração,
+# preservadas byte-a-byte.
+
+scan.err_invalid_workspace: "workspace inválido: %s"
+scan.err_workspace_missing: "workspace não encontrado: %s"
+scan.err_no_golmet_yaml: "golmet.yaml ausente em %s — não é workspace nem container (rode 'golmet init' no dir, ou 'golmet init <produto> --into <container>' para criar dentro de um container existente)"
+scan.err_unsupported_format: "formato %s não suportado — este kit suporta format: 1 (§12)"
+scan.err_walk: "falha ao caminhar o workspace: %s"
+
+scan.h5_yaml_unreadable: "golmet.yaml ilegível: %s"
+scan.h5_yaml_unreadable_fix: "corrija o golmet.yaml conforme o subset §6.1"
+scan.h5_no_format: "golmet.yaml sem format (DEVE ser 1)"
+scan.h5_no_format_fix: "adicione 'format: 1' ao golmet.yaml"
+
+scan.h6_index_unreadable: "golmet.index.json ilegível (%s) — comparação prosa↔índice ignorada"
+scan.h6_index_unreadable_fix: "recompose o índice (persistência do kit — bloco 2)"
+scan.h6_index_write_failed: "falha ao escrever o índice: %s"
+scan.h6_index_write_failed_fix: "verifique permissões do workspace"
+
+scan.container_summary: "container %s: %d produto(s) — %d adotado(s) · %d não-adotado(s) — o validate de produto fica disponível ao adotar com `golmet init <produto> --into <container>`"
+scan.c1_missing_dir: "produto declarado no products: sem dir no disco: %s"
+scan.c1_missing_dir_fix: "remova do products: do golmet.yaml (o produto não existe mais) ou crie o dir com 'golmet init <produto> --into <container>'"

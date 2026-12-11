@@ -1,226 +1,227 @@
 ---
 name: gm-gh-issue-creator
 description: >-
-   Cria issues no GitHub a partir do arquivo de feature (IMP-092/093): ESTRUTURA do Feature.md (issue principal, tasks RN-NNN-M, labels por prefixo, milestone), CORPO do Analise-Funcional.md (linguagem de negócio). Fallbacks legados preservados. gh CLI em lote com dry-run. Capacidade tracker FULL-only.
+   Creates GitHub issues from the feature file (IMP-092/093): STRUCTURE from Feature.md (main issue, RN-NNN-M tasks, labels by prefix, milestone), BODY from Analise-Funcional.md (business language). Legacy fallbacks preserved. Batch gh CLI with dry-run. Tracker capability FULL-only.
 requires: [file, write, glob, shell, ask, tracker]
 degrades: [edit]
 ---
 
-# gm-gh-issue-creator — Criação de Issues no GitHub a partir do arquivo de feature (capacidade `tracker`)
 
-**Capacidade `tracker` (FULL-only):** todo conteúdo de tracker (issues,
-labels, milestones, secrets do GitHub) é gated — engines sem tracker
-capability não executam esta skill; o roteamento fica no
+# gm-gh-issue-creator — GitHub issue creation from the feature file (`tracker` capability)
+
+**`tracker` capability (FULL-only):** all tracker content (issues,
+labels, milestones, GitHub secrets) is gated — engines without the tracker
+capability do not run this skill; routing stays with
 `gm-github-orchestrator`.
 
-Cria issues no GitHub correspondentes às features especificadas pelo
-`gm-taskspec` (IMP-092): análise em `analysis/RN-NNN — <título>/` (camada
-ANÁLISE, 2 arquivos) e tasks no ARQUIVO
-`delivery/<grupo>/RN-NNN — <título> — Feature.md` (IMP-093 — direto na pasta do grupo,
-sem subpasta por feature — IMP-035/037/039/092). Divisão fixa de fonte: a
-**ESTRUTURA** das issues (issue principal, IDs de tasks `RN-NNN-M`, labels,
-milestone, repos) vem do arquivo `— Feature.md` (fallback: `— Tasks.md` pré-rename); o **CORPO/descrição** vem do
-`RN-NNN — Analise-Funcional.md` da pasta de análise (linguagem de negócio).
-Regra de ouro: dependência unidirecional tasks→análise. Cada task vira uma
-issue com labels, milestone, e body contendo descrição funcional, RNs e
-referências às análises e artefatos do módulo.
+Creates GitHub issues corresponding to the features specified by
+`gm-taskspec` (IMP-092): analysis in `analysis/RN-NNN — <title>/` (ANALYSIS
+layer, 2 files) and tasks in the FILE
+`delivery/<group>/RN-NNN — <title> — Feature.md` (IMP-093 — directly in the group folder,
+no subfolder per feature — IMP-035/037/039/092). Fixed source split: the
+**STRUCTURE** of the issues (main issue, task IDs `RN-NNN-M`, labels,
+milestone, repos) comes from the `— Feature.md` file (fallback: pre-rename `— Tasks.md`); the **BODY/description** comes from the
+`RN-NNN — Analise-Funcional.md` of the analysis folder (business language).
+Golden rule: one-way tasks→analysis dependency. Each task becomes an
+issue with labels, milestone, and a body containing the functional description, RNs and
+references to the module's analyses and artifacts.
 
-## Pré-condições
+## Pre-conditions
 
-- `gh` CLI instalada e autenticada (`gh auth status`)
-- Arquivo `— Feature.md` revisado (IMP-093; fallbacks: `— Tasks.md` pré-rename e legados da seção abaixo) e
-  pasta de análise correlata com o `RN-NNN — Analise-Funcional.md`
-- Milestone definido (ou criação sem milestone)
+- `gh` CLI installed and authenticated (`gh auth status`)
+- Reviewed `— Feature.md` file (IMP-093; fallbacks: pre-rename `— Tasks.md` and the legacies in the section below) and
+  the correlated analysis folder with its `RN-NNN — Analise-Funcional.md`
+- Milestone defined (or creation without milestone)
 
-## Localização do arquivo de feature (IMP-092/IMP-093/IMP-035/IMP-039)
+## Feature file location (IMP-092/IMP-093/IMP-035/IMP-039)
 
-As tasks vivem no ARQUIVO `delivery/<grupo>/RN-NNN — <título> — Feature.md`
-(IMP-092/IMP-093) — direto na pasta do grupo, SEM subpasta por feature. O grupo
-(`<grupo>`) depende do `delivery_style` persistido na CONSTITUTION.md §9
-(`YYYY-MM` mensal, `YYYY-MM-DD`, nome livre, `backlog`, `now|next|later`,
-épico, template custom) — a LEITURA é agnóstica ao estilo: resolva SEMPRE por
-glob recursivo `delivery/**/`, em qualquer profundidade/grupo — NUNCA construa
-o nome exato. Ao encontrar o arquivo, leia-o (ESTRUTURA) e resolva a pasta de
-análise correlata (CORPO) pela linha de proveniência
-`> Análise: ../../analysis/RN-NNN — <título>/` e/ou por glob de prefixo
-`analysis/RN-NNN*` — NUNCA construa o nome exato da pasta; leia de dentro dela
-o `RN-NNN — Analise-Funcional.md` (corpo das issues):
+Tasks live in the FILE `delivery/<group>/RN-NNN — <title> — Feature.md`
+(IMP-092/IMP-093) — directly in the group folder, WITHOUT a subfolder per feature. The group
+(`<group>`) depends on the `delivery_style` persisted in CONSTITUTION.md §9
+(monthly `YYYY-MM`, `YYYY-MM-DD`, free name, `backlog`, `now|next|later`,
+epic, custom template) — READING is style-agnostic: always resolve by
+recursive glob `delivery/**/`, at any depth/group — NEVER build
+the exact name. When you find the file, read it (STRUCTURE) and resolve the correlated analysis
+folder (BODY) by the provenance line
+`> Analysis: ../../analysis/RN-NNN — <title>/` (or legacy pt `> Análise:`) and/or by prefix glob
+`analysis/RN-NNN*` — NEVER build the exact folder name; read from inside it
+the `RN-NNN — Analise-Funcional.md` (issue bodies):
 
-1. glob `<modulo>/<projeto>/delivery/**/RN-NNN — * — Feature.md` (fallback: repetir com `— Tasks.md` pré-rename — IMP-092) —
-   quando a RN é conhecida (deve retornar exatamente 1 arquivo; mais de
-   1 → ambiguidade: pergunte ao usuário; 0 → próximo passo)
-2. Se não: glob recursivo `delivery/**/* — Feature.md` (depois `* — Tasks.md` pré-rename) — sem RN
-   específica, liste todos (ou o mais recente, conforme o pedido)
-3. Fallback legado IMP-040: PASTA da feature com 2 arquivos — glob de prefixo
-   `delivery/[0-9][0-9][0-9][0-9]-[0-9][0-9]/RN-NNN*` (sprint corrente →
-   mais recente); leia AMBOS os arquivos de dentro dela — o
-   `RN-NNN — Analise-Funcional.md` (corpo das issues) e o
-   `RN-NNN — Analise-Tecnica.md` (estrutura das issues)
-4. Fallback legado pré-IMP-040: arquivo flat `delivery/<YYYY-MM>/RN-NNN — <título>.md` na sprint (ler o arquivo direto)
-5. Fallback legado IMP-034 (pré-IMP-035): `delivery/RN-*.md` na raiz de
+1. glob `<module>/<project>/delivery/**/RN-NNN — * — Feature.md` (fallback: repeat with pre-rename `— Tasks.md` — IMP-092) —
+   when the RN is known (must return exactly 1 file; more than
+   1 → ambiguity: ask the user; 0 → next step)
+2. If not: recursive glob `delivery/**/* — Feature.md` (then pre-rename `* — Tasks.md`) — without a specific RN,
+   list all (or the most recent, per the request)
+3. Legacy fallback IMP-040: feature FOLDER with 2 files — prefix glob
+   `delivery/[0-9][0-9][0-9][0-9]-[0-9][0-9]/RN-NNN*` (current sprint →
+   most recent); read BOTH files from inside it — the
+   `RN-NNN — Analise-Funcional.md` (issue bodies) and the
+   `RN-NNN — Analise-Tecnica.md` (issue structure)
+4. Legacy fallback pre-IMP-040: flat file `delivery/<YYYY-MM>/RN-NNN — <title>.md` in the sprint (read the file directly)
+5. Legacy fallback IMP-034 (pre-IMP-035): `delivery/RN-*.md` at the root of
    `delivery/`
-6. Fallback legado IMP-032: sprint **mais recente** em `delivery/` (glob
+6. Legacy fallback IMP-032: **most recent** sprint in `delivery/` (glob
    `delivery/[0-9][0-9][0-9][0-9]-[0-9][0-9]/TASKS.md`)
-7. Fallback legado: `<modulo>/<projeto>/delivery/TASKS.md`
-8. Fallback pré-IMP-011: `<modulo>/<projeto>/TASKS.md`
+7. Legacy fallback: `<module>/<project>/delivery/TASKS.md`
+8. Pre-IMP-011 fallback: `<module>/<project>/TASKS.md`
 
-Se nenhuma existir, aborta com mensagem clara.
+If none exists, abort with a clear message.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<modulo>/<projeto>/delivery/<grupo>/RN-NNN — <título> — Feature.md` — ESTRUTURA das issues: issue principal, IDs de tasks `RN-NNN-M`, labels por prefixo, milestone, repos (resolvido por glob recursivo — IMP-092/IMP-093; fallbacks: `— Tasks.md` pré-rename e legados preservados)
-- `<modulo>/<projeto>/analysis/RN-NNN — <título>/RN-NNN — Analise-Funcional.md` — CONTEÚDO do body das issues: "O que esta entrega faz", "Comportamento esperado", "Regras de negócio" (1..N) e "O que fica de fora" (pasta resolvida por glob de prefixo `analysis/RN-NNN*` — IMP-037/IMP-092; nos fallbacks legados, `RN-NNN — Analise-Funcional.md` dentro da pasta IMP-040 da feature)
-- `<modulo>/<projeto>/REQUIREMENTS.md` — RNs referenciadas nas tasks
-- `<modulo>/<projeto>/specs/*.md` — specs associadas (API_CONTRACTS, UI_SPEC, DATA_MODEL)
+- `<module>/<project>/delivery/<group>/RN-NNN — <title> — Feature.md` — issue STRUCTURE: main issue, task IDs `RN-NNN-M`, labels by prefix, milestone, repos (resolved by recursive glob — IMP-092/IMP-093; fallbacks: pre-rename `— Tasks.md` and preserved legacies)
+- `<module>/<project>/analysis/RN-NNN — <title>/RN-NNN — Analise-Funcional.md` — issue body CONTENT: "What this delivery does", "Expected behavior", "Business rules" (1..N) and "Out of scope" (folder resolved by prefix glob `analysis/RN-NNN*` — IMP-037/IMP-092; in legacy fallbacks, `RN-NNN — Analise-Funcional.md` inside the feature's IMP-040 folder)
+- `<module>/<project>/REQUIREMENTS.md` — RNs referenced in the tasks
+- `<module>/<project>/specs/*.md` — associated specs (API_CONTRACTS, UI_SPEC, DATA_MODEL)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Issues no GitHub via `gh issue create`
-- (Opcional) `<modulo>/<projeto>/delivery/<grupo>/ISSUES_CREATED.md` — resumo das issues criadas, na pasta do grupo `delivery/<grupo>/` do arquivo de feature lido (se lido de local legado, na mesma pasta do arquivo lido)
+- Issues on GitHub via `gh issue create`
+- (Optional) `<module>/<project>/delivery/<group>/ISSUES_CREATED.md` — summary of the created issues, in the `delivery/<group>/` group folder of the read feature file (if read from a legacy location, in the same folder as the read file)
 
-## Nunca edita
+## Never edits
 
-- Arquivo de feature (`— Feature.md`; fallback `— Tasks.md` pré-rename / TASKS.md — fonte primária)
-- Análises (`analysis/` e pastas IMP-040)
-- Artefatos de specs do módulo
-- Issues já existentes (nunca duplica — checka antes)
+- Feature file (`— Feature.md`; pre-rename fallback `— Tasks.md` / TASKS.md — primary source)
+- Analyses (`analysis/` and IMP-040 folders)
+- Module spec artifacts
+- Already existing issues (never duplicates — checks first)
 
 ## Tools
 
 - `shell` (gh CLI — `gh issue create`, `gh issue list`, `gh api`)
-- `file` (ler `— Feature.md`, análises, specs)
-- `write` (gerar ISSUES_CREATED.md)
-- `ask` (confirmar dry-run antes de criar)
+- `file` (read `— Feature.md`, analyses, specs)
+- `write` (generate ISSUES_CREATED.md)
+- `ask` (confirm dry-run before creating)
 
-## Modo de erro
+## Error mode
 
-`interativo` — se `gh` não estiver disponível, orienta a instalação e aborta.
-Se o arquivo de feature não existir em nenhuma das localizações da seção "Localização do
-arquivo de feature", aborta com mensagem clara.
-Se o `— Feature.md` linkar a análise (linha `> Análise:`) mas o
-`RN-NNN — Analise-Funcional.md` não existir na pasta de análise (migração
-parcial), avise e use a PRÓPRIA Feature.md como fallback do corpo, sinalizando
-para regenerar via `gm-taskspec` ou migrar via `gm-restructure`.
-No fallback legado IMP-040 (pasta com 2 arquivos), se o
-`RN-NNN — Analise-Funcional.md` não existir na pasta da feature (feature
-pré-IMP-040 não migrada), avise e use o `RN-NNN — Analise-Tecnica.md` como
-fallback do corpo com a mesma sinalização.
-Se `gh auth status` falhar, orienta `gh auth login`.
+`interactive` — if `gh` is not available, guide the installation and abort.
+If the feature file does not exist in any of the locations of the "Feature file
+location" section, abort with a clear message.
+If the `— Feature.md` links the analysis (`> Analysis:` or legacy pt `> Análise:` line) but the
+`RN-NNN — Analise-Funcional.md` does not exist in the analysis folder (partial
+migration), warn and use the Feature.md ITSELF as the body fallback, flagging
+to regenerate via `gm-taskspec` or migrate via `gm-restructure`.
+In the legacy IMP-040 fallback (folder with 2 files), if the
+`RN-NNN — Analise-Funcional.md` does not exist in the feature folder (unmigrated
+pre-IMP-040 feature), warn and use the `RN-NNN — Analise-Tecnica.md` as
+body fallback with the same flag.
+If `gh auth status` fails, guide `gh auth login`.
 
-## Casos de Borda
+## Edge Cases
 
-- **Issue duplicada já existente:** antes de criar, busque issue equivalente no repo (`gh issue list --search "<título/task RN-NNN-M>"`). Encontrou → pule, reporte o link e NÃO duplique.
-- **Milestone inexistente no repo:** não falhe em silêncio — anuncie a criação do milestone no dry-run (Passo 4) e só crie após a confirmação do usuário.
-- **Label fora da convenção de prefixo:** task sem prefixo reconhecível (`[Database]`, `[DevOps]`, ...) → use `task` e sinalize a deriva no dry-run; nunca invente label nova sem confirmação.
-- **RN referenciada na task inexistente em REQUIREMENTS.md:** avise na lista do dry-run e pergunte antes de criar — pode ser typo no Feature.md.
-- **Glob de feature retorna 0 ou mais de 1 arquivo:** 0 → aborta com mensagem clara (seção de localização); >1 → ambiguidade — pergunte ao usuário, nunca escolha por inferência.
-- **`gh` não instalado ou sem auth (`gh auth status` falha):** aborte e encaminhe ao `gm-gh-setup` antes de reintentar.
+- **Duplicate issue already existing:** before creating, search for an equivalent issue in the repo (`gh issue list --search "<title/task RN-NNN-M>"`). Found → skip, report the link and do NOT duplicate.
+- **Milestone not existing in the repo:** do not fail silently — announce milestone creation in the dry-run (Step 4) and only create after user confirmation.
+- **Label outside the prefix convention:** task without a recognizable prefix (`[Database]`, `[DevOps]`, ...) → use `task` and flag the drift in the dry-run; never invent a new label without confirmation.
+- **RN referenced in the task not present in REQUIREMENTS.md:** flag in the dry-run list and ask before creating — it may be a typo in Feature.md.
+- **Feature glob returns 0 or more than 1 file:** 0 → abort with a clear message (location section); >1 → ambiguity — ask the user, never choose by inference.
+- **`gh` not installed or without auth (`gh auth status` fails):** abort and refer to `gm-gh-setup` before retrying.
 
-## Formato de commit
+## Commit format
 
 ```
-feat(tasks): create GitHub issues for <modulo>
+feat(tasks): create GitHub issues for <module>
 ```
 
 ## Workflow
 
-### Passo 1 — Validar ambiente
+### Step 1 — Validate environment
 
 ```bash
 gh auth status 2>&1
 ```
 
-Se falhar → orientar `gh auth login` e abortar.
+If it fails → guide `gh auth login` and abort.
 
-### Passo 2 — Ler o arquivo de feature
+### Step 2 — Read the feature file
 
-Localize o arquivo `— Feature.md` (fallback: `— Tasks.md` pré-rename) conforme a seção "Localização do arquivo de
-feature". Do `RN-NNN — <título> — Feature.md`
-(ESTRUTURA), identifique:
+Locate the `— Feature.md` file (fallback: pre-rename `— Tasks.md`) per the "Feature file
+location" section. From `RN-NNN — <title> — Feature.md`
+(STRUCTURE), identify:
 
-- Issue principal (título, milestone, repo)
-- Tasks filhas (`### RN-NNN-M`): título, RNs, prefixo (`[Database]`, `[DevOps]`, `[<repo>]`)
+- Main issue (title, milestone, repo)
+- Child tasks (`### RN-NNN-M`): title, RNs, prefix (`[Database]`, `[DevOps]`, `[<repo>]`)
 
-Depois resolva a pasta de análise correlata (linha `> Análise:` da
-proveniência e/ou glob de prefixo `analysis/RN-NNN*`) e leia o
-`RN-NNN — Analise-Funcional.md` (CONTEÚDO do body), extraindo: "O que esta
-entrega faz", "Comportamento esperado", "Regras de negócio" (numeração 1..N)
-e "O que fica de fora". Nunca use trechos técnicos (endpoints, tabelas,
-frameworks) no corpo — eles permanecem apenas na referência.
+Then resolve the correlated analysis folder (`> Analysis:` or legacy pt `> Análise:` provenance
+line and/or prefix glob `analysis/RN-NNN*`) and read the
+`RN-NNN — Analise-Funcional.md` (body CONTENT), extracting: "What this
+delivery does", "Expected behavior", "Business rules" (numbered 1..N)
+and "Out of scope". Never use technical excerpts (endpoints, tables,
+frameworks) in the body — they remain only in the reference.
 
-### Passo 3 — Derivar labels
+### Step 3 — Derive labels
 
-| Prefixo no título | Label |
+| Prefix in title | Label |
 |-------------------|-------|
 | `[Database]` | `database` |
 | `[DevOps]` | `devops` |
-| `[Backend]` ou `<repo>.API` | `backend` |
-| `[Frontend]` ou `<repo>.MFE/FE` | `frontend` |
+| `[Backend]` or `<repo>.API` | `backend` |
+| `[Frontend]` or `<repo>.MFE/FE` | `frontend` |
 | `[<repo>.CORE]` | `core` |
-| Sem prefixo claro | `task` |
+| No clear prefix | `task` |
 
-### Passo 4 — Dry-run (confirmação)
+### Step 4 — Dry-run (confirmation)
 
-Exiba a lista completa de issues que serão criadas no formato:
+Display the complete list of issues to be created in the format:
 
 ```
-⚠️ Dry-run — NADA foi criado ainda.
+⚠️ Dry-run — NOTHING has been created yet.
 
-Issues a criar em <org/repo>:
-1. [<label>] <título>
+Issues to create in <org/repo>:
+1. [<label>] <title>
    RNs: RN-001, RN-002
-   Body: <descrição>
+   Body: <description>
    Milestone: <milestone>
 
 Total: <N> issues
 
-Criar? (sim/não)
+Create? (yes/no)
 ```
 
-Use `ask` para confirmar. Se o usuário disser não, aborta.
+Use `ask` to confirm. If the user says no, abort.
 
-### Passo 5 — Criar issues
+### Step 5 — Create issues
 
-Para cada task no Feature.md:
+For each task in Feature.md:
 
 ```bash
 gh issue create \
   --repo "<org>/<repo>" \
-  --title "[<prefixo>] <descrição>" \
+  --title "[<prefix>] <description>" \
   --label "<label>" \
   --milestone "<milestone>" \
   --body "<body>"
 ```
 
-**Body da issue** — as seções funcionais vêm do `RN-NNN — Analise-Funcional.md`
-(da pasta de análise `analysis/RN-NNN — <título>/`; nos legados, da pasta
-IMP-040 da feature); `## RNs` vem do campo **RNs** das tasks do `— Feature.md`
-(nos legados, do `Analise-Tecnica.md`):
+**Issue body** — the functional sections come from the `RN-NNN — Analise-Funcional.md`
+(from the `analysis/RN-NNN — <title>/` analysis folder; in legacies, from the feature's
+IMP-040 folder); `## RNs` comes from the **RNs** field of the tasks in `— Feature.md`
+(in legacies, from `Analise-Tecnica.md`):
 
 ```markdown
-## Descrição
-<parágrafo "O que esta entrega faz" do Analise-Funcional.md>
+## Description
+<"What this delivery does" paragraph from Analise-Funcional.md>
 
-## Comportamento esperado
-<bullets da seção "Comportamento esperado" do Analise-Funcional.md>
+## Expected behavior
+<bullets of the "Expected behavior" section from Analise-Funcional.md>
 
-## Regras de negócio
-<tabela numerada 1..N da seção "Regras de negócio" do Analise-Funcional.md>
+## Business rules
+<numbered table 1..N of the "Business rules" section from Analise-Funcional.md>
 
-## O que fica de fora
-<bullets da seção "O que fica de fora" do Analise-Funcional.md>
+## Out of scope
+<bullets of the "Out of scope" section from Analise-Funcional.md>
 
 ## RNs
 - RN-XXX
 - RN-YYY
 
-## Referências
-- [RN-NNN — Analise-Funcional.md](<link> — analysis/RN-NNN — <título>/)
-- [RN-NNN — <título> — Feature.md](<link> — delivery/<grupo>/)
+## References
+- [RN-NNN — Analise-Funcional.md](<link> — analysis/RN-NNN — <title>/)
+- [RN-NNN — <title> — Feature.md](<link> — delivery/<group>/)
 - [API_CONTRACTS.md](<link>)
 - [UI_SPEC.md](<link>)
 - [DATA_MODEL.md](<link>)
 
-## Especificação completa
-Ver `RN-NNN — Analise-Tecnica.md` na pasta de análise e artefatos em `<modulo>/<projeto>/`
+## Full specification
+See `RN-NNN — Analise-Tecnica.md` in the analysis folder and artifacts in `<module>/<project>/`
 ```

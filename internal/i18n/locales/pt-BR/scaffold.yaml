@@ -1,0 +1,20 @@
+# catálogo do domínio scaffold - populado pelo batch i18n do scaffold (G2e2)
+# CONTEÚDO de arquivos scaffoldados (stubs REQUIREMENTS/DECISIONS/INDEX)
+# permanece pt por design: é convenção de artefato do workspace (pt em disco),
+# não saída do CLI. Aqui só mensagens de erro/saída do CLI.
+scaffold.flags_exclusive: "flags --org e --into são exclusivas"
+scaffold.invalid_path: "caminho inválido"
+scaffold.into_needs_name: "--into exige o nome do produto: golmet init <produto> --into <container>"
+scaffold.invalid_container: "container inválido"
+scaffold.container_not_found: "container não encontrado: %s"
+scaffold.not_a_dir: "%s existe e não é uma pasta"
+scaffold.home_guard: "raiz %s é o HOME do operador — o init nunca cria no home (a instalação global do kit vive em ~/.golmet/); rode o init dentro de uma subpasta"
+scaffold.mkdir_failed: "erro ao criar a pasta: %s"
+scaffold.write_failed: "erro de escrita: %s"
+scaffold.container_no_yaml: "container sem golmet.yaml em %s"
+scaffold.container_yaml_unreadable: "golmet.yaml do container ilegível (%s): %v"
+scaffold.container_yaml_unreadable_short: "golmet.yaml do container ilegível: %v"
+scaffold.container_no_format: "golmet.yaml do container sem format (DEVE ser 1)"
+scaffold.format_unsupported: "formato %s não suportado — este kit suporta format: 1 (§12)"
+scaffold.not_container: "%s não é um container (container: true ausente no golmet.yaml)"
+scaffold.products_update_failed: "falha ao atualizar products do container"

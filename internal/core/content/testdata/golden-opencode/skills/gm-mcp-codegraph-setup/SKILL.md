@@ -1,146 +1,146 @@
 ---
 name: gm-mcp-codegraph-setup
 description: >-
-   Wizard de configuração do MCP codebase-memory-mcp (DeusData — grafo de conhecimento de código via tree-sitter + Hybrid LSP) no OpenCode — detecta instalação existente (idempotente), baixa a release oficial com verificação OBRIGATÓRIA de supply-chain (SHA-256 do checksums.txt + gh attestation verify SLSA L3 + scan Windows Defender), configura MANUALMENTE no opencode.jsonc global (escopo corrente desta máquina — servidor agnóstico a repo, decisão do operador 2026-10-23; escopo de projeto só se pedido; install.ps1 NUNCA executado) e valida com smoke test. Use quando o usuário pedir "configurar MCP codegraph", "setup codebase-memory", "codegraph mcp", "grafo de código via MCP", "indexar repo no grafo" ou "codebase-memory-mcp".
+   MCP configuration wizard for codebase-memory-mcp (DeusData — code knowledge graph via tree-sitter + Hybrid LSP) in OpenCode — detects an existing installation (idempotent), downloads the official release with MANDATORY supply-chain verification (SHA-256 of checksums.txt + gh attestation verify SLSA L3 + Windows Defender scan), configures MANUALLY in the global opencode.jsonc (current scope of this machine — repo-agnostic server, operator decision 2026-10-23; project scope only if requested; install.ps1 NEVER executed) and validates with a smoke test. Use when the user asks for "configurar MCP codegraph", "setup codebase-memory", "codegraph mcp", "grafo de código via MCP", "indexar repo no grafo" or "codebase-memory-mcp".
 requires: [file, edit, glob, grep, shell, ask]
 ---
 
 
-# gm-mcp-codegraph-setup — Wizard de configuração do MCP codebase-memory-mcp
+# gm-mcp-codegraph-setup — codebase-memory-mcp MCP Setup Wizard
 
-Grafo de conhecimento de código via MCP (tree-sitter + Hybrid LSP, binário C
-único, MIT) para engenharia reversa assistida. **Postura adotada no workflow: o grafo
-é complemento determinístico do grep (P-01 da base reverse-engineering) — nunca
-substitui a matriz de padrões por stack.**
+Code knowledge graph via MCP (tree-sitter + Hybrid LSP, single C binary,
+MIT) for assisted reverse engineering. **Stance adopted in the workflow: the graph
+is a deterministic complement to grep (P-01 of the reverse-engineering base) — it never
+replaces the per-stack pattern matrix.**
 
-Fundação knowledge-first:
-`~/.config/opencode/knowledge/reverse-engineering/KNOWLEDGE.md` §"Ferramenta
-validada — codebase-memory-mcp (piloto 2026-10-23)" — leia essa seção antes de
-operar; ela contém os ganhos medidos e as limitações canônicas.
+Knowledge-first foundation:
+`~/.config/opencode/knowledge/reverse-engineering/KNOWLEDGE.md` §"Validated
+tool — codebase-memory-mcp (pilot 2026-10-23)" — read that section before
+operating; it contains the measured gains and the canonical limitations.
 
-- Repo canônico: **DeusData/codebase-memory-mcp** — NUNCA `elarsaks/` (espelho
-  com 0 stars; desconfiar de forks não oficiais).
-- Versão validada no piloto: **v0.12.1** (produto .NET do cliente: 5.832 nodes /
-  25.322 edges em 8,5s).
-- **`install.ps1` NUNCA é executado** — o installer escreve em configs de
-  agentes automaticamente (decisão de segurança do piloto). Config MCP manual
-  apenas.
-- Idempotente: segunda execução revalida e reporta "já configurado".
+- Canonical repo: **DeusData/codebase-memory-mcp** — NEVER `elarsaks/` (mirror
+  with 0 stars; distrust unofficial forks).
+- Version validated in the pilot: **v0.12.1** (client .NET product: 5,832 nodes /
+  25,322 edges in 8.5s).
+- **`install.ps1` is NEVER executed** — the installer writes to agent configs
+  automatically (security decision from the pilot). Manual MCP config
+  only.
+- Idempotent: a second run re-validates and reports "already configured".
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `~/.config/opencode/knowledge/reverse-engineering/KNOWLEDGE.md` — base do
-  domínio (versão >= 1.1.0; seção da ferramenta validada)
-- `%LOCALAPPDATA%\Programs\cbm\codebase-memory-mcp.exe` (Windows) ou
-  `~/.local/bin/codebase-memory-mcp` (Linux/Mac) — binário já instalado?
-- `~/.config/opencode/opencode.jsonc` (escopo corrente) ou
-  `.opencode/opencode.json` do projeto (se escopo projeto) — entrada
-  `mcp.codebase-memory-mcp` já existe?
-- Release latest do GitHub DeusData via `gh release view` (tag + assets)
+- `~/.config/opencode/knowledge/reverse-engineering/KNOWLEDGE.md` — domain
+  base (version >= 1.1.0; validated tool section)
+- `%LOCALAPPDATA%\Programs\cbm\codebase-memory-mcp.exe` (Windows) or
+  `~/.local/bin/codebase-memory-mcp` (Linux/Mac) — binary already installed?
+- `~/.config/opencode/opencode.jsonc` (current scope) or
+  the project's `.opencode/opencode.json` (if project scope) — entry
+  `mcp.codebase-memory-mcp` already exists?
+- Latest release from DeusData on GitHub via `gh release view` (tag + assets)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Bloco `mcp.codebase-memory-mcp` no `opencode.jsonc` global (escopo corrente)
-  ou no `.opencode/opencode.json` do projeto (se escopo projeto)
-- Binário em `%LOCALAPPDATA%\Programs\cbm\` (Windows) ou `~/.local/bin/`
+- `mcp.codebase-memory-mcp` block in the global `opencode.jsonc` (current scope)
+  or in the project's `.opencode/opencode.json` (if project scope)
+- Binary in `%LOCALAPPDATA%\Programs\cbm\` (Windows) or `~/.local/bin/`
   (Linux/Mac)
-- Cache derivado `~/.cache/codebase-memory-mcp/` — **contém o grafo do código
-  indexado (dado derivado do código do cliente — tratar sob LGPD; ver
+- Derived cache `~/.cache/codebase-memory-mcp/` — **contains the indexed code
+  graph (data derived from client code — treat under LGPD; see
   Uninstall)**
 
-## Nunca edita
+## Never edits
 
-- Qualquer outra coisa do config global `~/.config/opencode/opencode.jsonc`
-  (permission, plugins, demais servers) — edita SOMENTE o bloco
-  `mcp.codebase-memory-mcp`; escopo global só com decisão explícita do
-  operador (corrente nesta máquina desde 2026-10-23)
-- Entradas `mcp` de outros servers (azure-devops, playwright, figma, sqlite,
-  postgres) — edita SOMENTE o bloco `codebase-memory-mcp`
-- **Executa `install.ps1` do projeto — NUNCA** (escreve em configs de agentes
-  automaticamente)
-- Código de aplicações e artefatos de módulo workflow
-- `agents/*.md` — esta skill NÃO habilita permissão `mcp.*` em
-  `@gm-reverse-orchestrator` (tarefa separada do improver/builder)
+- Anything else in the global config `~/.config/opencode/opencode.jsonc`
+  (permission, plugins, other servers) — edits ONLY the block
+  `mcp.codebase-memory-mcp`; global scope only with an explicit operator
+  decision (current on this machine since 2026-10-23)
+- `mcp` entries of other servers (azure-devops, playwright, figma, sqlite,
+  postgres) — edits ONLY the `codebase-memory-mcp` block
+- **Runs the project's `install.ps1` — NEVER** (writes to agent configs
+  automatically)
+- Application code and workflow module artifacts
+- `agents/*.md` — this skill does NOT enable the `mcp.*` permission for
+  `@gm-reverse-orchestrator` (separate improver/builder task)
 - `evals/golden-human/`
 
-## 1. Pré-requisitos
+## 1. Prerequisites
 
-- **gh CLI autenticado** (release view + attestation verify)
-- **Windows amd64** ou Linux/Mac (arm64 → Casos de borda)
-- **Rede** para `github.com` (release, checksums, attestation)
-- **Reinício do OpenCode** após editar config — não é hot-reloaded
+- **gh CLI authenticated** (release view + attestation verify)
+- **Windows amd64** or Linux/Mac (arm64 → Edge cases)
+- **Network** to `github.com` (release, checksums, attestation)
+- **OpenCode restart** after editing config — it is not hot-reloaded
 
-## 2. Estado atual (idempotência)
+## 2. Current state (idempotency)
 
-**Passo 1 — binário:**
+**Step 1 — binary:**
 
 ```powershell
 Test-Path "$env:LOCALAPPDATA\Programs\cbm\codebase-memory-mcp.exe"
 # Linux/Mac: test -x ~/.local/bin/codebase-memory-mcp
 ```
 
-Binário presente → pular para o Passo 3 (revalidação de versão) e checar o
-Passo 4.
+Binary present → jump to Step 3 (version re-validation) and check
+Step 4.
 
-**Passo 2 — config:** o bloco `mcp.codebase-memory-mcp` já existe no
-`opencode.jsonc` global (escopo corrente) ou no `.opencode/opencode.json` do
-projeto (se escopo projeto) com `"enabled": true`?
+**Step 2 — config:** does the `mcp.codebase-memory-mcp` block already exist in
+the global `opencode.jsonc` (current scope) or in the project's
+`.opencode/opencode.json` (if project scope) with `"enabled": true`?
 
-- Binário + config OK → pular para o Passo 5 (smoke test) e reportar
-  "já configurado".
-- Ambos OK inclusive smoke test → encerrar com checklist preenchido.
+- Binary + config OK → jump to Step 5 (smoke test) and report
+  "already configured".
+- Both OK including smoke test → finish with the checklist filled in.
 
-## 3. Baixar e verificar supply-chain (OBRIGATÓRIO — modo erro strict)
+## 3. Download and verify the supply chain (MANDATORY — strict error mode)
 
-Se o binário não existir. Modo guiado — o operador executa; a skill sugere os
-comandos. **NUNCA extrair/instalar antes das 3 verificações verdes.**
+If the binary does not exist. Guided mode — the operator runs it; the skill
+suggests the commands. **NEVER extract/install before the 3 checks are green.**
 
 ```powershell
-# 1. Descobrir a release latest oficial (DeusData — NUNCA elarsaks)
+# 1. Discover the official latest release (DeusData — NEVER elarsaks)
 gh release view --repo DeusData/codebase-memory-mcp --json tagName,assets |
   ConvertFrom-Json
 
-# 2. Baixar asset + checksums para o Temp
+# 2. Download asset + checksums to Temp
 $dst = "$env:TEMP\cbm"
 New-Item -ItemType Directory -Force -Path $dst | Out-Null
-$tag = '<tag-da-release>'            # ex.: v0.12.1
-$asset = '<codebase-memory-mcp_windows_amd64.zip>'   # nome exato do asset
+$tag = '<release-tag>'            # e.g. v0.12.1
+$asset = '<codebase-memory-mcp_windows_amd64.zip>'   # exact asset name
 $base = "https://github.com/DeusData/codebase-memory-mcp/releases/download/$tag"
 Invoke-WebRequest "$base/$asset" -OutFile "$dst\$asset"
 Invoke-WebRequest "$base/checksums.txt" -OutFile "$dst\checksums.txt"
 
-# 3a. SHA-256 vs checksums.txt — mismatch = ABORTAR
+# 3a. SHA-256 vs checksums.txt — mismatch = ABORT
 $expected = (Get-Content "$dst\checksums.txt" |
   Select-String [regex]::Escape($asset)).Line.Split(' ')[0]
 $actual = (Get-FileHash "$dst\$asset" -Algorithm SHA256).Hash.ToLower()
-if ($expected.ToLower() -ne $actual) { throw 'SHA256 mismatch — NÃO instalar.' }
+if ($expected.ToLower() -ne $actual) { throw 'SHA256 mismatch — do NOT install.' }
 
-# 3b. Attestation SLSA — falha = ABORTAR
+# 3b. SLSA attestation — failure = ABORT
 gh attestation verify "$dst\$asset" `
   --repo DeusData/codebase-memory-mcp `
   --signer-workflow "DeusData/codebase-memory-mcp/.github/workflows/_build.yml"
 
-# 3c. Windows Defender — detecção = ABORTAR
+# 3c. Windows Defender — detection = ABORT
 & "$env:ProgramData\Microsoft\Windows Defender\Platforms\*\MpCmdRun.exe" `
   -Scan -ScanType 3 -File "$dst\$asset"
 
-# 4. Só agora extrair e instalar
+# 4. Only now extract and install
 $ins = "$env:LOCALAPPDATA\Programs\cbm"
 New-Item -ItemType Directory -Force -Path $ins | Out-Null
 Expand-Archive "$dst\$asset" -DestinationPath $ins -Force
 Test-Path "$ins\codebase-memory-mcp.exe"
-# Linux/Mac: extrair tar.gz para ~/.local/bin/ e chmod +x
+# Linux/Mac: extract tar.gz to ~/.local/bin/ and chmod +x
 ```
 
-**Qualquer falha nas 3 verificações (hash, attestation, Defender) = ABORTAR**
-com instrução explícita de NÃO prosseguir (ver Modo de erro).
+**Any failure in the 3 checks (hash, attestation, Defender) = ABORT**
+with an explicit instruction NOT to proceed (see Error mode).
 
-> ⚠️ `install.ps1` do zip: NÃO executar — extrair apenas o binário.
+> ⚠️ `install.ps1` in the zip: do NOT run it — extract only the binary.
 
-## 4. Config MCP (escopo global — corrente)
+## 4. MCP config (global scope — current)
 
-Adicione o bloco `codebase-memory-mcp` dentro de `"mcp"` no
-`~/.config/opencode/opencode.jsonc` global:
+Add the `codebase-memory-mcp` block inside `"mcp"` in the
+global `~/.config/opencode/opencode.jsonc`:
 
 ```json
 {
@@ -154,160 +154,163 @@ Adicione o bloco `codebase-memory-mcp` dentro de `"mcp"` no
 }
 ```
 
-- **Escopo global é o corrente nesta máquina** (decisão explícita do operador
-  em 2026-10-23): o servidor é agnóstico a repo (indexa qualquer `repo_path`
-  via tools) e o `@gm-reverse-orchestrator` opera sobre N repos de produto;
-  custo aceito: tools MCP em toda sessão.
-- **Em máquinas/escopos novos:** perguntar — global = recomendado p/ workflow-doc;
-  projeto (`.opencode/opencode.json` do alvo, mesmo bloco JSON acima) = uso
-  restrito. Nunca tocar em outros blocos do config.
-- Backslashes escapados (`\\`) no JSON; colar o path real do binário.
-- Editar APENAS o bloco `codebase-memory-mcp` — demais servers intactos.
-- **Reinício do OpenCode** para as tools `codebase-memory-mcp_*` aparecerem.
+- **Global scope is the current one on this machine** (explicit operator
+  decision on 2026-10-23): the server is repo-agnostic (indexes any
+  `repo_path` via tools) and `@gm-reverse-orchestrator` operates over N
+  product repos; accepted cost: MCP tools in every session.
+- **On new machines/scopes:** ask — global = recommended for workflow
+  docs; project (`.opencode/opencode.json` of the target, same JSON block
+  above) = restricted use. Never touch other config blocks.
+- Escaped backslashes (`\\`) in JSON; paste the binary's real path.
+- Edit ONLY the `codebase-memory-mcp` block — other servers untouched.
+- **OpenCode restart** for the `codebase-memory-mcp_*` tools to appear.
 
 ## 5. Smoke test
 
-Após reiniciar o OpenCode, com as tools MCP no catálogo:
+After restarting OpenCode, with the MCP tools in the catalog:
 
-1. `list_projects` — handshake vivo do server.
-2. `index_repository` com `repo_path` **absoluto** de um repo pequeno (ou o
-   repo do operador, com aviso de que o grafo do código indexado fica em
+1. `list_projects` — live server handshake.
+2. `index_repository` with an **absolute** `repo_path` of a small repo (or
+   the operator's repo, with a warning that the indexed code graph lands in
    `~/.cache/codebase-memory-mcp/` — LGPD).
-3. `search_graph` com `name_pattern` regex simples (ex.: `.*Configuration.*`)
-   e `limit` pequeno — confirmar que devolve nodes com arquivo + linhas.
+3. `search_graph` with a simple `name_pattern` regex (e.g. `.*Configuration.*`)
+   and a small `limit` — confirm it returns nodes with file + lines.
 
-Resposta com nodes e metadados = smoke test OK. Falha → tabela de
-Troubleshooting (CLI como fallback de diagnóstico — §6).
+A response with nodes and metadata = smoke test OK. Failure →
+Troubleshooting table (CLI as the diagnostic fallback — §6).
 
-## 6. Comandos de operação — fallback CLI (pré-restart/troubleshooting)
+## 6. Operation commands — CLI fallback (pre-restart/troubleshooting)
 
-Uso primário = tools MCP (§5). A CLI abaixo serve para diagnóstico quando o
-MCP falha e para smoke test pré-restart. Regras — economizam troubleshooting:
+Primary usage = MCP tools (§5). The CLI below serves for diagnostics when
+MCP fails and for the pre-restart smoke test. Rules — they save
+troubleshooting time:
 
-| Regra | Detalhe |
+| Rule | Detail |
 |-------|---------|
-| **Sempre `--args-file <path.json>`** | JSON inline é frágil no PowerShell — gravar args num `.json` no Temp e passar o path |
-| **Exit code 1 mesmo em sucesso** | Comportamento cosmético da CLI — NÃO é falha; validar pelo stdout/JSON |
-| **Filtrar stderr** | `2>$null` — suprime warning de allocator no stderr |
+| **Always `--args-file <path.json>`** | Inline JSON is fragile in PowerShell — write the args to a `.json` in Temp and pass the path |
+| **Exit code 1 even on success** | Cosmetic CLI behavior — NOT a failure; validate via stdout/JSON |
+| **Filter stderr** | `2>$null` — suppresses the allocator warning on stderr |
 
 ```powershell
-# Padrão de invocação via CLI
-@{ repo_path = 'C:\Users\<user>\...\repo-alvo' } | ConvertTo-Json |
+# CLI invocation pattern
+@{ repo_path = 'C:\Users\<user>\...\target-repo' } | ConvertTo-Json |
   Set-Content "$env:TEMP\cbm-args.json" -Encoding ASCII
 & "$env:LOCALAPPDATA\Programs\cbm\codebase-memory-mcp.exe" `
   --tool index_repository --args-file "$env:TEMP\cbm-args.json" 2>$null
 ```
 
-Flags relevantes:
+Relevant flags:
 
-| Tool | Args | Notas |
+| Tool | Args | Notes |
 |------|------|-------|
-| `index_repository` | `repo_path` (absoluto) | Indexa o repo no grafo |
-| `search_graph` | `name_pattern` (regex), `label`, `limit` | Busca nodes — ex.: `*Configuration*` listou 19 configs EF com arquivo+linhas em 1 query |
-| `trace_path` | `function_name`, `direction` (callers/callees), `depth` (1–5) | Call chains multi-arquivo — 47 callers rastreados com hop-distance no piloto; grep não resolve isso |
-| `get_architecture` | `aspects`: `clusters`, `boundaries`, `layers`, `routes` | Clusters Louvain + boundaries por fan-in/fan-out real (confirma arquitetura por call graph, não por pastas — P-07) |
-| `list_projects` | — | Projetos indexados |
-| `delete_project` | project | Remove o grafo de um repo |
+| `index_repository` | `repo_path` (absolute) | Indexes the repo into the graph |
+| `search_graph` | `name_pattern` (regex), `label`, `limit` | Searches nodes — e.g. `*Configuration*` listed 19 EF configs with file+lines in 1 query |
+| `trace_path` | `function_name`, `direction` (callers/callees), `depth` (1–5) | Multi-file call chains — 47 callers traced with hop-distance in the pilot; grep cannot do that |
+| `get_architecture` | `aspects`: `clusters`, `boundaries`, `layers`, `routes` | Louvain clusters + boundaries by real fan-in/fan-out (confirms architecture by call graph, not by folders — P-07) |
+| `list_projects` | — | Indexed projects |
+| `delete_project` | project | Removes a repo's graph |
 
-Labels úteis: `Class`, `Method`, `Function`, `Route`, `File`, `Folder`,
+Useful labels: `Class`, `Method`, `Function`, `Route`, `File`, `Folder`,
 `Module`.
 
-## 7. Relatar estado final
+## 7. Report final state
 
-Checklist de fechamento do wizard:
+Wizard closing checklist:
 
-- [ ] Binário em `%LOCALAPPDATA%\Programs\cbm\` — supply-chain verificado
-      (SHA-256 ✓ · attestation SLSA ✓ · Defender ✓)
-- [ ] Bloco `mcp.codebase-memory-mcp` no escopo decidido (global:
-      `opencode.jsonc` · projeto: `.opencode/opencode.json`) — demais servers
-      e blocos intactos
-- [ ] `install.ps1` NÃO executado
+- [ ] Binary in `%LOCALAPPDATA%\Programs\cbm\` — supply chain verified
+      (SHA-256 ✓ · SLSA attestation ✓ · Defender ✓)
+- [ ] `mcp.codebase-memory-mcp` block in the chosen scope (global:
+      `opencode.jsonc` · project: `.opencode/opencode.json`) — other servers
+      and blocks untouched
+- [ ] `install.ps1` NOT executed
 - [ ] Smoke test OK (`list_projects` → `index_repository` → `search_graph`)
-- [ ] Operador ciente: cache `~/.cache/codebase-memory-mcp/` contém grafo do
-      código indexado (LGPD)
-- [ ] **Reinício do OpenCode pendente?** — config não é hot-reloaded
+- [ ] Operator aware: cache `~/.cache/codebase-memory-mcp/` contains the
+      indexed code graph (LGPD)
+- [ ] **OpenCode restart pending?** — config is not hot-reloaded
 
-## Limitação declarada (consultar antes de operar)
+## Declared limitation (consult before operating)
 
-- Nodes `Route` **não capturam atributos ASP.NET** (`[HttpGet]`, `[Route]`) —
-  para **inventário de endpoints**, continuar com matriz de grep por stack
-  (Fatia 3 do gm-reverse-orchestrator); o grafo entra como complemento nas
-  **call chains** dos handlers (`trace_path`).
-- Grafo é complemento do grep (P-01) — nunca fonte primária de evidência;
-  citações continuam ancoradas em arquivo+linha (P-02).
+- `Route` nodes **do not capture ASP.NET attributes** (`[HttpGet]`, `[Route]`) —
+  for **endpoint inventory**, keep the per-stack grep matrix
+  (Slice 3 of gm-reverse-orchestrator); the graph comes in as a complement for
+  handler **call chains** (`trace_path`).
+- The graph is a complement to grep (P-01) — never the primary source of
+  evidence; citations remain anchored to file+line (P-02).
 
-## Ferramentas disponíveis
+## Available tools
 
-| Tool | Uso | Exemplo |
+| Tool | Usage | Example |
 |------|-----|---------|
-| `index_repository` | Indexa repo no grafo | `{ repo_path: "C:\\...\\repo" }` |
-| `search_graph` | Busca nodes (regex/label) | `{ name_pattern: ".*Config.*", limit: 20 }` |
+| `index_repository` | Indexes a repo into the graph | `{ repo_path: "C:\\...\\repo" }` |
+| `search_graph` | Searches nodes (regex/label) | `{ name_pattern: ".*Config.*", limit: 20 }` |
 | `trace_path` | Call chains (callers/callees) | `{ function_name: "X", depth: 3 }` |
 | `get_architecture` | Clusters/boundaries/layers/routes | `{ aspects: ["clusters","boundaries"] }` |
-| `list_projects` | Projetos indexados | `{}` |
-| `delete_project` | Remove grafo de um projeto | `{ project: "<nome>" }` |
+| `list_projects` | Indexed projects | `{}` |
+| `delete_project` | Removes a project's graph | `{ project: "<name>" }` |
 
 ## Uninstall
 
-1. Remover o bloco `mcp.codebase-memory-mcp` do config onde foi gravado
-   (global: `~/.config/opencode/opencode.jsonc` · projeto:
+1. Remove the `mcp.codebase-memory-mcp` block from the config where it was
+   written (global: `~/.config/opencode/opencode.jsonc` · project:
    `.opencode/opencode.json`).
-2. Remover o binário (`%LOCALAPPDATA%\Programs\cbm\` ou `~/.local/bin/`).
-3. Remover `~/.cache/codebase-memory-mcp/` — **LGPD: o cache contém o grafo do
-   código indexado (dado derivado do código do cliente)**; remover em
-   desinstalação, troca de máquina ou encerramento de contrato.
-4. Reiniciar o OpenCode.
+2. Remove the binary (`%LOCALAPPDATA%\Programs\cbm\` or `~/.local/bin/`).
+3. Remove `~/.cache/codebase-memory-mcp/` — **LGPD: the cache contains the
+   indexed code graph (data derived from client code)**; remove on
+   uninstall, machine change or contract termination.
+4. Restart OpenCode.
 
 ## Troubleshooting
 
-| Erro | Causa | Solução |
+| Error | Cause | Solution |
 |------|-------|---------|
-| CLI sai com **exit code 1** em operação bem-sucedida | Comportamento cosmético conhecido | NÃO é falha — validar pelo JSON no stdout |
-| Erro de parsing de JSON no PowerShell | JSON inline no comando | Sempre `--args-file <path.json>` (Passo 6) |
-| Warning ruidoso no stderr | Allocator do binário | Filtrar com `2>$null` |
-| Tools MCP não aparecem | Config não carregada / sem reinício | Conferir bloco no `opencode.jsonc` global (ou `.opencode/opencode.json`) e reiniciar |
-| `gh attestation verify` falha | Asset de mirror/fork ou release não oficial | ABORTAR — usar somente repo DeusData; nunca `elarsaks/` |
-| `SHA256 mismatch` | Download corrompido ou asset errado | Baixar novamente; conferir asset e arquitetura |
-| `search_graph` vazio | Repo não indexado ou pattern não casa | Rodar `index_repository` antes; testar regex mais ampla |
-| Inventário de endpoints incompleto via grafo | Limitação `Route`/atributos ASP.NET | Usar grep para endpoints; grafo só para call chains |
-| Indexação lenta em repo grande | Tamanho do repo | Esperar (piloto: 5,8k nodes/25,3k edges em 8,5s em .NET médio); evitar re-indexar a cada sessão |
+| CLI exits with **exit code 1** on a successful operation | Known cosmetic behavior | NOT a failure — validate via the JSON on stdout |
+| JSON parsing error in PowerShell | Inline JSON in the command | Always `--args-file <path.json>` (Step 6) |
+| Noisy warning on stderr | Binary allocator | Filter with `2>$null` |
+| MCP tools do not appear | Config not loaded / no restart | Check the block in the global `opencode.jsonc` (or `.opencode/opencode.json`) and restart |
+| `gh attestation verify` fails | Asset from a mirror/fork or unofficial release | ABORT — use only the DeusData repo; never `elarsaks/` |
+| `SHA256 mismatch` | Corrupted download or wrong asset | Download again; check the asset and architecture |
+| Empty `search_graph` | Repo not indexed or pattern does not match | Run `index_repository` first; try a broader regex |
+| Incomplete endpoint inventory via the graph | `Route`/ASP.NET attribute limitation | Use grep for endpoints; the graph only for call chains |
+| Slow indexing on a large repo | Repo size | Wait (pilot: 5.8k nodes/25.3k edges in 8.5s on a medium .NET repo); avoid re-indexing every session |
 
-## Modo de erro
+## Error mode
 
-- **Qualquer falha na verificação de supply-chain (SHA-256, attestation,
-  Defender): ABORTAR com instrução explícita de NÃO instalar/prosseguir** —
-  sugerir download manual + conferência e retomar o wizard só com as 3
-  verificações verdes.
-- **`install.ps1` presente no zip: NÃO executar** — extrair apenas o binário.
-- **Config com JSON inválido (global ou projeto): abortar e reportar** — nunca
-  reescrever o config por conta própria.
-- **Bloco `codebase-memory-mcp` já existente:** idempotente — confirmar path e
-  `enabled`; nunca duplicar a entrada.
-- **Repositório alvo não é do cliente/no escopo: pedir confirmação** antes de
-  indexar (o cache passa a conter o grafo daquele código).
+- **Any supply-chain verification failure (SHA-256, attestation,
+  Defender): ABORT with an explicit instruction NOT to install/proceed** —
+  suggest manual download + verification and resume the wizard only with
+  the 3 checks green.
+- **`install.ps1` present in the zip: do NOT run it** — extract only the
+  binary.
+- **Config with invalid JSON (global or project): abort and report** —
+  never rewrite the config on your own.
+- **`codebase-memory-mcp` block already present:** idempotent — confirm the
+  path and `enabled`; never duplicate the entry.
+- **Target repository is not the client's/out of scope: ask for
+  confirmation** before indexing (the cache will then contain the graph of
+  that code).
 
-## Casos de borda
+## Edge cases
 
-- **Binário já instalado (piloto):** detectar e reportar "já configurado" —
-  revalidar versão vs latest; nunca sobrescrever sem confirmação explícita.
-- **Linux/Mac:** binário em `~/.local/bin/codebase-memory-mcp` (`chmod +x`);
-  mesmo supply-chain (checksums + attestation; Defender não se aplica).
-- **Windows ARM64:** conferir se a release publica asset arm64; se não,
-  informar indisponibilidade — não usar asset amd64.
-- **Escopo não decidido / máquina nova:** perguntar (IMP-043) — avisar do custo
-  de contexto em todas as sessões e do cache de código do cliente; só
-  configurar global após confirmação explícita (nesta máquina: corrente desde
+- **Binary already installed (pilot):** detect and report "already
+  configured" — re-validate the version vs latest; never overwrite without
+  explicit confirmation.
+- **Linux/Mac:** binary in `~/.local/bin/codebase-memory-mcp` (`chmod +x`);
+  same supply chain (checksums + attestation; Defender does not apply).
+- **Windows ARM64:** check whether the release publishes an arm64 asset;
+  if not, report unavailability — do not use the amd64 asset.
+- **Scope not decided / new machine:** ask (IMP-043) — warn about the
+  context cost in every session and the client-code cache; only configure
+  globally after explicit confirmation (on this machine: current since
   2026-10-23).
-- **Múltiplos projetos no escopo projeto:** uma entrada MCP por projeto
-  apontando para o MESMO binário — não duplicar binário (no escopo global, uma
-  entrada única serve todos).
-- **Repo indexado ficou stale:** re-executar `index_repository` após mudanças
-  grandes de código; `delete_project` antes se o index antigo não for mais
-  necessário.
-- **Ambiente sem `gh`:** attestation verify é obrigatório — sem gh, instruir
-  instalação/autenticação (gm-gh-setup) ou download manual com conferência
-  manual de hash; nunca pular a verificação.
+- **Multiple projects in project scope:** one MCP entry per project
+  pointing to the SAME binary — do not duplicate the binary (in global
+  scope, a single entry serves all).
+- **Indexed repo went stale:** re-run `index_repository` after large code
+  changes; `delete_project` first if the old index is no longer needed.
+- **Environment without `gh`:** attestation verify is mandatory — without
+  gh, instruct installation/authentication (gm-gh-setup) or manual
+  download with manual hash verification; never skip the check.
 
-## Formato de commit sugerido
+## Suggested commit format
 
-`feat(skills): add gm-mcp-codegraph-setup (codegraph MCP — piloto v0.12.1)`
+`feat(skills): add gm-mcp-codegraph-setup (codegraph MCP — pilot v0.12.1)`

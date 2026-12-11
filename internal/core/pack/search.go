@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // Descoberta descentralizada de packs: não há registry central. Packs
@@ -85,7 +87,7 @@ func ghAuthToken() (string, error) {
 type rateLimitError struct{ code int }
 
 func (e *rateLimitError) Error() string {
-	return fmt.Sprintf("rate limit do GitHub atingido (HTTP %d)", e.code)
+	return i18n.T("pack.rate_limit", e.code)
 }
 
 type searchRepo struct {
@@ -121,14 +123,14 @@ func Search(term string, opts PackSearchOptions) ([]RepoResult, error) {
 	}
 	token, terr := opts.GHToken()
 	if terr != nil || token == "" {
-		return nil, fmt.Errorf("%w — dica: autentique o CLI gh (gh auth login) para cota maior da Search API", err)
+		return nil, fmt.Errorf(i18n.T("pack.rate_limit_hint_gh"), err)
 	}
 	results, err = searchOnce(term, opts, "Bearer "+token)
 	if err == nil {
 		return results, nil
 	}
 	if errors.As(err, &rl) {
-		return nil, fmt.Errorf("%w — o token do gh também esgotou a cota; tente novamente mais tarde", err)
+		return nil, fmt.Errorf(i18n.T("pack.rate_limit_token_exhausted"), err)
 	}
 	return nil, err
 }
@@ -158,9 +160,9 @@ func searchOnce(term string, opts PackSearchOptions, auth string) ([]RepoResult,
 	if err != nil {
 		var ne net.Error
 		if errors.As(err, &ne) && ne.Timeout() {
-			return nil, fmt.Errorf("timeout na consulta ao GitHub (%s)", opts.HTTPClient.Timeout)
+			return nil, fmt.Errorf(i18n.T("pack.github_timeout"), opts.HTTPClient.Timeout)
 		}
-		return nil, fmt.Errorf("falha na consulta ao GitHub: %s", firstLine(err.Error()))
+		return nil, fmt.Errorf(i18n.T("pack.github_request_failed"), firstLine(err.Error()))
 	}
 	defer resp.Body.Close()
 	switch {
@@ -172,7 +174,7 @@ func searchOnce(term string, opts PackSearchOptions, auth string) ([]RepoResult,
 	}
 	var payload searchResponse
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
-		return nil, fmt.Errorf("resposta ilegível do GitHub: %s", firstLine(err.Error()))
+		return nil, fmt.Errorf(i18n.T("pack.github_bad_response"), firstLine(err.Error()))
 	}
 	results := make([]RepoResult, 0, len(payload.Items))
 	for _, item := range payload.Items {
@@ -205,7 +207,7 @@ func searchOnce(term string, opts PackSearchOptions, auth string) ([]RepoResult,
 // pack add. A coluna de estrelas é alinhada pelo maior count.
 func RenderSearchResults(w io.Writer, results []RepoResult) {
 	if len(results) == 0 {
-		fmt.Fprintln(w, "nenhum pack encontrado no tópico "+SearchTopic)
+		fmt.Fprintln(w, i18n.T("pack.search_no_results", SearchTopic))
 		return
 	}
 	width := 0
@@ -218,12 +220,12 @@ func RenderSearchResults(w io.Writer, results []RepoResult) {
 		name, owner := splitFullName(r.FullName)
 		date := formatDate(r.PushedAt)
 		if r.Description == "" {
-			fmt.Fprintf(w, "%s@%s — ★%*d (atualizado %s)\n", name, owner, width, r.Stars, date)
+			fmt.Fprint(w, i18n.T("pack.search_line_no_desc", name, owner, width, r.Stars, date))
 			continue
 		}
-		fmt.Fprintf(w, "%s@%s — ★%*d — %s (atualizado %s)\n", name, owner, width, r.Stars, r.Description, date)
+		fmt.Fprint(w, i18n.T("pack.search_line", name, owner, width, r.Stars, r.Description, date))
 	}
-	fmt.Fprintln(w, "dica: golmet pack add https://github.com/<owner>/<repo> --engine <id>")
+	fmt.Fprintln(w, i18n.T("pack.search_hint"))
 }
 
 // splitFullName deriva nome e owner de "owner/name"; sem o separador, o

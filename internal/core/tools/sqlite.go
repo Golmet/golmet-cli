@@ -11,6 +11,7 @@ package tools
 import (
 	"archive/zip"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -18,6 +19,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 const (
@@ -63,7 +66,7 @@ func (o *SqliteOptions) fill() error {
 		if lad == "" {
 			home, err := os.UserHomeDir()
 			if err != nil {
-				return fmt.Errorf("sem HOME/LOCALAPPDATA para o destino do tool: %w", err)
+				return fmt.Errorf(i18n.T("tools.sqlite_no_home"), err)
 			}
 			lad = filepath.Join(home, "AppData", "Local")
 		}
@@ -103,17 +106,17 @@ func InstallSqlite(ctx context.Context, opt SqliteOptions) (*SqliteReport, error
 	// 1. download do asset + checksums.txt para temp
 	tmp, err := os.MkdirTemp("", "golmet-sqlite-")
 	if err != nil {
-		return nil, fmt.Errorf("falha ao criar o temp de download: %w", err)
+		return nil, fmt.Errorf(i18n.T("tools.temp_failed"), err)
 	}
 	defer os.RemoveAll(tmp)
 	assetPath := filepath.Join(tmp, assetName)
 	checksumsPath := filepath.Join(tmp, "checksums.txt")
 	base := strings.TrimRight(opt.BaseURL, "/")
 	if err := download(ctx, client, base+"/"+assetName, assetPath); err != nil {
-		return nil, fmt.Errorf("download do asset falhou — verifique conectividade ou instale manualmente em %s (release %s): %w", opt.DestDir, SqliteVersion, err)
+		return nil, fmt.Errorf(i18n.T("tools.sqlite_asset_download_failed", opt.DestDir, SqliteVersion), err)
 	}
 	if err := download(ctx, client, base+"/checksums.txt", checksumsPath); err != nil {
-		return nil, fmt.Errorf("download do checksums.txt falhou — release %s: %w", SqliteVersion, err)
+		return nil, fmt.Errorf(i18n.T("tools.sqlite_checksums_download_failed", SqliteVersion), err)
 	}
 
 	// 2. SHA-256 vs checksums.txt — divergência = FALHA FECHADA
@@ -131,14 +134,14 @@ func InstallSqlite(ctx context.Context, opt SqliteOptions) (*SqliteReport, error
 		Version:     SqliteVersion,
 		SHA256:      sum,
 		Bytes:       size,
-		Attestation: "skipped (release sem attestation SLSA — verificação por SHA-256 do checksums.txt)",
+		Attestation: i18n.T("tools.sqlite_attestation_skipped"),
 	}
 	rep.Warnings = append(rep.Warnings,
-		"release do rusq/mcp-sqlite sem attestation SLSA — integridade garantida pelo SHA-256 do checksums.txt oficial")
+		i18n.T("tools.sqlite_no_attestation_warning"))
 
 	// 4. extrair apenas o binário para o destino
 	if err := os.MkdirAll(opt.DestDir, 0o755); err != nil {
-		return nil, fmt.Errorf("falha ao criar o destino %s: %w", opt.DestDir, err)
+		return nil, fmt.Errorf(i18n.T("tools.mkdir_failed"), opt.DestDir, err)
 	}
 	target := filepath.Join(opt.DestDir, SqliteBinaryName())
 	data, err := readZipEntry(assetPath, SqliteBinaryName())
@@ -146,7 +149,7 @@ func InstallSqlite(ctx context.Context, opt SqliteOptions) (*SqliteReport, error
 		return nil, err
 	}
 	if err := os.WriteFile(target, data, 0o755); err != nil {
-		return nil, fmt.Errorf("falha ao instalar o binário em %s: %w", target, err)
+		return nil, fmt.Errorf(i18n.T("tools.install_binary_failed"), target, err)
 	}
 	rep.Binary = target
 	return rep, nil
@@ -157,7 +160,7 @@ func InstallSqlite(ctx context.Context, opt SqliteOptions) (*SqliteReport, error
 func readZipEntry(path, name string) ([]byte, error) {
 	r, err := zip.OpenReader(path)
 	if err != nil {
-		return nil, fmt.Errorf("zip do asset ilegível: %w", err)
+		return nil, fmt.Errorf(i18n.T("tools.zip_unreadable"), err)
 	}
 	defer r.Close()
 	for _, f := range r.File {
@@ -166,10 +169,10 @@ func readZipEntry(path, name string) ([]byte, error) {
 		}
 		rc, err := f.Open()
 		if err != nil {
-			return nil, fmt.Errorf("entrada %s ilegível: %w", f.Name, err)
+			return nil, fmt.Errorf(i18n.T("tools.zip_entry_unreadable", f.Name), err)
 		}
 		defer rc.Close()
 		return io.ReadAll(rc)
 	}
-	return nil, fmt.Errorf("binário %s não encontrado dentro do asset zip", name)
+	return nil, errors.New(i18n.T("tools.binary_not_in_zip", name))
 }

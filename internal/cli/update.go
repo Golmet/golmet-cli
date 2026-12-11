@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -8,11 +9,12 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/content"
 	coreinstall "github.com/Golmet/golmet-cli/internal/core/install"
 	"github.com/Golmet/golmet-cli/internal/core/update"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"github.com/spf13/cobra"
 )
 
 // newUpdateCmd — golmet update [workspace] [--check] [--json] [--base]
-// Instala o subset BASE de skills na zona .golmet/ (DR-008) ou
+// Instala o subset minimum (BASE) de skills na zona .golmet/ (DR-008) ou
 // compara embutido vs instalado com --check (consulta, sem escrita).
 // FULL-aware: com perfil completo ativo num engine com skills nativas,
 // o subset BASE é SKIPADO (redundante) — --base força a instalação
@@ -24,7 +26,7 @@ func newUpdateCmd() *cobra.Command {
 	var engineID, workspace string
 	cmd := &cobra.Command{
 		Use:   "update [workspace]",
-		Short: "Instala o subset BASE de skills na zona .golmet/ (DR-008)",
+		Short: i18n.T("cli.update.short"),
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
@@ -38,10 +40,10 @@ func newUpdateCmd() *cobra.Command {
 			}
 			if full {
 				if check {
-					return fmt.Errorf("--check --full ainda não é suportado; use 'golmet update --full --engine %s' para materializar", engineID)
+					return fmt.Errorf(i18n.T("cli.update.check_full_unsupported"), engineID)
 				}
 				if engineID == "" {
-					return fmt.Errorf("--full exige --engine (o perfil completo exige skills nativas — compatíveis: opencode, claude-code)")
+					return errors.New(i18n.T("cli.update.full_needs_engine"))
 				}
 				home, err := userHomeFn()
 				if err != nil {
@@ -50,7 +52,7 @@ func newUpdateCmd() *cobra.Command {
 				// fail-closed: o perfil completo exige engine com skills
 				// nativas — sem degradação silenciosa para a zona do workspace
 				if !coreinstall.EngineSupportsCompleto(engineID, home) {
-					return installExit(cmd, fmt.Errorf("o perfil completo exige engine com skills nativas — compatíveis: %s; para %s, use o perfil essencial",
+					return installExit(cmd, fmt.Errorf(i18n.T("cli.update.full_needs_native_skills"),
 						strings.Join(coreinstall.CompatibleEngineIDs(home), ", "), engineID))
 				}
 				ws := workspace
@@ -68,9 +70,9 @@ func newUpdateCmd() *cobra.Command {
 				if jsonOut {
 					return encodeJSON(cmd, rep)
 				}
-				fmt.Fprintf(out, "FULL embarcado %s — %d arquivo(s) escrito(s), %d conflito(s) preservado(s)\n", engineID, len(rep.Written), len(rep.Conflicts))
+				fmt.Fprintf(out, i18n.T("cli.update.full_done"), engineID, len(rep.Written), len(rep.Conflicts))
 				for _, p := range rep.Conflicts {
-					fmt.Fprintf(out, "  conflito preservado (customização local): %s\n", p)
+					fmt.Fprintf(out, i18n.T("cli.update.full_conflict"), p)
 				}
 				return nil
 			}
@@ -131,10 +133,10 @@ func newUpdateCmd() *cobra.Command {
 			if jsonOut {
 				return encodeJSON(cmd, rep)
 			}
-			fmt.Fprintf(out, "kit %s — %d skill(es) instalada(s) em %s/.golmet/skills (manifest atualizado)\n",
+			fmt.Fprintf(out, i18n.T("cli.update.installed"),
 				rep.KitVersion, rep.Installed, rep.Workspace)
 			for _, p := range rep.Preserved {
-				fmt.Fprintf(out, "  preservada (modificada localmente — DR-008): %s\n", p)
+				fmt.Fprintf(out, i18n.T("cli.update.preserved"), p)
 			}
 			// nota da override --base (coexistência/herança em org-repo)
 			for _, p := range fullProfiles {
@@ -143,13 +145,13 @@ func newUpdateCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&check, "check", false, "compara kit embutido vs instalado — sem escrita")
-	cmd.Flags().BoolVar(&jsonOut, "json", false, "saída estruturada (install report / check report)")
-	cmd.Flags().BoolVar(&full, "full", false, "atualiza/materializa o workflow FULL no config do engine (perfil completo — exige skills nativas)")
-	cmd.Flags().StringVar(&engineID, "engine", "", "engine do FULL (perfil completo — compatíveis: opencode | claude-code)")
-	cmd.Flags().StringVar(&workspace, "workspace", "", "workspace do kit (contexto da materialização; default: atual)")
-	cmd.Flags().BoolVar(&force, "force", false, "sobrescreve customizações locais no FULL")
-	cmd.Flags().BoolVar(&base, "base", false, "força a instalação do subset BASE mesmo com perfil FULL ativo (coexistência/herança em org-repo)")
+	cmd.Flags().BoolVar(&check, "check", false, i18n.T("cli.update.flag_check"))
+	cmd.Flags().BoolVar(&jsonOut, "json", false, i18n.T("cli.update.flag_json"))
+	cmd.Flags().BoolVar(&full, "full", false, i18n.T("cli.update.flag_full"))
+	cmd.Flags().StringVar(&engineID, "engine", "", i18n.T("cli.update.flag_engine"))
+	cmd.Flags().StringVar(&workspace, "workspace", "", i18n.T("cli.update.flag_workspace"))
+	cmd.Flags().BoolVar(&force, "force", false, i18n.T("cli.update.flag_force"))
+	cmd.Flags().BoolVar(&base, "base", false, i18n.T("cli.update.flag_base"))
 	return cmd
 }
 
@@ -162,14 +164,14 @@ type updateSkipReport struct {
 }
 
 func printUpdateCheck(w io.Writer, rep *update.CheckReport) {
-	fmt.Fprintf(w, "kit embutido: %s", rep.KitVersion)
+	fmt.Fprintf(w, i18n.T("cli.update.check_embedded"), rep.KitVersion)
 	if rep.NotInstalled {
-		fmt.Fprintf(w, " — zona .golmet/ sem skills instaladas\n")
+		fmt.Fprint(w, i18n.T("cli.update.check_zone_empty"))
 		printFullProfiles(w, rep.FullProfiles)
-		fmt.Fprintf(w, "  fix: rode 'golmet update'\n")
+		fmt.Fprint(w, i18n.T("cli.update.check_fix_hint"))
 		return
 	}
-	fmt.Fprintf(w, " | instalado: %s (%s)\n", rep.InstalledVersion, rep.InstalledAt)
+	fmt.Fprintf(w, i18n.T("cli.update.check_installed_inline"), rep.InstalledVersion, rep.InstalledAt)
 	printFullProfiles(w, rep.FullProfiles)
 	drift := false
 	report := func(label string, xs []string) {
@@ -178,13 +180,13 @@ func printUpdateCheck(w io.Writer, rep *update.CheckReport) {
 			fmt.Fprintf(w, "  %s: %s\n", label, strings.Join(xs, ", "))
 		}
 	}
-	report("faltantes", rep.Faltantes)
-	report("extras (fora do subset)", rep.Extras)
-	report("modificadas localmente", rep.Modificados)
+	report(i18n.T("cli.update.check_missing"), rep.Faltantes)
+	report(i18n.T("cli.update.check_extras"), rep.Extras)
+	report(i18n.T("cli.update.check_modified"), rep.Modificados)
 	if drift {
-		fmt.Fprintf(w, "  fix: rode 'golmet update' para reconciliar (modificadas são preservadas)\n")
+		fmt.Fprint(w, i18n.T("cli.update.check_fix"))
 	} else {
-		fmt.Fprintf(w, "  zona conforme ao subset embutido\n")
+		fmt.Fprint(w, i18n.T("cli.update.check_conform"))
 	}
 }
 
@@ -198,7 +200,7 @@ func printFullProfiles(w io.Writer, ps []update.FullProfileInfo) {
 
 func encodeJSON(cmd *cobra.Command, v any) error {
 	if err := newJSONEncoder(cmd.OutOrStdout()).Encode(v); err != nil {
-		fmt.Fprintln(cmd.ErrOrStderr(), "golmet: falha ao serializar JSON: "+err.Error())
+		fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.err.json_encode", err.Error()))
 		return exitError(2)
 	}
 	return nil
