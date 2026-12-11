@@ -98,4 +98,4 @@ verdade; o catálogo é só a conveniência do wizard.
 ## O que vem depois
 
 A Organização vazia não faz nada sozinha. O próximo passo é nascer dentro
-dela: [02 — criar o projeto]((02-projeto).pt-br.md).
+dela: [02 — criar o projeto](02-projeto.pt-br.md).

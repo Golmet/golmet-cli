@@ -47,4 +47,4 @@ by `golmet doctor`, does not block. **MAY** — optional, unchecked.
 
 **The normative contract is enforced by** `golmet validate` (H1-H10),
 `golmet doctor` (S1-S5) and `golmet lint` (L1-L14) — see
-[overview.md](overview.md) §6.
+[overview.md](concepts/overview.md) §6.

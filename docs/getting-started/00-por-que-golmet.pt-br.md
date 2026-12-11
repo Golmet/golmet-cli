@@ -61,4 +61,4 @@ A jornada continua nos próximos tutoriais:
 [02 — criar o projeto](02-projeto.pt-br.md) ·
 [03 — trabalhando com IA](03-trabalhando-com-ia.pt-br.md) ·
 [04 — o ciclo de uma feature](04-o-ciclo-de-uma-feature.pt-br.md) ·
-[05 — o que sobra no fim](05-maturidade-e-conhecimento.pt-br.md).
+[05 — o que sobra no fim](05-maturity-and-knowledge.pt-br.md).

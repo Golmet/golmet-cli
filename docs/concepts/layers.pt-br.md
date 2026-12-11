@@ -36,7 +36,7 @@ kit (o manifest de conteúdo e o personal.json); na **Organização
 `org-repo`**, é a zona de trabalho gitignored (checkpoints em `meetings/`,
 histórico em `migrations/`) — com a exceção versionada `.golmet/skills/`
 quando o essencial da org roda na raiz (ver
-[organization.md]((organization).pt-br.md)).
+[organization.md](organization.pt-br.md)).
 
 O que isso significa na prática do MeuApp: o produto não carrega zona
 própria — a zona é da MinhaOrganizacao. Se amanhã a org migrasse para

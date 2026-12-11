@@ -22,8 +22,8 @@ Never mix audiences: when the operator runs a command, the CLI is the surface; w
 > without this page (`internal/cli/docs_sync_test.go`). For the detailed
 > living contract, run `golmet <command> --help`.
 
-19 commands, one binary. The short table lives in the
-[README](../../README.md#commands); below, the per-command contract
+19 commands, one binary. The first commands, in order, are in the README's
+[Getting started](../../README.md#getting-started-5-minutes); below, the per-command contract
 (flags, inputs/outputs, exit codes):
 
 | Command | Contract |

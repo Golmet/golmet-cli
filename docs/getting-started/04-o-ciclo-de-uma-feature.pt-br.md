@@ -85,4 +85,4 @@ ninguém: está na RN-001, com a spec que a detalha, a feature que a
 implementou e o código que ela aponta.
 
 O fim da história de um projeto não é o lixo: é
-[05 — o que sobra no fim]((05-maturity-and-knowledge).pt-br.md).
+[05 — o que sobra no fim](05-maturity-and-knowledge.pt-br.md).

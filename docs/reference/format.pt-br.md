@@ -3,7 +3,7 @@
 
 # O FORMAT — a spec normativa
 
-O contrato completo do kit é o [FORMAT.md](../../FORMAT.md) (v1) — a
+O contrato completo do kit é o [FORMAT.md](../FORMAT.pt-br.md) (v1) — a
 fonte única da verdade: toda regra que os checks enforçam, o grammar das
 entidades, os dois níveis de enforcement (hard/soft) e as estruturas
 canônicas. **Esta página não duplica** — ela aponta.

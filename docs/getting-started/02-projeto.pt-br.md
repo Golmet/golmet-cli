@@ -85,4 +85,4 @@ pela frente (o mapa completo dos artefatos está em
 ## O que vem depois
 
 O workspace está pronto e vazio — vazio de propósito. A vida começa quando
-a IA entra: [03 — trabalhando com IA]((03-trabalhando-com-ia).pt-br.md).
+a IA entra: [03 — trabalhando com IA](03-trabalhando-com-ia.pt-br.md).
