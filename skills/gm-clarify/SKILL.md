@@ -78,8 +78,11 @@ Ex: C1(30) + C3(20) + C4(15) + C5(10) = 75/100.
 devolve o score, a classificação (>= 70 / < 70) e os critérios não
 atendidos. Envie também o `text` do item para a análise determinística
 (termos vagos com trecho citado, estrutura, singularidade, verificabilidade)
-como apoio ao julgamento dos critérios — a tool sugere, você decide. Use
-`compact=true` quando estiver economizando tokens. Tool indisponível (MCP
+como apoio ao julgamento dos critérios — a tool sugere, você decide. Modo:
+**normal** na primeira análise do item (o bloco deterministic apoia o
+julgamento e dá evidência para os follow-ups); **compact=true** na
+re-avaliação de item já conhecido (PEND revisitado) e em lotes — só o número
+para o checkpoint. Tool indisponível (MCP
 inativo): some manualmente pela tabela acima e siga o fluxo — declare no
 checkpoint que o cálculo foi manual.
 
