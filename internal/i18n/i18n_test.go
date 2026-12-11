@@ -14,10 +14,11 @@ import (
 	"testing"
 )
 
-// snapshot guarda locale/catálogos e restaura no cleanup — os testes mexem
-// em estado de pacote (explicit/current/catalogs); sem isso a ordem de
-// testes vazaria estado. Garante load() ANTES de capturar (senão o cleanup
-// restauraria o map nil pré-parse sobre os catálogos reais).
+// snapshot guarda locale/catálogos/estado de workspace e restaura no
+// cleanup — os testes mexem em estado de pacote (explicit/current/catalogs/
+// wsBase/wsCache); sem isso a ordem de testes vazaria estado. Garante
+// load() ANTES de capturar (senão o cleanup restauraria o map nil pré-parse
+// sobre os catálogos reais).
 func snapshot(t *testing.T) {
 	t.Helper()
 	load()
@@ -26,9 +27,19 @@ func snapshot(t *testing.T) {
 	mu.RUnlock()
 	saveCatalogs := catalogs
 	saveReference := reference
+	wsMu.Lock()
+	saveBase, saveBaseSet := wsBase, wsBaseSet
+	saveDefault, saveDefaultSet := wsDefault, wsDefaultSet
+	saveCache := wsCache
+	wsMu.Unlock()
 	t.Cleanup(func() {
 		catalogs = saveCatalogs
 		reference = saveReference
+		wsMu.Lock()
+		wsBase, wsBaseSet = saveBase, saveBaseSet
+		wsDefault, wsDefaultSet = saveDefault, saveDefaultSet
+		wsCache = saveCache
+		wsMu.Unlock()
 		mu.Lock()
 		explicit, current = saveExplicit, saveCurrent
 		mu.Unlock()
@@ -48,6 +59,9 @@ func clearLocaleEnv(t *testing.T) {
 func TestLocaleResolutionChain(t *testing.T) {
 	snapshot(t)
 	clearLocaleEnv(t)
+	// base neutra: o walk-up de workspace (golmet.yaml) não deve depender
+	// dos ancestrais do CWD de teste — determinismo em qualquer máquina.
+	SetBaseDir(t.TempDir())
 	mu.Lock()
 	explicit = false
 	mu.Unlock()

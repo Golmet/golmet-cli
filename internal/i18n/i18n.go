@@ -4,8 +4,10 @@
 // (locales/pt-BR.yaml).
 //
 // Cadeia de resolução do locale: SetLocale explícito > env GOLMET_LOCALE >
-// locale do OS (LC_ALL/LANG, prefixo de 2 letras) > en. Aliases normalizados
-// (pt/pt-BR/pt_BR → pt-BR); desconhecido → en.
+// golmet.yaml (i18n.locale — walk-up com herança a partir do dir base,
+// workspace.go, D1) > locale do OS (LC_ALL/LANG, prefixo de 2 letras) > en.
+// Aliases normalizados (pt/pt-BR/pt_BR → pt-BR); desconhecido → en
+// silencioso (D3 — nunca erro, nunca bloqueia).
 //
 // Fallback de key: locale ativo → EN (base canônica) → marcador visível
 // "??<key>??" em T / fallback explícito em TDefault — nunca panica.
@@ -226,9 +228,14 @@ func mergeExternalCatalogs() {
 func load() { loadOnce.Do(parseCatalogs) }
 
 // Reload força a recarga completa dos catálogos (embed + diretório externo
-// via env). Para testes e futuro reload de locale em runtime; chamador
-// único por design (startup CLI / testes — não à prova de T() concorrente).
+// via env) e limpa o cache de resolução de workspace (o disco pode ter
+// mudado — o walk-up re-resolve). Para testes e futuro reload de locale em
+// runtime; chamador único por design (startup CLI / testes — não à prova
+// de T() concorrente).
 func Reload() {
+	wsMu.Lock()
+	wsCache = map[string]WorkspaceI18n{}
+	wsMu.Unlock()
 	loadOnce = sync.Once{}
 	load()
 }
@@ -248,10 +255,16 @@ func normalize(l string) string {
 }
 
 // resolveDefault — locale sem SetLocale explícito: env GOLMET_LOCALE >
+// golmet.yaml (i18n.locale via walk-up do workspace — workspace.go; D1:
+// primeiro yaml com locale declarado vence, produto herda a org) >
 // OS (LC_ALL tem precedência sobre LANG; prefixo de 2 letras) > en.
+// Locale desconhecido — na env OU no yaml — → en silencioso (D3).
 func resolveDefault() string {
 	if v := strings.TrimSpace(os.Getenv(EnvLocale)); v != "" {
 		return normalize(v)
+	}
+	if w := workspaceI18n(); w.Locale != "" {
+		return normalize(w.Locale)
 	}
 	for _, k := range []string{"LC_ALL", "LANG"} {
 		if v := strings.TrimSpace(os.Getenv(k)); v != "" {
@@ -275,14 +288,19 @@ func SetLocale(l string) {
 }
 
 // Locale devolve o locale ativo normalizado: SetLocale explícito > env
-// GOLMET_LOCALE > OS (LC_ALL/LANG) > en.
+// GOLMET_LOCALE > golmet.yaml (i18n.locale, walk-up — workspace.go) >
+// OS (LC_ALL/LANG) > en. O lock é solto antes de resolveDefault: a
+// resolução pode ler o disco (walk-up) e não deve segurar o RLock; a
+// janela de corrida com SetLocale é a mesma já aceita da leitura de env.
 func Locale() string {
 	load()
 	mu.RLock()
-	defer mu.RUnlock()
 	if explicit {
-		return current
+		l := current
+		mu.RUnlock()
+		return l
 	}
+	mu.RUnlock()
 	return resolveDefault()
 }
 
