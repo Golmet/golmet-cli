@@ -151,7 +151,9 @@ func (r *Report) runEngineConfigContext(root string, opt Options) (*Report, erro
 	// máquina SEM o check compacto do engine-config — aqui ele é o corpo
 	// principal detalhado (addMachineChecks com EngineConfigRoot vazio o
 	// pula; compatibilidade total com a semântica existente do campo).
-	r.addMachineChecks(Options{Network: opt.Network, NoNetwork: opt.NoNetwork}, gitOK, nil)
+	// workspaceRoot vazio: o config não é workspace — o soft-check D3 do
+	// i18n.locale declarado não se aplica (não há workspace diagnosticado).
+	r.addMachineChecks(Options{Network: opt.Network, NoNetwork: opt.NoNetwork}, gitOK, nil, "")
 	r.runEngineConfig(root)
 	return r, nil
 }

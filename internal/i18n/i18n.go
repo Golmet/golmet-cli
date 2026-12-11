@@ -240,14 +240,26 @@ func Reload() {
 	load()
 }
 
-// normalize mapeia variantes de locale para os suportados: pt/pt-BR/pt_BR →
-// pt-BR; locale presente no catálogo (embedado ou externo) → sua chave
-// canônica; qualquer outra variante desconhecida → en (base canônica).
-func normalize(l string) string {
+// CanonicalLocale devolve a forma canônica de l como CHAVE de catálogo
+// (mesma normalização do normalize: trim, lowercase, `_` → `-`, alias
+// pt/pt-br → pt-BR) SEM o fallback en. É a chave contra a qual "este locale
+// tem catálogo próprio?" deve ser consultada — o doctor (D3, advisory de
+// locale declarado sem catálogo) precisa distinguir "desconhecido cai em en
+// silencioso" (normalize, render) da chave crua que o catálogo teria.
+func CanonicalLocale(l string) string {
 	l = strings.ToLower(strings.TrimSpace(strings.ReplaceAll(l, "_", "-")))
 	if l == "pt" || l == "pt-br" {
 		return "pt-BR"
 	}
+	return l
+}
+
+// normalize mapeia variantes de locale para os suportados: pt/pt-BR/pt_BR →
+// pt-BR (alias do CanonicalLocale); locale presente no catálogo (embedado
+// ou externo) → sua chave canônica; qualquer outra variante desconhecida →
+// en (base canônica).
+func normalize(l string) string {
+	l = CanonicalLocale(l)
 	if _, ok := catalogs[l]; ok {
 		return l
 	}

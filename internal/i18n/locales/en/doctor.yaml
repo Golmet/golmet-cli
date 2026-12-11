@@ -141,6 +141,14 @@ doctor.i18n.warn: "%s: %d locale(s), %d key(s) missing vs EN (coverage %.1f%%), 
 doctor.i18n.unreadable: "locales dir %s unreadable: %s"
 doctor.i18n.fix: "run 'golmet i18n lint --dir <dir>' for key-level findings (this check is advisory - the hard gate is golmet i18n lint)"
 
+# ---- declared locale soft-check (D3 - DESIGN-GO-I18N-CONFIG §5) ----
+# The declared i18n.locale without a catalog: the runtime already fell back
+# to en silently - advisory only, never blocks.
+doctor.i18n.locale_declared_ok: "`i18n.locale` declares `%s` — catalog available (embedded)"
+doctor.i18n.locale_declared_ok_dir: "`i18n.locale` declares `%s` — catalog available at %s"
+doctor.i18n.locale_missing: "`i18n.locale` declares `%s` but no catalog was found"
+doctor.i18n.locale_missing_fix: "check GOLMET_EXTRA_LOCALES_DIR/GOLMET_LOCALES_DIR or install the locale's pack — the kit speaks en meanwhile"
+
 # ---- engine-config render lines (Human() block under the check line) ----
 doctor.render.managed_layers: "     managed by the kit (conforming to the manifest): %s\n"
 doctor.render.customization: "     local customization: %s\n"
