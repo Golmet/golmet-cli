@@ -41,9 +41,21 @@ i18n.err.embedded_refused: "%s is an embedded locale: en is the canonical base a
 i18n.err.empty_base: "the EN catalog is empty - nothing to scaffold from"
 i18n.err.exists_confirm: "locale %s already exists in this directory - pass --force-confirm to overwrite (glossary and overrides are preserved)"
 
+# ---- config errors (writing the workspace locale is a refusal, not a silent EN) ----
+i18n.err.config_nothing: "nothing to write: pass --locale, --artifact-locale, --source or --clear"
+i18n.err.config_no_yaml: "no golmet.yaml found walking up from %s - run `golmet init` in the workspace (or cd into one) before writing the locale"
+i18n.err.config_yaml_unusable: "%s is not a usable YAML mapping (%v) - fix or remove the file before writing the i18n section"
+i18n.err.config_exists_confirm: "the i18n section already exists in %s - pass --confirm to overwrite (fields not being set are preserved)"
+i18n.err.config_clear_confirm: "removing the existing i18n section of %s is destructive - pass --confirm together with --clear"
+i18n.err.config_catalog_missing: "locale %s has no catalog available (embedded: en, pt-BR; checked: %s) - refusing a locale the interface would render in silent EN: scaffold one (golmet i18n scaffold %s) or point GOLMET_EXTRA_LOCALES_DIR at a directory with %s.yaml"
+i18n.err.config_catalog_empty: "the catalog of %s is empty (0 keys) - refusing a locale the runtime serves only through the EN fallback"
+i18n.err.config_write_failed: "the i18n section written to %s did not survive a fresh read - the file may have changed concurrently"
+
 # ---- MCP tool errors (gm_i18n_*; the CLI-flag phrasing above stays CLI-only) ----
 i18n.err.mcp.locale_required: "%s requires the locale parameter"
 i18n.err.mcp.exists_confirm: "locale %s already exists in %s - call the tool again with confirm=true to overwrite (glossary and overrides are preserved)"
+i18n.err.mcp.config_required: "%s requires at least one of the parameters locale, artifact_locale or source"
+i18n.err.mcp.config_exists_confirm: "the i18n section already exists in the closest golmet.yaml - call the tool again with confirm=true to overwrite (fields not being set are preserved)"
 
 # ---- lint findings ----
 i18n.find.catalog_unreadable: "catalog of %s is unreadable: %s"
@@ -96,3 +108,21 @@ i18n.diff.human_stale: "stale (EN value changed post-scaffold): %d (staleness: %
 i18n.scaffold.done: "locale %s scaffolded (%d keys seeded from EN)\n"
 i18n.scaffold.file: "  wrote %s\n"
 i18n.scaffold.skipped: "  preserved %s\n"
+
+# ---- config ----
+i18n.config.short: "Write the workspace locale (i18n section of golmet.yaml) with validation"
+i18n.config.long: "Writes the i18n section of the closest golmet.yaml (walk-up: the product yaml when it exists, otherwise the container - the same anchor rule as the resolution). Validates BEFORE writing: the locale must have a catalog available (embedded en/pt-BR, an i18n.source directory, or the locales dir resolved from env/packs) with at least one key - a catalog-less locale is refused with remediation (D3 is a silent EN fallback at READ time, but a refusal at WRITE time). An existing section refuses without --confirm (fields not being set are preserved with confirm); --clear removes the section (back to env/OS behavior) and also requires --confirm when a section exists. The edit is surgical: the other yaml keys, comments and style are preserved (UTF-8 no BOM, LF)."
+
+i18n.config.flag_locale: "interface locale to write (i18n.locale - validated against the available catalogs)"
+i18n.config.flag_artifact: "default artifact language (i18n.artifact_locale - R2 seeds it when the delegator does not specify)"
+i18n.config.flag_source: "catalogs directory beyond the auto-discovered packs (i18n.source, relative to the workspace)"
+i18n.config.flag_clear: "remove the i18n section (locale resolves from env/OS again)"
+i18n.config.flag_confirm: "confirm overwriting an existing i18n section (fields not being set are preserved)"
+
+# ---- config human render ----
+i18n.config.human_done: "workspace locale written to %s\n"
+i18n.config.human_field: "  %s: %s\n"
+i18n.config.human_kept: "  kept %s\n"
+i18n.config.human_catalog: "  catalog: %s (%s, %d keys, coverage %.1f%% vs EN)\n"
+i18n.config.human_cleared: "i18n section removed from %s (locale resolves from env/OS again)\n"
+i18n.config.human_cleared_absent: "no i18n section in %s - nothing to remove\n"

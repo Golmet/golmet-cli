@@ -87,7 +87,7 @@ func TestHandshakeAndServerInfo(t *testing.T) {
 	for _, tl := range lt.Tools {
 		names[tl.Name] = true
 	}
-	for _, want := range []string{"gm_validate", "gm_doctor", "gm_next", "gm_jev_classify", "gm_update", "gm_pack_update", "gm_pack_list", "gm_eval_reports", "gm_upgrade", "gm_i18n_status", "gm_i18n_lint", "gm_i18n_diff", "gm_i18n_scaffold"} {
+	for _, want := range []string{"gm_validate", "gm_doctor", "gm_next", "gm_jev_classify", "gm_update", "gm_pack_update", "gm_pack_list", "gm_eval_reports", "gm_upgrade", "gm_i18n_status", "gm_i18n_lint", "gm_i18n_diff", "gm_i18n_scaffold", "gm_i18n_config"} {
 		if !names[want] {
 			t.Errorf("tool %s não anunciada (%v)", want, names)
 		}
@@ -459,6 +459,7 @@ func TestToolsHaveAnnotations(t *testing.T) {
 		"gm_i18n_lint":     {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 		"gm_i18n_diff":     {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 		"gm_i18n_scaffold": {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_i18n_config":   {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}
 	if len(lt.Tools) != len(expect) {
 		t.Errorf("tools anunciadas = %d, want %d — tool nova exige annotations aqui", len(lt.Tools), len(expect))

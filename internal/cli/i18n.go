@@ -22,7 +22,7 @@ func newI18nCmd() *cobra.Command {
 		Short: i18n.T("i18n.short"),
 		Long:  i18n.T("i18n.long"),
 	}
-	cmd.AddCommand(newI18nLintCmd(), newI18nStatusCmd(), newI18nDiffCmd(), newI18nScaffoldCmd())
+	cmd.AddCommand(newI18nLintCmd(), newI18nStatusCmd(), newI18nDiffCmd(), newI18nScaffoldCmd(), newI18nConfigCmd())
 	return cmd
 }
 
@@ -194,5 +194,45 @@ func newI18nScaffoldCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&dir, "dir", "", i18n.T("i18n.scaffold.flag_dir"))
 	cmd.Flags().BoolVar(&force, "force-confirm", false, i18n.T("i18n.scaffold.flag_confirm"))
+	return cmd
+}
+
+// newI18nConfigCmd — golmet i18n config [--locale <lc>] [--artifact-locale <lc>]
+// [--source <dir>] [--clear] [--confirm]. Grava a seção i18n do golmet.yaml
+// mais próximo do CWD (walk-up: produto se existir, senão container —
+// DESIGN-GO-I18N-CONFIG §5) VALIDANDO antes: locale sem catálogo disponível
+// é recusado com remediação (D3 na escrita). Recusas = exit 2 (uso/config);
+// sucesso = exit 0. A âncora do walk-up é o CWD do operador (Dir vazio —
+// o sticky do engine captura o CWD do processo, que não chdir).
+func newI18nConfigCmd() *cobra.Command {
+	var locale, artifact, source string
+	var clear, confirm bool
+	cmd := &cobra.Command{
+		Use:   "config",
+		Short: i18n.T("i18n.config.short"),
+		Long:  i18n.T("i18n.config.long"),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			rep, err := i18n.Config(i18n.ConfigOptions{
+				Dir:            "", // CWD do operador — âncora de escrita
+				Locale:         locale,
+				ArtifactLocale: artifact,
+				Source:         source,
+				Clear:          clear,
+				Confirm:        confirm,
+				LocalesDir:     resolveI18nDir(""), // env > packs (mesma cadeia dos irmãos)
+			})
+			if err != nil {
+				fmt.Fprintln(cmd.ErrOrStderr(), "golmet: "+err.Error())
+				return exitError(2)
+			}
+			fmt.Fprint(cmd.OutOrStdout(), rep.Human())
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&locale, "locale", "", i18n.T("i18n.config.flag_locale"))
+	cmd.Flags().StringVar(&artifact, "artifact-locale", "", i18n.T("i18n.config.flag_artifact"))
+	cmd.Flags().StringVar(&source, "source", "", i18n.T("i18n.config.flag_source"))
+	cmd.Flags().BoolVar(&clear, "clear", false, i18n.T("i18n.config.flag_clear"))
+	cmd.Flags().BoolVar(&confirm, "confirm", false, i18n.T("i18n.config.flag_confirm"))
 	return cmd
 }
