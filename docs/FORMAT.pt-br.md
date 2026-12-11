@@ -635,7 +635,7 @@ workspace-produto` (doctor, na 1ª linha junto à versão do kit).
 ### 9.1 `golmet lint` — varredura estrutural determinística (read-only)
 
 O lint carrega o estado todo e APONTA inconsistências; a correção é do
-agent/operador. Executor: os checks L1-L9 rodam via **CLI `golmet lint`**
+agent/operador. Executor: os checks L1-L14 rodam via **CLI `golmet lint`**
 (ou **MCP `gm_lint`** — read-only, sem confirm). Skills de manutenção que o
 invocam: gm-agent-health-monitor (saúde estrutural), gm-setup (validação
 pós-install), gm-workflow-improver (gate pós-correção),

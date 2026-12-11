@@ -65,7 +65,7 @@ norms once; every product inherits. See
 
 Three validators with declared contracts: **`golmet validate`** (H1-H10 —
 the workspace against the FORMAT), **`golmet doctor`** (S1-S5 + engine-config
-state: managed / personal / pack) and **`golmet lint`** (L1-L12 — dead
+state: managed / personal / pack) and **`golmet lint`** (L1-L14 — dead
 references, orphans, stale manifest, canonical names, ghost components,
 canonical structure, definitive↔template conformance, registry schema, pack
 state, Mermaid diagrams, encoding). Runs in CI, CLI and MCP. The lint loads

@@ -15,7 +15,7 @@ page does not duplicate** — it points.
 | States: directives and front matter | §6 (with §6.1 the YAML subset) |
 | Entities and the state machine (Charter, RN, PEND, CR, Feature, Task, Spec, ADR, Candidate) | §7 (with §7.7.1 spec aggregates) |
 | The States Index (`golmet.index.json`) | §8 |
-| Enforcement — hard (`validate` H1–H10), soft (`doctor` S1–S5), the lint L1–L10, the execution context, the cancellation pattern | §9 (with §9.1 lint) |
+| Enforcement — hard (`validate` H1–H10), soft (`doctor` S1–S5), the lint L1-L14, the execution context, the cancellation pattern | §9 (with §9.1 lint) |
 | The skill contract (capability front matter) | §10 (with §10.1 the dual registration) |
 | Structured errors (`--json`) | §11 |
 | FORMAT versioning and the scope guard | §12 · §13 |

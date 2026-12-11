@@ -62,7 +62,7 @@ ok — workspace conforme (FORMAT v1) — contexto: workspace-produto
 0 erro(s), 0 aviso(s) — 57 arquivo(s), RN 14, PEND 1, CR 2, ADR 5, CAND 0, Feature 6, Task 21, Spec 12
 ```
 
-Tudo verde. O `golmet lint` (a varredura estrutural L1–L10) passa limpo —
+Tudo verde. O `golmet lint` (a varredura estrutural L1-L14) passa limpo —
 as referências da doc resolvem, os nomes estão no padrão, nada órfão.
 
 Se algo estivesse divergindo — uma evidência stale, um spec sem a razão de

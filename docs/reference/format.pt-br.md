@@ -16,7 +16,7 @@ canônicas. **Esta página não duplica** — ela aponta.
 | Estados: diretivas e front matter | §6 (com §6.1 o subset YAML) |
 | Entidades e a máquina de estados (Charter, RN, PEND, CR, Feature, Task, Spec, ADR, Candidate) | §7 (com §7.7.1 agregados de specs) |
 | O Índice de Estados (`golmet.index.json`) | §8 |
-| Enforcement — hard (`validate` H1–H10), soft (`doctor` S1–S5), o lint L1–L10, o contexto de execução, o padrão de cancelamento | §9 (com §9.1 lint) |
+| Enforcement — hard (`validate` H1–H10), soft (`doctor` S1–S5), o lint L1-L14, o contexto de execução, o padrão de cancelamento | §9 (com §9.1 lint) |
 | O contrato de skill (front matter de capacidades) | §10 (com §10.1 o duplo registro) |
 | Erros estruturados (`--json`) | §11 |
 | Versionamento do FORMAT e a guarda de escopo | §12 · §13 |
