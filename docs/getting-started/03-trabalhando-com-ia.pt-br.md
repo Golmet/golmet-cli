@@ -16,7 +16,7 @@ opencode
 ```
 
 O que a IA enxerga ao abrir não é o workspace pelado. O `golmet install
---engine opencode` (tutorial 00) materializou o **workflow completo** no
+--engine opencode` ([Getting started](../../README.pt-br.md#getting-started-os-5-minutos) do README) materializou o **workflow completo** no
 config do engine — e o engine, ao abrir no workspace, carrega:
 
 - o **AGENTS.md** — a página do workflow que a IA lê primeiro: os primários

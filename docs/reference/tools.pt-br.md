@@ -36,11 +36,11 @@ o preview lista sem aplicar.
 | `gm_eval` | skill/fixture | O eval determinístico de uma fixture (`criteria.yaml`). Parâmetros: `skill`, `fixture`, `workspace`. Read-only |
 | `gm_eval_reports` | evals | Lista os relatórios de eval mais recentes (`~/.golmet/eval-reports`). Read-only |
 | `gm_jev_classify` | texto | O classificador Jev (TypeSafe System One) - respostas tipadas com probabilidades calibradas. Parâmetros: `text`, `questions` (JSON). Degradável: sem key/endpoint, erro claro |
-| `gm_update` | engine/config | Materializa o conteúdo do kit (essencial/completo + packs). Parâmetros: `engine`, `confirm`, `dry_run`, `full`, `force`. **Mutaçâo - exige `confirm=true`** |
-| `gm_pack_update` | pack | Sync + overlay do pack (nunca descarta acumulação). Parâmetros: `repo`, `engine`, `confirm`. **Mutaçâo - exige `confirm=true`** |
+| `gm_update` | engine/config | Materializa o conteúdo do kit (essencial/completo + packs). Parâmetros: `engine`, `confirm`, `dry_run`, `full`, `force`. **Mutação - exige `confirm=true`** |
+| `gm_pack_update` | pack | Sync + overlay do pack (nunca descarta acumulação). Parâmetros: `repo`, `engine`, `confirm`. **Mutação - exige `confirm=true`** |
 | `gm_pack_list` | packs | O inventário dos packs instalados (id, kind overlay/state). Read-only |
-| `gm_pack_publish` | pack | Sobe a maturidade acumulada do state pack para o repo da organização (o commit do WIP + o push — manual por design, o SEU confirm aplica). Parâmetros: `message`, `confirm`, `pack`, `home`. **Mutaçâo - exige `confirm=true`** (sem confirm: o PREVIEW da subida proposta) |
-| `gm_upgrade` | binário | O self-update do binário do kit: `check=true` read-only → `confirm=true` aplica. **Mutaçâo - exige `confirm=true`** (o binário sob gestão npm → orienta `npm update -g golmet-cli`) |
+| `gm_pack_publish` | pack | Sobe a maturidade acumulada do state pack para o repo da organização (o commit do WIP + o push — manual por design, o SEU confirm aplica). Parâmetros: `message`, `confirm`, `pack`, `home`. **Mutação - exige `confirm=true`** (sem confirm: o PREVIEW da subida proposta) |
+| `gm_upgrade` | binário | O self-update do binário do kit: `check=true` read-only → `confirm=true` aplica. **Mutação - exige `confirm=true`** (o binário sob gestão npm → orienta `npm update -g golmet-cli`) |
 
 ## Convenções transversais
 

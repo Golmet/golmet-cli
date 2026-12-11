@@ -11,7 +11,7 @@ passo a passo na tela.
 
 ## O wizard, tela a tela
 
-o operador cria a pasta da empresa e roda:
+O operador cria a pasta da empresa e roda:
 
 ```bash
 mkdir MinhaOrganizacao && cd MinhaOrganizacao
