@@ -1,4 +1,4 @@
-<p align="center"><a href="FORMAT.md">English</a> | <a href="../../README.pt-br.md">Português (Brasil)</a></p>
+<p align="center"><a href="FORMAT.md">English</a> | <a href="../README.pt-br.md">Português (Brasil)</a></p>
 
 # FORMAT v1 — Especificação Normativa do Workspace GOLMET
 
