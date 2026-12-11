@@ -168,7 +168,7 @@ func TestEngineMatrixProfilesAllSeven(t *testing.T) {
 		ws := t.TempDir()
 		resFull, err := Run(Options{EngineID: id, Full: true, Home: fullHome, Workspace: ws})
 		if !hasSkills {
-			if err == nil || !strings.Contains(err.Error(), "perfil completo exige engine com skills nativas") {
+			if err == nil || !strings.Contains(err.Error(), "requires an engine with native skills") {
 				t.Fatalf("completo %s deveria falhar fail-closed, veio err=%v report=%+v", id, err, resFull)
 			}
 			if _, serr := os.Stat(filepath.Join(ws, ".golmet")); !os.IsNotExist(serr) {
@@ -179,8 +179,8 @@ func TestEngineMatrixProfilesAllSeven(t *testing.T) {
 		if err != nil {
 			t.Fatalf("completo %s: %v", id, err)
 		}
-		if resFull.Report.FullTotal != 130 {
-			t.Errorf("completo %s: total=%d, want 130", id, resFull.Report.FullTotal)
+		if resFull.Report.FullTotal != 133 {
+			t.Errorf("completo %s: total=%d, want 133", id, resFull.Report.FullTotal)
 		}
 		root := filepath.Dir(adapter.SkillsDir(fullHome))
 		if resFull.Report.FullZone != FullZoneEngineConfig || resFull.Report.FullZonePath != root {

@@ -17,13 +17,16 @@ import (
 	"testing"
 
 	"github.com/Golmet/golmet-cli/internal/core/pack"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // pinEN — as asserts de mensagem são determinísticas no EN canônico
-// (o operador pode ter GOLMET_LANG=pt-BR na máquina).
+// (o operador pode ter GOLMET_LOCALE=pt-BR na máquina; o TestMain do
+// pacote já pinna, isto reforça por teste).
 func pinEN(t *testing.T) {
 	t.Helper()
-	t.Setenv("GOLMET_LANG", "en")
+	i18n.SetLocale("en")
+	t.Setenv("GOLMET_LOCALE", "en")
 }
 
 // makeSkeletonPack — state pack sintético na home injetada (sem git real:
@@ -707,7 +710,7 @@ func TestGmPackMCPResolveInvalidPackYAML(t *testing.T) {
 		"home": home, "pack": "qualquer",
 	})
 	if !res.IsError || !strings.Contains(out, "invalid pack.yaml") ||
-		!strings.Contains(out, dir) || !strings.Contains(out, "sem id") {
+		!strings.Contains(out, dir) || !strings.Contains(out, "without id") {
 		t.Fatalf("esperava erro específico do yaml inválido — isError=%v out=%s", res.IsError, out)
 	}
 }
@@ -754,11 +757,11 @@ func TestGmPackMCPHostilePackID(t *testing.T) {
 
 	// defesa em profundidade (white-box): a allowlist da TOOL recusa o id
 	// hostil mesmo que o ParseSpec venha a evoluir
-	if terr := validateSkeletonPackID("en", hostilePackID); terr == nil ||
+	if terr := validateSkeletonPackID(hostilePackID); terr == nil ||
 		!strings.Contains(terr.Error(), pack.IDPattern) {
 		t.Errorf("defesa da tool não recusou o id hostil: %v", terr)
 	}
-	if terr := validateSkeletonPackID("en", "techminds"); terr != nil {
+	if terr := validateSkeletonPackID("techminds"); terr != nil {
 		t.Errorf("id válido recusado pela defesa: %v", terr)
 	}
 }

@@ -28,7 +28,7 @@ lives.
 Golmet attacks both sides at once:
 
 **Documentation becomes machine-verified.** The kit defines a contract (the
-FORMAT v1): each business rule is a document section with state and owner,
+METHODOLOGY v1): each business rule is a document section with state and owner,
 and each rule carries **evidence** — the file, the line and the hash of the
 code that implements it. `golmet validate` checks all of it on every run.
 Stale documentation isn't "annoying", it's a **finding that blocks the

@@ -122,7 +122,6 @@ type mcpUpgradeOut struct {
 // 0 → orientação; N → lista {id: path} para o agente PERGUNTAR ao operador
 // (nunca assume por omissão).
 func resolveStatePackSkeleton(packParam string, roots []string) (string, error) {
-	loc := i18n.Resolve("")
 	if packParam == "" {
 		packs, lerr := pack.ListState(roots)
 		if lerr != nil {
@@ -132,9 +131,9 @@ func resolveStatePackSkeleton(packParam string, roots []string) (string, error) 
 		case 1:
 			return packs[0].Path, nil
 		case 0:
-			return "", errors.New(i18n.T(loc, "mcp_pack_resolve_none"))
+			return "", errors.New(i18n.T("mcp.skeleton.pack_resolve_none"))
 		default:
-			return "", fmt.Errorf("%s", i18n.T(loc, "mcp_pack_resolve_multiple", len(packs), idPathList(packs)))
+			return "", fmt.Errorf("%s", i18n.T("mcp.skeleton.pack_resolve_multiple", len(packs), idPathList(packs)))
 		}
 	}
 	// caminho do working copy (com .git e kind state)
@@ -159,9 +158,9 @@ func resolveStatePackSkeleton(packParam string, roots []string) (string, error) 
 	// o "not found" genérico esconde a causa real (o pack não entrou na
 	// lista justamente por falhar o parse)
 	if dir, reason, found := firstInvalidPackYAML(roots); found {
-		return "", fmt.Errorf("%s", i18n.T(loc, "mcp_pack_resolve_invalid_yaml", dir, reason))
+		return "", fmt.Errorf("%s", i18n.T("mcp.skeleton.pack_resolve_invalid_yaml", dir, reason))
 	}
-	return "", fmt.Errorf("%s", i18n.T(loc, "mcp_pack_resolve_not_found", packParam, idPathList(packs)))
+	return "", fmt.Errorf("%s", i18n.T("mcp.skeleton.pack_resolve_not_found", packParam, idPathList(packs)))
 }
 
 // firstInvalidPackYAML — o 1º dir (nas raízes packs/) cujo pack.yaml EXISTE
@@ -517,11 +516,11 @@ func restoreFiles(dir string, snap map[string]previousFile) error {
 // alimenta interpolação de template JS (`pack-<id>` em SERVER_INFO/stderr)
 // e nome de server — re-valida a allowlist ANTES de qualquer Render (a tool
 // não confia no ParseSpec sozinho: o parse pode evoluir, a tool não).
-func validateSkeletonPackID(loc, id string) error {
+func validateSkeletonPackID(id string) error {
 	if pack.ValidID(id) {
 		return nil
 	}
-	return fmt.Errorf("%s", i18n.T(loc, "mcp_pack_id_invalid", id, pack.IDPattern))
+	return fmt.Errorf("%s", i18n.T("mcp.skeleton.pack_id_invalid", id, pack.IDPattern))
 }
 
 // writeSkeletonFiles grava os arquivos renderizados (cria mcp/tools).
@@ -549,7 +548,6 @@ var (
 )
 
 func gmPackMCPScaffold(ctx context.Context, req *mcp.CallToolRequest, in mcpScaffoldParams) (*mcp.CallToolResult, mcpScaffoldOut, error) {
-	loc := i18n.Resolve("")
 	home, err := mcpHome(in.Home)
 	if err != nil {
 		return nil, mcpScaffoldOut{}, err
@@ -568,18 +566,18 @@ func gmPackMCPScaffold(ctx context.Context, req *mcp.CallToolRequest, in mcpScaf
 	// defesa em profundidade (HIGH): o id alimenta interpolação de template
 	// JS e nome de server — re-valida a allowlist ANTES de qualquer Render
 	// (a tool não confia no ParseSpec sozinho)
-	if terr := validateSkeletonPackID(loc, packID); terr != nil {
+	if terr := validateSkeletonPackID(packID); terr != nil {
 		return toolError("%s", terr.Error()), mcpScaffoldOut{}, nil
 	}
 
 	// validação de domain/tool_name — tool_name deve casar ^<domain>_[a-z][a-z0-9_]*$
 	domain := strings.TrimSpace(in.Domain)
 	if !domainRe.MatchString(domain) {
-		return toolError("%s", i18n.T(loc, "mcp_scaffold_domain_invalid", in.Domain)), mcpScaffoldOut{}, nil
+		return toolError("%s", i18n.T("mcp.scaffold.domain_invalid", in.Domain)), mcpScaffoldOut{}, nil
 	}
 	expected := "^" + regexp.QuoteMeta(domain) + "_" + toolSuffix + "$"
 	if !regexp.MustCompile(expected).MatchString(in.ToolName) {
-		return toolError("%s", i18n.T(loc, "mcp_scaffold_tool_name_invalid", in.ToolName, expected)), mcpScaffoldOut{}, nil
+		return toolError("%s", i18n.T("mcp.scaffold.tool_name_invalid", in.ToolName, expected)), mcpScaffoldOut{}, nil
 	}
 
 	// guardas de existência ANTES do node (checks de fs são baratos e o
@@ -587,7 +585,7 @@ func gmPackMCPScaffold(ctx context.Context, req *mcp.CallToolRequest, in mcpScaf
 	serverPath := filepath.Join(dir, "mcp", "server.js")
 	if !in.Force {
 		if _, serr := os.Stat(serverPath); serr == nil {
-			return toolError("%s", i18n.T(loc, "mcp_scaffold_server_exists", packID)), mcpScaffoldOut{}, nil
+			return toolError("%s", i18n.T("mcp.scaffold.server_exists", packID)), mcpScaffoldOut{}, nil
 		}
 	}
 	// guarda: a tool de exemplo já existe → recusa sem force (o force
@@ -595,22 +593,22 @@ func gmPackMCPScaffold(ctx context.Context, req *mcp.CallToolRequest, in mcpScaf
 	toolRel := "mcp/tools/" + in.ToolName + ".js"
 	if !in.Force {
 		if _, terr := os.Stat(filepath.Join(dir, filepath.FromSlash(toolRel))); terr == nil {
-			return toolError("%s", i18n.T(loc, "mcp_scaffold_tool_exists", toolRel)), mcpScaffoldOut{}, nil
+			return toolError("%s", i18n.T("mcp.scaffold.tool_exists", toolRel)), mcpScaffoldOut{}, nil
 		}
 	}
 
 	// guarda node ≥ 20 (o server precisa de Node para rodar e ser validado)
 	nodeVersion, nodeMajor, nodePresent := nodeVersionReport()
 	if !nodePresent {
-		return toolError("%s", i18n.T(loc, "mcp_scaffold_node_missing")), mcpScaffoldOut{}, nil
+		return toolError("%s", i18n.T("mcp.scaffold.node_missing")), mcpScaffoldOut{}, nil
 	}
 	if nodeMajor < nodeMinMajor {
-		return toolError("%s", i18n.T(loc, "mcp_scaffold_node_old", nodeVersion, nodeMajor)), mcpScaffoldOut{}, nil
+		return toolError("%s", i18n.T("mcp.scaffold.node_old", nodeVersion, nodeMajor)), mcpScaffoldOut{}, nil
 	}
 
 	// guarda confirm (dry_run é o preview honesto)
 	if !in.Confirm && !in.DryRun {
-		return toolError("%s", i18n.T(loc, "mcp_scaffold_confirm_required")), mcpScaffoldOut{}, nil
+		return toolError("%s", i18n.T("mcp.scaffold.confirm_required")), mcpScaffoldOut{}, nil
 	}
 
 	rendered := skeleton.Render(packID, domain, in.ToolName, in.ToolDescription)
@@ -647,7 +645,7 @@ func gmPackMCPScaffold(ctx context.Context, req *mcp.CallToolRequest, in mcpScaf
 		if rerr := restoreFiles(dir, snap); rerr != nil {
 			return nil, mcpScaffoldOut{}, rerr
 		}
-		return toolError("%s", i18n.T(loc, "mcp_scaffold_reverted", validationSummary(validation))), out, nil
+		return toolError("%s", i18n.T("mcp.scaffold.reverted", validationSummary(validation))), out, nil
 	}
 	return nil, out, nil
 }
@@ -669,7 +667,6 @@ func validationSummary(v *mcpSkeletonValidation) string {
 // ---- gm_pack_mcp_check ----
 
 func gmPackMCPCheck(ctx context.Context, req *mcp.CallToolRequest, in mcpCheckParams) (*mcp.CallToolResult, mcpCheckOut, error) {
-	loc := i18n.Resolve("")
 	home, err := mcpHome(in.Home)
 	if err != nil {
 		return nil, mcpCheckOut{}, err
@@ -696,7 +693,7 @@ func gmPackMCPCheck(ctx context.Context, req *mcp.CallToolRequest, in mcpCheckPa
 			return nil, mcpCheckOut{}, lerr
 		}
 		if len(packs) == 0 {
-			return toolError("%s", i18n.T(loc, "mcp_check_no_packs")), mcpCheckOut{}, nil
+			return toolError("%s", i18n.T("mcp.check.no_packs")), mcpCheckOut{}, nil
 		}
 		for _, p := range packs {
 			targets = append(targets, target{p.Spec.ID, p.Path})
@@ -738,7 +735,6 @@ func gmPackMCPCheck(ctx context.Context, req *mcp.CallToolRequest, in mcpCheckPa
 // ---- gm_pack_mcp_upgrade ----
 
 func gmPackMCPUpgrade(ctx context.Context, req *mcp.CallToolRequest, in mcpUpgradeParams) (*mcp.CallToolResult, mcpUpgradeOut, error) {
-	loc := i18n.Resolve("")
 	home, err := mcpHome(in.Home)
 	if err != nil {
 		return nil, mcpUpgradeOut{}, err
@@ -754,14 +750,14 @@ func gmPackMCPUpgrade(ctx context.Context, req *mcp.CallToolRequest, in mcpUpgra
 	}
 	// defesa em profundidade (HIGH): mesma allowlist do scaffold — o id
 	// alimenta interpolação de template JS; re-checa antes de qualquer Render
-	if terr := validateSkeletonPackID(loc, packID); terr != nil {
+	if terr := validateSkeletonPackID(packID); terr != nil {
 		return toolError("%s", terr.Error()), mcpUpgradeOut{}, nil
 	}
 	serverPath := filepath.Join(dir, "mcp", "server.js")
 	current, rerr := os.ReadFile(serverPath)
 	if rerr != nil {
 		// server-ausente → aponta o scaffold (o upgrade não inventa server)
-		return toolError("%s", i18n.T(loc, "mcp_upgrade_server_missing", packID)), mcpUpgradeOut{}, nil
+		return toolError("%s", i18n.T("mcp.upgrade.server_missing", packID)), mcpUpgradeOut{}, nil
 	}
 	oldVersion := "custom"
 	if v, found := skeleton.ParseMarker(current); found {
@@ -770,11 +766,11 @@ func gmPackMCPUpgrade(ctx context.Context, req *mcp.CallToolRequest, in mcpUpgra
 		// operador pediu "nunca downgrade"; v99 → v1 passava silencioso
 		// antes desta guarda). force continua servindo só ao caso custom.
 		if v > skeleton.EmbeddedVersion() {
-			return toolError("%s", i18n.T(loc, "mcp_upgrade_downgrade_refused", oldVersion, skeleton.SkeletonVersion)), mcpUpgradeOut{}, nil
+			return toolError("%s", i18n.T("mcp.upgrade.downgrade_refused", oldVersion, skeleton.SkeletonVersion)), mcpUpgradeOut{}, nil
 		}
 	} else if !in.Force {
 		// server custom (sem marker) = decisão humana — nunca sobrescrever sem force
-		return toolError("%s", i18n.T(loc, "mcp_upgrade_custom_requires_force", packID)), mcpUpgradeOut{}, nil
+		return toolError("%s", i18n.T("mcp.upgrade.custom_requires_force", packID)), mcpUpgradeOut{}, nil
 	}
 
 	// guarda de registry não-vazio (pré-escrita): sem NENHUMA tool em
@@ -782,20 +778,20 @@ func gmPackMCPUpgrade(ctx context.Context, req *mcp.CallToolRequest, in mcpUpgra
 	// um server novo é o scaffold, não o upgrade
 	toolsPreserved := listToolsPreserved(dir)
 	if countJSTools(toolsPreserved) == 0 {
-		return toolError("%s", i18n.T(loc, "mcp_upgrade_no_tools")), mcpUpgradeOut{}, nil
+		return toolError("%s", i18n.T("mcp.upgrade.no_tools")), mcpUpgradeOut{}, nil
 	}
 
 	// node ≥ 20 antes da escrita destrutiva (a bateria pós-troca exige Node)
 	nodeVersion, nodeMajor, nodePresent := nodeVersionReport()
 	if !nodePresent {
-		return toolError("%s", i18n.T(loc, "mcp_scaffold_node_missing")), mcpUpgradeOut{}, nil
+		return toolError("%s", i18n.T("mcp.scaffold.node_missing")), mcpUpgradeOut{}, nil
 	}
 	if nodeMajor < nodeMinMajor {
-		return toolError("%s", i18n.T(loc, "mcp_scaffold_node_old", nodeVersion, nodeMajor)), mcpUpgradeOut{}, nil
+		return toolError("%s", i18n.T("mcp.scaffold.node_old", nodeVersion, nodeMajor)), mcpUpgradeOut{}, nil
 	}
 
 	if !in.Confirm && !in.DryRun {
-		return toolError("%s", i18n.T(loc, "mcp_upgrade_confirm_required")), mcpUpgradeOut{}, nil
+		return toolError("%s", i18n.T("mcp.upgrade.confirm_required")), mcpUpgradeOut{}, nil
 	}
 
 	filesReplaced := []string{"mcp/server.js", "mcp/server.test.mjs"}
@@ -841,7 +837,7 @@ func gmPackMCPUpgrade(ctx context.Context, req *mcp.CallToolRequest, in mcpUpgra
 		if rerr := restoreFiles(dir, snap); rerr != nil {
 			return nil, mcpUpgradeOut{}, rerr
 		}
-		return toolError("%s", i18n.T(loc, "mcp_upgrade_reverted", validationSummary(validation))), out, nil
+		return toolError("%s", i18n.T("mcp.upgrade.reverted", validationSummary(validation))), out, nil
 	}
 	return nil, out, nil
 }

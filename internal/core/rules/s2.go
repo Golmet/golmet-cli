@@ -3,10 +3,11 @@ package rules
 import (
 	"github.com/Golmet/golmet-cli/internal/core"
 	"github.com/Golmet/golmet-cli/internal/core/evidence"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // S2 — Hash de evidência ≠ HEAD do repo → worklist de refresh
-// (FORMAT §5/§9). Requer git disponível e repos no charter §1.
+// (METHODOLOGY §5/§9). Requer git disponível e repos no charter §1.
 func S2(ctx *Context) []core.GolmetError {
 	if ctx.Git == nil || !ctx.Git.Available() || len(ctx.Repos) == 0 {
 		return nil
@@ -34,8 +35,8 @@ func S2(ctx *Context) []core.GolmetError {
 		}
 		seen[key] = true
 		out = append(out, warn("S2", "Evidence", f.Ev.Hash, f.File, f.Line,
-			"hash "+f.Ev.Hash+" ≠ HEAD do repo ("+shortHash(head)+") — evidência stale",
-			"refresh da evidência no hash atual de "+repo))
+			i18n.T("rules.s2_msg", f.Ev.Hash, shortHash(head)),
+			i18n.T("rules.s2_fix", repo)))
 	}
 	return out
 }

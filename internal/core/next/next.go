@@ -1,11 +1,12 @@
 // Package next implementa o `golmet next` — recomendação determinística
-// da próxima ação sobre o workspace (FORMAT §7/§8/§9). Consulta pura:
+// da próxima ação sobre o workspace (METHODOLOGY §7/§8/§9). Consulta pura:
 // lê prosa + índice + manifest e produz lista ORDENADA por prioridade
 // (p1 = mais urgente); nunca escreve.
 package next
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -17,6 +18,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/entities"
 	"github.com/Golmet/golmet-cli/internal/core/scan"
 	"github.com/Golmet/golmet-cli/internal/core/update"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // Recommendation é uma ação sugerida, com a regra que a ancora.
@@ -37,7 +39,7 @@ type Report struct {
 const (
 	PValidationError = 1  // erros hard de validate bloqueiam
 	PCharter         = 2  // charter ausente — nada parte sem ele
-	PUpdate          = 3  // subset BASE não instalado (gm-*)
+	PUpdate          = 3  // subset minimum não instalado (gm-*)
 	PIndexStale      = 4  // prosa mudou após a última validação boa
 	PPendOpen        = 5  // PENDs abertas esperam decisão/promoção
 	PCRNotDone       = 6  // CRs pending/approved aguardam propagação
@@ -51,10 +53,10 @@ const (
 func Run(dir string) (*Report, error) {
 	root, err := filepath.Abs(dir)
 	if err != nil {
-		return nil, fmt.Errorf("workspace inválido: %w", err)
+		return nil, fmt.Errorf("%s: %w", i18n.T("next.workspace_invalid"), err)
 	}
 	if st, serr := os.Stat(root); serr != nil || !st.IsDir() {
-		return nil, fmt.Errorf("workspace não encontrado: %s", root)
+		return nil, errors.New(i18n.T("next.workspace_not_found", root))
 	}
 	res, err := scan.Run(dir, scan.Options{})
 	if err != nil {
@@ -66,7 +68,7 @@ func Run(dir string) (*Report, error) {
 	for _, e := range res.Errors {
 		rep.Recommendations = append(rep.Recommendations, Recommendation{
 			Priority: PValidationError,
-			Action:   "corrija " + e.Rule + " e rode 'golmet validate'",
+			Action:   i18n.T("next.fix_validation", e.Rule),
 			Reason:   e.Message,
 			Rule:     e.Rule,
 		})
@@ -77,19 +79,19 @@ func Run(dir string) (*Report, error) {
 	if inv == nil || inv.Charter == nil {
 		rep.Recommendations = append(rep.Recommendations, Recommendation{
 			Priority: PCharter,
-			Action:   "crie o charter com gm-charter (ou 'golmet init' para o esqueleto)",
-			Reason:   "PROJECT_CHARTER.md ausente — o workspace não tem identidade",
+			Action:   i18n.T("next.create_charter"),
+			Reason:   i18n.T("next.charter_missing"),
 			Rule:     "H5",
 		})
 	}
 
-	// p3 — subset BASE não instalado
+	// p3 — subset minimum não instalado
 	mf, merr := update.ParseManifest(root)
 	if merr != nil || mf == nil || len(mf.Skills) == 0 {
 		rep.Recommendations = append(rep.Recommendations, Recommendation{
 			Priority: PUpdate,
-			Action:   "rode 'golmet update' para instalar o subset BASE de skills gm-*",
-			Reason:   "zona .golmet/ sem manifest com skills — engines não têm roteamento BASE",
+			Action:   i18n.T("next.run_update"),
+			Reason:   i18n.T("next.skills_missing"),
 		})
 	}
 
@@ -99,23 +101,23 @@ func Run(dir string) (*Report, error) {
 	if idxData, idxErr := os.ReadFile(idxFile); idxErr != nil {
 		rep.Recommendations = append(rep.Recommendations, Recommendation{
 			Priority: PIndexStale,
-			Action:   "rode 'golmet validate' para criar o índice (baseline)",
-			Reason:   "golmet.index.json ausente — H6/H8 sem história",
+			Action:   i18n.T("next.validate_create_index"),
+			Reason:   i18n.T("next.index_missing"),
 			Rule:     "§8",
 		})
 	} else if gen := indexGeneratedAt(idxData); gen == "" {
 		rep.Recommendations = append(rep.Recommendations, Recommendation{
 			Priority: PIndexStale,
-			Action:   "rode 'golmet index' para recompor o índice",
-			Reason:   "golmet.index.json ilegível — cache inválido",
+			Action:   i18n.T("next.rebuild_index"),
+			Reason:   i18n.T("next.index_unreadable"),
 			Rule:     "§8",
 		})
 	} else if t, terr := time.Parse(time.RFC3339, gen); terr == nil {
 		if newest, nerr := fsutil.NewestMDMod(root); nerr == nil && newest.Sub(t) > 2*time.Second {
 			rep.Recommendations = append(rep.Recommendations, Recommendation{
 				Priority: PIndexStale,
-				Action:   "rode 'golmet validate' para reconciliar o índice",
-				Reason:   "prosa modificada após a última validação boa (" + gen + ")",
+				Action:   i18n.T("next.validate_reconcile"),
+				Reason:   i18n.T("next.prose_newer", gen),
 				Rule:     "§8",
 			})
 		}
@@ -128,8 +130,8 @@ func Run(dir string) (*Report, error) {
 		}
 		rep.Recommendations = append(rep.Recommendations, Recommendation{
 			Priority: PPendOpen,
-			Action:   "decida/promova " + p.ID + " com gm-clarify + gm-requirements",
-			Reason:   "PEND aberta: " + p.Title + " — PEND nunca ancora feature (H1)",
+			Action:   i18n.T("next.decide_pend", p.ID),
+			Reason:   i18n.T("next.pend_open", p.Title),
 			Rule:     "H1",
 		})
 	}
@@ -142,8 +144,8 @@ func Run(dir string) (*Report, error) {
 		}
 		rep.Recommendations = append(rep.Recommendations, Recommendation{
 			Priority: PCRNotDone,
-			Action:   "propague/implemente " + cr.ID + " (" + est + ")",
-			Reason:   "CR não-implementado: " + cr.Title,
+			Action:   i18n.T("next.propagate_cr", cr.ID, est),
+			Reason:   i18n.T("next.cr_not_implemented", cr.Title),
 		})
 	}
 
@@ -159,8 +161,8 @@ func Run(dir string) (*Report, error) {
 		reason := sp.Dir.Reason
 		rep.Recommendations = append(rep.Recommendations, Recommendation{
 			Priority: PSpecStale,
-			Action:   "atualize a spec " + sp.ID + " (" + sp.File + ") e marque current",
-			Reason:   "spec stale" + mapBool(reason != "", " · reason: "+reason, ""),
+			Action:   i18n.T("next.update_spec", sp.ID, sp.File),
+			Reason:   i18n.T("next.spec_stale") + mapBool(reason != "", i18n.T("next.spec_reason", reason), ""),
 			Rule:     "S1",
 		})
 	}
@@ -182,8 +184,8 @@ func Run(dir string) (*Report, error) {
 		}
 		rep.Recommendations = append(rep.Recommendations, Recommendation{
 			Priority: PFeatureTask,
-			Action:   "trabalhe a task " + pend[0] + " (" + strings.Join(pend[1:], ", ") + ") na feature " + entities.FeatureKey(f),
-			Reason:   fmt.Sprintf("%d task(s) pendente(s) na feature in_progress", len(pend)),
+			Action:   i18n.T("next.work_task", pend[0], strings.Join(pend[1:], ", "), entities.FeatureKey(f)),
+			Reason:   i18n.T("next.pending_tasks_reason", len(pend)),
 		})
 	}
 
@@ -195,8 +197,8 @@ func Run(dir string) (*Report, error) {
 		}
 		rep.Recommendations = append(rep.Recommendations, Recommendation{
 			Priority: PFeatureReady,
-			Action:   "inicie a feature " + entities.FeatureKey(f) + " (ready → in_progress)",
-			Reason:   "feature pronta sem início",
+			Action:   i18n.T("next.start_feature", entities.FeatureKey(f)),
+			Reason:   i18n.T("next.feature_ready"),
 		})
 	}
 
@@ -206,8 +208,8 @@ func Run(dir string) (*Report, error) {
 	if len(rep.Recommendations) == 0 {
 		rep.Recommendations = append(rep.Recommendations, Recommendation{
 			Priority: PAllDone,
-			Action:   "nada pendente — workspace em dia",
-			Reason:   "validate limpo, sem PENDs/CRs abertos, specs e índice em dia",
+			Action:   i18n.T("next.all_done"),
+			Reason:   i18n.T("next.all_done_reason"),
 		})
 	}
 	return rep, nil
@@ -234,11 +236,11 @@ func mapBool(cond bool, ifTrue, ifFalse string) string {
 // Human renderiza as recomendações (CLI sem --json).
 func (r *Report) Human() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "workspace: %s — próxima ação\n", r.Workspace)
+	b.WriteString(i18n.T("next.human_header", r.Workspace))
 	for _, rec := range r.Recommendations {
 		fmt.Fprintf(&b, "p%-2d %s\n     %s\n", rec.Priority, rec.Action, rec.Reason)
 		if rec.Rule != "" {
-			fmt.Fprintf(&b, "     regra: %s\n", rec.Rule)
+			b.WriteString(i18n.T("next.human_rule", rec.Rule))
 		}
 	}
 	return b.String()

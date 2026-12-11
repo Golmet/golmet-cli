@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // MCPType: stdio (command/args) ou remote (url + OAuth pelo engine).
@@ -91,7 +93,7 @@ func Catalog() []MCPDef {
 	return []MCPDef{
 		{
 			Name:        "golmet",
-			Description: "O próprio GOLMET ao alcance do agente: valida o projeto, mostra a saúde e indica o próximo passo",
+			Description: i18n.T("install.mcp_golmet_desc"),
 			Type:        MCPTypeStdio,
 			Command:     "@self", // resolvido no install para o exe corrente
 			Args:        []string{"mcp"},
@@ -99,7 +101,7 @@ func Catalog() []MCPDef {
 		},
 		{
 			Name:        "codegraph",
-			Description: "O agente entende o seu código como um mapa: funções, relações e arquitetura sem procurar à mão",
+			Description: i18n.T("install.mcp_codegraph_desc"),
 			Type:        MCPTypeStdio,
 			Command:     "@codegraph", // resolvido no install para ~/.golmet/tools/codegraph
 			Args:        nil,
@@ -107,7 +109,7 @@ func Catalog() []MCPDef {
 		},
 		{
 			Name:        "azure-devops",
-			Description: "Conecta o agente ao Azure DevOps: tarefas, repos, pipelines e PRs da organização",
+			Description: i18n.T("install.mcp_azure_devops_desc"),
 			Type:        MCPTypeStdio,
 			Command:     "npx",
 			Args:        []string{"-y", "@azure-devops/mcp", "<ORG>", "--authentication", "pat"},
@@ -116,25 +118,25 @@ func Catalog() []MCPDef {
 		},
 		{
 			Name:        "github",
-			Description: "Conecta o agente ao GitHub: cria issues e pull requests, revisa código e acompanha actions",
+			Description: i18n.T("install.mcp_github_desc"),
 			Type:        MCPTypeRemote,
 			URL:         "https://api.githubcopilot.com/mcp/",
 		},
 		{
 			Name:        "supabase",
-			Description: "Conecta o agente ao Supabase: bancos, tabelas e login dos seus projetos",
+			Description: i18n.T("install.mcp_supabase_desc"),
 			Type:        MCPTypeRemote,
 			URL:         "https://mcp.supabase.com/mcp",
 		},
 		{
 			Name:        "cloudflare",
-			Description: "Conecta o agente à Cloudflare: domínios, DNS, workers e publicações",
+			Description: i18n.T("install.mcp_cloudflare_desc"),
 			Type:        MCPTypeRemote,
 			URL:         "https://mcp.cloudflare.com/mcp",
 		},
 		{
 			Name:        "aws",
-			Description: "Conecta o agente à AWS com as suas credenciais locais: consulta e usa serviços da nuvem",
+			Description: i18n.T("install.mcp_aws_desc"),
 			Type:        MCPTypeStdio,
 			Command:     "uvx",
 			Args:        []string{"mcp-proxy-for-aws-cli@latest", "https://aws-mcp.us-east-1.api.aws/mcp"},
@@ -142,13 +144,13 @@ func Catalog() []MCPDef {
 		},
 		{
 			Name:        "sqlite",
-			Description: "Deixa o agente abrir e consultar bancos SQLite locais (arquivos .db) quando precisar",
+			Description: i18n.T("install.mcp_sqlite_desc"),
 			Type:        MCPTypeStdio,
 			Command:     "@sqlite", // resolvido no install para %LOCALAPPDATA%\Programs\mcp-sqlite
 		},
 		{
 			Name:        "figma",
-			Description: "O agente lê seus designs no Figma: telas, componentes e medidas para implementar o visual",
+			Description: i18n.T("install.mcp_figma_desc"),
 			Type:        MCPTypeStdio,
 			Command:     "npx",
 			Args:        []string{"-y", "figma-developer-mcp", "--stdio"},
@@ -156,27 +158,27 @@ func Catalog() []MCPDef {
 		},
 		{
 			Name:        "playwright",
-			Description: "Dá um navegador ao agente: ele abre páginas, testa telas e tira screenshots do que construiu",
+			Description: i18n.T("install.mcp_playwright_desc"),
 			Type:        MCPTypeStdio,
 			Command:     "npx",
 			Args:        []string{"-y", "@playwright/mcp@latest"},
 		},
 		{
 			Name:        "postgres",
-			Description: "O agente explora bancos PostgreSQL: vê tabelas, schemas e roda consultas",
+			Description: i18n.T("install.mcp_postgres_desc"),
 			Type:        MCPTypeStdio,
 			Command:     "npx",
 			Args:        []string{"-y", "@microsoft/postgres-mcp", "run"},
 		},
 		{
 			Name:        "hostinger",
-			Description: "Conecta o agente à Hostinger: servidores VPS, hospedagem e domínios da sua conta",
+			Description: i18n.T("install.mcp_hostinger_desc"),
 			Type:        MCPTypeRemote,
 			URL:         "https://mcp.hostinger.com",
 		},
 		{
 			Name:        "context7",
-			Description: "O agente consulta documentação atualizada de bibliotecas e frameworks antes de responder",
+			Description: i18n.T("install.mcp_context7_desc"),
 			Type:        MCPTypeRemote,
 			URL:         "https://mcp.context7.com/mcp",
 			EnvOptional: []string{"CONTEXT7_API_KEY"},
@@ -218,9 +220,9 @@ func MCPAttributes(def MCPDef) []string {
 	var out []string
 	switch {
 	case def.Required:
-		out = append(out, "obrigatório")
+		out = append(out, i18n.T("install.attr_required"))
 	case def.Recommended:
-		out = append(out, "recomendado")
+		out = append(out, i18n.T("install.attr_recommended"))
 	}
 	if len(def.EnvRequired) == 1 {
 		out = append(out, "env "+def.EnvRequired[0])
@@ -229,10 +231,10 @@ func MCPAttributes(def MCPDef) []string {
 		out = append(out, "param "+def.Param)
 	}
 	if def.Type == MCPTypeRemote {
-		out = append(out, "remoto")
+		out = append(out, i18n.T("install.attr_remote"))
 	}
 	if def.Command == "@sqlite" {
-		out = append(out, "binário local")
+		out = append(out, i18n.T("install.attr_local_binary"))
 	}
 	if len(out) > 2 {
 		out = out[:2]
@@ -260,18 +262,18 @@ func ParseMCPSelection(selected []string) ([]SelectedMCP, error) {
 		}
 		def, ok := Lookup(strings.TrimSpace(name))
 		if !ok {
-			return nil, fmt.Errorf("mcp %q não existe no catálogo — disponíveis: %s", s, strings.Join(Names(), ", "))
+			return nil, fmt.Errorf(i18n.T("install.mcp_missing"), s, strings.Join(Names(), ", "))
 		}
 		if def.Param != "" {
 			// sem "=" → forma incorreta na flag (erro de uso; o wizard usa
 			// "nome=" com valor vazio, que vira PENDÊNCIA no relatório)
 			if i < 0 {
-				return nil, fmt.Errorf("mcp %s exige o parâmetro %q — sintaxe: --mcp %s=<%s> (ex.: --mcp %s=MinhaOrg)",
+				return nil, fmt.Errorf(i18n.T("install.param_required"),
 					def.Name, def.Param, def.Name, def.Param, def.Name)
 			}
 			_ = param // valor vazio permitido aqui — Run classifica como pendência
 		} else if param != "" {
-			return nil, fmt.Errorf("mcp %s não aceita parâmetro (= %q) — use apenas o nome", def.Name, param)
+			return nil, fmt.Errorf(i18n.T("install.param_not_accepted"), def.Name, param)
 		}
 		if !seen[def.Name] {
 			seen[def.Name] = true

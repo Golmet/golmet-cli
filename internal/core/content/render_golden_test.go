@@ -32,21 +32,21 @@ func TestRenderGoldenOpencodeByteEquality(t *testing.T) {
 		t.Fatalf("registry.yaml ilegível: %v", err)
 	}
 	reg := ParseRegistry(string(regData))
-	if len(reg.Items) != 125 {
-		t.Fatalf("registry: esperados 125 itens, got %d", len(reg.Items))
+	if len(reg.Items) != 128 {
+		t.Fatalf("registry: esperados 128 itens, got %d", len(reg.Items))
 	}
 	rendered, missing := Render(coreFS(t), reg, "opencode")
 	if len(missing) != 0 {
 		t.Fatalf("itens sem corpo: %v", missing)
 	}
-	if len(rendered) != 130 {
-		t.Fatalf("renderizados: esperados 130 (125 itens + rules/templates), got %d", len(rendered))
+	if len(rendered) != 133 {
+		t.Fatalf("renderizados: esperados 133 (128 itens + rules/templates), got %d", len(rendered))
 	}
 
 	goldenRoot := filepath.Join("testdata", "golden-opencode")
 
 	// Regeneração de goldens: GOLMET_UPDATE_GOLDEN=1 sobrescreve os goldens
-	// com o render corrente (use após editar coredata/sources e rever o diff).
+	// com o render corrente (use após editar coredata/full e rever o diff).
 	if os.Getenv("GOLMET_UPDATE_GOLDEN") == "1" {
 		for _, r := range rendered {
 			dst := filepath.Join(goldenRoot, filepath.FromSlash(r.Rel))
@@ -102,8 +102,8 @@ func TestRenderClaudeCodeShape(t *testing.T) {
 	regData, _ := fs.ReadFile(coreFS(t), "registry.yaml")
 	reg := ParseRegistry(string(regData))
 	rendered, missing := Render(coreFS(t), reg, "claude-code")
-	if len(missing) != 0 || len(rendered) != 130 {
-		t.Fatalf("claude-code: 130 esperados (125 itens + rules/templates), got %d (missing %v)", len(rendered), missing)
+	if len(missing) != 0 || len(rendered) != 133 {
+		t.Fatalf("claude-code: 133 expected (128 items + rules/templates), got %d (missing %v)", len(rendered), missing)
 	}
 	// fm = bloco entre o primeiro --- e o segundo; corpo pode mencionar "mode:" legitimately
 	for _, r := range rendered {

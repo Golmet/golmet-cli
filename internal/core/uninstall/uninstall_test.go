@@ -10,7 +10,17 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 // sandbox monta uma máquina fake: home/.config/opencode populado.
 func sandbox(t *testing.T) (home, configRoot string) {
@@ -196,7 +206,7 @@ func TestUninstallPackSelected(t *testing.T) {
 		t.Errorf("PackReminder deveria ativar quando o pack é removido")
 	}
 	human := rep.Human()
-	if !strings.Contains(human, "repositório remoto") || !strings.Contains(human, "NÃO é tocado") {
+	if !strings.Contains(human, "remote repository") || !strings.Contains(human, "NOT touched") {
 		t.Errorf("aviso do repo remoto ausente do output:\n%s", human)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Golmet/golmet-cli/internal/core/adopt"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"github.com/spf13/cobra"
 )
 
@@ -17,11 +18,11 @@ func newAdoptCmd() *cobra.Command {
 	var charterStatus string
 	cmd := &cobra.Command{
 		Use:   "adopt [workspace]",
-		Short: "Adota o FORMAT v1 num workspace existente (dry-run → apply; skill gm-adopt)",
+		Short: i18n.T("cli.adopt.short"),
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if dryRun && apply {
-				fmt.Fprintln(cmd.ErrOrStderr(), "golmet: flags --dry-run e --apply são exclusivas (default é dry-run)")
+				fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.err.exclusive_dryrun_apply"))
 				return exitError(2)
 			}
 			ws := "."
@@ -44,10 +45,10 @@ func newAdoptCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "relatório de conformidade sem escrita (default)")
-	cmd.Flags().BoolVar(&apply, "apply", false, "executa o transform determinístico das escolhas declaradas")
-	cmd.Flags().StringVar(&charterStatus, "charter-status", "", "status do charter no apply: draft (default) | confirmed (§7.1)")
-	cmd.Flags().BoolVar(&keepLegacy, "keep-legacy-layouts", false, "registra as variantes legadas de layout como mantidas por escolha")
-	cmd.Flags().BoolVar(&jsonOut, "json", false, "saída estruturada (relatório em JSON)")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, i18n.T("cli.adopt.flag_dry_run"))
+	cmd.Flags().BoolVar(&apply, "apply", false, i18n.T("cli.adopt.flag_apply"))
+	cmd.Flags().StringVar(&charterStatus, "charter-status", "", i18n.T("cli.adopt.flag_charter_status"))
+	cmd.Flags().BoolVar(&keepLegacy, "keep-legacy-layouts", false, i18n.T("cli.adopt.flag_keep_legacy"))
+	cmd.Flags().BoolVar(&jsonOut, "json", false, i18n.T("cli.adopt.flag_json"))
 	return cmd
 }

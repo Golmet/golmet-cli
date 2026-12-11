@@ -327,7 +327,7 @@ func TestPackMCPSyncManualWithoutEngineCLI(t *testing.T) {
 	if len(res) != 1 || res[0].Status != OutcomeManual {
 		t.Fatalf("esperado manual: %+v", res)
 	}
-	if !strings.Contains(res[0].Detail, "rode manualmente") || !strings.Contains(res[0].Detail, "pack-techminds") {
+	if !strings.Contains(res[0].Detail, "run manually") || !strings.Contains(res[0].Detail, "pack-techminds") {
 		t.Errorf("instruções manuais = %q", res[0].Detail)
 	}
 }

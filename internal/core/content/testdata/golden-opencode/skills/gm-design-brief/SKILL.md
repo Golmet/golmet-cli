@@ -1,231 +1,237 @@
 ---
 name: gm-design-brief
 description: >-
-   Gera specs/DESIGN_BRIEF.md — contexto de produto para a IA do Figma Make: identidade e posicionamento, estilo visual, estado atual da UI e constraints. Fonte única do estilo do produto; lê apenas PROJECT_CHARTER.md, REQUIREMENTS.md e UI_SPEC.md (docs-only — nunca código). Merge incremental never-delete.
+   Generates specs/DESIGN_BRIEF.md — product context for the Figma Make AI: identity and positioning, visual style, current UI state and constraints. Single source of the product's style; reads only PROJECT_CHARTER.md, REQUIREMENTS.md and UI_SPEC.md (docs-only — never code). Incremental never-delete merge.
 requires: [file, edit, write, glob, grep, ask]
 degrades: [shell, webfetch]
 ---
 
-# gm-design-brief — Brief de Design de Produto para Figma Make
 
-Gera `specs/DESIGN_BRIEF.md` — o contexto de **produto** que orienta a
-geração de design no Figma Make (IA do Figma): quem o produto é, como deve
-parecer e o que já existe pronto. Diferente da `gm-figma-prompt` (que
-descreve **telas** por feature), este brief é a camada de
-identidade/estilo/estado — muda raramente e serve de base estável para
-qualquer prototipação do produto.
+# gm-design-brief — Product Design Brief for Figma Make
 
-## Diferenciação
+Generates `specs/DESIGN_BRIEF.md` — the **product** context that guides
+design generation in Figma Make (the Figma AI): who the product is, how it
+should look and what already exists. Unlike `gm-figma-prompt` (which
+describes **screens** per feature), this brief is the identity/style/state
+layer — it changes rarely and serves as a stable base for any prototyping
+of the product.
 
-| Skill | Escopo | Cadência |
+## Differentiation
+
+| Skill | Scope | Cadence |
 |-------|--------|----------|
-| `gm-design-brief` (esta) | Contexto de produto: identidade, estilo, estado atual da UI, constraints | Rara — muda com identidade/posicionamento |
-| `gm-figma-prompt` | Prompts por tela/feature: telas, campos, estados, delta | Por feature |
+| `gm-design-brief` (this one) | Product context: identity, style, current UI state, constraints | Rare — changes with identity/positioning |
+| `gm-figma-prompt` | Prompts per screen/feature: screens, fields, states, delta | Per feature |
 
-## Referências
+## References
 
 - Front matter: `CONSTITUTION.md §2`
 - DAG: `CONSTITUTION.md §4`
 
-## Resolução de caminhos (IMP-011)
+## Path resolution (IMP-011)
 
-Os artefatos do módulo seguem a estrutura com subpastas (IMP-011):
-raiz (PROJECT_CHARTER.md, REQUIREMENTS.md), `specs/` (UI_SPEC.md,
-DESIGN_BRIEF.md e demais downstreams).
+The module's artifacts follow the subfolder structure (IMP-011): root
+(PROJECT_CHARTER.md, REQUIREMENTS.md), `specs/` (UI_SPEC.md,
+DESIGN_BRIEF.md and the other downstreams).
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique
-primeiro o caminho novo (ex: `specs/UI_SPEC.md`); se não existir, use o
-caminho legado na raiz do módulo (ex: `UI_SPEC.md`). Ao **ESCREVER/GERAR**,
-use sempre o caminho novo (`specs/DESIGN_BRIEF.md`).
+**Fallback rule (transition):** when **READING** an artifact, check the
+new path first (e.g.: `specs/UI_SPEC.md`); if it doesn't exist, use the
+legacy path at the module root (e.g.: `UI_SPEC.md`). When
+**WRITING/GENERATING**, always use the new path (`specs/DESIGN_BRIEF.md`).
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<modulo>/<projeto>/PROJECT_CHARTER.md` (obrigatório — propósito,
-  posicionamento, público; campos `legado`/`sistema_existente` indicam
-  produto já em produção)
-- `<modulo>/<projeto>/REQUIREMENTS.md` (obrigatório — §1 escopo, §2 atores,
-  §6 dados de formulário, §8 saídas/rótulos, Decisions and Out of Scope)
-- `<modulo>/<projeto>/specs/UI_SPEC.md` (opcional — §2 telas e árvore de
-  componentes, §5 regras de UI globais; fallback: raiz)
+- `<module>/<project>/PROJECT_CHARTER.md` (mandatory — purpose,
+  positioning, audience; the `legado`/`sistema_existente` fields indicate
+  a product already in production)
+- `<module>/<project>/REQUIREMENTS.md` (mandatory — §1 scope, §2 actors,
+  §6 form data, §8 outputs/labels, Decisions and Out of Scope)
+- `<module>/<project>/specs/UI_SPEC.md` (optional — §2 screens and
+  component tree, §5 global UI rules; fallback: root)
 
-**Não lê (delimitação de escopo):**
+**Does not read (scope delimitation):**
 
-- Código de aplicações/repos de frontend — NUNCA varre tokens de tema,
-  `tailwind.config`, `styles/*` ou similar. A bifurcação
-  greenfield/em-produção sai exclusivamente dos DOCS.
-- `FIGMA_PROMPTS.md` — não é insumo nem alvo desta skill.
-- Protótipos Figma anteriores.
+- Frontend application/repo code — NEVER sweeps theme tokens,
+  `tailwind.config`, `styles/*` or the like. The greenfield/in-production
+  fork comes exclusively from the DOCS.
+- `FIGMA_PROMPTS.md` — neither input nor target of this skill.
+- Previous Figma prototypes.
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<modulo>/<projeto>/specs/DESIGN_BRIEF.md` — merge incremental
-  (padrão gm-glossary: NUNCA deleta; ver "Regras de merge")
+- `<module>/<project>/specs/DESIGN_BRIEF.md` — incremental merge
+  (gm-glossary pattern: NEVER deletes; see "Merge rules")
 
-## Nunca edita
+## Never edits
 
 - `PROJECT_CHARTER.md`
 - `REQUIREMENTS.md`
 - `UI_SPEC.md`
 - `FIGMA_PROMPTS.md`
-- Qualquer código de aplicação/repo (FE, API, CORE)
+- Any application/repo code (FE, API, CORE)
 
 ## Tools
 
-- `file` — ler os 3 docs de módulo
-- `glob` — descobrir módulo(s) do projeto; detectar `DESIGN_BRIEF.md` existente
-- `grep` — localizar seções nos docs (ex: §5 de UI_SPEC, out-of-scope)
-- `ask` — múltiplos módulos; confirmação de merge sobre conteúdo manual
-- `write`/`edit` — criar/atualizar APENAS `specs/DESIGN_BRIEF.md`
+- `file` — read the 3 module docs
+- `glob` — discover the project's module(s); detect an existing
+  `DESIGN_BRIEF.md`
+- `grep` — locate sections in the docs (e.g.: UI_SPEC §5, out-of-scope)
+- `ask` — multiple modules; merge confirmation over manual content
+- `write`/`edit` — create/update ONLY `specs/DESIGN_BRIEF.md`
 
-## Modo de erro
+## Error mode
 
-`strict` — `PROJECT_CHARTER.md` ausente encerra com erro orientado
-("gere o charter primeiro via gm-charter"); `REQUIREMENTS.md`
-ausente idem ("gere requisitos primeiro via gm-requirements"). Múltiplos
-módulos candidatos → pergunta ao operador para selecionar.
+`strict` — missing `PROJECT_CHARTER.md` ends with an oriented error
+("generate the charter first via gm-charter"); missing `REQUIREMENTS.md`
+likewise ("generate requirements first via gm-requirements"). Multiple
+candidate modules → ask the operator to select.
 
-## Formato de commit
+## Commit format
 
 ```
-docs: add design brief for <projeto>
+docs: add design brief for <project>
 ```
 
 ## Workflow
 
-### Passo 1 — Resolver o módulo
+### Step 1 — Resolve the module
 
-1. Use `glob` para localizar `PROJECT_CHARTER.md` no diretório do módulo.
-2. Se houver mais de um módulo candidato, pergunte qual usar.
-3. Se nenhum charter existir: erro orientado (Modo de erro) e encerre.
+1. Use `glob` to locate `PROJECT_CHARTER.md` in the module directory.
+2. If there is more than one candidate module, ask which one to use.
+3. If no charter exists: oriented error (Error mode) and stop.
 
-### Passo 2 — Detectar o estado do produto (docs-only)
+### Step 2 — Detect the product state (docs-only)
 
-Classifique a partir dos DOCS, nunca de código:
+Classify from the DOCS, never from code:
 
-| Sinal nos docs | Estado do produto |
+| Signal in the docs | Product state |
 |----------------|-------------------|
-| Charter com `legado: true` ou `sistema_existente: true` | Em produção — UI já existe |
-| UI_SPEC com telas detalhadas + RNs já marcadas como entregues em REQUIREMENTS | Em construção |
-| Nenhum dos sinais | Greenfield — nada implementado |
+| Charter with `legado: true` or `sistema_existente: true` | In production — UI already exists |
+| UI_SPEC with detailed screens + RNs already marked as delivered in REQUIREMENTS | Under construction |
+| None of the signals | Greenfield — nothing implemented |
 
-### Passo 3 — Extrair conteúdo por seção
+### Step 3 — Extract content per section
 
-- **Identidade e propósito/públicos** → `PROJECT_CHARTER.md`
-  (nome, posicionamento, diferencial, tom de voz inferido do charter)
-- **Escopo e atores** → `REQUIREMENTS.md` §1-§2 (quem usa, o que cada um vê)
-- **Identidade visual** → derive de UI_SPEC §5 (regras de UI
-  globais: formatação, toasts, confirmações) e §2 (árvore de componentes —
-  padrões de layout); quando os docs não especificarem paleta/tipografia,
-  registre como "a definir" com sugestão coerente com o posicionamento —
-  NUNCA invente como se fosse decisão confirmada
-- **Estado atual da UI** → resultado do Passo 2, com lista de telas
-  mencionadas em UI_SPEC §2 / REQUIREMENTS §8
+- **Identity and purpose/audiences** → `PROJECT_CHARTER.md`
+  (name, positioning, differentiator, tone of voice inferred from the
+  charter)
+- **Scope and actors** → `REQUIREMENTS.md` §1-§2 (who uses it, what each
+  one sees)
+- **Visual identity** → derive from UI_SPEC §5 (global UI rules:
+  formatting, toasts, confirmations) and §2 (component tree — layout
+  patterns); when the docs don't specify palette/typography, record it as
+  "to be defined" with a suggestion coherent with the positioning —
+  NEVER invent it as if it were a confirmed decision
+- **Current UI state** → the Step 2 result, with the list of screens
+  mentioned in UI_SPEC §2 / REQUIREMENTS §8
 - **Constraints** → REQUIREMENTS (out-of-scope, Decisions), charter
-  (restrições de cliente/plataforma), UI_SPEC (regras de exibição)
-- **Telas prioritárias** → ordene as telas de UI_SPEC §2 / REQUIREMENTS §7
-  por valor de negócio (atores principais primeiro, fluxo crítico primeiro)
-- **Instruções para o Figma Make** → do/don't derivados do próprio brief
-  (ex: "seguir densidade de tabela descrita", "não inventar funcionalidade
-  de out-of-scope")
+  (client/platform restrictions), UI_SPEC (display rules)
+- **Priority screens** → order the screens of UI_SPEC §2 / REQUIREMENTS §7
+  by business value (main actors first, critical flow first)
+- **Instructions for Figma Make** → do/don't derived from the brief itself
+  (e.g.: "follow the described table density", "don't invent out-of-scope
+  functionality")
 
-### Passo 4 — Merge incremental (never-delete)
+### Step 4 — Incremental merge (never-delete)
 
-1. Verifique com `glob` se `specs/DESIGN_BRIEF.md` já existe.
-2. Se não existe: gere do template completo e escreva.
-3. Se existe: leia o brief atual e aplique as Regras de merge
-   (abaixo) — seções manuais do operador são autoritativas.
-4. Se o merge confrontar conteúdo manual ambíguo, pergunte ao operador.
+1. Check with `glob` whether `specs/DESIGN_BRIEF.md` already exists.
+2. If it doesn't exist: generate from the full template and write it.
+3. If it exists: read the current brief and apply the Merge rules
+   (below) — the operator's manual sections are authoritative.
+4. If the merge runs into ambiguous manual content, ask the operator.
 
-### Passo 5 — Persistir e reportar
+### Step 5 — Persist and report
 
-1. Escreva/atualize `specs/DESIGN_BRIEF.md` (sempre caminho novo, IMP-011).
-2. Exiba o resumo: estado do produto detectado, seções adicionadas vs
-   preservadas.
-3. Aponte o próximo passo natural: gerar prompts por tela com
-   `gm-figma-prompt` (via `gm-figma-orchestrator`).
+1. Write/update `specs/DESIGN_BRIEF.md` (always the new path, IMP-011).
+2. Show the summary: detected product state, sections added vs preserved.
+3. Point to the natural next step: generate per-screen prompts with
+   `gm-figma-prompt` (via `gm-design-orchestrator`).
 
-## Regras de merge (never-delete — padrão gm-glossary)
+## Merge rules (never-delete — gm-glossary pattern)
 
-- Seção inexistente no brief atual → **adiciona**.
-- Seção existente com conteúdo manual (não derivável dos insumos) →
-  **PRESERVA** e anuncia ao operador.
-- Seção existente derivada de insumo que mudou → **atualiza o conteúdo**,
-  preservando trechos manuais reconhecíveis.
-- **NUNCA remove** seção, estilo, termo ou decisão já registrada.
-- **Edição manual do brief é fonte autoritativa** — vence sobre inferência.
+- Section absent from the current brief → **add it**.
+- Existing section with manual content (not derivable from the inputs) →
+  **PRESERVE** it and announce to the operator.
+- Existing section derived from an input that changed → **update the
+  content**, preserving recognizable manual passages.
+- **NEVER remove** a section, style, term or decision already recorded.
+- **Manual editing of the brief is the authoritative source** — it wins
+  over inference.
 
-## Template de saída
+## Output template
 
 ```markdown
 ---
-project: <NOME>
+project: <NAME>
 module: design-brief
 audience: [design]
 status: draft
 ---
-# DESIGN_BRIEF — <Nome do Produto>
+# DESIGN_BRIEF — <Product Name>
 
-> Contexto de produto para geração de design no Figma Make.
-> Fonte: PROJECT_CHARTER.md, REQUIREMENTS.md, UI_SPEC.md — <data>
+> Product context for design generation in Figma Make.
+> Source: PROJECT_CHARTER.md, REQUIREMENTS.md, UI_SPEC.md — <date>
 
-## 1. Identidade do produto
+## 1. Product identity
 
-- **Nome:** <nome>
-- **Posicionamento:** <1-2 frases>
-- **Tom de voz:** <formal/amigável/técnico — inferido ou "a definir">
-- **Diferencial:** <o que o torna único>
+- **Name:** <name>
+- **Positioning:** <1-2 sentences>
+- **Tone of voice:** <formal/friendly/technical — inferred or "to be defined">
+- **Differentiator:** <what makes it unique>
 
-## 2. Propósito e públicos
+## 2. Purpose and audiences
 
-- **Propósito:** <do charter>
-- **Públicos/atores:** <ator — o que usa e o que vê>
+- **Purpose:** <from the charter>
+- **Audiences/actors:** <actor — what they use and what they see>
 
-## 3. Identidade visual
+## 3. Visual identity
 
-- **Paleta:** <hex ou "a definir — sugestão: ...">
-- **Tipografia:** <fontes ou "a definir">
-- **Densidade/estilo geral:** <compacto/espaçado; cantos; elevação>
-- **Iconografia:** <estilo ou "a definir">
+- **Palette:** <hex or "to be defined — suggestion: ...">
+- **Typography:** <fonts or "to be defined">
+- **Density/general style:** <compact/spacious; corners; elevation>
+- **Iconography:** <style or "to be defined">
 
-## 4. Design system / padrões visuais
+## 4. Design system / visual patterns
 
-- **Padrões de layout:** <da árvore de componentes de UI_SPEC §2>
-- **Regras de UI globais:** <formatação, toasts, confirmações — UI_SPEC §5>
+- **Layout patterns:** <from the component tree of UI_SPEC §2>
+- **Global UI rules:** <formatting, toasts, confirmations — UI_SPEC §5>
 
-## 5. Estado atual da UI
+## 5. Current UI state
 
-- **Status do produto:** greenfield | em construção | em produção
-- **Telas já especificadas/existentes:** <lista de UI_SPEC §2 / REQUIREMENTS §8>
-- **Padrões já adotados:** <se documentados nos docs>
+- **Product status:** greenfield | under construction | in production
+- **Screens already specified/existing:** <list from UI_SPEC §2 / REQUIREMENTS §8>
+- **Patterns already adopted:** <if documented in the docs>
 
-## 6. Constraints de design
+## 6. Design constraints
 
-- <responsividade, acessibilidade, branding do cliente, plataforma>
-- **Out of scope (não prototipar):** <de Decisions/Out of Scope>
+- <responsiveness, accessibility, client branding, platform>
+- **Out of scope (don't prototype):** <from Decisions/Out of Scope>
 
-## 7. Telas prioritárias
+## 7. Priority screens
 
-1. <tela> — <por que é prioritária>
-2. <tela> — <...>
+1. <screen> — <why it is a priority>
+2. <screen> — <...>
 
-## 8. Instruções para o Figma Make
+## 8. Instructions for Figma Make
 
-**Faça:**
-- <ex: seguir as regras de UI globais da seção 4>
+**Do:**
+- <e.g.: follow the global UI rules of section 4>
 
-**Não faça:**
-- <ex: inventar funcionalidades de out-of-scope; alterar a paleta definida>
+**Don't:**
+- <e.g.: invent out-of-scope functionality; change the defined palette>
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Greenfield sem UI_SPEC:** derive tudo de PROJECT_CHARTER + REQUIREMENTS;
-  seção 5 marca "greenfield — nada implementado"; telas prioritárias
-  orientam o primeiro protótipo.
-- **Módulo com sistema existente** (charter `legado`/`sistema_existente`):
-  seção 5 marca "em produção" — o Figma Make deve gerar designs coerentes
-  com o que o produto JÁ é, não reinventar.
-- **Re-geração com brief editado manualmente:** merge never-delete; conteúdo
-  manual vence; nunca deletar sem confirmação explícita do operador.
-- **Módulo pré-IMP-011 (UI_SPEC na raiz):** resolva com fallback para a raiz;
-  escreva sempre em `specs/`.
+- **Greenfield without UI_SPEC:** derive everything from PROJECT_CHARTER +
+  REQUIREMENTS; section 5 marks "greenfield — nothing implemented";
+  priority screens guide the first prototype.
+- **Module with an existing system** (charter
+  `legado`/`sistema_existente`): section 5 marks "in production" — Figma
+  Make must generate designs coherent with what the product ALREADY is,
+  not reinvent it.
+- **Re-generation with a manually edited brief:** never-delete merge;
+  manual content wins; never delete without the operator's explicit
+  confirmation.
+- **Pre-IMP-011 module (UI_SPEC at the root):** resolve with fallback to
+  the root; always write to `specs/`.

@@ -1,32 +1,32 @@
 # Stack Templates Registry
 #
-# Mapeia stacks detectadas para boilerplate repos + setup procedure.
-# Usado por gm-stack-boilerplate e gm-dev-* executores.
-# Lazy-loaded via AGENTS.md — só lido quando necessário.
+# Maps detected stacks to boilerplate repos + setup procedure.
+# Used by gm-stack-boilerplate and the gm-dev-* executors.
+# Lazy-loaded via AGENTS.md — only read when needed.
 #
-# IMP-105 (base neutra): o campo `boilerplate` é RELATIVO à organização —
-# o prefixo da org vem de `boilerplate_org` no `profile/client-profile.md`
-# (IMP-103), gravado pelo gm-setup. O gm-stack-boilerplate resolve
-# `<boilerplate_org>` antes de clonar. Sem perfil, pergunte ao operador.
+# IMP-105 (neutral base): the `boilerplate` field is RELATIVE to the organization —
+# the org prefix comes from `boilerplate_org` in `profile/client-profile.md`
+# (IMP-103), written by gm-setup. gm-stack-boilerplate resolves
+# `<boilerplate_org>` before cloning. Without a profile, ask the operator.
 #
-# Determinismo do bootstrap — campos OPCIONAIS por template (M14):
-#   ref: tag/branch do boilerplate a clonar. Determinismo: clona um estado
-#     fixo (`git clone --branch <ref> --depth 1`) em vez de HEAD/main, que
-#     pode mudar e quebrar o pós-clone. Ausente = HEAD/main (intocado).
-#   post_setup_script: path RELATIVO AO BOILERPLATE de um script executável
-#     que o próprio boilerplate traz (ex.: scripts/setup.ps1). Presente →
-#     o gm-stack-boilerplate EXECUTA-o pós-clone (determinístico; shell pela
-#     extensão: .ps1 → powershell, .sh → bash; falha = erro claro com a
-#     saída) e o `post_setup` (prosa) vira checklist de VERIFICAÇÃO.
-#     Ausente → `post_setup` é prosa guiada (comportamento original).
+# Bootstrap determinism — OPTIONAL fields per template (M14):
+#   ref: tag/branch of the boilerplate to clone. Determinism: clones a fixed
+#     state (`git clone --branch <ref> --depth 1`) instead of HEAD/main, which
+#     can change and break the post-clone step. Absent = HEAD/main (untouched).
+#   post_setup_script: path RELATIVE TO THE BOILERPLATE of an executable script
+#     shipped by the boilerplate itself (e.g.: scripts/setup.ps1). Present →
+#     gm-stack-boilerplate EXECUTES it post-clone (deterministic; shell by
+#     extension: .ps1 → powershell, .sh → bash; failure = clear error with the
+#     output) and the `post_setup` (prose) becomes a VERIFICATION checklist.
+#     Absent → `post_setup` is guided prose (original behavior).
 #
-# Exemplo Acme (pack rules/<pack-da-organizacao>.md): boilerplate_org: Acme-Group
-#   → .NET resolve para Acme-Group/Boilerplate.NET-API
+# Acme example (pack rules/<org-pack>.md): boilerplate_org: Acme-Group
+#   → .NET resolves to Acme-Group/Boilerplate.NET-API
 #
-# Adicione novas stacks conforme surgirem boilerplates.
-# A chave ("stack") é o identificador usado nos playbooks e no detector.
+# Add new stacks as boilerplates become available.
+# The key ("stack") is the identifier used in the playbooks and in the detector.
 
-boilerplate_org: <do client-profile — campo boilerplate_org (IMP-105)>
+boilerplate_org: <from client-profile — boilerplate_org field (IMP-105)>
 
 templates:
   .NET:
@@ -34,16 +34,16 @@ templates:
     detect: ["*.csproj", "*.sln"]
     description: |
       Clean Architecture .NET 10 + CQRS/MediatR + PostgreSQL + Docker + CI.
-      Inclui: rename-project.ps1 (renomeia tudo para o projeto),
+      Includes: rename-project.ps1 (renames everything to the project),
       Dockerfile.dev/prod, docker-compose, GitHub Actions deploy,
       health checks, backup/restore scripts.
-    pre_setup: null         # nada antes de clonar
+    pre_setup: null         # nothing before cloning
     post_setup: |
-      # 1. Clona boilerplate
-      # 2. Roda rename-project.ps1 <ProjectName>
-      # 3. Copia .env.example para .env
-      # 4. Ajusta connection strings (DB name = <ProjectName>)
-      # 5. Roda dotnet restore
+      # 1. Clone the boilerplate
+      # 2. Run rename-project.ps1 <ProjectName>
+      # 3. Copy .env.example to .env
+      # 4. Adjust connection strings (DB name = <ProjectName>)
+      # 5. Run dotnet restore
     base_image: mcr.microsoft.com/dotnet/aspnet:10.0
     framework: ASP.NET Core
     db_image: postgres:16
@@ -55,34 +55,34 @@ templates:
       cqrs: MediatR
       orm: EF Core
       db: PostgreSQL 16
-      auth: JWT (configurável)
+      auth: JWT (configurable)
       api_versioning: "[ApiVersion] controller annotations"
       health_check: "/health endpoint"
 
   Angular:
-    boilerplate: null      # não existe ainda (a criar na org)
+    boilerplate: null      # does not exist yet (to be created in the org)
     detect: ["angular.json"]
-    description: "Angular MFE (Module Federation) — a criar boilerplate"
+    description: "Angular MFE (Module Federation) — boilerplate yet to be created"
     pre_setup: null
     post_setup: null
 
   React:
-    boilerplate: null      # não existe ainda
+    boilerplate: null      # does not exist yet
     detect: ["package.json", "vite.config.ts"]
-    description: "React + Vite + Tailwind — a criar boilerplate"
+    description: "React + Vite + Tailwind — boilerplate yet to be created"
     pre_setup: null
     post_setup: null
 
   Rust:
     boilerplate: null
     detect: ["Cargo.toml"]
-    description: "Rust backend CORE — a criar boilerplate"
+    description: "Rust backend CORE — boilerplate yet to be created"
     pre_setup: null
     post_setup: null
 
   Java:
     boilerplate: null
     detect: ["pom.xml", "build.gradle"]
-    description: "Java/Quarkus — a criar boilerplate"
+    description: "Java/Quarkus — boilerplate yet to be created"
     pre_setup: null
     post_setup: null

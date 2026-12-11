@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 
 	"github.com/Golmet/golmet-cli/internal/core/status"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"github.com/spf13/cobra"
 )
 
@@ -17,7 +18,7 @@ func newStatusCmd() *cobra.Command {
 	var jsonOut bool
 	cmd := &cobra.Command{
 		Use:   "status [workspace]",
-		Short: "Dashboard de estados das entidades do workspace (somente-leitura)",
+		Short: i18n.T("cli.status.short"),
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ws := "."
@@ -31,7 +32,7 @@ func newStatusCmd() *cobra.Command {
 			}
 			if jsonOut {
 				if err := newJSONEncoder(cmd.OutOrStdout()).Encode(rep); err != nil {
-					fmt.Fprintln(cmd.ErrOrStderr(), "golmet: falha ao serializar JSON: "+err.Error())
+					fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.err.json_encode", err.Error()))
 					return exitError(2)
 				}
 				return nil
@@ -40,6 +41,6 @@ func newStatusCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&jsonOut, "json", false, "saída estruturada (dashboard em JSON)")
+	cmd.Flags().BoolVar(&jsonOut, "json", false, i18n.T("cli.status.flag_json"))
 	return cmd
 }

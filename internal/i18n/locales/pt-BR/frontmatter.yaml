@@ -1,0 +1,18 @@
+# frontmatter domain catalog (pt-BR) — strings ORIGINAIS do código
+# pré-migração, preservadas byte-a-byte.
+
+frontmatter.err_no_close: "delimitador de fechamento '---' ausente"
+frontmatter.err_expected_kv: "linha %d: esperado 'chave: valor' — encontrei %q"
+frontmatter.err_invalid_key: "linha %d: chave inválida %q — use escalares simples (§6.1)"
+frontmatter.err_nesting: "linha %d: aninhamento além de 1 nível não é suportado (§6.1)"
+frontmatter.err_type_conflict: "linha %d: conflito de tipos na chave %q (§6.1)"
+frontmatter.err_map_scalar_only: "linha %d: valor de mapa só aceita escalar (§6.1)"
+frontmatter.err_duplicate_key: "linha %d: chave %q duplicada"
+frontmatter.err_array_unclosed: "linha %d: array inline não fechado em ']' (§6.1)"
+frontmatter.err_empty_array_item: "linha %d: item vazio em array inline (§6.1)"
+frontmatter.err_multiline: "linha %d: bloco multiline (%q) não é suportado — use string de uma linha (§6.1)"
+frontmatter.err_anchors: "linha %d: anchors (&) não são suportados (§6.1)"
+frontmatter.err_aliases: "linha %d: aliases (*) não são suportados (§6.1)"
+frontmatter.err_tags: "linha %d: tags (!!) não são suportadas (§6.1)"
+frontmatter.err_construct: "linha %d: constructo %q não é suportado (§6.1)"
+frontmatter.err_unclosed_quotes: "linha %d: aspas não fechadas (§6.1)"

@@ -9,12 +9,12 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/update"
 )
 
-// Regra EOL-tolerante no BASE do engine: skills com o mesmo texto em CRLF
+// Regra EOL-tolerante no minimum do engine: skills com o mesmo texto em CRLF
 // no disco são CURADAS (rematerializadas em LF) contando como escrita —
 // nunca "modificadas localmente".
 func crlfify(b []byte) []byte { return []byte(strings.ReplaceAll(string(b), "\n", "\r\n")) }
 
-// (c) writeEngineSkills: BASE 16 com gm-charter pré-semeada em CRLF →
+// (c) writeEngineSkills: minimum 16 com gm-charter pré-semeada em CRLF →
 // escrita (cura), disco LF; skill realmente modificada segue preservada.
 func TestWriteEngineSkillsCuresEOL(t *testing.T) {
 	noEngineCLI(t)

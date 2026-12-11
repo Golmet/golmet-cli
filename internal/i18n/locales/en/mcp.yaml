@@ -1,0 +1,57 @@
+# mcp domain catalog - the `golmet mcp` server tools (internal/mcpserve):
+# runtime tool-errors and payload strings (A2 - actionable text the model
+# reads and self-corrects from). Identifiers (gm_*, confirm=true, dry_run,
+# opencode, claude-code) are canonical vocabulary - never translated.
+# UTF-8, LF.
+
+# ---- gm_update ----
+mcp.gm_update.confirm_required: "gm_update requires confirm=true; nothing was applied"
+mcp.gm_update.engine_required: "gm_update requires engine (the full profile requires native skills - compatible: opencode, claude-code)"
+mcp.gm_update.engine_unsupported: "the full profile requires an engine with native skills - compatible: %s; for %s use the essential profile"
+
+# ---- gm_pack_update ----
+mcp.gm_pack_update.confirm_required: "gm_pack_update requires confirm=true; nothing was applied"
+mcp.gm_pack_update.source_required: "gm_pack_update requires source"
+mcp.gm_pack_update.engine_required: "gm_pack_update requires engine (opencode or claude-code)"
+mcp.gm_pack_update.engine_no_content: "engine %q has no content support"
+
+# ---- gm_upgrade ----
+mcp.gm_upgrade.confirm_required: "gm_upgrade requires confirm=true; nothing was applied"
+
+# ---- gm_pack_publish ----
+mcp.publish.no_state_packs: "no state pack installed on this machine - run 'golmet pack add <source> --engine <id>' or pass the working copy path"
+mcp.publish.multiple_state_packs: "%d state packs installed - pass the pack parameter (ids: %s)"
+mcp.publish.pack_not_found: "state pack %q not found - installed ids: %s"
+mcp.publish.default_message: "maturity via gm_pack_publish"
+mcp.publish.wip_note: "nothing to publish - the working copy is clean (publish re-publishes the committed state)"
+mcp.publish.confirm_message: "confirm with confirm=true to publish"
+
+# ---- skeleton versionado do MCP de state pack (gm_pack_mcp_scaffold /
+# gm_pack_mcp_check / gm_pack_mcp_upgrade) ----
+mcp.skeleton.pack_resolve_none: "no state pack installed on this machine — run 'golmet pack add <source> --engine <id>' or pass the working copy path as the pack param"
+mcp.skeleton.pack_resolve_multiple: "%d state packs installed — pass the pack param with one of the ids and ASK THE OPERATOR which pack to use before writing (installed: %s)"
+mcp.skeleton.pack_resolve_not_found: "state pack %q not found — installed ids: %s"
+mcp.skeleton.pack_resolve_invalid_yaml: "invalid pack.yaml at %s (%s) — fix it or remove the pack"
+mcp.skeleton.pack_id_invalid: "invalid pack id %q — allowed pattern %s (lowercase letters, digits, hyphen/underscore, starts with alphanumeric); fix the pack.yaml before using the skeleton tools"
+
+# ---- gm_pack_mcp_scaffold ----
+mcp.scaffold.confirm_required: "gm_pack_mcp_scaffold requires confirm=true to write (or dry_run=true for the preview); nothing was written"
+mcp.scaffold.node_missing: "Node.js was not found on PATH — the pack MCP server needs Node >= 20 to run and to be validated; install Node.js LTS (https://nodejs.org) and retry"
+mcp.scaffold.node_old: "Node.js %s is too old (major %d < 20) — the pack MCP server requires Node >= 20; update Node.js and retry"
+mcp.scaffold.server_exists: "mcp/server.js already exists in pack %q — use gm_pack_mcp_upgrade to propagate the embedded skeleton, or pass force=true to overwrite (a validation failure restores the previous state)"
+mcp.scaffold.tool_exists: "tool already exists at %s — choose another tool_name or use force=true (with force, the previous file is restored if validation fails)"
+mcp.scaffold.tool_name_invalid: "invalid tool_name %q — expected pattern %s (example: ocr_image)"
+mcp.scaffold.domain_invalid: "invalid domain %q — use lowercase letters/digits/underscore starting with a letter (example: ocr)"
+mcp.scaffold.validation_failed: "skeleton written but validation FAILED — finding: %s (fix the reported step and re-run gm_pack_mcp_check)"
+mcp.scaffold.reverted: "new skeleton failed validation and was REVERTED to the previous state (no changes persisted) — finding: %s"
+
+# ---- gm_pack_mcp_check ----
+mcp.check.no_packs: "no state pack installed on this machine — run 'golmet pack add <source> --engine <id>' first"
+
+# ---- gm_pack_mcp_upgrade ----
+mcp.upgrade.confirm_required: "gm_pack_mcp_upgrade requires confirm=true to replace (or dry_run=true for the preview); nothing was replaced"
+mcp.upgrade.server_missing: "pack %q has no mcp/server.js — run gm_pack_mcp_scaffold first to create the skeleton"
+mcp.upgrade.custom_requires_force: "mcp/server.js of pack %q has no skeleton marker (custom server, human decision) — replacing it requires force=true; mcp/tools/** is preserved"
+mcp.upgrade.downgrade_refused: "current skeleton %s is newer than the embedded version %s — downgrade is not supported (risk of losing the pack's improvements); if the rollback is intentional, rename or remove the marker manually and run again"
+mcp.upgrade.no_tools: "no tools in mcp/tools/ — the upgrade would leave the registry empty; create at least one tool before upgrading, or use gm_pack_mcp_scaffold for a fresh server"
+mcp.upgrade.reverted: "new skeleton failed validation and was REVERTED to the previous state (no changes persisted) — finding: %s"

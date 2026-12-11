@@ -8,6 +8,7 @@ package uninstall
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/Golmet/golmet-cli/internal/core/content"
 	"github.com/Golmet/golmet-cli/internal/core/pack"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // LayerID — ids canônicos das camadas (o que o --only aceita).
@@ -40,13 +42,24 @@ type layerMeta struct {
 	Default bool
 }
 
-var layerMetaByID = map[string]layerMeta{
-	LayerFerramental: {"Ferramental materializado", "agents/, skills/, profile/ (arquivos geridos layer core do manifest)", true},
-	LayerEstado:      {"Estado do kit (.golmet/)", "manifest.json + personal.json — o inventário do Golmet nesta máquina", true},
-	LayerPacks:       {"Packs instalados (working copy local)", "APENAS o working copy local — o repositório remoto NÃO é tocado (delete manual no GitHub)", false},
-	LayerPessoal:     {"Dados pessoais-por-design", "AGENTS.md, profile/client-profile.md, profile/operator-profile.md, cli.json, service.json (opencode.jsonc NÃO — é do engine)", true},
-	LayerNaoGeridos:  {"Não-geridos", "arquivos no config que não são geridos, nem pessoais, nem de pack (ex.: plugins/)", true},
-	LayerEngine:      {"Registro no engine (opencode.jsonc)", "remove SÓ as entradas do Golmet (MCP golmet, overrides gm-dev-*) — o arquivo e o resto da config permanecem", true},
+// layerDefault — default de seleção por camada (locale-neutro: tudo menos
+// packs). Label/Hint são user-facing e vêm do catálogo i18n (domínio
+// uninstall.*) na hora do uso — layerMeta resolve por chamada.
+var layerDefault = map[string]bool{
+	LayerFerramental: true,
+	LayerEstado:      true,
+	LayerPacks:       false,
+	LayerPessoal:     true,
+	LayerNaoGeridos:  true,
+	LayerEngine:      true,
+}
+
+func layerMetaOf(id string) layerMeta {
+	return layerMeta{
+		Label:   i18n.T("uninstall.layer_" + id + "_label"),
+		Hint:    i18n.T("uninstall.layer_" + id + "_hint"),
+		Default: layerDefault[id],
+	}
 }
 
 // Options do uninstall. Layers vazio = defaults (tudo menos packs).
@@ -97,10 +110,10 @@ type Report struct {
 // PlanHuman — render textual do plano (dry-run: nada foi apagado).
 func (p *Plan) Human() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "golmet uninstall — PLANO (dry-run: nada foi apagado) [%s]\n", p.ConfigRoot)
+	fmt.Fprintf(&b, "%s", i18n.T("uninstall.plan_header", p.ConfigRoot))
 	for _, l := range p.Layers {
-		fmt.Fprintf(&b, "\n%s [default: %v] — %d alvo(s)\n", l.Label, l.Default, l.Count)
-		fmt.Fprintf(&b, "  %s\n", l.Hint)
+		fmt.Fprintf(&b, "%s", i18n.T("uninstall.plan_layer", l.Label, l.Default, l.Count))
+		fmt.Fprintf(&b, "%s", i18n.T("uninstall.plan_layer_hint", l.Hint))
 		for _, f := range l.Files {
 			fmt.Fprintf(&b, "  - %s\n", f)
 		}
@@ -115,7 +128,7 @@ func (p *Plan) Human() string {
 func SelectedDefaults() []string {
 	var out []string
 	for _, id := range []string{LayerFerramental, LayerEstado, LayerPessoal, LayerNaoGeridos, LayerEngine} {
-		if layerMetaByID[id].Default {
+		if layerDefault[id] {
 			out = append(out, id)
 		}
 	}
@@ -124,8 +137,8 @@ func SelectedDefaults() []string {
 
 // ValidLayerIDs — ids aceitos pelo --only (ordenados para mensagem estável).
 func ValidLayerIDs() []string {
-	out := make([]string, 0, len(layerMetaByID))
-	for id := range layerMetaByID {
+	out := make([]string, 0, len(layerDefault))
+	for id := range layerDefault {
 		out = append(out, id)
 	}
 	sort.Strings(out)
@@ -182,14 +195,14 @@ func Discover(opt Options) (*Plan, error) {
 		home = userHome()
 	}
 	if engine != "opencode" {
-		return nil, fmt.Errorf("uninstall suporta apenas --engine opencode nesta versão (pedido: %q)", engine)
+		return nil, errors.New(i18n.T("uninstall.err_engine_only", engine))
 	}
 	if home == "" {
-		return nil, fmt.Errorf("sem HOME para o uninstall")
+		return nil, errors.New(i18n.T("uninstall.err_no_home"))
 	}
 	configRoot := filepath.Join(home, ".config", "opencode")
 	if !dirExists(configRoot) {
-		return nil, fmt.Errorf("config do engine não existe em %s — nada a desinstalar", configRoot)
+		return nil, errors.New(i18n.T("uninstall.err_no_config", configRoot))
 	}
 	plan := &Plan{EngineID: engine, ConfigRoot: configRoot}
 
@@ -277,7 +290,7 @@ func Discover(opt Options) (*Plan, error) {
 
 	// --- camadas na ordem de EXIBIÇÃO (1..6) ---
 	add := func(id string, files, dirs []string) {
-		meta := layerMetaByID[id]
+		meta := layerMetaOf(id)
 		sort.Strings(files)
 		sort.Strings(dirs)
 		plan.Layers = append(plan.Layers, Layer{
@@ -307,7 +320,7 @@ func Discover(opt Options) (*Plan, error) {
 	add(LayerNaoGeridos, unmanaged, nil)
 	// 6. engine — entradas do Golmet no opencode.jsonc
 	engineTargets := detectEngineEntries(configRoot)
-	meta := layerMetaByID[LayerEngine]
+	meta := layerMetaOf(LayerEngine)
 	plan.Layers = append(plan.Layers, Layer{
 		ID: LayerEngine, Label: meta.Label, Hint: meta.Hint, Default: meta.Default,
 		Files: engineTargets, Count: len(engineTargets),
@@ -407,29 +420,27 @@ func detectEngineEntries(configRoot string) []string {
 
 func (r *Report) Human() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "golmet uninstall — %s [%s]\n", r.ConfigRoot, r.Engine)
+	fmt.Fprintf(&b, "%s", i18n.T("uninstall.report_header", r.ConfigRoot, r.Engine))
 	for _, l := range r.Layers {
 		fmt.Fprintf(&b, "\n%s\n", l.Label)
 		if len(l.Removed) == 0 && len(l.Errors) == 0 {
-			fmt.Fprintf(&b, "  (nada — não selecionada ou sem alvos)\n")
+			fmt.Fprint(&b, i18n.T("uninstall.report_layer_nothing"))
 			continue
 		}
 		for _, f := range l.Removed {
-			fmt.Fprintf(&b, "  removido: %s\n", f)
+			fmt.Fprintf(&b, "%s", i18n.T("uninstall.report_removed", f))
 		}
 		for _, e := range l.Errors {
-			fmt.Fprintf(&b, "  erro: %s\n", e)
+			fmt.Fprintf(&b, "%s", i18n.T("uninstall.report_error", e))
 		}
 		if l.Note != "" {
-			fmt.Fprintf(&b, "  nota: %s\n", l.Note)
+			fmt.Fprintf(&b, "%s", i18n.T("uninstall.report_note", l.Note))
 		}
 	}
 	if r.PackReminder {
-		fmt.Fprintf(&b, "\n⚠️ PACKS: apenas o working copy LOCAL foi apagado. O repositório remoto\n")
-		fmt.Fprintf(&b, "   (ex.: github.com/<org>/<pack-repo>) NÃO é tocado — delete-o\n")
-		fmt.Fprintf(&b, "   manualmente no GitHub se quiser remover de vez.\n")
+		fmt.Fprint(&b, i18n.T("uninstall.report_pack_reminder"))
 	}
-	fmt.Fprintf(&b, "\n%d arquivo(s)/dir(s) removido(s).\n", r.Removed)
+	fmt.Fprintf(&b, "%s", i18n.T("uninstall.report_total", r.Removed))
 	fmt.Fprintf(&b, "%s\n", r.EngineNote)
 	return b.String()
 }
@@ -463,7 +474,7 @@ func Run(plan *Plan, selected []string) (*Report, error) {
 		// segurança: não seguir symlink (RemoveAll em symlink remove o link;
 		// aqui exigimos dir real antes de RemoveAll)
 		if st, err := os.Lstat(p); err != nil || !st.IsDir() {
-			lr.Errors = append(lr.Errors, rel+": não é um diretório regular")
+			lr.Errors = append(lr.Errors, i18n.T("uninstall.err_not_regular_dir", rel))
 			return
 		}
 		if err := os.RemoveAll(p); err != nil {
@@ -487,7 +498,7 @@ func Run(plan *Plan, selected []string) (*Report, error) {
 			lr.Note = note
 		case LayerEstado:
 			removeDir(&lr, plan.ConfigRoot, ".golmet")
-			lr.Note = "inventário do Golmet removido desta máquina"
+			lr.Note = i18n.T("uninstall.note_estado")
 		case LayerPacks:
 			for _, d := range l.Dirs {
 				removeDir(&lr, plan.ConfigRoot, d)
@@ -496,7 +507,7 @@ func Run(plan *Plan, selected []string) (*Report, error) {
 				removeFile(&lr, plan.ConfigRoot, f)
 			}
 			rep.PackReminder = true
-			lr.Note = "apenas o working copy LOCAL - o repositório remoto NÃO é tocado (delete manual no GitHub)"
+			lr.Note = i18n.T("uninstall.note_packs")
 		default:
 			for _, f := range l.Files {
 				removeFile(&lr, plan.ConfigRoot, f)
@@ -519,14 +530,14 @@ func Run(plan *Plan, selected []string) (*Report, error) {
 	for _, l := range rep.Layers {
 		rep.Removed += len(l.Removed)
 	}
-	rep.EngineNote = "o engine opencode continua instalado — o Golmet apenas saiu dele"
+	rep.EngineNote = i18n.T("uninstall.note_engine")
 	return rep, nil
 }
 
 // removeEmptyKitDirs — após a exclusão, remove dirs de 1º nível criados pelo
 // kit que ficarem VAZIOS. Nunca toca opencode.jsonc nem dirs com conteúdo.
 func removeEmptyKitDirs(configRoot string, selected []string, byID map[string]Layer) LayerResult {
-	lr := LayerResult{ID: "vazios", Label: "Diretórios vazios removidos", Removed: []string{}}
+	lr := LayerResult{ID: "vazios", Label: i18n.T("uninstall.layer_empty_label"), Removed: []string{}}
 	kitDirs := []string{"agents", "skills", "profile", "packs", "plugins", "knowledge"}
 	// prune bottom-up: remove sub-dirs vazios e depois o próprio dir se ficar vazio
 	var prune func(dir string) (removedSelf bool, stillExists bool)
@@ -577,7 +588,7 @@ func uninstallEngineEntries(configRoot string) (removed, errs []string, note str
 	data, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return nil, nil, "opencode.jsonc não existe — nada a remover"
+			return nil, nil, i18n.T("uninstall.engine_note_missing")
 		}
 		return nil, []string{"opencode.jsonc: " + err.Error()}, ""
 	}
@@ -587,12 +598,12 @@ func uninstallEngineEntries(configRoot string) (removed, errs []string, note str
 		next, removedNow := removeJSONCKey([]byte(orig), key)
 		if removedNow {
 			orig = string(next)
-			removed = append(removed, "opencode.jsonc: entrada \""+key+"\" removida")
+			removed = append(removed, i18n.T("uninstall.engine_entry_removed", key))
 			changed = true
 		}
 	}
 	if !changed {
-		return nil, nil, "nenhuma entrada do Golmet no opencode.jsonc - no-op"
+		return nil, nil, i18n.T("uninstall.engine_note_noop")
 	}
 	// normaliza vírgulas pendentes antes de }/] - remover a ÚLTIMA key de um
 	// objeto deixa a vírgula da key anterior pendente (JSONC tolera; o JSON
@@ -602,12 +613,12 @@ func uninstallEngineEntries(configRoot string) (removed, errs []string, note str
 	// vírgulas trailing — jsonc permite, json puro não; best-effort
 	// determinístico) precisa ser JSON válido antes de gravar
 	if !json.Valid(stripJSONCToJSON([]byte(orig))) {
-		return nil, []string{"opencode.jsonc: a remoção produziria JSON inválido — arquivo INTACTO, remova as chaves manualmente (mcp.golmet, agent.gm-dev-*)"}, ""
+		return nil, []string{i18n.T("uninstall.engine_err_invalid_json")}, ""
 	}
 	if err := os.WriteFile(path, []byte(orig), 0o644); err != nil {
 		return nil, []string{"opencode.jsonc: " + err.Error()}, ""
 	}
-	note = "o arquivo opencode.jsonc e o resto da config do engine permanecem"
+	note = i18n.T("uninstall.engine_note_kept")
 	return removed, errs, note
 }
 

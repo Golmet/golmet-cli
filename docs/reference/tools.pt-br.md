@@ -10,18 +10,18 @@
 
 ## Duas interfaces, um kit
 
-Estas 18 tools são o **caminho da IA**: dentro do Opencode (com `golmet mcp`
+Estas 22 tools são o **caminho da IA**: dentro do Opencode (com `golmet mcp`
 registrado), os agentes atuam sobre o kit **por meio dessas tools** - os
 guardas (confirm, dry-run) são aplicados nesse caminho. O **caminho humano**
 é o CLI no terminal
 ([commands.pt-br.md](commands.pt-br.md)) - as mesmas operações, desenhadas
 para gestão direta.
 
-O servidor MCP (`golmet mcp`) expõe **18 tools** `gm_*` - o mesmo kit que as
+O servidor MCP (`golmet mcp`) expõe **22 tools** `gm_*` - o mesmo kit que as
 skills agentic usam, direto pelo protocolo. Regra transversal de mutação: as
 tools de MUTAÇÃO (`gm_update`, `gm_pack_update`, `gm_pack_publish`,
-`gm_upgrade`, `gm_pack_mcp_scaffold`, `gm_pack_mcp_upgrade`) exigem
-`confirm=true` - sem o confirm elas falham com a
+`gm_upgrade`, `gm_pack_mcp_scaffold`, `gm_pack_mcp_upgrade`,
+`gm_i18n_scaffold`) exigem `confirm=true` - sem o confirm elas falham com a
 mensagem explícita ("exige confirm=true; nenhuma alteração foi aplicada") e
 o preview lista sem aplicar.
 
@@ -30,7 +30,7 @@ o preview lista sem aplicar.
 | `gm_validate` | workspace | O payload do `golmet validate` (erros/avisos §11 + contadores + o contexto: container/workspace-produto). Parâmetros: `workspace`, `home`. Read-only |
 | `gm_doctor` | workspace + engine | O checklist de saúde + a seção `engine_config` (o estado classificado do config). Parâmetros: `workspace`, `engine` (default opencode), `home`. Read-only |
 | `gm_graph` | base de conhecimento (T1-T5) | O payload do `golmet graph` - grafo de conhecimento deterministico (workflow/pack/docs via `what`, combinavel com `+`). Parametros: `workspace`, `projects_root`, `scope`, `out`, `max_nodes`, `from_json`, `what`. Read-only nas fontes; grava os 3 artefatos no destino |
-| `gm_lint` | kit/config/packs/workspace | A varredura L1-L14 - findings com severidade + remediação. Parâmetros: `workspace`, `engine`, `home`. Read-only (nunca confirm) |
+| `gm_lint` | kit/config/packs/workspace | A varredura L1-L15 - findings com severidade + remediação. Parâmetros: `workspace`, `engine`, `home`. Read-only (nunca confirm) |
 | `gm_status` | workspace | O dashboard de estados das entidades. Parâmetro: `workspace`. Read-only |
 | `gm_next` | workspace | A próxima ação recomendada (p1..p9). Parâmetro: `workspace`. Read-only |
 | `gm_index` | workspace | Recompõe o `golmet.index.json`. Parâmetro: `workspace`. ESCRITA (o índice é kit-gerido) |
@@ -42,6 +42,10 @@ o preview lista sem aplicar.
 | `gm_pack_list` | packs | O inventário dos packs instalados (id, kind overlay/state). Read-only |
 | `gm_pack_publish` | pack | Sobe a maturidade acumulada do state pack para o repo da organização (o commit do WIP + o push — manual por design, o SEU confirm aplica). Parâmetros: `message`, `confirm`, `pack`, `home`. **Mutaçâo - exige `confirm=true`** (sem confirm: o PREVIEW da subida proposta) |
 | `gm_upgrade` | binário | O self-update do binário do kit: `check=true` read-only → `confirm=true` aplica. **Mutaçâo - exige `confirm=true`** (o binário sob gestão npm → orienta `npm update -g golmet-cli`) |
+| `gm_i18n_status` | pacotes de locale | O payload do `golmet i18n status` - cobertura, keys em fallback, staleness por locale (embarcados + dir). Parâmetros: `dir`, `locale`, `home`. Read-only |
+| `gm_i18n_lint` | pacotes de locale | O gate do `golmet i18n lint` - cobertura, paridade de placeholders, parse ICU, no-leak, glossário, overrides, staleness. Parâmetros: `dir`, `locale`, `home`. Read-only |
+| `gm_i18n_diff` | pacote de locale | O payload do `golmet i18n diff` - keys faltantes / stale / órfãs vs o catálogo EN atual. Parâmetros: `locale`, `dir`, `home`. Read-only |
+| `gm_i18n_scaffold` | pacote de locale | Escreve o pacote rich de locale (`<locale>.yaml` + manifest + glossário + overrides compartilhado). Parâmetros: `locale`, `dir`, `confirm`, `home`. **Mutaçâo - exige `confirm=true` para sobrescrever pacote existente** |
 | `gm_pack_mcp_scaffold` | pack (mcp/) | Cria o esqueleto versionado do server MCP do state pack (`mcp/server.js` + `mcp/server.test.mjs` + 1 tool read-only de exemplo em `mcp/tools/`); roda `node --check` + `node --test` + smoke wire e devolve o resultado. Guardas: server existente OU tool de exemplo já existente exigem `force=true` (as DEMAIS tools do operador ficam intocadas; validação falhou → rollback para o estado anterior); id de pack hostil é recusado (allowlist) antes de qualquer render. Multi-pack: com N>1 packs e `pack` omitido, devolve a lista `{id: path}` - PERGUNTE ao operador. Parâmetros: `pack`, `domain`, `tool_name`, `tool_description`, `force`, `dry_run`, `confirm`, `home`. **Mutaçâo - exige `confirm=true`** (sem confirm com `dry_run=true`: o preview) |
 | `gm_pack_mcp_check` | pack (mcp/) | Drift do server MCP de cada state pack contra o skeleton embutido: `ok` \| `desatualizado` \| `mais-novo-que-embedded` (nunca sugerir downgrade) \| `sem-marker` (custom) \| `server-ausente` (sugere scaffold). Default: TODOS os state packs; `pack` filtra um. Parâmetros: `pack`, `home`. Read-only |
 | `gm_pack_mcp_upgrade` | pack (mcp/) | Propaga o skeleton embutido regenerando SOMENTE `mcp/server.js` + `mcp/server.test.mjs` - `mcp/tools/**` intocado (tools do operador preservadas). Recusas: server mais novo que a versão embutida NUNCA é rebaixado (downgrade recusado incondicionalmente - force não bypassa); server custom (sem marker) exige `force=true`; sem nenhuma tool em `mcp/tools/` recusa (registry ficaria vazio); validação pós-troca falhou → rollback para o estado anterior. Multi-pack: com N>1 e `pack` omitido, devolve a lista `{id: path}` - PERGUNTE ao operador. Parâmetros: `pack`, `dry_run`, `confirm`, `force`, `home`. **Mutaçâo - exige `confirm=true`** |
@@ -49,7 +53,7 @@ o preview lista sem aplicar.
 ## Convenções transversais
 
 - **Read-only vs mutação**: as tools read-only nunca pedem confirm; as
-  tools de MUTAÇÃO sempre (o padrão das 6 listadas).
+  tools de MUTAÇÃO sempre (o padrão das 4 listadas).
 - **Contexto-aware**: `gm_validate`/`gm_doctor` resolvem o contexto
   (container/workspace-produto/engine-config) pelo dir dado.
 - **Degradação**: `gm_jev_classify` degrada com erro claro sem key/endpoint

@@ -7,11 +7,13 @@
 package source
 
 import (
-	"fmt"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // StateSyncReport descreve o resultado do sync de um working copy de state
@@ -88,7 +90,7 @@ func SyncStateWithOptions(dir string, opt SyncStateOptions) (*StateSyncReport, e
 		}
 		if _, err := run(dir, "rebase", "origin/"+branch); err != nil {
 			if rebaseInProgress(dir) {
-				return nil, fmt.Errorf("rebase com conflito no working copy do state pack (%s): resolva no git (git rebase --continue/--abort) e rode de novo — o kit nunca descarta acumulação", dir)
+				return nil, errors.New(i18n.T("source.rebase_conflict", dir))
 			}
 			return nil, err
 		}
@@ -162,7 +164,7 @@ func CurrentBranch(dir string) (string, error) {
 	}
 	branch := strings.TrimSpace(string(out))
 	if branch == "" || branch == "HEAD" {
-		return "", fmt.Errorf("working copy em detached HEAD — volte para uma branch antes de sincronizar: %s", dir)
+		return "", errors.New(i18n.T("source.detached_head", dir))
 	}
 	return branch, nil
 }
@@ -221,7 +223,7 @@ func ProbeGitSource(remote, dir string) error {
 // diretório ou arquivo de worktree).
 func requireGitRepo(dir string) error {
 	if _, err := os.Lstat(filepath.Join(dir, ".git")); err != nil {
-		return fmt.Errorf("state pack requer um working copy Git (com .git): %s", dir)
+		return errors.New(i18n.T("source.requires_git_repo", dir))
 	}
 	return nil
 }

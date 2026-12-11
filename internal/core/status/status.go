@@ -1,10 +1,11 @@
 // Package status implementa o `golmet status` — dashboard SOMENTE-LEITURA
-// do workspace (FORMAT §7/§8): entidades por estado, PENDs abertas, CRs
+// do workspace (METHODOLOGY §7/§8): entidades por estado, PENDs abertas, CRs
 // não-implementados, Features em andamento com tasks pendentes, specs
 // stale (propagação devedora — S1) e versão do formato. NUNCA escreve.
 package status
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/entities"
 	"github.com/Golmet/golmet-cli/internal/core/frontmatter"
 	"github.com/Golmet/golmet-cli/internal/core/scan"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // Options reservado (status não tem flags além de --json no CLI).
@@ -69,28 +71,28 @@ type Report struct {
 func Run(dir string, _ Options) (*Report, error) {
 	root, err := filepath.Abs(dir)
 	if err != nil {
-		return nil, fmt.Errorf("workspace inválido: %w", err)
+		return nil, fmt.Errorf("%s: %w", i18n.T("status.workspace_invalid"), err)
 	}
 	if st, serr := os.Stat(root); serr != nil || !st.IsDir() {
-		return nil, fmt.Errorf("workspace não encontrado: %s", root)
+		return nil, errors.New(i18n.T("status.workspace_not_found", root))
 	}
 
 	// format do workspace vs suportado pelo kit (§12 — kit 1 suporta 1..1)
 	cfgData, err := os.ReadFile(filepath.Join(root, "golmet.yaml"))
 	if err != nil {
-		return nil, fmt.Errorf("golmet.yaml ausente em %s — workspace não inicializado (rode 'golmet init')", root)
+		return nil, errors.New(i18n.T("status.yaml_missing", root))
 	}
 	fields, perr := frontmatter.ParseBlock(string(cfgData))
 	format := FormatInfo{Suportado: false}
 	if perr != nil {
-		return nil, fmt.Errorf("golmet.yaml ilegível: %v", perr)
+		return nil, errors.New(i18n.T("status.yaml_unreadable", perr))
 	}
 	if fv, ok := fields["format"]; ok && fv.Str == "1" {
 		format = FormatInfo{Atual: 1, Suportado: true}
 	} else if !ok || fv.Str == "" {
-		return nil, fmt.Errorf("golmet.yaml sem format (DEVE ser 1)")
+		return nil, errors.New(i18n.T("status.yaml_no_format"))
 	} else {
-		return nil, fmt.Errorf("formato %s não suportado — este kit suporta format: 1 (§12)", fv.Str)
+		return nil, errors.New(i18n.T("status.format_unsupported", fv.Str))
 	}
 
 	res, err := scan.Run(dir, scan.Options{}) // WriteIndex=false — read-only
@@ -168,7 +170,7 @@ func (r *Report) Human() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "workspace: %s — format: %d", r.Workspace, r.Format.Atual)
 	if !r.Format.Suportado {
-		b.WriteString(" (NÃO suportado por este kit)")
+		b.WriteString(i18n.T("status.format_unsupported_short"))
 	}
 	b.WriteString("\n\n")
 
@@ -212,17 +214,17 @@ func (r *Report) Human() string {
 	for _, p := range r.PendsAbertas {
 		pends = append(pends, p.ID+" — "+p.Titulo)
 	}
-	section("PENDs abertas", pends)
+	section(i18n.T("status.pends_open"), pends)
 	crs := make([]string, 0, len(r.CRsAbertos))
 	for _, c := range r.CRsAbertos {
 		crs = append(crs, c.ID+" ("+c.Estado+") — "+c.Titulo)
 	}
-	section("CRs não-implementados", crs)
+	section(i18n.T("status.crs_not_implemented"), crs)
 	feats := make([]string, 0, len(r.FeaturesEmAndamento))
 	for _, f := range r.FeaturesEmAndamento {
 		line := f.Anchor
 		if len(f.TasksPendentes) > 0 {
-			line += " — tasks pendentes: " + strings.Join(f.TasksPendentes, ", ")
+			line += i18n.T("status.pending_tasks", strings.Join(f.TasksPendentes, ", "))
 		}
 		feats = append(feats, line)
 	}
@@ -238,7 +240,7 @@ func (r *Report) Human() string {
 	}
 	section("Specs stale", specs)
 	if r.PropagacaoDevedora {
-		b.WriteString("propagação devedora: SIM — CR implemented com spec stale (S1)\n")
+		b.WriteString(i18n.T("status.debt_propagation"))
 	}
 	return b.String()
 }

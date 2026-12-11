@@ -16,22 +16,22 @@ func TestConfirmStepFrameIsolatedFromSummary(t *testing.T) {
 	cwd := t.TempDir()
 	isolatedHome(t)
 	w, out := newTestWizard(cwd, "\n") // ENTER confirma
-	confirmed, err := w.confirmStep("  tipo:      Organização (container: true)\n  raiz:      X", false)
+	confirmed, err := w.confirmStep("  type:      Organization (container: true)\n  root:      X", false)
 	if err != nil || !confirmed {
 		t.Fatalf("ENTER deveria confirmar: %v/%v\n%s", confirmed, err, out)
 	}
 	s := out.String()
 	for _, want := range []string{
-		"  raiz:      X",
-		"\n\n◆ Confirmar e criar?", // linha em branco ENTRE resumo e frame
-		"(ENTER confirma · n volta a editar · esc cancela)",
+		"  root:      X",
+		"\n\n◆ Confirm and create?", // linha em branco ENTRE resumo e frame
+		"(ENTER confirms · n goes back to edit · esc cancels)",
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("render do confirm sem %q:\n%s", want, s)
 		}
 	}
 	// colado NUNCA: o frame não herda linha do resumo
-	if strings.Contains(s, "X\n◆ Confirmar") {
+	if strings.Contains(s, "X\n◆ Confirm") {
 		t.Errorf("frame colado ao resumo:\n%s", s)
 	}
 }
@@ -95,10 +95,10 @@ func TestConfirmStepRandomReasks(t *testing.T) {
 	if err != nil || !confirmed {
 		t.Fatalf("após o re-prompt o ENTER deveria confirmar: %v/%v\n%s", confirmed, err, out)
 	}
-	if !strings.Contains(out.String(), "ENTER confirma · n volta a editar · esc cancela") {
+	if !strings.Contains(out.String(), "ENTER confirms · n goes back to edit · esc cancels") {
 		t.Errorf("re-pergunta sem o hint:\n%s", out)
 	}
-	if strings.Count(out.String(), "◆ Confirmar e criar?") < 2 {
+	if strings.Count(out.String(), "◆ Confirm and create?") < 2 {
 		t.Errorf("o frame deveria re-renderizar no re-prompt:\n%s", out)
 	}
 }

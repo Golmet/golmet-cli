@@ -19,6 +19,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/content"
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
 	"github.com/Golmet/golmet-cli/internal/core/source"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // probeSource lê o pack.yaml da fonte sem materializar nada: diretório
@@ -139,14 +140,14 @@ func finishState(configRoot, sourceURL string, spec Spec, target, matRoot string
 // sobrescreve; origem divergente é erro com remediação explícita.
 func ensureStateWorkingCopy(target, sourceURL string) error {
 	if _, err := os.Lstat(filepath.Join(target, ".git")); err != nil {
-		return fmt.Errorf("%s já existe mas não é um working copy Git — remova-o ou use outro id antes de instalar o pack state", target)
+		return fmt.Errorf(i18n.T("pack.target_not_working_copy"), target)
 	}
 	origin, err := source.Origin(target)
 	if err != nil {
-		return fmt.Errorf("working copy %s sem remote origin — configure com 'git remote set-url origin <url>' ou remova o diretório", target)
+		return fmt.Errorf(i18n.T("pack.no_remote_origin"), target)
 	}
 	if !sameOrigin(origin, sourceURL) {
-		return fmt.Errorf("origem divergente: %s aponta para %q, mas a fonte informada foi %q — alinhe com 'git remote set-url origin' ou remova o working copy (o kit nunca reclone nem descarta acumulação)", target, origin, source.Redact(sourceURL))
+		return fmt.Errorf(i18n.T("pack.divergent_origin"), target, origin, source.Redact(sourceURL))
 	}
 	return nil
 }
@@ -224,7 +225,7 @@ func ResolveStateDir(sourceURL string, packsRoots []string) (string, error) {
 				}
 				return sourceURL, nil
 			}
-			return "", fmt.Errorf("%s é um working copy Git mas não é um state pack (pack.yaml sem kind: state)", sourceURL)
+			return "", fmt.Errorf(i18n.T("pack.not_state_pack"), sourceURL)
 		}
 	}
 	for _, root := range packsRoots {
@@ -248,7 +249,7 @@ func ResolveStateDir(sourceURL string, packsRoots []string) (string, error) {
 			}
 		}
 	}
-	return "", fmt.Errorf("nenhum working copy de state pack encontrado para a origem %s — rode 'golmet pack add <fonte> --engine <id>' ou passe o caminho do working copy", source.Redact(sourceURL))
+	return "", fmt.Errorf(i18n.T("pack.no_working_copy_for_origin"), source.Redact(sourceURL))
 }
 
 // PublishReport é o resultado do publish de um state pack (o "subir" do
@@ -301,7 +302,7 @@ func workingCopyByOrigin(central string, packsRoots []string) (string, error) {
 			}
 		}
 	}
-	return "", fmt.Errorf("nenhum working copy com origin %s", central)
+	return "", fmt.Errorf(i18n.T("pack.no_working_copy_with_origin"), central)
 }
 
 // ListState lista os working copies de state packs sob as raízes informadas

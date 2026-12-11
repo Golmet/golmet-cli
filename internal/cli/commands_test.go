@@ -59,7 +59,7 @@ func TestInitCmdScaffoldsAndValidateCreatesBaseline(t *testing.T) {
 	if err != nil {
 		t.Fatalf("validate: %v\n%s", err, out)
 	}
-	if strings.Contains(out, "índice atualizado") {
+	if strings.Contains(out, "index updated") {
 		t.Errorf("validate sobre baseline conforme não deveria reescrever:\n%s", out)
 	}
 	if _, err := indexstate.Parse(mustReadFile(t, filepath.Join(ws, "golmet.index.json"))); err != nil {
@@ -71,7 +71,7 @@ func TestInitCmdScaffoldsAndValidateCreatesBaseline(t *testing.T) {
 	if err != nil {
 		t.Fatalf("validate 2: %v\n%s", err, out2)
 	}
-	if strings.Contains(out2, "índice atualizado") {
+	if strings.Contains(out2, "index updated") {
 		t.Errorf("validate idempotente não deveria reescrever o índice:\n%s", out2)
 	}
 }
@@ -185,7 +185,7 @@ func TestDoctorCmdEngineFlag(t *testing.T) {
 	if code, ok := ExitCodeOf(err); !ok || code != 2 {
 		t.Errorf("exit code = %d (ok=%v), want 2", code, ok)
 	}
-	if !strings.Contains(out2, "não existe") {
+	if !strings.Contains(out2, "does not exist") {
 		t.Errorf("erro sem a lista de engines disponíveis:\n%s", out2)
 	}
 }
@@ -211,7 +211,7 @@ func TestInitCmdOrgAndInto(t *testing.T) {
 	if err != nil {
 		t.Fatalf("init --into: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "container atualizado: products: [MeuApp]") {
+	if !strings.Contains(out, "container updated: products: [MeuApp]") {
 		t.Errorf("saída do --into sem atualização do container:\n%s", out)
 	}
 	// exclusividade
@@ -252,7 +252,7 @@ func TestUpdateCmdInstallCheckAndDoctorGreen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update: %v\n%s", err, out2)
 	}
-	if !strings.Contains(out2, "16 skill(es) instalada(s)") {
+	if !strings.Contains(out2, "16 skill(s) installed") {
 		t.Errorf("saída do install inesperada:\n%s", out2)
 	}
 	if _, err := os.Stat(filepath.Join(ws, ".golmet", "skills", "gm-charter", "SKILL.md")); err != nil {
@@ -273,7 +273,7 @@ func TestUpdateCmdInstallCheckAndDoctorGreen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("doctor: %v\n%s", err, out4)
 	}
-	if !strings.Contains(out4, `"item": "manifest"`) || strings.Contains(out4, "subset BASE não instalado") {
+	if !strings.Contains(out4, `"item": "manifest"`) || strings.Contains(out4, "minimum subset not installed") {
 		t.Errorf("doctor deveria marcar manifest ok pós-update:\n%s", out4)
 	}
 }
@@ -312,7 +312,7 @@ func TestToolsCmdList(t *testing.T) {
 }
 
 func TestAdoptCmdDryRunJSONAndExclusives(t *testing.T) {
-	// workspace pré-FORMAT mínimo
+	// workspace pré-METHODOLOGY mínimo
 	base := inTempDir(t)
 	ws := filepath.Join(base, "ws")
 	os.MkdirAll(ws, 0o755)
@@ -324,7 +324,7 @@ func TestAdoptCmdDryRunJSONAndExclusives(t *testing.T) {
 	if err != nil {
 		t.Fatalf("adopt: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "leitura pura") || !strings.Contains(out, "precisa de julgamento") {
+	if !strings.Contains(out, "pure read") || !strings.Contains(out, "needs judgment") {
 		t.Errorf("saída human do dry-run inesperada:\n%s", out)
 	}
 	if _, err := os.Stat(filepath.Join(ws, "golmet.yaml")); !os.IsNotExist(err) {
@@ -367,7 +367,7 @@ func TestAdoptCmdApplyEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("adopt --apply: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "adoção aplicada") || !strings.Contains(out, "validate tolerant") {
+	if !strings.Contains(out, "adoption applied") || !strings.Contains(out, "tolerant validate") {
 		t.Errorf("saída do apply incompleta:\n%s", out)
 	}
 	// golmet.yaml + charter confirmed + índice

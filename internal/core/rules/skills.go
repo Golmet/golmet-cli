@@ -104,7 +104,7 @@ func readSkills(root string) []skillInfo {
 }
 
 // detectEngine heurística (bloco 3): qualquer engine prove no mínimo
-// BASE (file+shell); .mcp.json ou .opencode/ acrescentam mcp; o kit
+// minimum (file+shell); .mcp.json ou .opencode/ acrescentam mcp; o kit
 // (este binário) prove os checkpoints `kit` (§10). Perfis FULL são F3.
 func detectEngine(root string) map[string]bool {
 	caps := map[string]bool{"file": true, "shell": true, "kit": true}

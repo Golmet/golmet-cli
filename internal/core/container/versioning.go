@@ -1,4 +1,4 @@
-// versioning.go — os 2 MODELOS DE VERSIONAMENTO DE ORGANIZAÇÃO (FORMAT
+// versioning.go — os 2 MODELOS DE VERSIONAMENTO DE ORGANIZAÇÃO (METHODOLOGY
 // §2.3 — M29): o golmet.yaml do container declara `versioning:` e todo o
 // kit (scaffold do produto, zona do kit, gitignore) respeita o modelo
 // declarado. Fonte única consumida pelo scaffold (init --into), pelo
@@ -7,7 +7,7 @@
 //   - org-repo (a realidade da TechMinds — o TM.RDD.DOCS é um repo Git e
 //     o Groom é pasta dele): a ORGANIZAÇÃO é o repo — o .gitignore é da
 //     raiz da org, a zona do kit é da ORG (opcional: o essencial org
-//     instala as skills BASE na zona da org — a equipe herda ao clonar) e
+//     instala as skills minimum na zona da org — a equipe herda ao clonar) e
 //     o workspace-produto nasce SEM .golmet/ própria (o versionamento da
 //     org já cobre);
 //   - produtos-repo (o modelo DR-008 clássico): cada produto é repo
@@ -73,7 +73,7 @@ func VersioningOf(fields map[string]frontmatter.Value) string {
 // raiz (EnsureKitZoneException) — sem update, a org fica sem zona de kit
 // (o estado real do TM.RDD.DOCS). `.golmet/*` (o CONTEÚDO, não o dir — a
 // negação git não re-inclui sob um dir excluído).
-const orgGitignoreContent = `# Zona de trabalho do kit no container (FORMAT §2.3/M19) - checkpoints e
+const orgGitignoreContent = `# Zona de trabalho do kit no container (METHODOLOGY §2.3/M19) - checkpoints e
 # histórico de processo, nunca versionados
 .golmet/*
 
@@ -93,7 +93,7 @@ func OrgGitignore() string { return orgGitignoreContent }
 
 // orgKitExceptionBlock — a exceção que o update essencial acrescenta
 // quando instala a zona do kit da ORG.
-const orgKitExceptionBlock = "\n# Zona do kit da ORG (M29) - as skills BASE são versionadas (a equipe herda ao clonar)\n!.golmet/skills/\n"
+const orgKitExceptionBlock = "\n# Zona do kit da ORG (M29) - as skills minimum são versionadas (a equipe herda ao clonar)\n!.golmet/skills/\n"
 
 // EnsureKitZoneException — a EXCEÇÃO `!.golmet/skills/` no .gitignore da
 // org quando o update essencial instala a zona do kit na raiz da org

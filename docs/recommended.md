@@ -18,8 +18,8 @@ belongs to the root (in the `org-repo` model, the product doesn't even
 carry its own zone). Without the Organization, each workspace is an island:
 the validator works, but nothing accumulates across projects.
 
-**FULL profile** — the 93 workflow components materialized into the engine.
-With the essential, the 16 BASE skills versioned in the workspace zone give
+**FULL profile** — the 127 workflow components materialized into the engine.
+With the essential, the 16 MINIMUM skills versioned in the workspace zone give
 you the basic cycle; with FULL, the AI enters with the primaries by domain,
 the execution/QA subagents, the knowledge routing and the maintenance
 skills — the whole workflow, not a cut. It is the difference between "the
@@ -34,11 +34,11 @@ cut.
 ## What you lose without each piece
 
 Without the Organization: no catalog, no inherited norms, no knowledge
-accumulating across projects. Without FULL: the workflow runs on the BASE
+accumulating across projects. Without FULL: the workflow runs on the MINIMUM
 subset — the cycle exists, the primaries and the delegation don't. Without
 an engine with native skills: FULL doesn't apply (fail-closed — the install
 filters the list); the essential in the workspace zone is the path, with
-the BASE workflow.
+the MINIMUM workflow.
 
 ## How to set it up (the sequence)
 

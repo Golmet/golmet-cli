@@ -28,11 +28,11 @@ config do engine — e o engine, ao abrir no workspace, carrega:
   e QA, que nada edita o REQUIREMENTS.md sem passar pelo ciclo de
   requisito.
 
-É por isso que o modo recomendado é **FULL + Opencode**: no FULL, as 93
+É por isso que o modo recomendado é **FULL + Opencode**: no FULL, as 127
 componentes do workflow (agents, skills, perfis, templates) estão no
-engine. Com o perfil essencial, as 16 skills BASE vivem versionadas na zona
+engine. Com o perfil essencial, as 16 skills MINIMUM vivem versionadas na zona
 `.golmet/` do workspace — o workflow funciona em qualquer engine, com o
-subconjunto base.
+subconjunto MINIMUM.
 
 ## O primeiro requisito, com a IA
 
@@ -73,7 +73,7 @@ completo de quem nasce de quem está em
 [docs/concepts/artefatos.md](../concepts/artefatos.pt-br.md).
 
 O que importa aqui: **a IA não inventa o processo — ela o executa**. As
-skills têm contrato (FORMAT §10): elas sabem o que podem escrever, o que
+skills têm contrato (METHODOLOGY §10): elas sabem o que podem escrever, o que
 precisa de confirmação do operador, e quando degradar. O estado do projeto
 continua sendo declarado em documentos que humanos leem — a IA é o
 motor, não o dono.

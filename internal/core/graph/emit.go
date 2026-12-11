@@ -10,11 +10,14 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 //go:embed template.html
@@ -70,7 +73,7 @@ func (a *Attrs) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	if d, ok := tok.(json.Delim); !ok || d != '{' {
-		return fmt.Errorf("attrs: esperado objeto")
+		return errors.New(i18n.T("graph.attrs_expected_object"))
 	}
 	a.pairs = nil
 	for dec.More() {
@@ -125,23 +128,23 @@ func marshalJSONCompact(v any) ([]byte, error) {
 func runFromJSON(opt Options) (*Graph, error) {
 	data, err := os.ReadFile(opt.FromJSON)
 	if err != nil {
-		return nil, fmt.Errorf("ERRO: graph.json ilegível em %s: %w", opt.FromJSON, err)
+		return nil, fmt.Errorf("%s: %w", i18n.T("graph.fromjson_unreadable", opt.FromJSON), err)
 	}
 	var frozen Graph
 	if err := json.Unmarshal(data, &frozen); err != nil {
-		return nil, fmt.Errorf("ERRO: %s não é um graph.json válido ({meta, nodes, edges}): %w", opt.FromJSON, err)
+		return nil, fmt.Errorf("%s: %w", i18n.T("graph.fromjson_invalid", opt.FromJSON), err)
 	}
 	avisos := frozen.Meta.Avisos
 	if len(avisos) == 0 {
-		avisos = []string{"regenerado de " + opt.FromJSON + " — sem re-parseio"}
+		avisos = []string{i18n.T("graph.fromjson_regenerated", opt.FromJSON)}
 	}
 	escopo := frozen.Meta.Escopo
 	if escopo == "" {
-		escopo = "herdado do grafo congelado"
+		escopo = i18n.T("graph.fromjson_scope_inherited")
 	}
 	return &Graph{
 		Meta: Meta{
-			Modo:     "regeneração from-json (grafo congelado)",
+			Modo:     i18n.T("graph.mode_from_json"),
 			Escopo:   escopo,
 			Fontes:   frozen.Meta.Fontes,
 			GeradoEm: nowMinuteUTC(),
@@ -239,20 +242,20 @@ func renderMD(g *Graph, maxNodes int) string {
 			}
 		}
 	}
-	staleTxt := "nenhuma"
+	staleTxt := i18n.T("graph.none")
 	if len(stale) > 0 {
 		staleTxt = strings.Join(stale, ", ")
 	}
 	podadoTxt := ""
 	if pi, ok := g.Meta.Podado.(*PodadoInfo); ok && pi != nil {
-		podadoTxt = " · **PODADO:** " + itoa(pi.Removidos) + " nós (teto " + itoa(maxNodes) + ")"
+		podadoTxt = i18n.T("graph.md_pruned", itoa(pi.Removidos), itoa(maxNodes))
 	}
 	var b strings.Builder
-	b.WriteString("# Grafo do Conhecimento (T1-T5)\n\n")
-	b.WriteString("> Gerado por golmet graph (motor determinístico do kit — ADR-019).\n")
-	b.WriteString("> Gerado em " + g.Meta.GeradoEm + " · modo: " + g.Meta.Modo + " · escopo: " + g.Meta.Escopo + "\n\n")
-	b.WriteString("## Contagem por tipo\n\n")
-	b.WriteString("| Tipo | Nós |\n|---|---|\n")
+	b.WriteString(i18n.T("graph.md_title"))
+	b.WriteString(i18n.T("graph.md_generated_by"))
+	b.WriteString(i18n.T("graph.md_generated_line", g.Meta.GeradoEm, g.Meta.Modo, g.Meta.Escopo))
+	b.WriteString(i18n.T("graph.md_count_by_type"))
+	b.WriteString(i18n.T("graph.md_table_header"))
 	for i, t := range tipoOrder {
 		b.WriteString("| " + t + " | " + itoa(porTipo[t]) + " |")
 		if i < len(tipoOrder)-1 {
@@ -260,9 +263,9 @@ func renderMD(g *Graph, maxNodes int) string {
 		}
 	}
 	b.WriteString("\n\n")
-	b.WriteString("**Arestas:** " + itoa(len(g.Edges)) + podadoTxt + "\n\n")
-	b.WriteString("**Bases T1 stale:** " + staleTxt + "\n\n")
-	b.WriteString("## Mermaid (top " + itoa(len(top)) + " nós por grau)\n\n")
+	b.WriteString(i18n.T("graph.md_edges", itoa(len(g.Edges)), podadoTxt))
+	b.WriteString(i18n.T("graph.md_stale", staleTxt))
+	b.WriteString(i18n.T("graph.md_mermaid", itoa(len(top))))
 	b.WriteString("```mermaid\ngraph LR\n")
 	for i, n := range top {
 		b.WriteString("  " + sanitize(n.ID) + "[\"" + strings.ReplaceAll(n.Label, "\"", "'") + "\"]")
@@ -278,7 +281,7 @@ func renderMD(g *Graph, maxNodes int) string {
 		}
 	}
 	b.WriteString("\n```\n\n")
-	b.WriteString("## Avisos (" + itoa(len(g.Meta.Avisos)) + ")\n\n")
+	b.WriteString(i18n.T("graph.md_avisos", itoa(len(g.Meta.Avisos))))
 	if len(g.Meta.Avisos) > 0 {
 		for i, a := range g.Meta.Avisos {
 			b.WriteString("- " + a)
@@ -287,7 +290,7 @@ func renderMD(g *Graph, maxNodes int) string {
 			}
 		}
 	} else {
-		b.WriteString("- nenhum")
+		b.WriteString(i18n.T("graph.md_avisos_none"))
 	}
 	b.WriteString("\n")
 	return b.String()
@@ -315,7 +318,7 @@ func emitAll(g *Graph, opt Options) *Summary {
 	md := renderMD(g, opt.MaxNodes)
 	html, herr := renderHTML(g)
 	if herr != nil {
-		html = "<html><body>erro de render</body></html>"
+		html = "<html><body>" + i18n.T("graph.render_error") + "</body></html>"
 	}
 	out := opt.Out
 	if out == "" {
@@ -379,14 +382,14 @@ func emitAll(g *Graph, opt Options) *Summary {
 // ConsoleLines — as linhas de resumo no padrão do extrator (CLI imprime).
 func (s *Summary) ConsoleLines() []string {
 	lines := []string{
-		"OK: " + itoa(s.Nodes) + " nós · " + itoa(s.Edges) + " arestas · " + s.OutDir,
-		"Por tipo: " + summaryPorTipo(s.PorTipo),
-		"T1 stale: " + orDefault(strings.Join(s.StaleT1, ", "), "nenhuma"),
+		i18n.T("graph.console_ok", itoa(s.Nodes), itoa(s.Edges), s.OutDir),
+		i18n.T("graph.console_por_tipo", summaryPorTipo(s.PorTipo)),
+		i18n.T("graph.console_stale", orDefault(strings.Join(s.StaleT1, ", "), i18n.T("graph.none"))),
 	}
 	if pi, ok := s.Podado.(*PodadoInfo); ok && pi != nil {
-		lines = append(lines, "PODADO: "+mustJSON(pi))
+		lines = append(lines, i18n.T("graph.console_pruned", mustJSON(pi)))
 	}
-	lines = append(lines, "Avisos: "+itoa(len(s.Avisos)))
+	lines = append(lines, i18n.T("graph.console_avisos", len(s.Avisos)))
 	for i, a := range s.Avisos {
 		if i >= 15 {
 			break
