@@ -4,6 +4,12 @@
 
 > **How this reference is maintained:** MANUAL, synced with the cobra help
 > (the source is `golmet <command> --help`). Generating it from the registry
+> would require an extra command outside the 19-command contract — KISS: the
+> doc is manual, the **lint L6 watches the cited `gm-*` components** and the
+> repo's sync-guard test breaks if a binary command appears/disappears
+> without this page (`internal/cli/docs_sync_test.go`). For the detailed
+> living contract, run `golmet <command> --help`.
+
 ## Two interfaces, one kit
 
 The same kit runs through two surfaces, by audience:
@@ -15,12 +21,6 @@ The same kit runs through two surfaces, by audience:
 | The CLI via shell inside the session | the AI, when no tool covers it | commands without an MCP equivalent (`init`, `adopt`, `uninstall`, `upgrade`, `tools`) |
 
 Never mix audiences: when the operator runs a command, the CLI is the surface; when the AI acts, the MCP tools are - the mutation guards (confirm, dry-run) are enforced on the AI path.
-
-> would require an extra command outside the 19-command contract — KISS: the
-> doc is manual, the **lint L6 watches the cited `gm-*` components** and the
-> repo's sync-guard test breaks if a binary command appears/disappears
-> without this page (`internal/cli/docs_sync_test.go`). For the detailed
-> living contract, run `golmet <command> --help`.
 
 19 commands, one binary. The first commands, in order, are in the README's
 [Getting started](../../README.md#getting-started-5-minutes); below, the per-command contract
