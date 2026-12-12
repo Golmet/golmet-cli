@@ -38,7 +38,10 @@ layer — every step below drives it, never re-implements it:
 
 The MCP tools `gm_i18n_status` / `gm_i18n_lint` / `gm_i18n_diff` /
 `gm_i18n_scaffold` are thin wrappers of the same binary - same results on
-both surfaces. The canonical steps use the CLI commands.
+both surfaces. The canonical steps use the CLI commands. The workspace
+binding also has an MCP surface: `gm_i18n_config` (CLI: `golmet i18n
+config`) records the `i18n` block into the nearest `golmet.yaml`,
+validating the catalog before writing.
 
 **Routing rule for questions**: status/coverage questions about ANY locale
 ("do we have a translation for X?", "how stale is es?", "which locales
@@ -59,8 +62,9 @@ checkout).
   re-translate
 - Previous translations of the same locale — style and terminology
   reference for consistency
-- `golmet.yaml` `i18n` block (`locale` + `source`) — how the consuming
-  workspace binds the package
+- `golmet.yaml` `i18n` block (`locale` + `source`) - how the consuming
+  workspace binds the package (record it via `golmet i18n config` / MCP
+  `gm_i18n_config` - the tool validates the catalog before writing)
 
 ## Generates (downstream)
 
@@ -187,10 +191,12 @@ state.
 ### Step 6 — Record in the pack
 
 Commit in the pack working copy by explicit path (catalog, glossary,
-manifest, report) — never `git add -A`. Then `golmet pack update <repo>
+manifest, report) - never `git add -A`. Then `golmet pack update <repo>
 --engine <id>` (or MCP `gm_pack_update` with confirm) to reapply the
 overlay; the consuming workspace binds the locale via `golmet.yaml`
-(`i18n.locale` + `i18n.source`).
+(`i18n.locale` + `i18n.source`). Record the binding via `golmet i18n
+config` / MCP `gm_i18n_config` - the tool validates the catalog and
+writes the section surgically (never hand-edit the yaml).
 
 ### Step 7 — Optional upstream PR
 
@@ -255,6 +261,8 @@ feat(i18n): locale <lc> translation (<N> keys)
   re-run the gate; `key_hashes` pinpoints them per key.
 - **Multiple locales coexist** in one `i18n/cli/` dir — operate on ONE locale
   per run (`--locale` selects); never batch-commit across locales.
-- **Loader refuses a pack locale without `source`** — a locale that only
+- **Loader refuses a pack locale without `source`** - a locale that only
   exists in a pack requires `i18n.source` in `golmet.yaml`; guide the
-  operator to record it (the CLI refuses to load it otherwise).
+  operator to record it via `gm_i18n_config` / `golmet i18n config` (the
+  tool validates the catalog before writing; the loader refuses to load
+  the locale otherwise).
