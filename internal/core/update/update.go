@@ -1,5 +1,5 @@
-// Package update implementa o `golmet update` (FORMAT §2, DR-008):
-// instala o subset BASE de skills embutido no binário em
+// Package update implementa o `golmet update` (METHODOLOGY §2, DR-008):
+// instala o subset minimum de skills embutido no binário em
 // <workspace>/.golmet/skills/ e grava o manifest. A zona .golmet/ é
 // kit-gerida — o kit é o ÚNICO escritor dela; re-run sobrescreve
 // skills/manifest (preservando skills modificadas localmente) e NUNCA
@@ -11,6 +11,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -24,6 +25,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/content"
 	"github.com/Golmet/golmet-cli/internal/core/frontmatter"
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // Entry é uma skill registrada no manifest (hash do arquivo EMBUTIDO —
@@ -33,7 +35,7 @@ type Entry struct {
 	Name   string `json:"name"`
 	File   string `json:"file"` // caminho relativo à zona .golmet/, separador '/'
 	SHA256 string `json:"sha256"`
-	Layer  string `json:"layer,omitempty"` // base (default) | core | local — modelo de camadas (DR-021)
+	Layer  string `json:"layer,omitempty"` // minimum (default; legado "base" segue lido — dual-read) | core | local — modelo de camadas (DR-021)
 }
 
 // LayerInfo registra a origem de uma camada instalada (modelo de camadas
@@ -61,20 +63,20 @@ func ParseManifest(root string) (*Manifest, error) {
 		if os.IsNotExist(err) {
 			return nil, nil
 		}
-		return nil, fmt.Errorf("manifest ilegível: %w", err)
+		return nil, fmt.Errorf("%s: %w", i18n.T("update.manifest_unreadable"), err)
 	}
 	var m Manifest
 	if err := json.Unmarshal(data, &m); err != nil {
-		return nil, fmt.Errorf("manifest ilegível: %w", err)
+		return nil, fmt.Errorf("%s: %w", i18n.T("update.manifest_unreadable"), err)
 	}
 	return &m, nil
 }
 
-// EmbeddedSkill é uma skill do subset BASE embutida no binário.
+// EmbeddedSkill é uma skill do subset minimum embutida no binário.
 type EmbeddedSkill struct {
 	Name    string // campo name do front matter
-	Dir     string // pasta skills/<dir>
-	File    string // caminho no FS embutido, separador '/'
+	Dir     string // pasta skills/<dir> no engine alvo (zona vendored)
+	File    string // caminho de saída no engine, separador '/' ("skills/<dir>/SKILL.md")
 	Content []byte
 	SHA256  string
 }
@@ -92,9 +94,13 @@ func (e SkillError) Error() string { return "[" + e.File + "] " + e.Problem }
 // skills corrompidas.
 func EmbeddedSkills() ([]EmbeddedSkill, []SkillError, error) {
 	var out []EmbeddedSkill
-	entries, err := fs.ReadDir(golmet.SkillsFS(), "skills")
+	// FS embutido re-enraizado em coredata/minimum (SkillsFS): os paths
+	// internos são <dir>/SKILL.md. `rel` abaixo é o caminho de SAÍDA no
+	// engine (zona vendored <ws>/.golmet/skills — layout contratual do
+	// manifest, do gitignore e do L3), não um path do FS embutido.
+	entries, err := fs.ReadDir(golmet.SkillsFS(), ".")
 	if err != nil {
-		return nil, nil, fmt.Errorf("subset BASE embutido ilegível: %w", err)
+		return nil, nil, fmt.Errorf("%s: %w", i18n.T("update.embedded_unreadable"), err)
 	}
 	var skillErrs []SkillError
 	for _, e := range entries {
@@ -102,10 +108,10 @@ func EmbeddedSkills() ([]EmbeddedSkill, []SkillError, error) {
 			continue
 		}
 		rel := "skills/" + e.Name() + "/SKILL.md"
-		data, rerr := fs.ReadFile(golmet.SkillsFS(), rel)
+		data, rerr := fs.ReadFile(golmet.SkillsFS(), e.Name()+"/SKILL.md")
 		if rerr != nil {
 			skillErrs = append(skillErrs, SkillError{File: rel,
-				Problem: "SKILL.md ausente na pasta da skill"})
+				Problem: i18n.T("update.skill_md_missing")})
 			continue
 		}
 		name, serr := validateFrontMatter(rel, data)
@@ -130,25 +136,25 @@ func EmbeddedSkills() ([]EmbeddedSkill, []SkillError, error) {
 }
 
 // validateFrontMatter valida o front matter §10 com o parser §6.1 real:
-// delimitadores ---, name escalar obrigatório (prefixo gm- no BASE) e
+// delimitadores ---, name escalar obrigatório (prefixo gm- no minimum) e
 // requires como array inline.
 func validateFrontMatter(rel string, data []byte) (string, *SkillError) {
 	doc, has, err := frontmatter.Extract(string(data))
 	if err != nil {
-		return "", &SkillError{File: rel, Problem: "front matter ilegível (" + err.Error() + ")"}
+		return "", &SkillError{File: rel, Problem: i18n.T("update.fm_unreadable", err.Error())}
 	}
 	if !has {
-		return "", &SkillError{File: rel, Problem: "front matter ausente (esperado --- … --- §10)"}
+		return "", &SkillError{File: rel, Problem: i18n.T("update.fm_missing")}
 	}
 	nameV, ok := doc.Fields["name"]
 	if !ok || nameV.Str == "" {
-		return "", &SkillError{File: rel, Problem: "campo name ausente (§10)"}
+		return "", &SkillError{File: rel, Problem: i18n.T("update.fm_name_missing")}
 	}
 	if !strings.HasPrefix(nameV.Str, "gm-") {
-		return "", &SkillError{File: rel, Problem: "name \"" + nameV.Str + "\" sem prefixo gm- (§10 BASE)"}
+		return "", &SkillError{File: rel, Problem: i18n.T("update.fm_name_prefix", nameV.Str)}
 	}
 	if reqV, ok := doc.Fields["requires"]; ok && !reqV.IsArr {
-		return "", &SkillError{File: rel, Problem: "requires deve ser array inline de escalares (§6.1/§10)"}
+		return "", &SkillError{File: rel, Problem: i18n.T("update.fm_requires_array")}
 	}
 	return nameV.Str, nil
 }
@@ -159,7 +165,7 @@ type InstallReport struct {
 	KitVersion         string
 	Installed          int      // skills escritas (novas ou atualizadas)
 	Preserved          []string // modificadas localmente — preservadas (DR-008)
-	Total              int      // skills no subset BASE
+	Total              int      // skills no subset minimum
 	GitignoreException bool     // M29: org-repo — o .gitignore da org ganhou !.golmet/skills/
 }
 
@@ -188,7 +194,7 @@ type CheckReport struct {
 	VerConforme  bool              `json:"-"`
 }
 
-// Install instala o subset BASE no workspace. Modified-skill preservation:
+// Install instala o subset minimum no workspace. Modified-skill preservation:
 // skill cujo hash em disco diverge do manifest instalado é PRESERVADA
 // (DR-008) e listada no report; as demais são sobrescritas pelo embed.
 // O manifest é sempre reescrito (kit é o único escritor da zona).
@@ -202,7 +208,7 @@ func Install(root string) (*InstallReport, error) {
 		for _, se := range skillErrs {
 			msgs = append(msgs, se.Error())
 		}
-		return nil, fmt.Errorf("subset BASE com front matter inválido — não instalado:\n%s", strings.Join(msgs, "\n"))
+		return nil, errors.New(i18n.T("update.install_invalid_fm", strings.Join(msgs, "\n")))
 	}
 
 	prev, perr := ParseManifest(root)
@@ -238,23 +244,26 @@ func Install(root string) (*InstallReport, error) {
 			}
 		}
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return nil, fmt.Errorf("falha ao criar a zona do kit: %w", err)
+			return nil, fmt.Errorf("%s: %w", i18n.T("update.zone_mkdir_failed"), err)
 		}
 		if err := os.WriteFile(target, sk.Content, 0o644); err != nil {
-			return nil, fmt.Errorf("falha ao escrever %s: %w", sk.File, err)
+			return nil, fmt.Errorf("%s: %w", i18n.T("update.skill_write_failed", sk.File), err)
 		}
 		rep.Installed++
 	}
 	// pasta de skills existe mesmo com preservadas (zona kit-gerida)
 	if err := os.MkdirAll(zone, 0o755); err != nil {
-		return nil, fmt.Errorf("falha ao criar a zona do kit: %w", err)
+		return nil, fmt.Errorf("%s: %w", i18n.T("update.zone_mkdir_failed"), err)
 	}
 
 	manifest := Manifest{
 		Version:     indexstate.KitVersion,
 		InstalledAt: time.Now().UTC().Format(time.RFC3339),
+		// Camada mínima gravada com o nome canônico "minimum" (o legado
+		// "base" de manifests antigos segue parseável — dual-read via
+		// content.NormalizeLayer).
 		Layers: map[string]LayerInfo{
-			"base": {Source: "embedded", KitVersion: indexstate.KitVersion},
+			content.LayerMinimum: {Source: "embedded", KitVersion: indexstate.KitVersion},
 		},
 	}
 	for _, sk := range skills {
@@ -262,7 +271,7 @@ func Install(root string) (*InstallReport, error) {
 			Name:   sk.Name,
 			File:   sk.File,
 			SHA256: sk.SHA256,
-			Layer:  "base",
+			Layer:  content.LayerMinimum,
 		})
 	}
 	if err := writeManifest(root, &manifest); err != nil {
@@ -275,7 +284,7 @@ func Install(root string) (*InstallReport, error) {
 	if fields, isContainer, cerr := container.Config(root); cerr == nil && isContainer &&
 		container.VersioningOf(fields) == container.VersioningOrgRepo {
 		if err := container.EnsureKitZoneException(root); err != nil {
-			return nil, fmt.Errorf("falha ao atualizar o .gitignore da organização: %w", err)
+			return nil, fmt.Errorf("%s: %w", i18n.T("update.gitignore_failed"), err)
 		}
 		rep.GitignoreException = true
 	}
@@ -285,15 +294,15 @@ func Install(root string) (*InstallReport, error) {
 func writeManifest(root string, m *Manifest) error {
 	data, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
-		return fmt.Errorf("falha ao serializar o manifest: %w", err)
+		return fmt.Errorf("%s: %w", i18n.T("update.manifest_marshal_failed"), err)
 	}
 	data = append(data, '\n')
 	target := filepath.Join(root, ".golmet", "manifest.json")
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return fmt.Errorf("falha ao criar a zona do kit: %w", err)
+		return fmt.Errorf("%s: %w", i18n.T("update.zone_mkdir_failed"), err)
 	}
 	if err := os.WriteFile(target, data, 0o644); err != nil {
-		return fmt.Errorf("falha ao escrever o manifest: %w", err)
+		return fmt.Errorf("%s: %w", i18n.T("update.manifest_write_failed"), err)
 	}
 	return nil
 }
@@ -314,7 +323,7 @@ func Check(root string) (*CheckReport, error) {
 		for _, se := range skillErrs {
 			msgs = append(msgs, se.Error())
 		}
-		return nil, fmt.Errorf("subset BASE embutido inválido:\n%s", strings.Join(msgs, "\n"))
+		return nil, errors.New(i18n.T("update.check_invalid_fm", strings.Join(msgs, "\n")))
 	}
 
 	rep := &CheckReport{KitVersion: indexstate.KitVersion}

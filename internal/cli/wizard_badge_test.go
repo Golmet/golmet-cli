@@ -20,14 +20,14 @@ func TestMCPStepBadgeRegistered(t *testing.T) {
 	drawMCPStep(&rawWriter{alt: &buf, c: c}, m, c, 100)
 
 	out := buf.String()
-	if !strings.Contains(out, "já registrado (connected)") {
+	if !strings.Contains(out, "already registered (connected)") {
 		t.Errorf("badge do figma ausente do render TTY:\n%s", out)
 	}
-	if !strings.Contains(out, "já registrado (needs authentication)") {
+	if !strings.Contains(out, "already registered (needs authentication)") {
 		t.Errorf("badge do hostinger (status textual real) ausente:\n%s", out)
 	}
 	// não-registrado mantém os atributos normais (remote do catálogo)
-	if !strings.Contains(out, "remoto") {
+	if !strings.Contains(out, "remote") {
 		t.Errorf("atributos dos não-registrados sumiram:\n%s", out)
 	}
 }
@@ -45,7 +45,7 @@ func TestMCPStepBadgePlain(t *testing.T) {
 	if strings.Contains(out, "\x1b") {
 		t.Errorf("ANSI vazou no render plano")
 	}
-	if !strings.Contains(out, "já registrado (connected)") {
+	if !strings.Contains(out, "already registered (connected)") {
 		t.Errorf("badge plano ausente:\n%s", out)
 	}
 }
@@ -60,10 +60,10 @@ func TestPickMCPsBadgePipe(t *testing.T) {
 		t.Fatalf("pickMCPs: %v", err)
 	}
 	out := buf.String()
-	if !strings.Contains(out, "já registrado (registered)") {
+	if !strings.Contains(out, "already registered (registered)") {
 		t.Errorf("badge do pipe ausente:\n%s", out)
 	}
-	if !strings.Contains(out, "já registrado (needs authentication)") {
+	if !strings.Contains(out, "already registered (needs authentication)") {
 		t.Errorf("badge com status textual ausente:\n%s", out)
 	}
 	if len(mcps) != 1 || !strings.HasPrefix(mcps[0], "golmet") {
@@ -79,7 +79,7 @@ func TestPickMCPsNoBadgeWhenUnavailable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("pickMCPs sem detecção: %v", err)
 	}
-	if strings.Contains(buf.String(), "já registrado") {
+	if strings.Contains(buf.String(), "already registered") {
 		t.Errorf("badge presente com detecção indisponível:\n%s", buf.String())
 	}
 	if len(mcps) != 1 {

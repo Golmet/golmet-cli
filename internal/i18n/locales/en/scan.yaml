@@ -1,0 +1,23 @@
+# scan domain catalog — validate engine (scan.Run + container context).
+# KEPT pt BY DESIGN (identifiers, not user-facing prose): the Context JSON
+# values "container" | "workspace-produto" are machine-readable values.
+
+scan.err_invalid_workspace: "invalid workspace: %s"
+scan.err_workspace_missing: "workspace not found: %s"
+scan.err_no_golmet_yaml: "golmet.yaml missing in %s — neither workspace nor container (run 'golmet init' in the dir, or 'golmet init <product> --into <container>' to create inside an existing container)"
+scan.err_unsupported_format: "format %s not supported — this kit supports format: 1 (§12)"
+scan.err_walk: "failed to walk the workspace: %s"
+
+scan.h5_yaml_unreadable: "golmet.yaml unreadable: %s"
+scan.h5_yaml_unreadable_fix: "fix golmet.yaml according to the §6.1 subset"
+scan.h5_no_format: "golmet.yaml without format (MUST be 1)"
+scan.h5_no_format_fix: "add 'format: 1' to golmet.yaml"
+
+scan.h6_index_unreadable: "golmet.index.json unreadable (%s) — prose↔index comparison ignored"
+scan.h6_index_unreadable_fix: "recompose the index (kit persistence — block 2)"
+scan.h6_index_write_failed: "failed to write the index: %s"
+scan.h6_index_write_failed_fix: "check workspace permissions"
+
+scan.container_summary: "container %s: %d product(s) — %d adopted · %d not adopted — product validate becomes available upon adoption with `golmet init <product> --into <container>`"
+scan.c1_missing_dir: "product declared in products: without dir on disk: %s"
+scan.c1_missing_dir_fix: "remove it from the golmet.yaml products: (the product no longer exists) or create the dir with 'golmet init <product> --into <container>'"

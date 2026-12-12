@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // CheckResult é o resultado de um check individual.
@@ -53,21 +55,21 @@ type SuiteResult struct {
 func RunFixture(fixtureDir, workspace string) (*FixtureResult, error) {
 	abs, err := filepath.Abs(fixtureDir)
 	if err != nil {
-		return nil, fmt.Errorf("fixture inválida: %w", err)
+		return nil, fmt.Errorf(i18n.T("eval.fixture_invalid"), err)
 	}
 	if st, serr := os.Stat(abs); serr != nil || !st.IsDir() {
-		return nil, fmt.Errorf("fixture não encontrada: %s", fixtureDir)
+		return nil, fmt.Errorf(i18n.T("eval.fixture_not_found"), fixtureDir)
 	}
 	res := &FixtureResult{Fixture: filepath.Base(abs)}
 	data, err := os.ReadFile(filepath.Join(abs, "criteria.yaml"))
 	if err != nil {
 		if os.IsNotExist(err) {
 			res.Status = StatusSkipped
-			res.SkippedRsn = "criteria.yaml ausente"
+			res.SkippedRsn = i18n.T("eval.criteria_missing")
 			res.Skipped = 1
 			return res, nil
 		}
-		return nil, fmt.Errorf("criteria.yaml ilegível: %w", err)
+		return nil, fmt.Errorf(i18n.T("eval.criteria_unreadable"), err)
 	}
 	criteria, cerr := ParseCriteria(data)
 	if cerr != nil {
@@ -108,13 +110,13 @@ func RunFixture(fixtureDir, workspace string) (*FixtureResult, error) {
 func RunAll(fixturesRoot, workspacesRoot string) (*SuiteResult, error) {
 	for _, d := range []string{fixturesRoot, workspacesRoot} {
 		if st, err := os.Stat(d); err != nil || !st.IsDir() {
-			return nil, fmt.Errorf("raiz não encontrada: %s", d)
+			return nil, fmt.Errorf(i18n.T("eval.root_not_found"), d)
 		}
 	}
 	suite := &SuiteResult{FixturesRoot: fixturesRoot, WorkspacesRoot: workspacesRoot}
 	skills, err := os.ReadDir(fixturesRoot)
 	if err != nil {
-		return nil, fmt.Errorf("raiz de fixtures ilegível: %w", err)
+		return nil, fmt.Errorf(i18n.T("eval.fixtures_root_unreadable"), err)
 	}
 	var names []string
 	for _, s := range skills {
@@ -142,7 +144,7 @@ func RunAll(fixturesRoot, workspacesRoot string) (*SuiteResult, error) {
 				// workspace espelhado ausente — fixture skipped (CI não rodou)
 				suite.Fixtures = append(suite.Fixtures, FixtureResult{
 					Fixture: skill + "/" + fx, Status: StatusSkipped,
-					SkippedRsn: "workspace espelhado ausente: " + skill + "/" + fx,
+					SkippedRsn: i18n.T("eval.mirror_workspace_missing", skill+"/"+fx),
 					Skipped:    1,
 				})
 				suite.Skipped++
@@ -203,7 +205,7 @@ func (r *FixtureResult) Human() string {
 			fmt.Fprintf(&b, "      fix: %s\n", c.Fix)
 		}
 	}
-	fmt.Fprintf(&b, "  resumo: %d PASS, %d FAIL, %d WARN, %d SKIPPED\n", r.Passed, r.Failed, r.Warned, r.Skipped)
+	fmt.Fprintf(&b, i18n.T("eval.summary_line"), r.Passed, r.Failed, r.Warned, r.Skipped)
 	return b.String()
 }
 
@@ -213,7 +215,7 @@ func (r *FixtureResult) Mode() string { return r.Status }
 // Human renderiza a suite completa.
 func (s *SuiteResult) Human() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "suite de evals — fixtures: %s · workspaces: %s\n", s.FixturesRoot, s.WorkspacesRoot)
+	fmt.Fprintf(&b, i18n.T("eval.suite_header"), s.FixturesRoot, s.WorkspacesRoot)
 	for _, f := range s.Fixtures {
 		switch f.Status {
 		case StatusSkipped:
@@ -232,7 +234,6 @@ func (s *SuiteResult) Human() string {
 			}
 		}
 	}
-	fmt.Fprintf(&b, "geral: %d fixture(s) — %d PASS, %d FAIL, %d WARN, %d SKIPPED · %d fixture(s) com falha\n",
-		len(s.Fixtures), s.Passed, s.Failed, s.Warned, s.Skipped, s.FailedFixtures)
+	fmt.Fprintf(&b, i18n.T("eval.suite_totals"), len(s.Fixtures), s.Passed, s.Failed, s.Warned, s.Skipped, s.FailedFixtures)
 	return b.String()
 }

@@ -1,46 +1,47 @@
 ---
 name: gm-governance
 description: >-
-   Revisa CONSTITUTION.md e PRODUCT_GOAL.md. Baixa frequência — só quando os princípios do produto precisam ser atualizados. Não cria do zero, apenas revisa o existente. Use quando o usuário pedir "revisar CONSTITUTION", "atualizar princípios do produto", "governança do workflow" ou "revisar PRODUCT_GOAL".
+   Reviews CONSTITUTION.md and PRODUCT_GOAL.md. Low frequency — only when the product principles need updating. Does not create from scratch, only reviews the existing. Use when the user asks for "revisar CONSTITUTION", "atualizar princípios do produto", "governança do workflow" or "revisar PRODUCT_GOAL".
 requires: [file, edit, glob, grep, ask]
 ---
 
-# gm-governance — Governança do Produto
 
-Revisa `CONSTITUTION.md` e `PRODUCT_GOAL.md` na raiz do workspace de produtos do módulo corrente quando os princípios
-do produto ou convenções do workflow precisam ser atualizados.
+# gm-governance — Product Governance
 
-## Referências
+Reviews `CONSTITUTION.md` and `PRODUCT_GOAL.md` at the root of the current module's product workspace when the product
+principles or workflow conventions need updating.
 
-- CONSTITUTION.md: raiz do workspace de produtos do módulo corrente (detectado pela sessão — nunca hardcode, IMP-016)
-- Registry de skills: `registry.yaml` (raiz da config do OpenCode — fonte da verdade, IMP-027)
+## References
 
-## Lê (upstream)
+- CONSTITUTION.md: root of the current module's product workspace (detected by the session — never hardcode, IMP-016)
+- Skill registry: `registry.yaml` (OpenCode config root — source of truth, IMP-027)
 
-- `CONSTITUTION.md` na raiz do repo de docs do produto (o que será revisado)
-- `PRODUCT_GOAL.md` na raiz do repo de docs do produto (se existir, o que será revisado)
-- `registry.yaml` (para verificar se skills novas precisam de convenções)
+## Reads (upstream)
 
-## Gera (downstream)
+- `CONSTITUTION.md` at the root of the product docs repo (to be reviewed)
+- `PRODUCT_GOAL.md` at the root of the product docs repo (if it exists, to be reviewed)
+- `registry.yaml` (to check whether new skills need conventions)
 
-- `CONSTITUTION.md` na raiz do repo de docs do produto (revisão, não criação)
-- `PRODUCT_GOAL.md` na raiz do repo de docs do produto (revisão, não criação)
+## Generates (downstream)
 
-## Nunca edita
+- `CONSTITUTION.md` at the root of the product docs repo (review, not creation)
+- `PRODUCT_GOAL.md` at the root of the product docs repo (review, not creation)
 
-- Nenhum documento de projeto específico
+## Never edits
+
+- No project-specific document
 
 ## Tools
 
-- `read` (ler CONSTITUTION.md, PRODUCT_GOAL.md, registry.yaml)
-- `write` (atualizar CONSTITUTION.md, PRODUCT_GOAL.md)
-- `question` (propor mudanças, obter aprovação)
+- `read` (read CONSTITUTION.md, PRODUCT_GOAL.md, registry.yaml)
+- `write` (update CONSTITUTION.md, PRODUCT_GOAL.md)
+- `question` (propose changes, obtain approval)
 
-## Modo de erro
+## Error mode
 
-`skip` — se falhar, loga warning. Governança não bloqueia nenhum fluxo.
+`skip` — if it fails, logs a warning. Governance blocks no flow.
 
-## Formato de commit
+## Commit format
 
 ```
 docs: update governance documents
@@ -48,18 +49,18 @@ docs: update governance documents
 
 ## Workflow
 
-1. Leia CONSTITUTION.md e PRODUCT_GOAL.md atuais
-2. Leia registry.yaml — identifique skills novas que podem precisar de convenções
-3. Proponha mudanças usando `question`
-4. Apenas após aprovação, escreva as alterações
+1. Read the current CONSTITUTION.md and PRODUCT_GOAL.md
+2. Read registry.yaml — identify new skills that may need conventions
+3. Propose changes using `question`
+4. Only after approval, write the changes
 
 ## Template
 
-Não há template — esta skill revisa documentos existentes, não cria novos.
+No template — this skill reviews existing documents, it does not create new ones.
 
-## Casos de Borda
+## Edge Cases
 
-- **Skill nova sem convenção correspondente na CONSTITUTION.md**: proponha a convenção via `question` antes de escrever — não corrija a skill para burlar a convenção.
-- **Mudança proposta conflita com princípio existente**: apresente o conflito ao usuário; alterar o princípio exige aprovação explícita antes de escrever.
-- **PRODUCT_GOAL.md não existe**: não crie do zero — a skill apenas revisa o existente; reporte a ausência.
-- **Mudança na CONSTITUTION.md impacta skills existentes**: liste no proposal quais skills/comportamentos são afetados, para re-execução ou correção posterior.
+- **New skill without a matching convention in CONSTITUTION.md**: propose the convention via `question` before writing — do not fix the skill to bypass the convention.
+- **Proposed change conflicts with an existing principle**: present the conflict to the user; changing the principle requires explicit approval before writing.
+- **PRODUCT_GOAL.md does not exist**: do not create from scratch — the skill only reviews the existing; report the absence.
+- **A CONSTITUTION.md change impacts existing skills**: list in the proposal which skills/behaviors are affected, for re-run or later correction.

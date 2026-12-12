@@ -1,6 +1,6 @@
 <p align="center">English | <a href="lint.pt-br.md">Português (Brasil)</a></p>
 
-# The lint layers (L1-L13)
+# The lint layers (L1-L15)
 
 `golmet lint` is the deterministic structural sweep of the kit, the engine
 config and the packs. It is read-only, never guesses, and carries the whole
@@ -36,7 +36,8 @@ Severity convention: **error** = breaks the contract or the render;
 | L11 | warning | broken or malformed Mermaid diagrams |
 | L12 | error (BOM = warning) | encoding and broken text: non-UTF-8 bytes, U+FFFD, double-encoded accents, UTF-16/BOM |
 | L13 | warning | language anchors: a PT-BR doc linking an EN destination when the PT counterpart exists on disk |
-| L14 | error | front matter YAML parseable: an opening `---` whose block fails YAML parsing (the unquoted `X: Y` value pattern) |
+| L14 | error | i18n reinforcement: the full agents carry the artifact-locale/language obligation markers (the wiring the kit must keep) |
+| L15 | error | front matter YAML parseable: an opening `---` whose block fails YAML parsing (the unquoted `X: Y` value pattern) |
 
 ## L1 — dead references (error)
 
@@ -89,7 +90,7 @@ Tests: `TestL5NamesPTAndNonKebab`.
 ## L6 — ghost components (error in sources / warning in docs)
 
 A `gm-*` mention that is not in the registry. **Error** in
-`coredata/sources` (the live contract), **warning** in docs (historical
+`coredata/full` (the live contract), **warning** in docs (historical
 prose). The first real run caught ten misspelled component names across the
 kit sources (e.g. `gm-task-spec` → `gm-taskspec`) plus broken registry
 `invokes`.
@@ -181,7 +182,20 @@ to check the `#section` anchor in the new language.
 
 Tests: `TestL13Anchors`.
 
-## L14 — front matter YAML parseable (error)
+## L14 — i18n reinforcement (error)
+
+The full agent sources of the kit carry the artifact-language obligation
+(the i18n campaign's wiring, commit 5c98fba): `gm-dev.md` carries the
+"Artifact locale" marker and each specialized executor
+(`gm-dev-backend`, `gm-dev-frontend`, `gm-dev-qa`, `gm-dev-reviewer`)
+the "Artifact language" marker. A source
+file deleted or a marker removed = regression of the reinforcement — the
+lint is the safety belt of the wiring: without it, a refactor silently
+drops the artifact-language obligation. Kit-repo only (go.mod marker).
+
+Tests: `TestL14Reinforcement`.
+
+## L15 — front matter YAML parseable (error)
 
 A `*.md` file whose front matter block (opening `---` on the first line,
 closed by the next `---`) fails YAML parsing (`gopkg.in/yaml.v3`). The
@@ -190,9 +204,10 @@ unquoted — the parser reads it as a nested mapping ("Nested mappings are
 not allowed in compact mappings") and every YAML consumer of the doc
 fails with it. Quote the whole value with double quotes. Files without a
 front-matter opener skip silently; a lone `---` stays a legitimate
-horizontal rule.
+horizontal rule. Ported from main (renumbered L14 → L15: the kit's L14 is
+the i18n reinforcement).
 
-Tests: `TestL14FrontMatter`.
+Tests: `TestL15FrontMatter`.
 
 ## The anti-false-positive policy
 
@@ -202,10 +217,10 @@ proof ran on L11's first day: three real false positives (per-line
 delimiters vs. the ER attribute-block pattern, the erDiagram cardinality
 tokens, the sequenceDiagram `alt...end` blocks) were caught on the first
 sweep and turned into heuristic fixes **plus regression tests**. Declared
-allowlists and per-check heuristics live in the FORMAT §9.1 and in code.
+allowlists and per-check heuristics live in the METHODOLOGY §9.1 and in code.
 
 ## The normative contract
 
-The checks enforce [FORMAT §9.1](../FORMAT.pt-br.md) — the lint is the
-executor, the FORMAT is the contract. Reference: [commands](commands.pt-br.md)
+The checks enforce [METHODOLOGY §9.1](../METHODOLOGY.md) — the lint is the
+executor, the METHODOLOGY is the contract. Reference: [commands](commands.pt-br.md)
 (`golmet lint`) and [tools](tools.pt-br.md) (`gm_lint`).

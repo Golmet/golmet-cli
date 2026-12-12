@@ -5,7 +5,17 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 const testdata = "../../testdata"
 
@@ -98,7 +108,7 @@ func TestStatusCountsAndLists(t *testing.T) {
 	h := rep.Human()
 	for _, want := range []string{
 		"format: 1", "PEND-001 — Política de frete", "CR-003", "RN-001-2",
-		"propagação devedora: SIM",
+		"debt propagation: YES",
 	} {
 		if !strings.Contains(h, want) {
 			t.Errorf("human output não contém %q:\n%s", want, h)
@@ -142,8 +152,8 @@ func TestStatusInvalidWorkspace(t *testing.T) {
 	ws := t.TempDir()
 	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 2\n"), 0o644)
 	_, err := Run(ws, Options{})
-	if err == nil || !strings.Contains(err.Error(), "não suportado") {
-		t.Errorf("format 2 deveria falhar com 'não suportado', veio %v", err)
+	if err == nil || !strings.Contains(err.Error(), "not supported") {
+		t.Errorf("format 2 deveria falhar com 'not supported', veio %v", err)
 	}
 }
 
@@ -166,7 +176,7 @@ func TestStatusContainerCleanError(t *testing.T) {
 	if rep != nil {
 		t.Errorf("report deveria ser nil no erro: %+v", rep)
 	}
-	if !strings.Contains(err.Error(), "contexto container") {
+	if !strings.Contains(err.Error(), "container context") {
 		t.Errorf("mensagem sem o contexto acionável: %v", err)
 	}
 }

@@ -30,7 +30,7 @@ E cria a pasta `analysis/RN-001 — Agendamento com confirmação de vaga/`
 com os dois documentos, mais o arquivo de Feature em `delivery/`. A feature
 nasce com `anchor: RN-001` — o vínculo formal: esta feature existe PARA
 esta regra. (Um feature com âncora PEND é erro bloqueante — o H1 do
-FORMAT: nunca se implementa o que não foi confirmado.)
+METHODOLOGY: nunca se implementa o que não foi confirmado.)
 
 ## 3. As tasks entram no delivery
 
@@ -58,7 +58,7 @@ e a RN está ativa (H3)? O índice de estados bate com a prosa (H8)? As
 referências cruzadas resolvem (H10)? Tudo verde:
 
 ```
-ok — workspace conforme (FORMAT v1) — contexto: workspace-produto
+ok — workspace conforme (METHODOLOGY v1) — contexto: workspace-produto
 0 erro(s), 0 aviso(s) — 57 arquivo(s), RN 14, PEND 1, CR 2, ADR 5, CAND 0, Feature 6, Task 21, Spec 12
 ```
 

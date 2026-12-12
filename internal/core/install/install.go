@@ -1,4 +1,5 @@
-// install.go — orquestração do `golmet install`: perfil BASE (único no
+// install.go — orquestração do `golmet install`: perfil BASE (o `base`,
+// alias interno do essencial — único no
 // 0.1), skills do embed no engine escolhido, MCPs do catálogo com env
 // resolvida (config quebrada nunca — env ausente = pendente), codegraph
 // com download verificado quando ausente, doctor final no workspace.
@@ -20,6 +21,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
 	"github.com/Golmet/golmet-cli/internal/core/tools"
 	"github.com/Golmet/golmet-cli/internal/core/update"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // Perfis do CLI — semântica de CONTRATO (não de tamanho):
@@ -44,11 +46,9 @@ const (
 	profileAliasFull = "full"
 )
 
-const profileBlurb = "Perfis: essencial (kit do repositório — 16 skills gm-* na zona .golmet/ do workspace, versionadas com o repo · qualquer engine) · completo (experiência completa na máquina — 129 componentes no formato do engine · agents nativos só em opencode e claude-code)."
-
 // Blurb devolve o resumo dos perfis para superfícies que precisam da
-// visão geral em uma linha.
-func Blurb() string { return profileBlurb }
+// visão geral em uma linha (catálogo i18n, domínio install.*).
+func Blurb() string { return i18n.T("install.profiles_blurb") }
 
 // Options do install (flags do CLI; o wizard interativo preenche os
 // mesmos campos). Home vazio = os.UserHomeDir.
@@ -137,20 +137,20 @@ type StepEvent struct {
 // nativas recebem o FULL no config root do engine; engines sem sistema de
 // skills (copilot-cli, vscode-copilot, cursor, gemini-cli, codex) recebem o
 // FULL materializado na zona .golmet/ do workspace — mesmo modelo DR-008 do
-// BASE.
+// minimum.
 const (
 	FullZoneEngineConfig = "engine-config"  // config root do engine (skills nativas)
 	FullZoneWorkspace    = "workspace-zone" // zona .golmet/ do workspace (fallback DR-008)
 )
 
 // workspaceContentManifestName separa o manifest de conteúdo do manifest
-// BASE quando o FULL cai na zona do workspace: <ws>/.golmet/manifest.json é
+// minimum quando o FULL cai na zona do workspace: <ws>/.golmet/manifest.json é
 // do update.Install (schema Manifest/Skills) e o conteúdo usa nome próprio —
-// BASE e FULL coexistem na mesma zona sem corromper um ao outro.
+// minimum e FULL coexistem na mesma zona sem corromper um ao outro.
 const workspaceContentManifestName = "manifest-content.json"
 
 // FullPlacement descreve onde o FULL foi materializado (relatório JSON, UX e
-// provas de coexistência BASE/FULL na mesma zona).
+// provas de coexistência minimum/FULL na mesma zona).
 type FullPlacement struct {
 	Zone       string // FullZoneEngineConfig | FullZoneWorkspace
 	ConfigRoot string // raiz onde agents/ e skills/ foram escritos
@@ -168,7 +168,7 @@ func resolveFullTarget(adapter EngineAdapter, home, workspace string) (FullPlace
 			Manifest: content.ContentManifestPath(root, "")}, nil
 	}
 	if workspace == "" {
-		return FullPlacement{}, fmt.Errorf("engine %q não possui diretório de skills e nenhum workspace foi informado — impossível determinar o destino do FULL (informe --workspace)", adapter.ID())
+		return FullPlacement{}, fmt.Errorf(i18n.T("install.full_no_target"), adapter.ID())
 	}
 	root := filepath.Join(workspace, ".golmet")
 	return FullPlacement{Zone: FullZoneWorkspace, ConfigRoot: root,
@@ -194,7 +194,7 @@ func MaterializeFullWithOptions(home, engineID, workspace string, force, dryRun 
 func materializeFullWithOptions(home, engineID, workspace string, force, dryRun bool) (*content.MaterializeReport, *FullPlacement, error) {
 	adapter, ok := LookupEngine(engineID)
 	if !ok {
-		return nil, nil, fmt.Errorf("engine %q não suportado", engineID)
+		return nil, nil, fmt.Errorf(i18n.T("install.engine_unsupported"), engineID)
 	}
 	place, terr := resolveFullTarget(adapter, home, workspace)
 	if terr != nil {
@@ -202,11 +202,11 @@ func materializeFullWithOptions(home, engineID, workspace string, force, dryRun 
 	}
 	coreFS, err := fs.Sub(golmet.CoreDataFS(), "coredata")
 	if err != nil {
-		return nil, nil, fmt.Errorf("FULL embarcado ilegível: %w", err)
+		return nil, nil, fmt.Errorf(i18n.T("install.full_embed_unreadable"), err)
 	}
 	registryData, err := fs.ReadFile(coreFS, "registry.yaml")
 	if err != nil {
-		return nil, nil, fmt.Errorf("registry FULL ilegível: %w", err)
+		return nil, nil, fmt.Errorf(i18n.T("install.full_registry_unreadable"), err)
 	}
 	reg := content.ParseRegistry(string(registryData))
 	skills, skillErrs, err := update.EmbeddedSkills()
@@ -214,7 +214,7 @@ func materializeFullWithOptions(home, engineID, workspace string, force, dryRun 
 		return nil, nil, err
 	}
 	if len(skillErrs) > 0 {
-		return nil, nil, fmt.Errorf("BASE embutida inválida: %d erro(s)", len(skillErrs))
+		return nil, nil, fmt.Errorf(i18n.T("install.base_embed_invalid"), len(skillErrs))
 	}
 	baseHashes := map[string]string{}
 	for _, sk := range skills {
@@ -247,7 +247,7 @@ func resolveHome(opt *Options) (string, error) {
 	}
 	h, err := os.UserHomeDir()
 	if err != nil {
-		return "", fmt.Errorf("sem HOME para o install: %w", err)
+		return "", fmt.Errorf(i18n.T("install.no_home"), err)
 	}
 	return h, nil
 }
@@ -267,14 +267,14 @@ func Run(opt Options) (*Result, error) {
 		opt.Profile = ProfileCompleto
 		opt.Full = true
 	default:
-		return nil, fmt.Errorf("perfil %q não existe — válidos: essencial, completo (aliases aceitos: base, full)", opt.Profile)
+		return nil, fmt.Errorf(i18n.T("install.profile_invalid"), opt.Profile)
 	}
 	if opt.Full {
 		opt.Profile = ProfileCompleto
 	}
 	adapter, ok := LookupEngine(opt.EngineID)
 	if !ok {
-		return nil, fmt.Errorf("engine %q não existe — disponíveis: %s", opt.EngineID, strings.Join(Engines(), ", "))
+		return nil, fmt.Errorf(i18n.T("install.engine_missing"), opt.EngineID, strings.Join(Engines(), ", "))
 	}
 	home, err := resolveHome(&opt)
 	if err != nil {
@@ -284,7 +284,7 @@ func Run(opt Options) (*Result, error) {
 	// não-interativo NÃO degrada silenciosamente para a zona do workspace
 	// (a infra de zona segue no pipeline interno, mas não é exposta aqui).
 	if opt.Full && adapter.SkillsDir(home) == "" {
-		return nil, fmt.Errorf("o perfil completo exige engine com skills nativas — compatíveis: %s; para %s, use o perfil essencial",
+		return nil, fmt.Errorf(i18n.T("install.full_needs_native_skills"),
 			strings.Join(CompatibleEngineIDs(home), ", "), adapter.ID())
 	}
 	res := &Result{Report: &Report{
@@ -292,8 +292,8 @@ func Run(opt Options) (*Result, error) {
 	}}
 
 	// passo 1 — perfil completo: materializa o registry canônico (L1)
-	// ANTES de qualquer passo BASE (o FULL é superconjunto no mesmo
-	// destino — rodar o BASE antes compararia formatos diferentes e
+	// ANTES de qualquer passo minimum (o FULL é superconjunto no mesmo
+	// destino — rodar o minimum antes compararia formatos diferentes e
 	// sinalizaria falsas "modificações locais"). Nativo no engine com
 	// skills; zona .golmet/ do workspace nos demais (DR-008).
 	if opt.Full {
@@ -302,9 +302,9 @@ func Run(opt Options) (*Result, error) {
 		}
 	}
 
-	// passo 2 — skills BASE do embed (somente perfil essencial: com FULL
+	// passo 2 — skills minimum do embed (somente perfil essencial: com FULL
 	// o passo é redundante — o FULL já materializou superconjunto no
-	// mesmo destino e o BASE sinalizaria falsas "modificações locais").
+	// mesmo destino e o minimum sinalizaria falsas "modificações locais").
 	skillsDir := adapter.SkillsDir(home)
 	if skillsDir == "" {
 		res.Report.SkillsSupported = false
@@ -317,10 +317,10 @@ func Run(opt Options) (*Result, error) {
 		opt.emitProgress(StepEvent{Kind: "start", Step: "skills", Label: "skills gm-* — " + skillsDir})
 		skills, skillErrs, serr := update.EmbeddedSkills()
 		if serr != nil {
-			return nil, fmt.Errorf("subset BASE embutido inválido: %w", serr)
+			return nil, fmt.Errorf(i18n.T("install.base_subset_unreadable"), serr)
 		}
 		if len(skillErrs) > 0 {
-			return nil, fmt.Errorf("subset BASE embutido inválido — não instalado (%d skill(es) com front matter ilegível)", len(skillErrs))
+			return nil, fmt.Errorf(i18n.T("install.base_subset_invalid"), len(skillErrs))
 		}
 		written, preserved, werr := writeEngineSkills(skillsDir, skills, opt.Force)
 		if werr != nil {
@@ -328,11 +328,11 @@ func Run(opt Options) (*Result, error) {
 		}
 		res.Report.SkillsWritten = written
 		res.Report.SkillsPreserved = preserved
-		detail := fmt.Sprintf("skills gm-* — %d escrita(s)", len(written))
+		detail := i18n.T("install.skills_done", len(written))
 		outcome := "ok"
 		if len(preserved) > 0 {
 			outcome = "warn"
-			detail = fmt.Sprintf("skills gm-* — %d escrita(s), %d preservada(s) (modificadas localmente)", len(written), len(preserved))
+			detail = i18n.T("install.skills_done_preserved", len(written), len(preserved))
 		}
 		opt.emitProgress(StepEvent{Kind: "done", Step: "skills", Detail: detail, Outcome: outcome})
 	} else {
@@ -347,7 +347,7 @@ func Run(opt Options) (*Result, error) {
 	}
 	selfExe, eerr := os.Executable()
 	if eerr != nil {
-		return nil, fmt.Errorf("não resolvi o executável do kit: %w", eerr)
+		return nil, fmt.Errorf(i18n.T("install.self_exe_unresolved"), eerr)
 	}
 	for _, sel := range selected {
 		def, _ := Lookup(sel.Name)
@@ -355,8 +355,8 @@ func Run(opt Options) (*Result, error) {
 		// pendência com a sintaxe (o kit nunca adivinha a organização)
 		if def.Param != "" && strings.TrimSpace(sel.ParamValue) == "" {
 			mr := MCPResult{Name: def.Name, Status: OutcomeSkipped,
-				Detail: "parâmetro obrigatório ausente: " + def.Param,
-				Fix:    fmt.Sprintf("sintaxe: golmet install --mcp %s=<%s> --engine %s (ex.: --mcp %s=MinhaOrg)", def.Name, def.Param, opt.EngineID, def.Name),
+				Detail: i18n.T("install.param_missing", def.Param),
+				Fix:    i18n.T("install.param_missing_fix", def.Name, def.Param, opt.EngineID, def.Name),
 			}
 			res.Partial = true
 			res.Report.Pending = append(res.Report.Pending, mr)
@@ -375,7 +375,7 @@ func Run(opt Options) (*Result, error) {
 		if mr.Status != OutcomeRegistered && mr.Status != OutcomeUnchanged {
 			res.Partial = true
 		}
-		if mr.Status == OutcomeSkipped && strings.HasPrefix(mr.Detail, "env obrigatória ausente") {
+		if mr.Status == OutcomeSkipped && strings.HasPrefix(mr.Detail, i18n.T("install.env_missing_prefix")) {
 			res.Report.Pending = append(res.Report.Pending, mr)
 		}
 		res.Report.MCPs = append(res.Report.MCPs, mr)
@@ -385,18 +385,18 @@ func Run(opt Options) (*Result, error) {
 
 	// fechamento — doctor no workspace escolhido
 	if opt.Workspace != "" {
-		opt.emitProgress(StepEvent{Kind: "start", Step: "doctor", Label: "doctor — verificando workspace..."})
+		opt.emitProgress(StepEvent{Kind: "start", Step: "doctor", Label: i18n.T("install.doctor_start")})
 		sum, derr := runDoctor(opt.Workspace, &opt)
 		res.Report.Doctor = sum
 		if derr != nil {
-			opt.emitProgress(StepEvent{Kind: "done", Step: "doctor", Detail: "doctor — não pôde rodar no workspace", Outcome: "warn"})
+			opt.emitProgress(StepEvent{Kind: "done", Step: "doctor", Detail: i18n.T("install.doctor_could_not_run_detail"), Outcome: "warn"})
 		} else {
 			outcome := "ok"
-			detail := fmt.Sprintf("doctor — %d ok, %d aviso(s)", sum.OKs, sum.Warns)
+			detail := i18n.T("install.doctor_summary", sum.OKs, sum.Warns)
 			switch {
 			case sum.Fails > 0:
 				outcome = "fail"
-				detail = fmt.Sprintf("doctor — %d ok, %d aviso(s), %d falha(s)", sum.OKs, sum.Warns, sum.Fails)
+				detail = i18n.T("install.doctor_summary_fails", sum.OKs, sum.Warns, sum.Fails)
 			case sum.Warns > 0:
 				outcome = "warn"
 			}
@@ -418,7 +418,7 @@ func (opt *Options) runFull(home string, res *Result) error {
 	}
 	adapter, ok := LookupEngine(opt.EngineID) // já validado no Run
 	if !ok {
-		return fmt.Errorf("engine %q não existe", opt.EngineID)
+		return fmt.Errorf(i18n.T("install.engine_missing_short"), opt.EngineID)
 	}
 	place, terr := resolveFullTarget(adapter, home, ws)
 	if terr != nil {
@@ -427,7 +427,7 @@ func (opt *Options) runFull(home string, res *Result) error {
 	opt.emitProgress(StepEvent{Kind: "start", Step: "full", Label: "workflow FULL gm-* → " + place.ConfigRoot})
 	fullRep, _, merr := materializeFullWithOptions(home, opt.EngineID, ws, opt.Force, false)
 	if merr != nil {
-		return fmt.Errorf("FULL não instalado: %w", merr)
+		return fmt.Errorf(i18n.T("install.full_not_installed"), merr)
 	}
 	res.Report.FullWritten = fullRep.Written
 	res.Report.FullPreserved = fullRep.Preserved
@@ -436,10 +436,10 @@ func (opt *Options) runFull(home string, res *Result) error {
 	res.Report.FullZone = place.Zone
 	res.Report.FullZonePath = place.ConfigRoot
 	outcome := "ok"
-	detail := fmt.Sprintf("workflow FULL — %d escrita(s) em %s (%s)", len(fullRep.Written), place.ConfigRoot, place.Zone)
+	detail := i18n.T("install.full_done", len(fullRep.Written), place.ConfigRoot, place.Zone)
 	if len(fullRep.Conflicts) > 0 {
 		outcome = "warn"
-		detail = fmt.Sprintf("workflow FULL — %d escrita(s), %d conflito(s) preservado(s) em %s (%s)", len(fullRep.Written), len(fullRep.Conflicts), place.ConfigRoot, place.Zone)
+		detail = i18n.T("install.full_done_conflicts", len(fullRep.Written), len(fullRep.Conflicts), place.ConfigRoot, place.Zone)
 	}
 	opt.emitProgress(StepEvent{Kind: "done", Step: "full", Detail: detail, Outcome: outcome})
 	return nil
@@ -484,29 +484,29 @@ func resolveDef(opt *Options, def MCPDef, home, selfExe string, res *Result, par
 			}
 		}
 		opt.emitProgress(StepEvent{Kind: "start", Step: "codegraph-download",
-			Label: "codegraph — baixando binário verificado (pode levar um minuto)"})
+			Label: i18n.T("install.download_start", "codegraph")})
 		if err := installFn(context.Background()); err != nil {
 			opt.emitProgress(StepEvent{Kind: "done", Step: "codegraph-download",
-				Detail: "codegraph — download falhou: " + err.Error(), Outcome: "fail"})
+				Detail: i18n.T("install.download_failed", "codegraph", err.Error()), Outcome: "fail"})
 			res.Report.MCPs = append(res.Report.MCPs, MCPResult{
 				Name: def.Name, Status: OutcomeSkipped,
-				Detail: "binário do codegraph ausente e o download falhou (" + err.Error() + ")",
-				Fix:    "verifique a conectividade ou rode 'golmet tools install codegraph' manualmente; depois rode golmet install --mcp codegraph --engine " + opt.EngineID,
+				Detail: i18n.T("install.codegraph_binary_missing", err.Error()),
+				Fix:    i18n.T("install.codegraph_binary_missing_fix", opt.EngineID),
 			})
 			return nil
 		}
 		if !fileExists(bin) {
 			opt.emitProgress(StepEvent{Kind: "done", Step: "codegraph-download",
-				Detail: "codegraph — download concluiu mas o binário não está em " + bin, Outcome: "fail"})
+				Detail: i18n.T("install.download_binary_missing", "codegraph", bin), Outcome: "fail"})
 			res.Report.MCPs = append(res.Report.MCPs, MCPResult{
 				Name: def.Name, Status: OutcomeSkipped,
-				Detail: "download concluiu mas o binário não está em " + bin,
-				Fix:    "rode 'golmet tools install codegraph' manualmente",
+				Detail: i18n.T("install.download_binary_missing", "codegraph", bin),
+				Fix:    i18n.T("install.codegraph_manual_fix"),
 			})
 			return nil
 		}
 		opt.emitProgress(StepEvent{Kind: "done", Step: "codegraph-download",
-			Detail: "codegraph — instalado (SHA-256 + attestation)", Outcome: "ok"})
+			Detail: i18n.T("install.codegraph_installed"), Outcome: "ok"})
 		def.Command = bin
 		return &def
 	case "@sqlite":
@@ -529,29 +529,29 @@ func resolveDef(opt *Options, def MCPDef, home, selfExe string, res *Result, par
 			}
 		}
 		opt.emitProgress(StepEvent{Kind: "start", Step: "sqlite-download",
-			Label: "sqlite — baixando binário verificado (pode levar um minuto)"})
+			Label: i18n.T("install.download_start", "sqlite")})
 		if err := installFn(context.Background()); err != nil {
 			opt.emitProgress(StepEvent{Kind: "done", Step: "sqlite-download",
-				Detail: "sqlite — download falhou: " + err.Error(), Outcome: "fail"})
+				Detail: i18n.T("install.download_failed", "sqlite", err.Error()), Outcome: "fail"})
 			res.Report.Pending = append(res.Report.Pending, MCPResult{
 				Name: def.Name, Status: OutcomeSkipped,
-				Detail: "binário do sqlite ausente e o download falhou (" + err.Error() + ")",
-				Fix:    "baixe a release " + tools.SqliteVersion + " de github.com/rusq/mcp-sqlite (verifique o checksum), extraia o binário em " + filepath.Dir(bin) + " e rode golmet install --mcp sqlite --engine " + opt.EngineID,
+				Detail: i18n.T("install.sqlite_binary_missing", err.Error()),
+				Fix:    i18n.T("install.sqlite_binary_missing_fix", tools.SqliteVersion, filepath.Dir(bin), opt.EngineID),
 			})
 			return nil
 		}
 		if !fileExists(bin) {
 			opt.emitProgress(StepEvent{Kind: "done", Step: "sqlite-download",
-				Detail: "sqlite — download concluiu mas o binário não está em " + bin, Outcome: "fail"})
+				Detail: i18n.T("install.download_binary_missing", "sqlite", bin), Outcome: "fail"})
 			res.Report.Pending = append(res.Report.Pending, MCPResult{
 				Name: def.Name, Status: OutcomeSkipped,
-				Detail: "download concluiu mas o binário não está em " + filepath.Dir(bin),
-				Fix:    "rode 'golmet tools install sqlite' manualmente",
+				Detail: i18n.T("install.download_binary_missing", "sqlite", filepath.Dir(bin)),
+				Fix:    i18n.T("install.sqlite_manual_fix"),
 			})
 			return nil
 		}
 		opt.emitProgress(StepEvent{Kind: "done", Step: "sqlite-download",
-			Detail: "sqlite — instalado (SHA-256 do checksums.txt)", Outcome: "ok"})
+			Detail: i18n.T("install.sqlite_installed"), Outcome: "ok"})
 		def.Command = bin
 		return &def
 	}
@@ -586,8 +586,8 @@ func registerMCP(adapter EngineAdapter, home string, def MCPDef, opt *Options) M
 	// env obrigatória ausente → NÃO registra (config quebrada nunca)
 	if len(def.EnvRequired) > 0 && !hasAllEnv(def.EnvRequired) {
 		mr.Status = OutcomeSkipped
-		mr.Detail = "env obrigatória ausente: " + strings.Join(def.EnvRequired, ", ")
-		mr.Fix = fmt.Sprintf("exporte %s e rode golmet install --mcp %s --engine %s",
+		mr.Detail = i18n.T("install.env_missing_prefix") + ": " + strings.Join(def.EnvRequired, ", ")
+		mr.Fix = i18n.T("install.env_missing_fix",
 			strings.Join(def.EnvRequired, ", "), def.Name, adapter.ID())
 		return mr
 	}
@@ -668,8 +668,8 @@ func runDoctor(workspace string, opt *Options) (*DoctorSummary, error) {
 	}
 	rep, err := runner(workspace)
 	if err != nil || rep == nil {
-		reason := mapBool(err != nil, err.Error(), "sem resultado")
-		sum.Human = "doctor não pôde rodar no workspace informado: " + reason
+		reason := mapBool(err != nil, err.Error(), i18n.T("install.no_result"))
+		sum.Human = i18n.T("install.doctor_could_not_run", reason)
 		return sum, errors.New(reason)
 	}
 	sum.OKs, sum.Warns, sum.Fails = rep.OKs, rep.Warns, rep.Fails
@@ -683,17 +683,17 @@ func mcpStepDetail(mr MCPResult) (detail, outcome string) {
 	base := ""
 	switch mr.Status {
 	case OutcomeRegistered:
-		base, outcome = mr.Name+" — registrado", "ok"
+		base, outcome = i18n.T("install.step_registered", mr.Name), "ok"
 	case OutcomeUnchanged:
-		base, outcome = mr.Name+" — já registrado", "ok"
+		base, outcome = i18n.T("install.step_unchanged", mr.Name), "ok"
 	case OutcomeManual:
-		return mr.Name + " — registro manual necessário", "warn"
+		return i18n.T("install.step_manual", mr.Name), "warn"
 	case OutcomeSkipped:
-		return mr.Name + " — pendente", "warn"
+		return i18n.T("install.step_pending", mr.Name), "warn"
 	case OutcomeDiverged:
-		return mr.Name + " — divergiu do instalado", "fail"
+		return i18n.T("install.step_diverged", mr.Name), "fail"
 	default: // error, unsupported
-		return mr.Name + " — falhou", "fail"
+		return i18n.T("install.step_failed", mr.Name), "fail"
 	}
 	if note := mcpHealthSnippet(mr.Detail); note != "" {
 		return base + " · ⚠ " + note, outcome
@@ -703,17 +703,20 @@ func mcpStepDetail(mr MCPResult) (detail, outcome string) {
 
 // mcpHealthSnippet extrai a nota curta de saúde do detail do adapter
 // (marcadores canônicos das health notes do install — autenticação,
-// conexão falha, desabilitado, sondagem pendente).
+// conexão falha, desabilitado, sondagem pendente). Os marcadores são as
+// MESMAS keys usadas para montar as notes em opencodeHealthNote — o
+// contains casa em qualquer locale desde que marker e note venham do
+// catálogo (ver acoplamento declarado nos YAMLs).
 func mcpHealthSnippet(detail string) string {
 	switch {
-	case strings.Contains(detail, "autentique no engine"):
-		return "autentique no engine"
-	case strings.Contains(detail, "não conseguiu conectar"):
-		return "engine não conectou — verifique o binário"
-	case strings.Contains(detail, "desabilitado no engine"):
-		return "desabilitado no engine"
-	case strings.Contains(detail, "sondagem em curso"):
-		return "sondagem em curso"
+	case strings.Contains(detail, i18n.T("install.health_auth")):
+		return i18n.T("install.health_auth")
+	case strings.Contains(detail, i18n.T("install.health_connect_marker")):
+		return i18n.T("install.health_connect_snippet")
+	case strings.Contains(detail, i18n.T("install.health_disabled")):
+		return i18n.T("install.health_disabled")
+	case strings.Contains(detail, i18n.T("install.health_probe")):
+		return i18n.T("install.health_probe")
 	}
 	return ""
 }

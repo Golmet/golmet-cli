@@ -1,176 +1,178 @@
 ---
 name: gm-project-retrospective
 description: >-
-   Retrospectiva pós-projeto — captura aprendizados, padrões e métricas de cada projeto concluído (RETROSPECTIVE.md), com Scorecard do Workflow (IMP-048 — 14 segmentos, evidência obrigatória). Invoca gm-pattern-extractor (padrões → T2) e gm-metrics-collector (métricas → T2). Acúmulo no pack ativo (IMP-061/112).
+   Post-project retrospective — captures learnings, patterns and metrics from each completed project (RETROSPECTIVE.md), with the Workflow Scorecard (IMP-048 — 14 segments, mandatory evidence). Invokes gm-pattern-extractor (patterns → T2) and gm-metrics-collector (metrics → T2). Accumulation in the active pack (IMP-061/112).
 requires: [file, write, glob, grep, ask, skill]
 degrades: [edit, shell, webfetch]
 ---
 
-# gm-project-retrospective — Retrospectiva Pós-Projeto (T2 driver)
 
-Captura aprendizados de cada projeto para alimentar o ciclo de melhoria
-contínua do workflow. Cada retrospectiva vira um documento em
-`<docs-do-projeto>/RETROSPECTIVE.md` que alimenta a pattern library (T2)
-e o tracker de métricas. Invoca `gm-pattern-extractor` para extrair padrões
-automaticamente e `gm-metrics-collector` para acumular métricas.
+# gm-project-retrospective — Post-Project Retrospective (T2 driver)
 
-## Lê (upstream)
+Captures learnings from each project to feed the workflow's continuous
+improvement cycle. Each retrospective becomes a document in
+`<project-docs>/RETROSPECTIVE.md` that feeds the pattern library (T2)
+and the metrics tracker. Invokes `gm-pattern-extractor` to extract patterns
+automatically and `gm-metrics-collector` to accumulate metrics.
 
-- Estado do projeto documentado — aprendizados, decisões, artefatos gerados
-- `WORKFLOW_IMPROVEMENTS.md` — IMPs registrados durante o projeto
-- `DECISIONS.md` — ADRs tomados durante o projeto
-- `registry.yaml` — skills disponíveis
-- Código do repo do projeto (se acessível) — para métricas
+## Reads (upstream)
 
-## Gera (downstream)
+- Documented project state — learnings, decisions, generated artifacts
+- `WORKFLOW_IMPROVEMENTS.md` — IMPs recorded during the project
+- `DECISIONS.md` — ADRs made during the project
+- `registry.yaml` — available skills
+- The project repo's code (if accessible) — for metrics
 
-- `RETROSPECTIVE.md` do projeto — documento da retrospectiva
-- Invoca `gm-pattern-extractor` — extrai padrões automaticamente
-- Invoca `gm-metrics-collector` — acumula métricas
-- Paths de patterns e METRICS = acúmulo do pack ativo (T2:
-  `packs/<pack-ativo>/accumulation/` — bloco de acúmulo do
-  AGENTS.md — IMP-061/IMP-112); resolução feita pelas skills invocadas
+## Generates (downstream)
 
-## Nunca edita
+- The project's `RETROSPECTIVE.md` — the retrospective document
+- Invokes `gm-pattern-extractor` — extracts patterns automatically
+- Invokes `gm-metrics-collector` — accumulates metrics
+- Pattern and METRICS paths = active pack accumulation (T2:
+  `packs/<active-pack>/accumulation/` — the AGENTS.md accumulation
+  block — IMP-061/IMP-112); resolution done by the invoked skills
 
-- Código-fonte do projeto
-- Artefatos de spec do módulo
-- `WORKFLOW_IMPROVEMENTS.md` (read-only aqui — IMPs são registrados
-  pelo improver, não pela retrospectiva)
+## Never edits
+
+- Project source code
+- Module spec artifacts
+- `WORKFLOW_IMPROVEMENTS.md` (read-only here — IMPs are recorded
+  by the improver, not by the retrospective)
 
 ## Tools
 
-- `file`/`glob`/`grep` — inspecionar estado do projeto
-- `ask` — coletar feedback do usuário
-- `write` — gerar RETROSPECTIVE.md
-- `skill` — invocar gm-pattern-extractor e gm-metrics-collector
+- `file`/`glob`/`grep` — inspect the project state
+- `ask` — collect user feedback
+- `write` — generate RETROSPECTIVE.md
+- `skill` — invoke gm-pattern-extractor and gm-metrics-collector
 
-## Modo de erro
+## Error mode
 
-`warn` — se a pasta do projeto não existir, crie a estrutura.
-Se o projeto não tiver IMPs ou ADRs registrados, pule essas seções
-com aviso.
+`warn` — if the project folder does not exist, create the structure.
+If the project has no recorded IMPs or ADRs, skip those sections
+with a warning.
 
 ## Workflow
 
-### Passo 1 — Identificar o projeto
+### Step 1 — Identify the project
 
-Pergunte ao usuário qual projeto está sendo retrospectado.
-O nome deve corresponder ao diretório documentado ou ao nome do repo.
-Se o projeto é novo, crie a estrutura:
+Ask the user which project is being retro-reviewed.
+The name must match the documented directory or the repo name.
+If the project is new, create the structure:
 
 ```
-<docs-do-projeto>/
+<project-docs>/
 └── RETROSPECTIVE.md
 ```
 
-### Passo 2 — Coletar dados automaticamente
+### Step 2 — Collect data automatically
 
-Leia automaticamente:
-1. `WORKFLOW_IMPROVEMENTS.md` — filtre IMPs do período do projeto
-2. `DECISIONS.md` — filtre ADRs do período do projeto
-3. `registry.yaml` — conta skills ativas
-4. Relatórios de eval existentes
+Automatically read:
+1. `WORKFLOW_IMPROVEMENTS.md` — filter IMPs from the project period
+2. `DECISIONS.md` — filter ADRs from the project period
+3. `registry.yaml` — count active skills
+4. Existing eval reports
 
-### Passo 3 — Coletar feedback do usuário
+### Step 3 — Collect user feedback
 
-Pergunte (uma chamada agrupada):
+Ask (one grouped call):
 
-1. **O que funcionou bem?** (padrões, ferramentas, processos)
-2. **O que não funcionou?** (problemas, gargalos, decisões erradas)
-3. **Padrões novos descobertos?** (soluções reutilizáveis)
-4. **Skills que faltaram?** (necessidades não atendidas)
-5. **Métricas subjetivas?** (satisfação, complexidade, risco)
+1. **What worked well?** (patterns, tools, processes)
+2. **What didn't work?** (problems, bottlenecks, wrong decisions)
+3. **New patterns discovered?** (reusable solutions)
+4. **Missing skills?** (unmet needs)
+5. **Subjective metrics?** (satisfaction, complexity, risk)
 
-### Passo 4 — Gerar RETROSPECTIVE.md
+### Step 4 — Generate RETROSPECTIVE.md
 
-Gere o documento com o template abaixo:
+Generate the document with the template below:
 
 ```markdown
-# Retrospectiva — <Nome do Projeto>
+# Retrospective — <Project Name>
 
-**Data:** DD/MM/AAAA
-**Projeto:** <nome> (<repo>)
-**Duração:** <estimativa ou "N/A">
-**Skills usadas:** <lista>
+**Date:** DD/MM/YYYY
+**Project:** <name> (<repo>)
+**Duration:** <estimate or "N/A">
+**Skills used:** <list>
 
-## O que funcionou
+## What worked
 
-- <padrão/pattern que deu certo>
-- <ferramenta que surpreendeu>
-- <processo que fluiu bem>
+- <pattern that worked>
+- <tool that surprised>
+- <process that flowed well>
 
-## O que não funcionou
+## What didn't work
 
-- <problema recorrente>
-- <decisão que precisou ser revertida>
-- <gargalo identificado>
+- <recurring problem>
+- <decision that had to be reverted>
+- <identified bottleneck>
 
-## Padrões extraídos
+## Extracted patterns
 
-- <novo pattern descoberto> → ver `patterns/<nome>/PATTERN.md`
-- <convenção que surgiu naturalmente>
+- <new pattern discovered> → see `patterns/<name>/PATTERN.md`
+- <convention that emerged naturally>
 
-## Métricas do projeto
+## Project metrics
 
-| Métrica | Valor |
+| Metric | Value |
 |---------|-------|
-| Skills usadas | N |
-| Issues de qualidade | N |
-| RNs implementadas | N |
-| Quality gate final | PASS/WARN/FAIL |
-| IMPs registrados | N |
-| ADRs tomados | N |
+| Skills used | N |
+| Quality issues | N |
+| Implemented RNs | N |
+| Final quality gate | PASS/WARN/FAIL |
+| IMPs recorded | N |
+| ADRs made | N |
 
-## Ações para o workflow
+## Actions for the workflow
 
-| Ação | Tipo | Prioridade |
+| Action | Type | Priority |
 |------|------|------------|
-| <melhoria na skill X> | IMP | alta |
-| <novo pattern> | pattern | média |
-| <checklist a ajustar> | IMP | baixa |
+| <improvement in skill X> | IMP | high |
+| <new pattern> | pattern | medium |
+| <checklist to adjust> | IMP | low |
 
-## Scorecard do Workflow (IMP-048)
+## Workflow Scorecard (IMP-048)
 
-Nota 0-10 por segmento, **somente com evidência do período** (sem uso = N/A,
-nunca chute). Toda nota cita a evidência. Taxonomia fixa:
+Score 0-10 per segment, **only with period evidence** (no use = N/A,
+never guess). Every score cites its evidence. Fixed taxonomy:
 
-**Fases:** Intake · Requisitos & cliente · Tradução técnica · Entrega/tasks ·
-Desenvolvimento · Verificação & qualidade · Suporte & pós-produção
+**Phases:** Intake · Requirements & client · Technical translation · Delivery/tasks ·
+Development · Verification & quality · Support & post-production
 
-**Transversais:** Governança da config · Meta-melhoria · Observabilidade &
-eficiência (latência/contexto/custo) · Padrões & aprendizado · Segurança ·
-Integrações externas · Portabilidade & onboarding
+**Cross-cutting:** Config governance · Meta-improvement · Observability &
+efficiency (latency/context/cost) · Patterns & learning · Security ·
+External integrations · Portability & onboarding
 
-| Segmento | Tipo | Nota | Evidência |
+| Segment | Type | Score | Evidence |
 |----------|------|:----:|-----------|
-| <14 linhas, uma por segmento> | fase/transversal | 0-10 ou N/A | <fato do período ou "sem uso"> |
+| <14 rows, one per segment> | phase/cross-cutting | 0-10 or N/A | <period fact or "no use"> |
 
-**Regras:** nota geral = média das fases COM evidência (transversais listadas
-à parte); tendência vs milestone anterior vai para o METRICS.md do pack
-(§Scorecard do Workflow, append-only via `gm-metrics-collector`).
+**Rules:** overall score = average of the phases WITH evidence (cross-cutting listed
+separately); trend vs previous milestone goes to the pack's METRICS.md
+(`§Scorecard do Workflow` — PT section anchor in the pack's METRICS.md, kept verbatim; EN gloss: Workflow Scorecard — append-only via `gm-metrics-collector`).
 ```
 
-### Passo 4b — Scorecard do Workflow (IMP-048)
+(Dual-pattern notes: legacy RETROSPECTIVE.md files use the PT headings `## Ações para o workflow` and `## Padrões extraídos` — kept verbatim; consumers recognize both the EN forms above and the PT legacy forms.)
 
-Preencha a seção `## Scorecard do Workflow` do RETROSPECTIVE.md:
-1. Para cada um dos 14 segmentos, busque evidência no período (artefatos
-   gerados, evals, métricas, incidentes). Sem evidência → N/A.
-2. Nota geral = média das FASES com evidência; transversais informam contexto.
-3. Append da linha do milestone na tabela `§Scorecard do Workflow` do
-   METRICS.md do pack (via hand-off ao `gm-metrics-collector`, como o bloco
-   de performance — IMP-041).
+### Step 4b — Workflow Scorecard (IMP-048)
 
-### Passo 5 — Extrair padrões automaticamente
+Fill the `## Workflow Scorecard` section of RETROSPECTIVE.md:
+1. For each of the 14 segments, look for evidence in the period (generated
+   artifacts, evals, metrics, incidents). No evidence → N/A.
+2. Overall score = average of the PHASES with evidence; cross-cutting inform context.
+3. Append the milestone row to the pack's METRICS.md `§Scorecard do Workflow` table (via hand-off to
+   `gm-metrics-collector`, as the performance block — IMP-041).
 
-Invocar `gm-pattern-extractor` para:
-1. Ler a seção "Padrões extraídos" da retrospectiva
-2. Criar/atualizar `accumulation/patterns/<tipo>/<nome>/PATTERN.md` para cada padrão (T2 — pack ativo)
-3. Atualizar `accumulation/patterns/INDEX.md`
+### Step 5 — Extract patterns automatically
 
-### Passo 6 — Coletar métricas
+Invoke `gm-pattern-extractor` to:
+1. Read the "Extracted patterns" section of the retrospective (legacy PT heading `## Padrões extraídos` also recognized)
+2. Create/update `accumulation/patterns/<type>/<name>/PATTERN.md` for each pattern (T2 — active pack)
+3. Update `accumulation/patterns/INDEX.md`
 
-Invocar `gm-metrics-collector` para:
-1. Extrair métricas da retrospectiva
-2. Adicionar linha em `accumulation/metrics/METRICS.md` (T2 — pack ativo)
-3. Calcular tendências vs projetos anteriores
+### Step 6 — Collect metrics
+
+Invoke `gm-metrics-collector` to:
+1. Extract metrics from the retrospective
+2. Add a row to `accumulation/metrics/METRICS.md` (T2 — active pack)
+3. Calculate trends vs previous projects

@@ -15,7 +15,7 @@ func sampleResult(status string) *FixtureResult {
 			{Check: "file_exists:specs/DATA_MODEL.md", Type: "file_exists", Severity: SeverityError, Status: StatusPass},
 			{Check: "contains:specs/DATA_MODEL.md", Type: "contains", Severity: SeverityError, Status: StatusPass},
 			{Check: "contains:specs/DATA_MODEL.md", Type: "contains", Severity: SeverityError, Status: StatusFail,
-				Detail: `pattern "FALTA" não encontrado em specs/DATA_MODEL.md | pipe`, Fix: "gere o conteúdo"},
+				Detail: `pattern "FALTA" not found in specs/DATA_MODEL.md | pipe`, Fix: "generate the content"},
 		},
 	}
 }
@@ -35,20 +35,20 @@ func TestWriteReportContentAndName(t *testing.T) {
 	content := readFile(t, path)
 	for _, want := range []string{
 		"# Eval Report — gm-datamodel/fixture-001",
-		"- data (UTC): ",
+		"- date (UTC): ",
 		"- fixture: gm-datamodel/fixture-001",
 		"- workspace: C:/ws/produto",
 		"- status: PASS",
-		"| Check | Tipo | Severidade | Status | Detalhe |",
+		"| Check | Type | Severity | Status | Detail |",
 		"| file_exists:specs/DATA_MODEL.md | file_exists | error | PASS |  |",
-		`| contains:specs/DATA_MODEL.md | contains | error | FAIL | pattern "FALTA" não encontrado em specs/DATA_MODEL.md \| pipe |`,
+		`| contains:specs/DATA_MODEL.md | contains | error | FAIL | pattern "FALTA" not found in specs/DATA_MODEL.md \| pipe |`,
 	} {
 		if !strings.Contains(content, want) {
 			t.Errorf("relatório sem %q:\n%s", want, content)
 		}
 	}
 	// data em RFC3339 UTC
-	m := regexp.MustCompile(`- data \(UTC\): (\S+)`).FindStringSubmatch(content)
+	m := regexp.MustCompile(`- date \(UTC\): (\S+)`).FindStringSubmatch(content)
 	if m == nil {
 		t.Fatalf("linha de data ausente:\n%s", content)
 	}

@@ -1,4 +1,4 @@
-// Package scaffold implementa o `golmet init` (FORMAT §2/§3): esqueleto
+// Package scaffold implementa o `golmet init` (METHODOLOGY §2/§3): esqueleto
 // do workspace de produto (golmet.yaml, charter, entidades, zonas) ou
 // container de organização (--org), com idempotência — arquivo existente
 // não-vazio NUNCA é sobrescrito (avisa e pula). O kit é o único escritor
@@ -7,6 +7,7 @@
 package scaffold
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -17,6 +18,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/container"
 	"github.com/Golmet/golmet-cli/internal/core/frontmatter"
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // Options controla o init. Org e Into são exclusivos. CharterStatus é o
@@ -56,25 +58,25 @@ type Report struct {
 // vazio usa o próprio baseDir como workspace (nome = base do caminho).
 func Run(baseDir, name string, opt Options) (*Report, error) {
 	if opt.Org && opt.Into != "" {
-		return nil, fmt.Errorf("flags --org e --into são exclusivas")
+		return nil, errors.New(i18n.T("scaffold.flags_exclusive"))
 	}
 	base, err := filepath.Abs(baseDir)
 	if err != nil {
-		return nil, fmt.Errorf("caminho inválido: %w", err)
+		return nil, fmt.Errorf("%s: %w", i18n.T("scaffold.invalid_path"), err)
 	}
 	root := base
 	var versioningModel string // M29 — o modelo do container (--into)
 	var productZoneSaved bool  // M29 — org-repo → produto sem .golmet/ própria
 	if opt.Into != "" {
 		if name == "" {
-			return nil, fmt.Errorf("--into exige o nome do produto: golmet init <produto> --into <container>")
+			return nil, errors.New(i18n.T("scaffold.into_needs_name"))
 		}
 		containerDir, cerr := filepath.Abs(opt.Into)
 		if cerr != nil {
-			return nil, fmt.Errorf("container inválido: %w", cerr)
+			return nil, fmt.Errorf("%s: %w", i18n.T("scaffold.invalid_container"), cerr)
 		}
 		if st, serr := os.Stat(containerDir); serr != nil || !st.IsDir() {
-			return nil, fmt.Errorf("container não encontrado: %s", containerDir)
+			return nil, errors.New(i18n.T("scaffold.container_not_found", containerDir))
 		}
 		if err := requireContainer(containerDir); err != nil {
 			return nil, err
@@ -94,14 +96,14 @@ func Run(baseDir, name string, opt Options) (*Report, error) {
 		root = filepath.Join(base, name)
 	}
 	if st, serr := os.Stat(root); serr == nil && !st.IsDir() {
-		return nil, fmt.Errorf("%s existe e não é uma pasta", root)
+		return nil, errors.New(i18n.T("scaffold.not_a_dir", root))
 	}
 	// M22 — guarda do caso real: o init NUNCA cria na RAIZ do HOME do
 	// operador (o ~/.golmet/ é a instalação global do kit — tools, packs;
 	// um workspace na raiz do home mistura estado do kit com o workspace e
 	// quase apagou o codegraph). Subpastas do home são legítimas.
 	if home, herr := userHomeDir(); herr == nil && sameDirPath(root, home) {
-		return nil, fmt.Errorf("raiz %s é o HOME do operador — o init nunca cria no home (a instalação global do kit vive em ~/.golmet/); rode o init dentro de uma subpasta", root)
+		return nil, errors.New(i18n.T("scaffold.home_guard", root))
 	}
 	wsName := filepath.Base(root)
 
@@ -122,11 +124,11 @@ func Run(baseDir, name string, opt Options) (*Report, error) {
 			return
 		}
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			fail("erro ao criar a pasta: " + err.Error())
+			fail(i18n.T("scaffold.mkdir_failed", err.Error()))
 			return
 		}
 		if err := os.WriteFile(target, []byte(content), 0o644); err != nil {
-			fail("erro de escrita: " + err.Error())
+			fail(i18n.T("scaffold.write_failed", err.Error()))
 			return
 		}
 		fr.Created = true
@@ -213,21 +215,21 @@ func requireContainer(dir string) error {
 	cfgPath := filepath.Join(dir, "golmet.yaml")
 	data, err := os.ReadFile(cfgPath)
 	if err != nil {
-		return fmt.Errorf("container sem golmet.yaml em %s", dir)
+		return errors.New(i18n.T("scaffold.container_no_yaml", dir))
 	}
 	fields, perr := frontmatter.ParseBlock(string(data))
 	if perr != nil {
-		return fmt.Errorf("golmet.yaml do container ilegível (%s): %v", cfgPath, perr)
+		return errors.New(i18n.T("scaffold.container_yaml_unreadable", cfgPath, perr))
 	}
 	fv, ok := fields["format"]
 	if !ok || fv.Str == "" {
-		return fmt.Errorf("golmet.yaml do container sem format (DEVE ser 1)")
+		return errors.New(i18n.T("scaffold.container_no_format"))
 	}
 	if fv.Str != "1" {
-		return fmt.Errorf("formato %s não suportado — este kit suporta format: 1 (§12)", fv.Str)
+		return errors.New(i18n.T("scaffold.format_unsupported", fv.Str))
 	}
 	if cv := fields["container"]; cv.Str != "true" {
-		return fmt.Errorf("%s não é um container (container: true ausente no golmet.yaml)", dir)
+		return errors.New(i18n.T("scaffold.not_container", dir))
 	}
 	return nil
 }
@@ -252,11 +254,11 @@ func addToContainer(dir, name string) ([]string, error) {
 	cfgPath := filepath.Join(dir, "golmet.yaml")
 	data, err := os.ReadFile(cfgPath)
 	if err != nil {
-		return nil, fmt.Errorf("container sem golmet.yaml em %s", dir)
+		return nil, errors.New(i18n.T("scaffold.container_no_yaml", dir))
 	}
 	fields, perr := frontmatter.ParseBlock(string(data))
 	if perr != nil {
-		return nil, fmt.Errorf("golmet.yaml do container ilegível: %v", perr)
+		return nil, errors.New(i18n.T("scaffold.container_yaml_unreadable_short", perr))
 	}
 	products := fields["products"].Arr
 	for _, p := range products {
@@ -276,7 +278,7 @@ func addToContainer(dir, name string) ([]string, error) {
 		content += line + "\n"
 	}
 	if err := os.WriteFile(cfgPath, []byte(content), 0o644); err != nil {
-		return nil, fmt.Errorf("falha ao atualizar products do container: %w", err)
+		return nil, fmt.Errorf("%s: %w", i18n.T("scaffold.products_update_failed"), err)
 	}
 	return products, nil
 }

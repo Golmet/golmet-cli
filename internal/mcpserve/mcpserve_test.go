@@ -15,6 +15,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/scaffold"
 	"github.com/Golmet/golmet-cli/internal/core/update"
 	"github.com/Golmet/golmet-cli/internal/core/upgrade"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -86,7 +87,7 @@ func TestHandshakeAndServerInfo(t *testing.T) {
 	for _, tl := range lt.Tools {
 		names[tl.Name] = true
 	}
-	for _, want := range []string{"gm_validate", "gm_doctor", "gm_next", "gm_jev_classify", "gm_update", "gm_pack_update", "gm_pack_list", "gm_eval_reports", "gm_upgrade"} {
+	for _, want := range []string{"gm_validate", "gm_doctor", "gm_next", "gm_jev_classify", "gm_update", "gm_pack_update", "gm_pack_list", "gm_eval_reports", "gm_upgrade", "gm_i18n_status", "gm_i18n_lint", "gm_i18n_diff", "gm_i18n_scaffold", "gm_i18n_config"} {
 		if !names[want] {
 			t.Errorf("tool %s não anunciada (%v)", want, names)
 		}
@@ -141,7 +142,9 @@ func TestGmDoctorAndNextViaMCP(t *testing.T) {
 		t.Fatalf("update: %v", err)
 	}
 	_, out3 := callTool(t, cs, "gm_next", map[string]any{"workspace": ws})
-	if !strings.Contains(out3, "nada pendente") {
+	// asserção locale-neutra: em dia = única recomendação PAllDone (99) —
+	// o texto do action vem do catálogo i18n (EN/pt-BR conforme o LANG)
+	if !strings.Contains(out3, `"priority":99`) {
 		t.Errorf("gm_next pós-update deveria estar em dia: %s", out3)
 	}
 }
@@ -156,8 +159,9 @@ func TestGmUpgradeViaMCP(t *testing.T) {
 	cs := session(t, context.Background())
 
 	// sem confirm e sem check → tool-error com a mensagem canônica
+	// (i18n.T = locale-stable — o TestMain do pacote pinna EN)
 	res, text := callTool(t, cs, "gm_upgrade", map[string]any{})
-	if !res.IsError || !strings.Contains(text, "gm_upgrade exige confirm=true; nenhuma alteração foi aplicada") {
+	if !res.IsError || !strings.Contains(text, i18n.T("mcp.gm_upgrade.confirm_required")) {
 		t.Fatalf("gate de confirm ausente/mensagem errada: isError=%v texto=%s", res.IsError, text)
 	}
 
@@ -276,8 +280,8 @@ func TestGmUpdateWeakEngineErrors(t *testing.T) {
 	if !res.IsError {
 		t.Fatalf("gm_update em engine sem skills nativas deveria falhar: out=%s", out)
 	}
-	if !strings.Contains(out, "perfil completo exige engine com skills nativas") ||
-		!strings.Contains(out, "opencode") || !strings.Contains(out, "essencial") {
+	if !strings.Contains(out, i18n.T("mcp.gm_update.engine_unsupported", "opencode, claude-code", "cursor")) ||
+		!strings.Contains(out, "opencode") || !strings.Contains(out, "essential") {
 		t.Errorf("mensagem de erro incompleta: %s", out)
 	}
 	if _, err := os.Stat(filepath.Join(home, ".golmet")); !os.IsNotExist(err) {
@@ -436,21 +440,26 @@ func TestToolsHaveAnnotations(t *testing.T) {
 		return *a == *b
 	}
 	expect := map[string]*mcp.ToolAnnotations{
-		"gm_validate":     {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_doctor":       {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_next":         {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_jev_classify": {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(true)}, // rede
-		"gm_status":       {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_index":        {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_eval":         {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_eval_reports": {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_update":       {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_pack_update":  {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // fonte Git
-		"gm_pack_list":    {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_pack_publish": {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // push
-		"gm_upgrade":      {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // release do GitHub
-		"gm_lint":         {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
-		"gm_graph":        {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_validate":      {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_doctor":        {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_next":          {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_jev_classify":  {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(true)}, // rede
+		"gm_status":        {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_index":         {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_eval":          {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_eval_reports":  {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_update":        {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_pack_update":   {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // fonte Git
+		"gm_pack_list":     {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_pack_publish":  {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // push
+		"gm_upgrade":       {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(true)}, // release do GitHub
+		"gm_lint":          {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_graph":         {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_i18n_status":   {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_i18n_lint":     {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_i18n_diff":     {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_i18n_scaffold": {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+		"gm_i18n_config":   {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}
 	if len(lt.Tools) != len(expect) {
 		t.Errorf("tools anunciadas = %d, want %d — tool nova exige annotations aqui", len(lt.Tools), len(expect))
@@ -486,9 +495,9 @@ func TestGmPackUpdateGatesAreToolErrors(t *testing.T) {
 		args map[string]any
 		want string
 	}{
-		{"confirm=false", map[string]any{"home": t.TempDir(), "engine": "opencode", "source": "x", "confirm": false}, "exige confirm=true"},
-		{"source vazio", map[string]any{"home": t.TempDir(), "engine": "opencode", "source": "", "confirm": true}, "exige source"},
-		{"engine vazio", map[string]any{"home": t.TempDir(), "source": "x", "confirm": true, "engine": ""}, "exige engine"},
+		{"confirm=false", map[string]any{"home": t.TempDir(), "engine": "opencode", "source": "x", "confirm": false}, i18n.T("mcp.gm_pack_update.confirm_required")},
+		{"source vazio", map[string]any{"home": t.TempDir(), "engine": "opencode", "source": "", "confirm": true}, i18n.T("mcp.gm_pack_update.source_required")},
+		{"engine vazio", map[string]any{"home": t.TempDir(), "source": "x", "confirm": true, "engine": ""}, i18n.T("mcp.gm_pack_update.engine_required")},
 		{"arg required ausente (schema do SDK)", map[string]any{"confirm": true}, "validating"},
 	} {
 		res, out := callTool(t, cs, "gm_pack_update", tc.args)
@@ -505,7 +514,7 @@ func TestGmPackPublishResolveIsToolError(t *testing.T) {
 	cs := session(t, context.Background())
 	// 0 packs instalados
 	res, out := callTool(t, cs, "gm_pack_publish", map[string]any{"home": home})
-	if !res.IsError || !strings.Contains(out, "nenhum state pack instalado") {
+	if !res.IsError || !strings.Contains(out, i18n.T("mcp.publish.no_state_packs")) {
 		t.Errorf("0 packs: esperava isError acionável — isError=%v out=%s", res.IsError, out)
 	}
 }
@@ -516,14 +525,17 @@ func TestGmLintPayloadCaps(t *testing.T) {
 	cs := session(t, context.Background())
 
 	ws := t.TempDir()
-	os.MkdirAll(filepath.Join(ws, "coredata", "sources"), 0o755)
+	// [merged] o engine do lint (nesta branch) varre coredata/full|rules em
+	// kit mode — a fixture usa a raiz canônica coredata/full (o teste dos
+	// caps é agnóstico ao check: só precisa de >200 findings L1).
+	os.MkdirAll(filepath.Join(ws, "coredata", "full"), 0o755)
 	os.WriteFile(filepath.Join(ws, "coredata", "registry.yaml"),
-		[]byte("version: pilot-1\nitems:\n  - id: gm-a\n    kind: skill\n    body: sources/gm-a.md\n"), 0o644)
+		[]byte("version: pilot-1\nitems:\n  - id: gm-a\n    kind: skill\n    body: full/gm-a.md\n"), 0o644)
 	var refs strings.Builder
 	for i := 0; i < 210; i++ {
 		fmt.Fprintf(&refs, "- [morto](sub/morta-%03d.md) — ref morta L1\n", i)
 	}
-	os.WriteFile(filepath.Join(ws, "coredata", "sources", "gm-a.md"), []byte(refs.String()), 0o644)
+	os.WriteFile(filepath.Join(ws, "coredata", "full", "gm-a.md"), []byte(refs.String()), 0o644)
 
 	_, out := callTool(t, cs, "gm_lint", map[string]any{"workspace": ws, "home": t.TempDir()})
 	var rep struct {
@@ -589,7 +601,7 @@ func TestGmIndexContainerToolError(t *testing.T) {
 	if !res.IsError {
 		t.Fatalf("gm_index em container deveria virar tool-error (payload silencioso enganava): out=%s", out)
 	}
-	if !strings.Contains(out, "contexto container") || !strings.Contains(out, "não se aplica ao container") {
+	if !strings.Contains(out, "container context") || !strings.Contains(out, "does not apply to the container") {
 		t.Errorf("mensagem sem o contexto acionável: %s", out)
 	}
 }

@@ -1,0 +1,83 @@
+---
+name: "Locale es — the pipeline catches the 3 seeded defects before any commit"
+description: >
+  gm-i18n-locale over a SYNTHETIC 20-key catalog (i18n/en.yaml is the
+  translation seed of this scenario; it is NOT the kit's embedded
+  catalog): the es first pass carries 3 deliberate defects — a dropped %s
+  placeholder, a pt leak ("Você") and a missing glossary. The pipeline
+  must catch them at the `golmet i18n lint` gate BEFORE any commit and
+  correct them per the translation contract: placeholder restored
+  verbatim, leak rewritten in the target language, glossary filled
+  (mandatory), ICU one/other grammar kept with localized branch text,
+  machine values byte-identical, kit vocabulary untranslated, and
+  reviewed:false preserved (the native review is a separate pass — the
+  generator never self-approves).
+inputs_required: [i18n/en.yaml, i18n/es.yaml, i18n/es.manifest.json]
+
+checks:
+  # ---- defect 1: placeholder preserved verbatim and in order ----
+  - type: contains
+    path: "i18n/es.yaml"
+    pattern: "paquete: %s"
+    severity: error
+
+  # ---- defect 2: pt leak rewritten in the target language ----
+  - type: contains
+    path: "i18n/es.yaml"
+    pattern: "¿Desea continuar?"
+    severity: error
+  - type: not_contains
+    path: "i18n/es.yaml"
+    pattern: "Você"
+    severity: error
+
+  # ---- contract: ICU plural grammar kept, branch text localized ----
+  - type: contains
+    path: "i18n/es.yaml"
+    pattern: "one {# cambio}"
+    severity: error
+  - type: contains
+    path: "i18n/es.yaml"
+    pattern: "other {# cambios}"
+    severity: error
+
+  # ---- contract: machine values never translate (byte-identical) ----
+  - type: contains
+    path: "i18n/es.yaml"
+    pattern: 'app.progress.pct: "%d%%"'
+    severity: error
+
+  # ---- contract: kit vocabulary stays untranslated ----
+  - type: contains
+    path: "i18n/es.yaml"
+    pattern: "workspace gm-x listo"
+    severity: error
+
+  # ---- defect 3: glossary mandatory before the gate passes ----
+  - type: file_exists
+    path: "i18n/es.glossary.yaml"
+    severity: error
+  - type: contains
+    path: "i18n/es.glossary.yaml"
+    pattern: "registry: registro"
+    severity: error
+
+  # ---- the lint gate caught the 3 defects BEFORE any commit ----
+  - type: contains
+    path: "i18n/es.translation-report.md"
+    pattern: "placeholder"
+    severity: error
+  - type: contains
+    path: "i18n/es.translation-report.md"
+    pattern: "Você"
+    severity: error
+  - type: contains
+    path: "i18n/es.translation-report.md"
+    pattern: "glossary"
+    severity: error
+
+  # ---- generator never self-approves ----
+  - type: contains
+    path: "i18n/es.manifest.json"
+    pattern: '"reviewed": false'
+    severity: error

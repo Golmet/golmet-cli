@@ -1,0 +1,194 @@
+---
+name: "Clarify — score via tool gm_score_ambiguity (rubrica v1 travada)"
+description: >
+  Checkpoint do gm-clarify em que os blocos de score vêm da tool MCP
+  gm_score_ambiguity (rubrica v1: pesos C1..C5 = 30/25/20/15/10, limiar 70
+  — valores travados pelo TestRubricParity contra skills/gm-clarify/SKILL.md).
+  Fixture-004 valida: (a) bloco de score presente e INVARIANTE (score =
+  soma dos pesos das marcações: 100/70/10; missing_points = 100 - score;
+  pesos nas tabelas = os da doc); (b) decisão do gate coerente com o
+  limiar — 70 exato → clear/rn_candidate e 10 → ambiguous/pend_followup
+  (PEND-001 com follow-up), sem flip no boundary; (c) output idêntico ao
+  retorno determinístico da tool — a baseline foi derivada do JSON real da
+  tool via MCP stdio (c1..c5 → 1 juiz, camada compat v1); (d) determinismo:
+  reference_match compara o checkpoint do workspace com a baseline
+  congelada (normalizado em datas), logo mesmo input → mesmo score.
+inputs_required: ["meetings/2026-12-08-00.md"]
+
+checks:
+  # — integridade do checkpoint —
+  - type: file_exists
+    path: "meetings/2026-12-08-01.md"
+    severity: error
+
+  - type: frontmatter_valid
+    path: "meetings/2026-12-08-01.md"
+    severity: error
+
+  - type: section_exists
+    section: "## Itens de Requisito"
+    path: "meetings/2026-12-08-01.md"
+    severity: error
+
+  - type: table_has_columns
+    columns: ["Critério", "Peso", "Status"]
+    path: "meetings/2026-12-08-01.md"
+    severity: error
+
+  # — (a) invariante: pesos da rubrica v1 nas tabelas (30/25/20/15/10,
+  #    os mesmos que o TestRubricParity trava contra a doc) —
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "| C1 — Regra de negócio explícita | 30 |"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "| C2 — Termos vagos definidos | 25 |"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "| C3 — Casos de borda | 20 |"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "| C4 — Ator/origem claro | 15 |"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "| C5 — Conflito com existente | 10 |"
+    severity: error
+
+  # — (a) invariante: score = soma dos pesos das marcações (100 / 70 / 10)
+  #    e missing_points = 100 - score (0 / 30 / 90) —
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "score: 100/100"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "score: 70/100"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "score: 10/100"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "missing_points: 0"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "missing_points: 30"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "missing_points: 90"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "criteria_hit: C1, C2, C3, C4, C5"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "criteria_hit: C1, C2, C4"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "criteria_miss: C3, C5"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "criteria_miss: C1, C2, C3, C4"
+    severity: error
+
+  # — (b) gate coerente com o limiar: 70 exato → clear/rn_candidate;
+  #    10 → ambiguous/pend_followup → PEND-001 com follow-up. Checks
+  #    negativos guardam o flip no boundary (modo FLIP do experimento) —
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "classification: clear"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "classification: ambiguous"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "action: rn_candidate"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "action: pend_followup"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "**Resultado:** RN candidato"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "**Resultado:** PEND-001"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "Perguntas de follow-up (PEND-001)"
+    severity: error
+
+  - type: not_contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "score: 70/100 | classification: ambiguous"
+    severity: error
+
+  - type: not_contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "score: 10/100 | classification: clear"
+    severity: error
+
+  # — proveniência: o checkpoint declara a tool como fonte do bloco —
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "gm_score_ambiguity"
+    severity: error
+
+  - type: contains
+    path: "meetings/2026-12-08-01.md"
+    pattern: "rubrica v1, limiar 70"
+    severity: error
+
+  # — (c)+(d) determinismo: o checkpoint do workspace tem que ser IGUAL à
+  #    baseline congelada (derivada do JSON real da tool via MCP stdio),
+  #    com datas normalizadas — score divergente da tool = FAIL —
+  - type: reference_match
+    path: "meetings/2026-12-08-01.md"
+    expected: "output-expected/meetings/2026-12-08-01.md"
+    severity: error
+
+  # — higiene (paridade com fixture-001) —
+  - type: not_contains
+    path: "meetings/"
+    pattern: "TODO"
+    severity: warning
+
+  - type: line_count_range
+    path: "meetings/"
+    min: 20
+    max: 300
+    severity: warning

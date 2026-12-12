@@ -1,155 +1,156 @@
 ---
 name: gm-glossary
 description: >-
-   Gera/atualiza os 3 glossários (DEV técnico, BUSINESS negócio, USER usuário final) com merge incremental — nunca deleta termos; definição conflitante vai para ask.
+   Generates/updates the 3 glossaries (DEV technical, BUSINESS business, USER end user) with incremental merge — never deletes terms; conflicting definition goes to ask.
 requires: [file, write, ask]
 ---
 
-# gm-glossary — Glossários (3 níveis)
 
-Gera 3 arquivos de glossário a partir do mesmo insumo, cada um para uma
-audiência diferente. Faz merge incremental com termos existentes.
+# gm-glossary — Glossaries (3 levels)
 
-## Referências
+Generates 3 glossary files from the same input, each for a different
+audience. Performs incremental merge with existing terms.
 
-- Layout do workspace (pasta `glossaries/`): FORMAT §2
+## References
 
-## Resolução de caminhos
+- Workspace layout (`glossaries/` folder): METHODOLOGY §2
 
-Os artefatos do workspace seguem o layout do FORMAT §2:
+## Path resolution
 
-- **Raiz do workspace:** PROJECT_CHARTER.md, REQUIREMENTS.md, DECISIONS.md, CHANGE_REQUESTS.md
+Workspace artifacts follow the METHODOLOGY §2 layout:
+
+- **Workspace root:** PROJECT_CHARTER.md, REQUIREMENTS.md, DECISIONS.md, CHANGE_REQUESTS.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md
-- **`delivery/`:** Features (`<grupo>/RN-NNN — <título> — Feature.md`), SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md
+- **`delivery/`:** Features (`<group>/RN-NNN — <title> — Feature.md`), SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
 - **`meetings/`:** checkpoints
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do workspace (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Workspaces ainda não adotados continuam legíveis
-durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check the
+new path first (e.g. `specs/DATA_MODEL.md`); if it does not exist, use the
+legacy path at the workspace root (e.g. `DATA_MODEL.md`). When **WRITING/GENERATING**, always
+use the new path. Workspaces not yet adopted remain readable
+during the transition.
 
-## Resolução de caminhos (FULL)
+## Path resolution (FULL)
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
 - **`delivery/`:** TASKS.md, TASKS_*.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo; se não existir, use o caminho legado na raiz do módulo. Ao
-**ESCREVER/GERAR**, use sempre o caminho novo. Módulos ainda não migrados
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check the
+new path first; if it does not exist, use the legacy path at the module root. When
+**WRITING/GENERATING**, always use the new path. Modules not yet migrated
+remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<Produto>/REQUIREMENTS.md` (se existir)
-- `<Produto>/glossaries/DEV_GLOSSARY.md` (se existir, para merge; fallback: raiz)
-- `<Produto>/glossaries/BUSINESS_GLOSSARY.md` (se existir, para merge; fallback: raiz)
-- `<Produto>/glossaries/USER_GLOSSARY.md` (se existir, para merge; fallback: raiz)
-- Transcrição de reunião ou termos soltos
+- `<Product>/REQUIREMENTS.md` (if it exists)
+- `<Product>/glossaries/DEV_GLOSSARY.md` (if it exists, for merge; fallback: root)
+- `<Product>/glossaries/BUSINESS_GLOSSARY.md` (if it exists, for merge; fallback: root)
+- `<Product>/glossaries/USER_GLOSSARY.md` (if it exists, for merge; fallback: root)
+- Meeting transcript or loose terms
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<Produto>/glossaries/DEV_GLOSSARY.md`
-- `<Produto>/glossaries/BUSINESS_GLOSSARY.md`
-- `<Produto>/glossaries/USER_GLOSSARY.md`
+- `<Product>/glossaries/DEV_GLOSSARY.md`
+- `<Product>/glossaries/BUSINESS_GLOSSARY.md`
+- `<Product>/glossaries/USER_GLOSSARY.md`
 
-## Nunca edita
+## Never edits
 
 - `REQUIREMENTS.md`
-- Qualquer outro documento de requisito
-- `golmet.index.json` (único escritor é o kit)
+- Any other requirements document
+- `golmet.index.json` (sole writer is the kit)
 
-## Capacidades
+## Capabilities
 
-- `file` — ler arquivos existentes e escrever os glossários
-- `ask` — para ambiguidades (sem ask nativo: pergunte no chat e PARE — nunca adivinhe)
+- `file` — read existing files and write the glossaries
+- `ask` — for ambiguities (no native ask: ask in chat and STOP — never guess)
 
-## Modo de erro
+## Error mode
 
-`continue` — se falhar, loga warning e segue. Glossários são enriquecimento.
+`continue` — on failure, log a warning and proceed. Glossaries are enrichment.
 
-## Algoritmo
+## Algorithm
 
-1. Leia `REQUIREMENTS.md` (se existir) e a transcrição/termos fornecidos — extraia os termos candidatos.
-2. Leia os 3 glossários existentes em `glossaries/` (fallback: raiz) para o merge incremental.
-3. Para cada termo novo, classifique a audiência (DEV/BUSINESS/USER) e aplique o formato e a regra de idioma do glossário correspondente.
-4. Aplique as regras de merge incremental: adicione apenas termos novos; em definição conflitante, use `ask`.
-5. Escreva/atualize `DEV_GLOSSARY.md`, `BUSINESS_GLOSSARY.md` e `USER_GLOSSARY.md` em `glossaries/`.
+1. Read `REQUIREMENTS.md` (if it exists) and the provided transcript/terms — extract the candidate terms.
+2. Read the 3 existing glossaries in `glossaries/` (fallback: root) for the incremental merge.
+3. For each new term, classify the audience (DEV/BUSINESS/USER) and apply the format and language rule of the corresponding glossary.
+4. Apply the incremental merge rules: add only new terms; on a conflicting definition, use `ask`.
+5. Write/update `DEV_GLOSSARY.md`, `BUSINESS_GLOSSARY.md` and `USER_GLOSSARY.md` in `glossaries/`.
 
-## Formato de commit
+## Commit format
 
 ```
-docs: add/update glossary terms for <produto>
+docs: add/update glossary terms for <product>
 ```
 
-## Regras de merge incremental
+## Incremental merge rules
 
-1. Leia os glossários existentes antes de gerar
-2. Adicione apenas termos **novos** (não presentes no existente)
-3. **Nunca delete** ou sobrescreva termos existentes
-4. Se um termo existente tiver definição conflitante, use `ask` para perguntar
+1. Read the existing glossaries before generating
+2. Add only **new** terms (not present in the existing ones)
+3. **Never delete** or overwrite existing terms
+4. If an existing term has a conflicting definition, use `ask` to ask
 
-## 1. DEV_GLOSSARY.md — audiência técnica
+## 1. DEV_GLOSSARY.md — technical audience
 
-**Formato por termo:**
+**Per-term format:**
 ```markdown
-## [Nome do Termo]
+## [Term Name]
 
-**Definição:** [definição técnica precisa]
-**Classificação DDD:** [Aggregate Root, Value Object, Entity, Domain Event]
-**Relações:** [termos relacionados]
-**Não confundir com:** [termos parecidos]
+**Definition:** [precise technical definition]
+**DDD Classification:** [Aggregate Root, Value Object, Entity, Domain Event]
+**Relations:** [related terms]
+**Do not confuse with:** [similar terms]
 ```
 
-**Regra de idioma:** o título é o termo técnico (jargão da área, frequentemente em inglês — ex.: `## Backfill`). Não traduza o título para DEV; a tradução/contexto vai na definição.
+**Language rule:** the title is the technical term (domain jargon, often in English — e.g. `## Backfill`). Do not translate the title for DEV; the translation/context goes in the definition.
 
-## 2. BUSINESS_GLOSSARY.md — audiência negócio
+## 2. BUSINESS_GLOSSARY.md — business audience
 
-**Formato por termo:**
+**Per-term format:**
 ```markdown
-## [Termo na língua do negócio (sigla/expansão)]
+## [Term in the business language (acronym/expansion)]
 
-[2-4 frases, linguagem clara, sem jargão técnico]
+[2-4 sentences, clear language, no technical jargon]
 ```
 
-**Regra de idioma:** glossário 100% na língua da audiência de negócio (padrão PT-BR). **Nunca use termos em língua estrangeira ao negócio** (nem no título, nem entre parênteses). Parênteses apenas para siglas ou expansões no idioma local. Se o conceito só existir em outra língua, traduza o título e explique na definição.
+**Language rule:** glossary 100% in the business audience's language (default PT-BR). **Never use terms in a foreign language to the business** (neither in the title nor in parentheses). Parentheses only for acronyms or expansions in the local language. If the concept only exists in another language, translate the title and explain it in the definition.
 
-## 3. USER_GLOSSARY.md — audiência usuário final
+## 3. USER_GLOSSARY.md — end-user audience
 
-**Formato por termo:**
+**Per-term format:**
 ```markdown
-## O que é [nome]
+## What is [name]
 
-[2-4 frases, linguagem coloquial]
+[2-4 sentences, colloquial language]
 ```
 
-**Regra de idioma:** `[nome]` na língua do usuário final, linguagem coloquial. Ex.: `## O que é Carga Inicial`.
+**Language rule:** `[name]` in the end user's language, colloquial language. E.g. `## What is Initial Load`.
 
-## Casos de Borda
+## Edge Cases
 
-- **Termo existente com definição conflitante**: não sobrescreva — use `ask` para decidir entre manter, atualizar ou registrar as duas acepções.
-- **Termo que só existe em outra língua**: no DEV_GLOSSARY mantenha o título técnico original; no BUSINESS e no USER traduza o título e explique na definição (nunca língua estrangeira nesses dois).
-- **Mesmo termo serve a várias audiências**: gere a entrada nos 3 glossários, cada uma no formato e idioma da sua audiência — não reutilize o texto do DEV no BUSINESS.
-- **Glossários ainda não existem**: crie os 3 arquivos em `glossaries/` — o merge incremental passa a valer nas execuções seguintes.
-- **Termo sem definição clara no insumo**: pergunte via `ask` antes de escrever — não publique definição genérica. Sem ask nativo: pergunte no chat e PARE — nunca adivinhe.
+- **Existing term with a conflicting definition**: do not overwrite — use `ask` to decide between keeping, updating or recording both senses.
+- **Term that only exists in another language**: in the DEV_GLOSSARY keep the original technical title; in BUSINESS and USER translate the title and explain it in the definition (never a foreign language in those two).
+- **Same term serves multiple audiences**: generate the entry in all 3 glossaries, each in its audience's format and language — do not reuse the DEV text in BUSINESS.
+- **Glossaries do not exist yet**: create the 3 files in `glossaries/` — the incremental merge takes effect on subsequent runs.
+- **Term without a clear definition in the input**: ask via `ask` before writing — do not publish a generic definition. No native ask: ask in chat and STOP — never guess.
 
 ---
 
 compatibility: multi-engine
 
-> **Degradação de checkpoints:** esta skill não declara checkpoints de kit — funciona integralmente sem o kit presente.
+> **Checkpoint degradation:** this skill declares no kit checkpoints — it works fully without the kit present.
 
-## Convergência com a twin BASE (FULL)
+## Convergence with the minimum twin (FULL)
 
-A twin BASE `gm-glossary` publicada no kit cobre o fluxo essencial (regra de
-fallback de caminhos legado preservada inline). Esta edição FULL adiciona a
-seção explícita de resolução de caminhos (mapa de pastas do módulo) e
-mantém TODO o conteúdo BASE sem remoções.
+The minimum twin `gm-glossary` published in the kit covers the essential flow (the legacy
+path fallback rule preserved inline). This FULL edition adds the
+explicit path resolution section (module folder map) and
+keeps ALL the minimum content with no removals.

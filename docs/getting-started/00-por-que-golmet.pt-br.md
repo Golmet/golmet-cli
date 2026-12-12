@@ -27,7 +27,7 @@ fica.
 O Golmet ataca os dois lados de uma vez:
 
 **A documentação passa a ser verificada por máquina.** O kit define um
-contrato (o FORMAT v1): cada regra de negócio é uma seção de documento com
+contrato (o METHODOLOGY v1): cada regra de negócio é uma seção de documento com
 estado e dono, e cada regra carrega **evidência** — o arquivo, a linha e o
 hash do código que a implementa. `golmet validate` confere tudo isso a cada
 execução. Documentação velha não é "chato", é **finding que bloqueia o

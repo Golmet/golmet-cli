@@ -2,10 +2,11 @@ package rules
 
 import (
 	"github.com/Golmet/golmet-cli/internal/core"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // S5 — Capacidade kit.jev/kit.graph declarada e ausente no ambiente
-// (FORMAT §9/§10, DR-015/016). v0 nunca detecta essas capacidades —
+// (METHODOLOGY §9/§10, DR-015/016). v0 nunca detecta essas capacidades —
 // emite AVISO com remediação.
 func S5(ctx *Context) []core.GolmetError {
 	skills := readSkills(ctx.Root)
@@ -18,14 +19,14 @@ func S5(ctx *Context) []core.GolmetError {
 			var fix string
 			switch r {
 			case "kit.jev":
-				fix = "configure o runtime Typesafe/Jev (DR-015)"
+				fix = i18n.T("rules.s5_jev_fix")
 			case "kit.graph":
-				fix = "ative o grafo de código do kit (DR-016)"
+				fix = i18n.T("rules.s5_graph_fix")
 			default:
 				continue
 			}
 			out = append(out, warn("S5", "Skill", sk.name, sk.file, 1,
-				"capacidade "+r+" declarada e ausente no ambiente", fix))
+				i18n.T("rules.s5_missing", r), fix))
 		}
 	}
 	return out

@@ -32,7 +32,7 @@ O nome fica a seu critério — o que importa é: repo privado, da org, com
 ## 2. Criar o pack (a primeira vez)
 
 Com o repo criado, a skill **`gm-pack-scaffold`** monta o esqueleto
-completo do pack a partir do contrato do FORMAT §3.1 — o commit inicial e a
+completo do pack a partir do contrato do METHODOLOGY §3.1 — o commit inicial e a
 estrutura canônica:
 
 ```

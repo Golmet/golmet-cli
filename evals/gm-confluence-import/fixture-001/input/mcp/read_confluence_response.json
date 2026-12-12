@@ -1,0 +1,34 @@
+{
+  "mock": "read_confluence — resposta canônica da fixture (somente leitura)",
+  "cloudId": "https://techminds.atlassian.net",
+  "pages": [
+    {
+      "id": "123456",
+      "title": "Guia de Instalação",
+      "spaceId": "98306",
+      "spaceKey": "DOCS",
+      "status": "CURRENT",
+      "parentId": null,
+      "version": {
+        "number": 3,
+        "createdAt": "2026-09-12T14:22:31.000Z",
+        "minorEdit": false,
+        "message": "",
+        "authorId": "5f3a1c9b2e7d4a"
+      },
+      "createdAt": "2025-03-04T10:05:00.000Z",
+      "body": {
+        "representation": "storage",
+        "value": "<h2>Pré-requisitos</h2><p>Instale o runtime e configure a variável de ambiente <code>LUMEN_ENV</code>.</p><ac:structured-macro ac:name=\"expand\"><ac:parameter ac:name=\"title\">Detalhes avançados</ac:parameter><ac:rich-text-body><p>Passos opcionais de tuning de memória.</p></ac:rich-text-body></ac:structured-macro><table><tbody><tr><th>Ambiente</th><th>Porta</th></tr><tr><td>dev</td><td>8080</td></tr><tr><td>staging</td><td>8081</td></tr></tbody></table>"
+      }
+    },
+    {
+      "id": "123457",
+      "title": "Runbook de Deploy",
+      "error": {
+        "type": "permission_denied",
+        "message": "O usuário autorizado não tem acesso a esta página (P-06 — estado legítimo, sem retentativa)."
+      }
+    }
+  ]
+}

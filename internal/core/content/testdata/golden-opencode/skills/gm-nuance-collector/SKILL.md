@@ -1,167 +1,168 @@
 ---
 name: gm-nuance-collector
 description: >-
-   Coletor de nuances (T2 — acúmulo do pack) — registra descobertas e observações específicas DURANTE o trabalho ("descobrimos que X falha quando Y", "funcionou diferente com Z") na hora, com contexto, em packs/<pack-ativo>/accumulation/nuances/<tema>-nuances.md — um arquivo por TEMA; cada nuance = seção leve com contexto (projeto/o que estava sendo feito), observação, aplicação/prática e data_observacao; tema novo cria o arquivo. Append incremental — nunca deleta o histórico do tema. Diferença de rota explicitada: PATTERN é reutilizável com implementação compilável, formato pesado, nasce na retrospectiva (gm-pattern-extractor); NUANCE é observação específica, formato leve, imediata. Nuance que evolui para padrão → sugere promover via gm-pattern-extractor. Lembre golmet pack publish (push manual por design). Escrita restrita a nuances/** do pack ativo; modo de erro continue. Use quando o operador quiser registrar uma descoberta ou observação com contexto na hora.
+   Nuance collector (T2 — pack accumulation) — records specific discoveries and observations DURING the work ("we found that X fails when Y", "it behaved differently with Z") on the spot, with context, in packs/<active-pack>/accumulation/nuances/<theme>-nuances.md — one file per THEME; each nuance = light section with context (project/what was being done), observation, application/practice and data_observacao; a new theme creates the file. Append incremental — never deletes the theme's history. Explicit route difference: PATTERN is reusable with compilable implementation, heavy format, born in the retrospective (gm-pattern-extractor); NUANCE is a specific observation, light format, immediate. A nuance that evolves into a pattern → suggests promoting it via gm-pattern-extractor. Reminds about golmet pack publish (manual push by design). Writing restricted to the active pack's nuances/**; error mode continue. Use when the operator wants to record a discovery or observation with context on the spot.
 requires: [file, write, edit, glob, grep, ask]
 degrades: [shell, webfetch]
 ---
 
-# gm-nuance-collector — Coletor de Nuances (T2 — acúmulo do pack)
 
-Registra descobertas e observações específicas **DURANTE o trabalho** — na
-hora, com contexto — no `accumulation/nuances/` do pack ativo da
-organização. É o contraponto leve e imediato da pattern library: a nuance
-nasce do dia-a-dia; o padrão nasce da retrospectiva.
+# gm-nuance-collector — Nuance Collector (T2 — pack accumulation)
 
-## Gatilho
+Records specific discoveries and observations **DURING the work** — on
+the spot, with context — in the `accumulation/nuances/` of the active pack of the
+organization. It is the pattern library's light and immediate counterpart: the
+nuance is born from day-to-day work; the pattern is born from the retrospective.
 
-- "Descobrimos que X falha quando Y" — armadilha encontrada em execução
-- "Funcionou diferente com Z" — comportamento inesperado de tool/processo
-- Qualquer observação com contexto que vale registrar **agora** (não espera
-  a retrospectiva do projeto)
+## Trigger
 
-## Diferença de rota (evitar conflito com a pattern library)
+- "We discovered that X fails when Y" — a pitfall found during execution
+- "It behaved differently with Z" — unexpected tool/process behavior
+- Any observation with context worth recording **now** (does not wait
+  for the project's retrospective)
 
-| | PATTERN (gm-pattern-extractor) | NUANCE (esta skill) |
+## Route difference (avoid conflict with the pattern library)
+
+| | PATTERN (gm-pattern-extractor) | NUANCE (this skill) |
 |---|---|---|
-| O que é | Solução reutilizável com implementação compilável | Observação específica com contexto |
-| Formato | Pesado (template completo, tipo, maturidade, evidência) | Leve (seção curta por nuance) |
-| Quando nasce | Retrospectiva de projeto concluído | Imediata, durante o trabalho |
-| Store | `accumulation/patterns/<tipo>/<slug>/` | `accumulation/nuances/<tema>-nuances.md` |
+| What it is | Reusable solution with compilable implementation | Specific observation with context |
+| Format | Heavy (full template, type, maturity, evidence) | Light (short section per nuance) |
+| When it is born | Retrospective of a completed project | Immediate, during the work |
+| Store | `accumulation/patterns/<type>/<slug>/` | `accumulation/nuances/<theme>-nuances.md` |
 
-Nuance que evolui para solução reutilizável → **sugira promover** via
-`gm-pattern-extractor` (a nuance continua no histórico; o padrão referencia
-a origem).
+A nuance that evolves into a reusable solution → **suggest promoting** it via
+`gm-pattern-extractor` (the nuance stays in the history; the pattern references
+the origin).
 
-## Resolução de destino (IMP-061/IMP-111 — T2, genérico por organização)
+## Destination resolution (IMP-061/IMP-111 — T2, generic per organization)
 
-Todos os `accumulation/nuances/` referidos nesta skill são relativos ao
-**`accumulation/` do pack ativo da organização** (ex.:
-`packs/<pack-ativo>/accumulation/` — resolução via `packs:` do
-client-profile), sinalizado pelo bloco de acúmulo do AGENTS.md global:
+All `accumulation/nuances/` referenced in this skill are relative to the
+**`accumulation/` of the active pack of the organization** (e.g.:
+`packs/<active-pack>/accumulation/` — resolved via the `packs:` of the
+client-profile), signaled by the accumulation block of the global AGENTS.md:
 
-1. Bloco presente (pack ativo configurado) → destino =
-   `packs/<pack-ativo>/accumulation/nuances/<tema>-nuances.md`.
-2. Bloco ausente → pergunte ao usuário qual é o pack ativo (instalado em
-   `packs/<id>/`) e sugira configurar o bloco. **Nunca** use o diretório de
-   docs da config do engine como destino — a config do workflow é
-   genérica/portável, sem conteúdo de negócio.
-3. Exceção sandbox de eval: resolva os paths relativos à raiz do sandbox.
+1. Block present (active pack configured) → destination =
+   `packs/<active-pack>/accumulation/nuances/<theme>-nuances.md`.
+2. Block absent → ask the user which is the active pack (installed at
+   `packs/<id>/`) and suggest configuring the block. **Never** use the
+   engine config's docs directory as destination — the workflow config is
+   generic/portable, with no business content.
+3. Eval sandbox exception: resolve the paths relative to the sandbox root.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- A observação/descoberta + contexto do pedido (projeto, o que estava
-  sendo feito, evidência quando houver)
-- `packs/<pack-ativo>/accumulation/nuances/` — temas existentes (ex.:
-  `knowledge-management-nuances.md`, `reverse-engineering-nuances.md`) para
-  decidir append em tema existente vs arquivo novo
-- Bloco `<!-- gm-pack-accumulation -->` do AGENTS.md global — pack ativo
+- The observation/discovery + request context (project, what was
+  being done, evidence when available)
+- `packs/<active-pack>/accumulation/nuances/` — existing themes (e.g.:
+  `knowledge-management-nuances.md`, `reverse-engineering-nuances.md`) to
+  decide between append to an existing theme vs new file
+- The global AGENTS.md's `<!-- gm-pack-accumulation -->` block — active pack
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Append em `packs/<pack-ativo>/accumulation/nuances/<tema>-nuances.md` —
-  **um arquivo por TEMA**; cada nuance é uma seção nova ao final (append
-  incremental — nunca reescreve nem remove o histórico do tema)
-- Tema novo = cria o arquivo `<tema>-nuances.md` (tema em kebab-case)
-- Lembrete ao operador: publique via `golmet pack publish` (o acúmulo é
-  dado do working copy do state pack — sobe para a org só no publish)
+- Append to `packs/<active-pack>/accumulation/nuances/<theme>-nuances.md` —
+  **one file per THEME**; each nuance is a new section at the end (append
+  incremental — never rewrites or removes the theme's history)
+- New theme = creates the `<theme>-nuances.md` file (theme in kebab-case)
+- Reminder to the operator: publish via `golmet pack publish` (the accumulation is
+  working-copy data of the state pack — it only goes up to the org on publish)
 
-## Nunca edita
+## Never edits
 
-- Histórico do tema — append incremental: nunca reescreve, move ou remove
-  nuances existentes (nunca delete)
-- Retrospectivas, código-fonte, artefatos de módulo (read-only)
-- Outras pastas do pack (`domains/`, `accumulation/patterns/`,
-  `accumulation/metrics/`, `rules/`) — escritores canônicos próprios
-- Config do engine (destino de negócio é o pack, nunca a config)
+- The theme's history — append incremental: never rewrites, moves or removes
+  existing nuances (never delete)
+- Retrospectives, source code, module artifacts (read-only)
+- Other pack folders (`domains/`, `accumulation/patterns/`,
+  `accumulation/metrics/`, `rules/`) — they have their own canonical writers
+- Engine config (the business destination is the pack, never the config)
 
 ## Tools
 
-- `file`/`glob` — ler o tema existente e a pasta de nuances (allow)
-- `write`/`edit` — restritos a `packs/<pack-ativo>/accumulation/nuances/**`
-  (allow — é dado do working copy do pack; único destino de escrita)
-- `ask` — tema existente vs novo quando ambíguo; pack ativo não configurado
+- `file`/`glob` — read the existing theme and the nuances folder (allow)
+- `write`/`edit` — restricted to `packs/<active-pack>/accumulation/nuances/**`
+  (allow — it is working-copy data of the pack; the only write destination)
+- `ask` — existing vs new theme when ambiguous; active pack not configured
 
 ## Workflow
 
-### Passo 1 — Resolver destino (pack ativo + tema)
+### Step 1 — Resolve destination (active pack + theme)
 
-Bloco de acúmulo presente? Pack ativo configurado? Globe
-`accumulation/nuances/*-nuances.md` e decida:
+Accumulation block present? Active pack configured? Glob
+`accumulation/nuances/*-nuances.md` and decide:
 
-- **Tema existente encaixa** (o domínio da observação é o do arquivo) →
-  append nele.
-- **Tema novo** → crie `<tema>-nuances.md` com o header do template.
-- Ambíguo entre dois temas → `ask` (never invente tema com nome próximo de
-  um existente — temas duplicados fragmentam o histórico).
+- **Existing theme fits** (the observation's domain is the file's) →
+  append to it.
+- **New theme** → create `<theme>-nuances.md` with the template header.
+- Ambiguous between two themes → `ask` (never invent a theme with a name close to
+  an existing one — duplicated themes fragment the history).
 
-### Passo 2 — Redigir a nuance (formato leve)
+### Step 2 — Draft the nuance (light format)
 
 ```markdown
-## <slug curto da observação> (<data AAAA-MM-DD>)
+## <short slug of the observation> (<date YYYY-MM-DD>)
 
-- **Contexto:** <projeto + o que estava sendo feito — 1-2 linhas>
-- **Observação:** <o que foi descoberto/observado — o fato com dente>
-- **Aplicação/prática:** <o que fazer diferente da próxima vez — acionável>
-- **data_observacao:** <AAAA-MM-DD>
+- **Context:** <project + what was being done — 1-2 lines>
+- **Observation:** <what was discovered/observed — the fact with teeth>
+- **Application/practice:** <what to do differently next time — actionable>
+- **data_observacao:** <YYYY-MM-DD>
 ```
 
-Regras do formato:
+Format rules:
 
-- Uma seção por nuance — a observação específica é o conteúdo, não generalize
-  (generalização com implementação é caminho para a pattern library)
-- `data_observacao` obrigatória (staleness por item, mesmo espírito do MP-03)
-- Evidência citável? (arquivo/commit/erro) → inclua no contexto
-- Append sempre ao FINAL do arquivo — histórico crescente
+- One section per nuance — the specific observation is the content, do not generalize
+  (generalization with implementation is the path to the pattern library)
+- `data_observacao` mandatory (per-item staleness, same spirit as MP-03)
+- Citable evidence? (file/commit/error) → include it in the context
+- Always append at the END of the file — growing history
 
-### Passo 3 — Checar promoção para padrão
+### Step 3 — Check promotion to pattern
 
-A observação generaliza (resolve um cenário recorrente, tem implementação
-reutilizável)? → **sugira** ao operador promover via `gm-pattern-extractor`
-(o padrão novo referencia a nuance de origem; a nuance permanece).
+Does the observation generalize (solves a recurring scenario, has a reusable
+implementation)? → **suggest** to the operator promoting it via `gm-pattern-extractor`
+(the new pattern references the origin nuance; the nuance remains).
 
-### Passo 4 — Publicar
+### Step 4 — Publish
 
-Lembre o operador: `golmet pack publish` — o acúmulo vive no working copy
-do state pack e só alcança a org no publish (push manual por design; a
-skill NÃO publica).
+Remind the operator: `golmet pack publish` — the accumulation lives in the
+working copy of the state pack and only reaches the org on publish (manual
+push by design; the skill does NOT publish).
 
-### Passo 5 — Reportar
+### Step 5 — Report
 
 ```text
 ═══ gm-nuance-collector ═══
-tema: <arquivo de destino>
-ação: append | arquivo novo
-nuances no tema: N (antes → depois)
-promoção p/ padrão: sugerida | não aplicável
-publish: lembrete emitido
+theme: <destination file>
+action: append | new file
+nuances in the theme: N (before → after)
+promotion to pattern: suggested | not applicable
+publish: reminder issued
 ```
 
-## Modo de erro
+## Error mode
 
-`continue` — falha ao registrar não bloqueia o trabalho corrente: reporte e
-siga (a observação fica com o operador para registrar depois).
+`continue` — a failure to record does not block current work: report it and
+move on (the observation stays with the operator to record later).
 
-- **Pack ativo não configurado**: pergunte; sem resposta → devolva a
-  nuance redigida ao operador com o destino relativo sugerido
-  (`packs/<id>/accumulation/nuances/<tema>-nuances.md`) — nada gravado.
-- **Arquivo do tema ilegível/corrompido**: NÃO reescreva — reporte e
-  devolva a nuance pronta para append manual.
-- **Escrita falha** (permissão): reporte o path e a nuance pronta; modo
-  continue.
+- **Active pack not configured**: ask; no answer → return the
+  drafted nuance to the operator with the suggested relative destination
+  (`packs/<id>/accumulation/nuances/<theme>-nuances.md`) — nothing written.
+- **Theme file unreadable/corrupted**: do NOT rewrite — report it and
+  return the nuance ready for manual append.
+- **Write failure** (permission): report the path and the ready nuance;
+  continue mode.
 
-## Casos de Borda
+## Edge Cases
 
-- **Observação que contradiz nuance existente do tema** → append a nova
-  MESMO ASSIM (histórico é append-only) e marque na seção
-  "supera a nuance de <data>" — a invalidação formal por contradição
-  (P-05/MP-13) é da pattern library; em nuances, o registro cronológico
-  com referência cruzada basta.
-- **Mesma observação em dois temas** → escolha o tema dominante e cite o
-  outro no contexto — nunca duplique a seção inteira.
-- **Nuance sensível (credencial/segredo)** → NUNCA registre o valor;
-  registre o comportamento ("o token do ambiente X expira em 1h") sem o
-  segredo.
-- **Tempestade de nuances no mesmo tema** (3+ no mesmo dia) → sinalize ao
-  operador que o tema merece fundação T1 (`gm-domain-research`) ou padrão
-  (`gm-pattern-extractor`) — o volume é o sintoma.
+- **Observation contradicting an existing theme nuance** → append the new one
+  ANYWAY (history is append-only) and note in the section
+  "supersedes the nuance from <date>" — formal invalidation by contradiction
+  (P-05/MP-13) belongs to the pattern library; in nuances, the chronological
+  record with cross-reference suffices.
+- **Same observation in two themes** → choose the dominant theme and cite the
+  other in the context — never duplicate the whole section.
+- **Sensitive nuance (credential/secret)** → NEVER record the value;
+  record the behavior ("the environment X token expires in 1h") without the
+  secret.
+- **Nuance storm in the same theme** (3+ on the same day) → signal to the
+  operator that the theme deserves a T1 foundation (`gm-domain-research`) or a
+  pattern (`gm-pattern-extractor`) — the volume is the symptom.

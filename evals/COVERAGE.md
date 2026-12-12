@@ -24,7 +24,7 @@ gm-validate/fixture-001 e 3 fixtures extras).
   (`golmet adopt`, `golmet db drift`), a baseline é o output real do CLI.
 - **Autorada (contrato de saída)**: para skills AI-authored, a baseline é o
   contrato do que a skill produz, derivado do corpo da skill
-  (`coredata/sources/gm-<skill>.md`). Execuções reais que divergirem da
+  (`coredata/full/gm-<skill>.md`). Execuções reais que divergirem da
   baseline viram issue (ou o criteria evolui com decisão registrada) —
   divergência nunca é resolvida silenciosamente.
 

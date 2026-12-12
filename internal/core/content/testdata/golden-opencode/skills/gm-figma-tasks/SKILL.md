@@ -1,169 +1,170 @@
 ---
 name: gm-figma-tasks
 description: >-
-   Extrai o design real de um frame Figma via MCP (figma-developer-mcp), cruza com os docs do módulo e gera o delta de specs/UI_SPEC.md + propostas de RNs/CRs de UI + handoff de features candidatas (RN-âncora + RNs do escopo) para o gm-taskspec. Direção Figma → módulo — inversa da gm-figma-prompt. Fallback: notas do operador.
+   Extracts the real design from a Figma frame via MCP (figma-developer-mcp), cross-checks it against the module docs and generates the specs/UI_SPEC.md delta + UI RN/CR proposals + handoff of candidate features (anchor RN + scope RNs) for gm-taskspec. Figma → module direction — inverse of gm-figma-prompt. Fallback: operator notes.
 requires: [file, edit, write, glob, grep, ask]
 degrades: [shell, webfetch]
 ---
 
-# gm-figma-tasks — Design Figma → delta de UI_SPEC + handoff de features
 
-Fecha o ciclo inverso do domínio Figma: em vez de gerar prompt PARA o Figma Make,
-lê um design REAL (frame/arquivo no Figma) via MCP e o traduz para os artefatos
-do módulo — delta de UI_SPEC.md, propostas de RNs/CRs de UI e um handoff de features
-candidatas no formato que o `gm-taskspec` consome (RN-âncora + RNs do escopo).
-A geração da análise (`analysis/RN-NNN — <título>/`) e das tasks
-(`delivery/<grupo>/RN-NNN — <título> — Feature.md`) permanece papel exclusivo do
-`gm-taskspec` (reuso — esta skill NÃO gera analysis/ nem delivery/).
+# gm-figma-tasks — Figma design → UI_SPEC delta + feature handoff
 
-## Diferenciação
+Closes the inverse cycle of the Figma domain: instead of generating the prompt FOR Figma Make,
+it reads a REAL design (frame/file in Figma) via MCP and translates it into the module
+artifacts — UI_SPEC.md delta, UI RN/CR proposals and a handoff of candidate
+features in the format `gm-taskspec` consumes (anchor RN + scope RNs).
+Generation of the analysis (`analysis/RN-NNN — <title>/`) and of the tasks
+(`delivery/<group>/RN-NNN — <title> — Feature.md`) remains the exclusive role of
+`gm-taskspec` (reuse — this skill does NOT generate analysis/ or delivery/).
 
-| Componente | Direção | Função |
+## Differentiation
+
+| Component | Direction | Role |
 |---|---|---|
-| `gm-figma-prompt` | módulo → Figma | Prompt textual para protótipo no Figma Make |
-| `gm-design-brief` | módulo → Figma | Contexto de produto (identidade, estilo) para o Figma Make |
-| **`gm-figma-tasks`** (esta) | **Figma → módulo** | Design real → delta de UI_SPEC + propostas RN/CR + handoff de features |
-| `gm-taskspec` | docs → analysis/ + delivery | Gera `analysis/RN-NNN — <título>/` + `delivery/<grupo>/RN-NNN — <título> — Feature.md` (IMP-093; consumidor do handoff) |
-| `gm-mcp-figma-setup` | infra | Wizard de token/conexão do MCP Figma |
+| `gm-figma-prompt` | module → Figma | Textual prompt for the prototype in Figma Make |
+| `gm-design-brief` | module → Figma | Product context (identity, style) for Figma Make |
+| **`gm-figma-tasks`** (this one) | **Figma → module** | Real design → UI_SPEC delta + RN/CR proposals + feature handoff |
+| `gm-taskspec` | docs → analysis/ + delivery | Generates `analysis/RN-NNN — <title>/` + `delivery/<group>/RN-NNN — <title> — Feature.md` (IMP-093; handoff consumer) |
+| `gm-mcp-figma-setup` | infra | Figma MCP token/connection wizard |
 
-## Pré-requisito — MCP Figma
+## Prerequisite — Figma MCP
 
-- Server `figma` (`figma-developer-mcp`) configurado e habilitado — wizard: skill `gm-mcp-figma-setup`.
-- Tools disponíveis com prefixo `figma_`: `figma_get_metadata`, `figma_get_code`,
+- Server `figma` (`figma-developer-mcp`) configured and enabled — wizard: skill `gm-mcp-figma-setup`.
+- Tools available with the `figma_` prefix: `figma_get_metadata`, `figma_get_code`,
   `figma_get_screenshot`, `figma_get_variable_defs`.
-- **Fallback (MCP indisponível):** aceitar do operador um resumo do design em texto
-  (colado no chat ou em `FIGMA_DESIGN_NOTES.md` na raiz do módulo) — sinalizar no
-  handoff que a fonte foi "notas do operador" e não o design extraído via MCP.
+- **Fallback (MCP unavailable):** accept from the operator a text summary of the design
+  (pasted in the chat or in `FIGMA_DESIGN_NOTES.md` at the module root) — flag in the
+  handoff that the source was "operator notes" and not the design extracted via MCP.
 
-## Resolução de caminhos (IMP-011)
+## Path resolution (IMP-011)
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, UI_SPEC.md, ARCHITECTURE.md, FIGMA_PROMPTS.md, COMPLIANCE.md
-- **`docs/`:** FIGMA_TASKS_HANDOFF.md e documentos auxiliares
-- **`analysis/`:** pastas `RN-NNN — <título>/` (RN-NNN — Analise-Funcional.md +
-  RN-NNN — Analise-Tecnica.md) — camada de análise gerada SOMENTE pelo
+- **`docs/`:** FIGMA_TASKS_HANDOFF.md and auxiliary documents
+- **`analysis/`:** folders `RN-NNN — <title>/` (RN-NNN — Analise-Funcional.md +
+  RN-NNN — Analise-Tecnica.md) — analysis layer generated ONLY by
   gm-taskspec (IMP-092)
-- **`delivery/<grupo>/`:** arquivos `RN-NNN — <título> — Feature.md` (IMP-093;
-  grupo conforme o `delivery_style` da CONSTITUTION.md §9) — gerados SOMENTE
-  pelo gm-taskspec
-- Fallback de leitura: caminho novo primeiro; se não existir, caminho legado na raiz do módulo
+- **`delivery/<group>/`:** files `RN-NNN — <title> — Feature.md` (IMP-093;
+  group per the `delivery_style` of CONSTITUTION.md §9) — generated ONLY
+  by gm-taskspec
+- Read fallback: new path first; if it does not exist, legacy path at the module root
 
-## Lê (upstream)
+## Reads (upstream)
 
-- **MCP Figma** — a partir do link do node fornecido pelo operador (`https://www.figma.com/design/<fileKey>/<Nome>?node-id=<x-y>`):
-  - `figma_get_metadata` — frames, nome do arquivo, estrutura de páginas
-  - `figma_get_code` — composição/estrutura das telas (componentes, hierarquia)
-  - `figma_get_screenshot` — referência visual dos estados
-  - `figma_get_variable_defs` — tokens de design (cores, espaçamentos, tipografia)
-- `<modulo>/<projeto>/specs/UI_SPEC.md` (fallback: raiz) — telas/componentes/estados já especificados
-- `<modulo>/<projeto>/REQUIREMENTS.md` — RNs confirmadas (tag `[confirmado]`), seções de UI
-- `<modulo>/<projeto>/specs/DATA_MODEL.md` (opcional) — campos para enriquecer o delta
-- `<modulo>/<projeto>/specs/API_CONTRACTS.md` (opcional) — validações de frontend existentes
-- `<modulo>/<projeto>/PROJECT_CHARTER.md` — repositórios do módulo (para o handoff indicar repo frontend)
-- Fallback MCP: `FIGMA_DESIGN_NOTES.md` (raiz do módulo) ou resumo colado pelo operador
+- **Figma MCP** — from the node link provided by the operator (`https://www.figma.com/design/<fileKey>/<Name>?node-id=<x-y>`):
+  - `figma_get_metadata` — frames, file name, page structure
+  - `figma_get_code` — screen composition/structure (components, hierarchy)
+  - `figma_get_screenshot` — visual reference of the states
+  - `figma_get_variable_defs` — design tokens (colors, spacings, typography)
+- `<module>/<project>/specs/UI_SPEC.md` (fallback: root) — screens/components/states already specified
+- `<module>/<project>/REQUIREMENTS.md` — confirmed RNs (`[confirmed]` tag), UI sections
+- `<module>/<project>/specs/DATA_MODEL.md` (optional) — fields to enrich the delta
+- `<module>/<project>/specs/API_CONTRACTS.md` (optional) — existing frontend validations
+- `<module>/<project>/PROJECT_CHARTER.md` — module repositories (for the handoff to indicate the frontend repo)
+- MCP fallback: `FIGMA_DESIGN_NOTES.md` (module root) or summary pasted by the operator
 
-## Gera (downstream)
+## Generates (downstream)
 
-- **Delta de `specs/UI_SPEC.md`** — telas/componentes/estados a adicionar ou alterar; aplicado via `edit` SOMENTE após aprovação explícita do operador (permissão `ask` reforça)
-- **`<modulo>/<projeto>/docs/FIGMA_TASKS_HANDOFF.md`** — append-only, com timestamp: delta proposto (quando não aplicado), propostas de RNs/CRs de UI e seção `## Features candidatas` no formato de handoff do gm-taskspec (que gerará a análise `analysis/RN-NNN — <título>/` + o arquivo de feature `delivery/<grupo>/RN-NNN — <título> — Feature.md` — IMP-092/IMP-093)
-- **Relatório no chat** — resumo do cruzamento + próximo passo (invocar `gm-taskspec` com o handoff)
+- **Delta of `specs/UI_SPEC.md`** — screens/components/states to add or change; applied via `edit` ONLY after explicit operator approval (the `ask` permission reinforces this)
+- **`<module>/<project>/docs/FIGMA_TASKS_HANDOFF.md`** — append-only, with timestamp: proposed delta (when not applied), UI RN/CR proposals and a `## Candidate features` section in the gm-taskspec handoff format (which will generate the analysis `analysis/RN-NNN — <title>/` + the feature file `delivery/<group>/RN-NNN — <title> — Feature.md` — IMP-092/IMP-093)
+- **Report in the chat** — summary of the cross-check + next step (invoke `gm-taskspec` with the handoff)
 
-## Nunca edita
+## Never edits
 
-- **REQUIREMENTS.md** — propostas de RN/CR vivem APENAS no handoff; registro formal é papel do `gm-requirements` / `gm-change-request`
-- **Código de aplicações** — esta skill é de documentação
-- **O design no Figma** — somente leitura via MCP
-- **Config do engine** (skills, agents, config JSON) — setup é papel da `gm-mcp-figma-setup`
-- **O token FIGMA_API_KEY** — nunca logar, nunca escrever em arquivo
-- **`gm-taskspec`, analysis/ e delivery/** — a geração de análise e tasks é
-  dele (`analysis/RN-NNN — <título>/` + `delivery/<grupo>/RN-NNN — <título> — Feature.md`,
-  IMP-092); esta skill só entrega o handoff
-- **UI_SPEC.md sem aprovação** — o delta é proposto no chat/arquivo; aplicação só com confirmação explícita do operador
+- **REQUIREMENTS.md** — RN/CR proposals live ONLY in the handoff; formal registration is the role of `gm-requirements` / `gm-change-request`
+- **Application code** — this skill is documentation
+- **The design in Figma** — read-only via MCP
+- **Engine config** (skills, agents, JSON config) — setup is the role of `gm-mcp-figma-setup`
+- **The FIGMA_API_KEY token** — never log it, never write it to a file
+- **`gm-taskspec`, analysis/ and delivery/** — analysis and task generation is
+  its role (`analysis/RN-NNN — <title>/` + `delivery/<group>/RN-NNN — <title> — Feature.md`,
+  IMP-092); this skill only delivers the handoff
+- **UI_SPEC.md without approval** — the delta is proposed in the chat/file; application only with explicit operator confirmation
 
-## Tools disponíveis
+## Available tools
 
-- `figma_get_metadata` / `figma_get_code` / `figma_get_screenshot` / `figma_get_variable_defs` — extrair o design do node
-- `file` / `glob` / `grep` — ler os documentos do módulo
-- `ask` — confirmar escopo (frame(s) alvo), aprovação do delta, RN-âncora da feature
-- `write` — gravar `docs/FIGMA_TASKS_HANDOFF.md` (novo)
-- `edit` — aplicar delta aprovado em `specs/UI_SPEC.md` (arquivo existente)
+- `figma_get_metadata` / `figma_get_code` / `figma_get_screenshot` / `figma_get_variable_defs` — extract the design from the node
+- `file` / `glob` / `grep` — read the module documents
+- `ask` — confirm scope (target frame(s)), delta approval, feature anchor RN
+- `write` — write `docs/FIGMA_TASKS_HANDOFF.md` (new)
+- `edit` — apply the approved delta to `specs/UI_SPEC.md` (existing file)
 
-## Modo de erro
+## Error mode
 
-`warn` — a extração do design é a parte crítica: se o MCP falhar, a skill NÃO aborta —
-cai para o fallback de notas do operador (com sinalização no handoff). Já a inconsistência
-grave de requisitos (design extrapola RNs confirmadas) NÃO bloqueia: vira proposta de RN/CR
-no handoff, para decisão do operador. Abortar (strict) apenas quando: nem MCP nem notas de
-design existem, ou nenhum documento do módulo existe para cruzar.
+`warn` — design extraction is the critical part: if the MCP fails, the skill does NOT abort —
+it falls back to operator notes (flagged in the handoff). Severe requirement inconsistency
+(design exceeds confirmed RNs) does NOT block either: it becomes an RN/CR proposal
+in the handoff, for the operator to decide. Abort (strict) only when: neither MCP nor design
+notes exist, or no module document exists to cross-check.
 
-## Formato de commit
+## Commit format
 
 ```
-docs(tasks): handoff de features do Figma (delta UI_SPEC + features candidatas) do módulo <nome>
+docs(tasks): Figma feature handoff (UI_SPEC delta + candidate features) for module <name>
 ```
 
 ## Workflow
 
-### Fase 0 — Pré-requisitos
+### Phase 0 — Prerequisites
 
-1. Confirmar que as tools `figma_*` estão disponíveis (server habilitado). Se não:
-   informar e aplicar fallback (notas do operador) ou abortar com instrução de rodar `gm-mcp-figma-setup`.
-2. Localizar o módulo: glob `**/REQUIREMENTS.md` (ou perguntar se houver mais de um).
-3. Verificar `specs/UI_SPEC.md` (fallback: raiz) — existe ou será criação inicial?
+1. Confirm the `figma_*` tools are available (server enabled). If not:
+   inform and apply the fallback (operator notes) or abort with the instruction to run `gm-mcp-figma-setup`.
+2. Locate the module: glob `**/REQUIREMENTS.md` (or ask if there is more than one).
+3. Check `specs/UI_SPEC.md` (fallback: root) — does it exist, or is this the initial creation?
 
-### Fase 1 — Extrair o design
+### Phase 1 — Extract the design
 
-1. Pedir ao operador o link do node Figma (URL com `node-id`).
-2. Extrair na ordem: `figma_get_metadata` (estrutura) → `figma_get_code` (composição) →
+1. Ask the operator for the Figma node link (URL with `node-id`).
+2. Extract in order: `figma_get_metadata` (structure) → `figma_get_code` (composition) →
    `figma_get_screenshot` (visual) → `figma_get_variable_defs` (tokens).
-3. Se o link vier sem `node-id`: pedir o frame específico (nunca extrair o arquivo inteiro sem confirmar — contexto).
+3. If the link comes without `node-id`: ask for the specific frame (never extract the whole file without confirming — context).
 
-### Fase 2 — Inventário do design
+### Phase 2 — Design inventory
 
-Montar o inventário a partir da extração:
+Build the inventory from the extraction:
 
-| Item | Fonte MCP |
+| Item | MCP source |
 |---|---|
-| Telas/frames | `figma_get_metadata` |
-| Componentes e hierarquia | `figma_get_code` |
-| Campos, textos, estados visuais | `figma_get_code` + `figma_get_screenshot` |
-| Tokens (cores, espaçamento, tipografia) | `figma_get_variable_defs` |
+| Screens/frames | `figma_get_metadata` |
+| Components and hierarchy | `figma_get_code` |
+| Fields, texts, visual states | `figma_get_code` + `figma_get_screenshot` |
+| Tokens (colors, spacing, typography) | `figma_get_variable_defs` |
 
-### Fase 3 — Cruzar com os docs
+### Phase 3 — Cross-check with the docs
 
-1. **vs UI_SPEC.md:** classificar cada tela/componente do design como `novo`, `alterado` ou `sem mudança` → formação do delta.
-2. **vs REQUIREMENTS.md:** para cada delta, identificar a RN de UI relacionada (`§5` RNs de UI / casos de uso). Design extrapola requisitos → marcar como `proposta de RN` (com pergunta de negócio que a originaria).
-3. **vs DATA_MODEL.md / API_CONTRACTS.md:** enriquecer campos e validações de frontend do delta.
-4. RNs confirmadas citadas pelo design mas sem tela no Figma → registrar como `gap` no handoff (requisito sem design).
+1. **vs UI_SPEC.md:** classify each screen/component of the design as `new`, `changed` or `no change` → delta formation.
+2. **vs REQUIREMENTS.md:** for each delta, identify the related UI RN (`§5` UI RNs / use cases). Design exceeds requirements → flag as `RN proposal` (with the business question that would originate it).
+3. **vs DATA_MODEL.md / API_CONTRACTS.md:** enrich the delta's fields and frontend validations.
+4. Confirmed RNs cited by the design but with no screen in Figma → record as `gap` in the handoff (requirement without design).
 
-### Fase 4 — Delta de UI_SPEC (com aprovação)
+### Phase 4 — UI_SPEC delta (with approval)
 
-1. Apresentar o delta no chat, por tela: blocos a adicionar/alterar em UI_SPEC.md.
-2. Perguntar ao operador: aplicar agora (edit) ou deixar apenas proposto no handoff.
-3. Aplicar via `edit` SOMENTE o aprovado — preservar o restante do arquivo intacto.
+1. Present the delta in the chat, per screen: blocks to add/change in UI_SPEC.md.
+2. Ask the operator: apply now (edit) or leave it only proposed in the handoff.
+3. Apply via `edit` ONLY what was approved — keep the rest of the file intact.
 
-### Fase 5 — Propostas de RN/CR
+### Phase 5 — RN/CR proposals
 
-1. Para cada item marcado como `proposta de RN`: redigir a regra em linguagem de negócio + a pergunta de negócio que a originaria.
-2. Se existir RN confirmada sendo ALTERADA pelo design → propor `CR-XXX` (papel formal do `gm-change-request`; aqui só a proposta).
-3. Nunca numerar RN nova nem editar REQUIREMENTS.md — a numeração sequencial é do `gm-requirements`.
+1. For each item flagged as `RN proposal`: draft the rule in business language + the business question that would originate it.
+2. If a confirmed RN is being CHANGED by the design → propose `CR-XXX` (formal role of `gm-change-request`; here only the proposal).
+3. Never number a new RN nor edit REQUIREMENTS.md — sequential numbering belongs to `gm-requirements`.
 
-### Fase 6 — Features candidatas (handoff)
+### Phase 6 — Candidate features (handoff)
 
-Agrupar os deltas aprovados/propostos em features candidatas, cada uma com:
+Group the approved/proposed deltas into candidate features, each with:
 
-- **Título da feature** (derivado do design/discussão; sanitizado — IMP-037)
-- **RN-âncora sugerida**: primeira RN do escopo — PREFERIR RN confirmada existente; se o escopo depende de RN proposta, indicar a dependência explicitamente
-- **RNs do escopo**: âncora + demais (confirmadas e propostas, sinalizadas)
-- **Repositório frontend** (do PROJECT_CHARTER.md) e telas afetadas
-- **Status**: `pronto para gm-taskspec` (só RNs confirmadas) ou `bloqueado — registrar RNs primeiro` (depende de proposta)
-- **Saída que o gm-taskspec gerará (IMP-092)**: análise em
-  `analysis/RN-NNN — <título>/` (Analise-Funcional + Analise-Tecnica) + tasks no
-  arquivo `delivery/<grupo>/RN-NNN — <título> — Feature.md` — o handoff informa
-  RN-âncora + RNs do escopo, nunca o caminho final dos artefatos
+- **Feature title** (derived from the design/discussion; sanitized — IMP-037)
+- **Suggested anchor RN**: first RN of the scope — PREFER an existing confirmed RN; if the scope depends on a proposed RN, state the dependency explicitly
+- **Scope RNs**: anchor + the others (confirmed and proposed, flagged)
+- **Frontend repository** (from PROJECT_CHARTER.md) and affected screens
+- **Status**: `ready for gm-taskspec` (confirmed RNs only) or `blocked — register RNs first` (depends on a proposal)
+- **Output gm-taskspec will generate (IMP-092)**: analysis in
+  `analysis/RN-NNN — <title>/` (Analise-Funcional + Analise-Tecnica) + tasks in the
+  file `delivery/<group>/RN-NNN — <title> — Feature.md` — the handoff states
+  anchor RN + scope RNs, never the final artifact paths
 
-### Fase 7 — Gravar handoff + relatório
+### Phase 7 — Write handoff + report
 
-1. Gravar/atualizar `docs/FIGMA_TASKS_HANDOFF.md` (append-only: nova entrada timestampada por execução).
-2. Relatório no chat: resumo do delta, propostas, features candidatas e próximo passo —
-   invocar `gm-taskspec` (via `gm-quality-orchestrator` ou demanda direta) usando o handoff como insumo.
+1. Write/update `docs/FIGMA_TASKS_HANDOFF.md` (append-only: new timestamped entry per run).
+2. Report in the chat: delta summary, proposals, candidate features and next step —
+   invoke `gm-taskspec` (via `gm-quality-orchestrator` or direct demand) using the handoff as input.

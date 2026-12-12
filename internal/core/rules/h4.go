@@ -3,9 +3,10 @@ package rules
 import (
 	"github.com/Golmet/golmet-cli/internal/core"
 	"github.com/Golmet/golmet-cli/internal/core/evidence"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
-// H4 — RN active exige ≥1 evidência parseável na seção (FORMAT §7.2/§9).
+// H4 — RN active exige ≥1 evidência parseável na seção (METHODOLOGY §7.2/§9).
 // Com --tolerant degrada para aviso com worklist.
 func H4(ctx *Context) []core.GolmetError {
 	var out []core.GolmetError
@@ -27,12 +28,12 @@ func H4(ctx *Context) []core.GolmetError {
 		suffix := ""
 		if ctx.Tolerant {
 			sev = core.SeverityWarning
-			suffix = " (worklist — --tolerant)"
+			suffix = i18n.T("rules.tolerant_suffix")
 		}
 		out = append(out, core.GolmetError{Rule: "H4", Entity: "RN", ID: s.ID,
 			File: s.File, Line: s.Line, Severity: sev,
-			Message: "RN active sem evidência parseável" + suffix,
-			Fix:     "adicione [caminho:linha @hash] ao corpo da seção"})
+			Message: i18n.T("rules.h4_no_evidence") + suffix,
+			Fix:     i18n.T("rules.h4_fix")})
 	}
 	return out
 }

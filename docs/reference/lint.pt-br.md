@@ -1,6 +1,6 @@
 <p align="center"><a href="../../README.md">English</a> | <a href="../../README.pt-br.md">Português (Brasil)</a> | <a href="lint.md">versão base deste doc</a></p>
 
-# As camadas do lint (L1-L14)
+# As camadas do lint (L1-L15)
 
 O `golmet lint` é a varredura estrutural determinística do kit, do config do
 engine e dos packs. É read-only, nunca adivinha e carrega o estado todo —
@@ -34,7 +34,8 @@ Convenção de severidade: **error** = quebra o contrato ou o render;
 | L11 | warning | diagramas Mermaid quebrados ou mal formatados |
 | L12 | error (BOM = warning) | encoding e texto quebrado: bytes não-UTF-8, U+FFFD, acentos com dupla codificação, UTF-16/BOM |
 | L13 | warning | âncoras de idioma: link de um doc `*.pt-br.md` apontando destino EN quando o par PT-BR existe no disco |
-| L14 | error | front matter YAML inválido: bloco `---` … `---` na primeira linha que não parseia como YAML genérico (ex.: valor com `: ` sem aspas) |
+| L14 | error | reforço i18n: os agents full carregam os marcadores da obrigação de idioma do artefato (o wiring que o kit precisa manter) |
+| L15 | error | front matter YAML inválido: bloco `---` … `---` na primeira linha que não parseia como YAML genérico (ex.: valor com `: ` sem aspas) |
 
 ## L1 — referências mortas (error)
 
@@ -88,7 +89,7 @@ Testes: `TestL5NamesPTAndNonKebab`.
 ## L6 — componentes fantasmas (error em sources / warning em docs)
 
 Uma menção `gm-*` que não está no registry. **Error** em
-`coredata/sources` (o contrato vivo), **warning** em docs (prosa
+`coredata/full` (o contrato vivo), **warning** em docs (prosa
 histórica). A primeira execução real pegou dez nomes de componentes
 mal-escritos nas sources do kit (ex.: `gm-task-spec` → `gm-taskspec`) mais
 `invokes` quebrados do registry.
@@ -179,7 +180,20 @@ troca para o par PT e avisa para conferir a âncora `#...` no idioma.
 
 Testes: `TestL13Anchors`.
 
-## L14 — front matter YAML parseável (error)
+## L14 — reforço i18n (error)
+
+Os sources full dos agents do kit carregam a obrigação de idioma do
+artefato (o wiring da campanha i18n, commit 5c98fba): o `gm-dev.md`
+carrega o marcador "Artifact locale" e cada executor especializado
+(`gm-dev-backend`, `gm-dev-frontend`, `gm-dev-qa`, `gm-dev-reviewer`) o
+marcador "Artifact language". Source apagado ou marcador removido =
+regressão do reforço — o lint é o cinto de segurança do wiring: sem ele,
+um refactor derruba a obrigação silenciosamente. Exclusivo do repo do kit
+(marcador no go.mod).
+
+Testes: `TestL14Reinforcement`.
+
+## L15 — front matter YAML parseável (error)
 
 Um bloco de front matter (`---` na primeira linha até o fechamento `---`)
 deve parsear como YAML genérico — sem schema de componente (skills/agents
@@ -189,9 +203,10 @@ aspas passou por todos os checks e só quebrou no consumidor (editor) —
 matter = skip silencioso (não é erro); bloco vazio entre delimitadores =
 parse válido; abertura `---` sem fechamento não é front matter. Alvos: os
 mesmos `*.md` do L12 (kit/config/packs; evals e testdata fora — fixtures
-podem conter conteúdo proposital).
+podem conter conteúdo proposital). Portado do main (renumerado L14 → L15:
+o L14 do kit é o reforço i18n).
 
-Testes: `TestL14FrontMatter`.
+Testes: `TestL15FrontMatter`.
 
 ## A política anti-falso-positivo
 
@@ -201,11 +216,11 @@ rodou no primeiro dia do L11: três falsos-positivos reais (delimitadores por
 linha vs. o padrão ER de attribute-blocks, os tokens de cardinalidade do
 erDiagram, os blocos `alt...end` do sequenceDiagram) foram pegos na primeira
 varredura e viraram correção de heurística **mais testes de regressão**.
-Allowlists declaradas e heurísticas por check vivem no FORMAT §9.1 e no
+Allowlists declaradas e heurísticas por check vivem no METHODOLOGY §9.1 e no
 código.
 
 ## O contrato normativo
 
-Os checks enforcementam o [FORMAT §9.1](../FORMAT.pt-br.md) — o lint é o
-executor, o FORMAT é o contrato. Referência: [commands](commands.pt-br.md)
+Os checks enforcementam o [METHODOLOGY §9.1](../METHODOLOGY.pt-br.md) — o lint é o
+executor, o METHODOLOGY é o contrato. Referência: [commands](commands.pt-br.md)
 (`golmet lint`) e [tools](tools.pt-br.md) (`gm_lint`).

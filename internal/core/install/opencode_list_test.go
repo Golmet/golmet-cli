@@ -219,8 +219,8 @@ func TestOpenCodeRegisterStatusesFromFixture(t *testing.T) {
 	}{
 		{"codegraph", "connected", "status: connected"},
 		{"postgres", "connected", "status: connected"},
-		{"supabase", "needs authentication", "autentique no engine"},
-		{"golmet", "failed: Connection closed: MCP server process exited with code 255", "não conseguiu conectar"},
+		{"supabase", "needs authentication", "authenticate in the engine"},
+		{"golmet", "failed: Connection closed: MCP server process exited with code 255", "failed to connect"},
 	}
 	for _, tc := range cases {
 		mock := newOpencodeMock()            // nasce VAZIO — o pré-check vê lista vazia
@@ -271,10 +271,10 @@ func TestOpenCodePostVerifyErrorMessageClean(t *testing.T) {
 		t.Fatal("err nil")
 	}
 	msg := err.Error()
-	if !strings.Contains(msg, "não aparece em 'opencode mcp list'") {
+	if !strings.Contains(msg, "does not appear in 'opencode mcp list'") {
 		t.Errorf("mensagem sem o pós-verify: %s", msg)
 	}
-	if strings.Contains(msg, "CLI não encontrada") || strings.Contains(msg, "rode manualmente") {
+	if strings.Contains(msg, "not found in PATH") || strings.Contains(msg, "run manually") {
 		t.Errorf("mensagem contaminada com a nota de CLI-ausente: %s", msg)
 	}
 }

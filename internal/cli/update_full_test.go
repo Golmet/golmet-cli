@@ -1,11 +1,16 @@
-// update_full_test.go — o golmet update BASE é FULL-aware: com perfil
-// completo ativo num engine com skills nativas, o subset BASE é SKIPADO
-// (redundante; zona e manifest intocados, exit 0) e o --check declara os
-// perfis FULL detectados (full_profiles no JSON — backward compatible).
-// --base força a instalação mesmo com FULL ativo; --base + --full = erro
-// de uso. A detecção lê SOMENTE os config roots de engine — o manifest da
-// zona .golmet/ do workspace é do BASE (scaffold grava version lá) e
-// NUNCA prova FULL.
+// update_full_test.go — o golmet update (subset minimum) é FULL-aware: com
+// perfil completo ativo num engine com skills nativas, o subset minimum é
+// SKIPADO (redundante; zona e manifest intocados, exit 0) e o --check
+// declara os perfis FULL detectados (full_profiles no JSON — backward
+// compatible). --base força a instalação mesmo com FULL ativo; --base +
+// --full = erro de uso. A detecção lê SOMENTE os config roots de engine —
+// o manifest da zona .golmet/ do workspace é do subset minimum (scaffold
+// grava version lá) e NUNCA prova FULL.
+//
+// Integração (merge origin/main → feat/i18n): asserções ancoradas nas
+// strings EN do catálogo i18n (TestMain pina locale EN — precedente do
+// lint); as strings PT-BR originais do PR #38 viram keys cli.update.*
+// espelhadas en+pt-BR.
 package cli
 
 import (
@@ -48,7 +53,7 @@ func TestUpdateCmdFullActiveSkipsBaseInstall(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update com FULL ativo deveria sair 0, veio err=%v\n%s", err, out)
 	}
-	if !strings.Contains(out, "perfil FULL ativo no engine opencode (kit 1.2.3)") {
+	if !strings.Contains(out, "active FULL profile on engine opencode (kit 1.2.3)") {
 		t.Errorf("mensagem do skip ausente:\n%s", out)
 	}
 	if !strings.Contains(out, "--base") || !strings.Contains(out, "golmet update --full --engine <id>") {
@@ -78,9 +83,9 @@ func TestUpdateCmdFullActiveSkipsBaseInstall(t *testing.T) {
 	}
 }
 
-// FULL ausente → BASE instala como hoje (regressão) — e um manifest de
-// conteúdo no WORKSPACE não prova FULL (a zona .golmet/ do workspace é do
-// BASE: o scaffold já grava manifest com version lá).
+// FULL ausente → subset minimum instala como hoje (regressão) — e um
+// manifest de conteúdo no WORKSPACE não prova FULL (a zona .golmet/ do
+// workspace é do subset minimum: o scaffold já grava manifest com version lá).
 func TestUpdateCmdWithoutFullInstallsAsToday(t *testing.T) {
 	_ = isolatedHome(t) // home isolado: a detecção nunca vê o config do operador
 	ws := scaffoldWs(t)
@@ -95,10 +100,10 @@ func TestUpdateCmdWithoutFullInstallsAsToday(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update sem FULL: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "16 skill(es) instalada(s)") {
-		t.Errorf("update sem FULL deveria instalar o subset BASE:\n%s", out)
+	if !strings.Contains(out, "16 skill(s) installed") {
+		t.Errorf("update sem FULL deveria instalar o subset minimum:\n%s", out)
 	}
-	if strings.Contains(out, "perfil FULL ativo") {
+	if strings.Contains(out, "active FULL profile") {
 		t.Errorf("manifest do workspace não deveria provar FULL:\n%s", out)
 	}
 	if _, err := os.Stat(filepath.Join(ws, ".golmet", "skills", "gm-charter", "SKILL.md")); err != nil {
@@ -126,10 +131,10 @@ func TestUpdateCmdBaseFlagOverridesFull(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update --base com FULL ativo deveria instalar: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "16 skill(es) instalada(s)") {
-		t.Errorf("--base deveria instalar o subset BASE:\n%s", out)
+	if !strings.Contains(out, "16 skill(s) installed") {
+		t.Errorf("--base deveria instalar o subset minimum:\n%s", out)
 	}
-	if !strings.Contains(out, "nota: --base") || !strings.Contains(out, "engine opencode") {
+	if !strings.Contains(out, "note: --base") || !strings.Contains(out, "engine opencode") {
 		t.Errorf("nota da override --base ausente:\n%s", out)
 	}
 	if _, err := os.Stat(filepath.Join(ws, ".golmet", "skills", "gm-charter", "SKILL.md")); err != nil {
@@ -138,7 +143,8 @@ func TestUpdateCmdBaseFlagOverridesFull(t *testing.T) {
 }
 
 // --check com FULL ativo → full_profiles populado (engine/versão/config
-// root) e o report da zona permanece; no texto, linha "perfil FULL ativo:".
+// root) e o report da zona permanece; no texto, linha "active FULL
+// profile:" (catálogo EN — TestMain pina locale).
 func TestUpdateCmdCheckReportsFullProfiles(t *testing.T) {
 	home := isolatedHome(t)
 	ws := scaffoldWs(t)
@@ -175,10 +181,10 @@ func TestUpdateCmdCheckReportsFullProfiles(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update --check: %v\n%s", err, out2)
 	}
-	if !strings.Contains(out2, "perfil FULL ativo: engine claude-code (kit 2.0.0)") {
+	if !strings.Contains(out2, "active FULL profile: engine claude-code (kit 2.0.0)") {
 		t.Errorf("linha do perfil FULL ausente do texto:\n%s", out2)
 	}
-	if !strings.Contains(out2, "zona .golmet/ sem skills instaladas") {
+	if !strings.Contains(out2, ".golmet/ zone without installed skills") {
 		t.Errorf("report da zona não deveria mudar:\n%s", out2)
 	}
 }
@@ -195,7 +201,7 @@ func TestUpdateCmdBaseAndFullAreExclusive(t *testing.T) {
 	if code, ok := ExitCodeOf(err); !ok || code != 2 {
 		t.Errorf("--base --full deveria sair 2, veio %d (ok=%v)", code, ok)
 	}
-	if !strings.Contains(out, "mutuamente exclusivas") {
+	if !strings.Contains(out, "mutually exclusive") {
 		t.Errorf("mensagem de uso ausente:\n%s", out)
 	}
 }
@@ -210,7 +216,7 @@ func TestUpdateCmdBaseAndCheckAreExclusive(t *testing.T) {
 	if code, ok := ExitCodeOf(err); !ok || code != 2 {
 		t.Errorf("--base --check deveria sair 2, veio %d (ok=%v)", code, ok)
 	}
-	if !strings.Contains(out, "--base não se aplica ao modo --check") {
+	if !strings.Contains(out, "--base does not apply to --check mode") {
 		t.Errorf("mensagem de uso ausente:\n%s", out)
 	}
 }
@@ -227,8 +233,8 @@ func TestUpdateCmdFullMultiEngineSingleHint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update com 2 FULL ativos deveria sair 0, veio err=%v\n%s", err, out)
 	}
-	if !strings.Contains(out, "perfil FULL ativo no engine opencode (kit 1.0.0)") ||
-		!strings.Contains(out, "perfil FULL ativo no engine claude-code (kit 2.0.0)") {
+	if !strings.Contains(out, "active FULL profile on engine opencode (kit 1.0.0)") ||
+		!strings.Contains(out, "active FULL profile on engine claude-code (kit 2.0.0)") {
 		t.Errorf("engines não listados um por linha:\n%s", out)
 	}
 	if got := strings.Count(out, "use --base"); got != 1 {

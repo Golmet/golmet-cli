@@ -1,0 +1,7 @@
+# SYNTHETIC glossary — domain term → fixed translation (mandatory before
+# the lint gate passes). Frozen kit terms stay verbatim: they are proper
+# names of the kit, not prose.
+registry: registro
+engine: motor
+workspace: workspace
+pin: pin

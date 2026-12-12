@@ -2,8 +2,8 @@
 // conteúdo com Version no CONFIG ROOT do engine (a fonte que o materialize
 // escreve). Manifest ausente/sem version = sem FULL; ilegível = erro
 // fail-closed. A detecção nunca recebe o workspace — o manifest da zona
-// .golmet/ do workspace é do BASE (update.Install/scaffold gravam version
-// lá sem FULL nenhum; ler seria auto-detecção falsa).
+// .golmet/ do workspace é do subset minimum (update.Install/scaffold
+// gravam version lá sem FULL nenhum; ler seria auto-detecção falsa).
 package install
 
 import (

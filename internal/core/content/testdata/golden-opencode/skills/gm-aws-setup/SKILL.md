@@ -1,276 +1,276 @@
 ---
 name: gm-aws-setup
 description: >-
-   Wizard de configuração do acesso AWS para o workflow — verifica a AWS CLI v2 instalada (winget id `Amazon.AWSCLI`; path padrão `C:\Program Files\Amazon\AWSCLIV2\aws.exe` quando o PATH não atualizou), valida a PRESENÇA do MCP server oficial `aws-mcp` no opencode.jsonc (só valida — não instala nem edita a config), orienta a criação do par de access keys no console IAM (passo executado pelo OPERADOR no console web), configura credenciais SEMPRE via `aws configure --profile <nome>` interativo no terminal do operador (nunca recebe, imprime, loga ou grava senha de console nem access keys), valida com `aws sts get-caller-identity --profile <nome>` e fecha com higiene obrigatória (MFA no usuário IAM, rotação de senha exposta, `~/.aws` nunca dentro de repo). Idempotente e executado por demanda; delegado pelo gm-setup. Use quando o usuário pedir "configurar aws", "setup aws", "aws cli", "credenciais aws", "perfil aws" ou "onboarding aws".
+   AWS access configuration wizard for the workflow — verifies AWS CLI v2 installed (winget id `Amazon.AWSCLI`; default path `C:\Program Files\Amazon\AWSCLIV2\aws.exe` when PATH was not updated), validates the PRESENCE of the official `aws-mcp` MCP server in opencode.jsonc (validates only — does not install nor edit the config), guides the creation of the access key pair in the IAM console (step executed by the OPERATOR in the web console), configures credentials ALWAYS via interactive `aws configure --profile <name>` in the operator's terminal (never receives, prints, logs or stores the console password nor access keys), validates with `aws sts get-caller-identity --profile <name>` and closes with mandatory hygiene (MFA on the IAM user, rotation of the exposed password, `~/.aws` never inside a repo). Idempotent and executed on demand; delegated by gm-setup. Use when the user asks for "configurar aws", "setup aws", "aws cli", "credenciais aws", "perfil aws" or "onboarding aws".
 requires: [file, edit, glob, grep, shell, ask]
 ---
 
-# gm-aws-setup — Wizard de Configuração do Acesso AWS
+# gm-aws-setup — AWS Access Setup Wizard
 
-Setup do acesso AWS numa máquina: garante AWS CLI instalada, MCP server
-`aws-mcp` presente, credenciais configuradas por perfil e validadas via
-STS. Pré-condição de qualquer uso AWS pelo workflow (infra de deploy,
-auditoria, skills AWS do MCP oficial). Idempotente — pode ser reexecutado;
-passos já completos são pulados e perfil existente não é sobrescrito sem
-confirmação.
+Sets up AWS access on a machine: ensures the AWS CLI is installed, the MCP server
+`aws-mcp` is present, credentials are configured per profile and validated via
+STS. Precondition for any AWS use by the workflow (deploy
+infra, audit, AWS skills of the official MCP). Idempotent — can be re-run;
+already-complete steps are skipped and an existing profile is not overwritten without
+confirmation.
 
-## Diferenciação
+## Differentiation
 
-| Componente | Escopo |
+| Component | Scope |
 |------------|--------|
-| `gm-aws-setup` (esta) | Configura o **acesso** (CLI + credenciais por perfil + MCP presente); thin wizard — NÃO embute conhecimento de domínio AWS |
-| `signing-in-to-aws` (skill embutida do MCP `aws-mcp`) | **Referência viva de autenticação AWS** — como obter/renovar credenciais em runtime; cite-a em dúvidas de autenticação, não duplique aqui |
-| Skills AWS do `aws-mcp` (ex.: `aws-security`, `aws-storage`, `aws-deployment`) | Conhecimento de domínio AWS por serviço — consomem o acesso configurado por esta skill |
-| `gm-setup` | Delegador — chama esta skill no Passo 5c |
+| `gm-aws-setup` (this one) | Configures **access** (CLI + per-profile credentials + MCP present); thin wizard — does NOT embed AWS domain knowledge |
+| `signing-in-to-aws` (skill embedded in the `aws-mcp` MCP) | **Living reference for AWS authentication** — how to obtain/renew credentials at runtime; cite it for authentication questions, do not duplicate it here |
+| AWS skills of the `aws-mcp` (e.g.: `aws-security`, `aws-storage`, `aws-deployment`) | AWS domain knowledge per service — they consume the access configured by this skill |
+| `gm-setup` | Delegator — calls this skill in Step 5c |
 
-Espelho do `gm-gh-setup` (que configura a gh CLI para o domínio GitHub).
+Mirror of `gm-gh-setup` (which sets up the gh CLI for the GitHub domain).
 
-## Lê (upstream)
+## Reads (upstream)
 
-- Saída de `aws --version` — CLI presente? Se o PATH não tiver atualizado
-  após instalação recente, fallback: `Test-Path 'C:\Program Files\Amazon\AWSCLIV2\aws.exe'`
-- `~/.config/opencode/opencode.jsonc` — bloco `mcp."aws-mcp"` presente?
-  `enabled: true`? (**SÓ leitura** — nunca edita o jsonc)
-- Saída de `aws configure list-profiles` — perfis existentes (NOMES apenas;
-  NUNCA o conteúdo de `~/.aws/credentials`)
-- Saída de `aws sts get-caller-identity --profile <nome>` — ARN/conta da
-  identidade (validação)
-- `profile/client-profile.md` — perfil do cliente (IMP-103), opcional, para
-  registrar o provider AWS (conta/região/profile — NUNCA segredo)
+- Output of `aws --version` — is the CLI present? If the PATH was not updated
+  after a recent install, fallback: `Test-Path 'C:\Program Files\Amazon\AWSCLIV2\aws.exe'`
+- `~/.config/opencode/opencode.jsonc` — is the `mcp."aws-mcp"` block present?
+  `enabled: true`? (**READ-ONLY** — never edits the jsonc)
+- Output of `aws configure list-profiles` — existing profiles (NAMES only;
+  NEVER the contents of `~/.aws/credentials`)
+- Output of `aws sts get-caller-identity --profile <name>` — identity ARN/account
+  (validation)
+- `profile/client-profile.md` — client profile (IMP-103), optional, to
+  record the AWS provider (account/region/profile — NEVER a secret)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Relatório textual de validação (não persiste arquivo)
-- Estado autenticado da AWS CLI (efeito colateral: `aws configure
-  --profile` executado INTERATIVAMENTE pelo operador no terminal — grava
-  em `~/.aws`, fora de qualquer repo)
-- Opcional, sob confirmação: bloco `<!-- provider-aws -->` em
-  `profile/client-profile.md` (conta, região e profile — gitignored,
-  IMP-103; NUNCA access key)
+- Textual validation report (does not persist a file)
+- Authenticated state of the AWS CLI (side effect: `aws configure
+  --profile` executed INTERACTIVELY by the operator in the terminal — writes
+  to `~/.aws`, outside any repo)
+- Optional, under confirmation: the `<!-- provider-aws -->` block in
+  `profile/client-profile.md` (account, region and profile — gitignored,
+  IMP-103; NEVER the access key)
 
-## Nunca edita
+## Never edits
 
-- `opencode.jsonc` — esta skill SÓ valida a presença do server `aws-mcp`;
-  instalação/habilitação do server é decisão do operador (fora do escopo
-  desta execução)
-- **NENHUM arquivo com credencial** — proibido escrever senha de console
-  IAM, Access Key ID ou Secret Access Key em arquivo algum (versionado OU
-  gitignored: client-profile, .env, docs, scripts, commit). Credenciais
-  vivem EXCLUSIVAMENTE em `~/.aws`, escritas pelo `aws configure`
-  interativo do operador
-- Código de aplicações e artefatos de módulo workflow
-- Remote — nunca commita nem push
+- `opencode.jsonc` — this skill ONLY validates the presence of the `aws-mcp` server;
+  installing/enabling the server is the operator's decision (out of scope
+  for this run)
+- **NO file with credentials** — writing the IAM console
+  password, Access Key ID or Secret Access Key to any file is forbidden (versioned OR
+  gitignored: client-profile, .env, docs, scripts, commit). Credentials
+  live EXCLUSIVELY in `~/.aws`, written by the operator's interactive `aws configure`
+- Application code and workflow module artifacts
+- Remote — never commits or pushes
 
 ## Tools
 
-- `bash` (validações read-only: `aws --version`,
+- `bash` (read-only validations: `aws --version`,
   `aws configure list-profiles`, `aws sts get-caller-identity`; Test-Path
-  da CLI e de `~/.aws`)
-- `question` (perguntas AGRUPADAS — IMP-043: instalar CLI? configurar
-  perfil agora? registrar provider no client-profile?)
-- `read` (opencode.jsonc para o bloco `mcp."aws-mcp"`;
-  profile/client-profile.md quando for registrar provider)
-- `edit` (APENAS sob confirmação explícita: `profile/client-profile.md` —
-  bloco provider AWS sem segredo)
+  for the CLI and `~/.aws`)
+- `question` (GROUPED questions — IMP-043: install the CLI? configure the
+  profile now? register the provider in the client-profile?)
+- `read` (opencode.jsonc for the `mcp."aws-mcp"` block;
+  profile/client-profile.md when registering the provider)
+- `edit` (ONLY under explicit confirmation: `profile/client-profile.md` —
+  AWS provider block without secrets)
 
-## Modo de erro
+## Error mode
 
-`warn` — validações que falharem não bloqueiam a conclusão do wizard:
-entram no relatório como ⚠️ com orientação de correção. Só é `strict` na
-validação final mínima: sem AWS CLI instalada, o relatório termina com
-falha clara e orienta `winget install --id Amazon.AWSCLI -e`. **Exceção de
-segurança sempre strict:** credencial (senha de console ou access key)
-colada no chat ou em arquivo → recusa imediata, orienta DESATIVAR a key
-exposta no console IAM e criar outra, refazendo os Passos 4-5.
+`warn` — failed validations do not block wizard completion:
+they enter the report as ⚠️ with remediation guidance. Only `strict` on the
+minimal final validation: without the AWS CLI installed, the report ends with
+a clear failure and guides `winget install --id Amazon.AWSCLI -e`. **Security
+exception, always strict:** a credential (console password or access key)
+pasted into the chat or into a file → immediate refusal, guide DEACTIVATING the
+exposed key in the IAM console and creating another one, redoing Steps 4-5.
 
-## Formato de commit
+## Commit format
 
-Nenhum — este wizard não edita artefatos versionados e nunca commita.
+None — this wizard does not edit versioned artifacts and never commits.
 
-## Algoritmo
+## Algorithm
 
-### Fluxo síncrono (obrigatório)
+### Synchronous flow (mandatory)
 
 ```
-Passo 1 → Passo 2 → Passo 3 → Passo 4 → Passo 5 → Passo 6 → Passo 7 → Passo 8
+Step 1 → Step 2 → Step 3 → Step 4 → Step 5 → Step 6 → Step 7 → Step 8
             ↓                     ↓           ↓           ↓
-         [pular]             [operador]   [operador]  [checklist]
+         [skip]             [operator]   [operator]  [checklist]
 ```
 
-### Passo 1 — Detectar estado atual
+### Step 1 — Detect current state
 
 ```powershell
 aws --version 2>&1
-# fallback se o PATH ainda não tiver a CLI após instalação recente:
+# fallback if the PATH still lacks the CLI after a recent install:
 Test-Path 'C:\Program Files\Amazon\AWSCLIV2\aws.exe'
-aws configure list-profiles 2>&1   # nomes de perfis apenas
+aws configure list-profiles 2>&1   # profile names only
 Test-Path "$HOME\.aws"
 ```
 
-Monte o diagnóstico:
+Build the diagnosis:
 
-| Item | Fonte | Estado esperado |
+| Item | Source | Expected state |
 |------|-------|----------------|
-| AWS CLI instalada | `aws --version` | `aws-cli/2.x` exibido |
-| Perfis configurados | `aws configure list-profiles` | >= 1 perfil listado (nomes apenas) |
-| MCP server `aws-mcp` | opencode.jsonc, bloco `mcp."aws-mcp"` | presente + `enabled: true` |
-| Identidade válida | `aws sts get-caller-identity --profile <nome>` | ARN do usuário IAM |
+| AWS CLI installed | `aws --version` | `aws-cli/2.x` displayed |
+| Profiles configured | `aws configure list-profiles` | >= 1 profile listed (names only) |
+| MCP server `aws-mcp` | opencode.jsonc, `mcp."aws-mcp"` block | present + `enabled: true` |
+| Valid identity | `aws sts get-caller-identity --profile <name>` | IAM user ARN |
 
-Exiba o diagnóstico antes de orientar qualquer mudança.
+Display the diagnosis before guiding any change.
 
-### Passo 2 — Instalação da CLI (se ausente)
+### Step 2 — CLI installation (if absent)
 
-Se `aws --version` falhar (e o fallback de path também):
+If `aws --version` fails (and the path fallback too):
 
 ```powershell
 winget install --id Amazon.AWSCLI -e
 ```
 
-Após instalar, peça confirmação para revalidar (`aws --version`). Se ainda
-ausente (PATH não atualizado), oriente REABRIR o terminal/sessão e use o
+After installing, ask for confirmation to revalidate (`aws --version`). If still
+absent (PATH not updated), guide REOPENING the terminal/session and use the
 fallback `Test-Path 'C:\Program Files\Amazon\AWSCLIV2\aws.exe'`;
-persistindo a ausência, registre ⚠️ e encerre com falha clara (strict).
+if the absence persists, record ⚠️ and end with a clear failure (strict).
 
-### Passo 3 — Validar o MCP server `aws-mcp` (só presença)
+### Step 3 — Validate the `aws-mcp` MCP server (presence only)
 
-Leia `~/.config/opencode/opencode.jsonc` e verifique o bloco
-`mcp."aws-mcp"`:
+Read `~/.config/opencode/opencode.jsonc` and check the
+`mcp."aws-mcp"` block:
 
-| Estado | Ação |
+| State | Action |
 |--------|------|
-| Ausente | ⚠️ pendência — a skill NÃO edita o jsonc; instalação/habilitação do server é decisão do operador; reexecutar depois |
-| Presente, `enabled: false` | ⚠️ pendência — habilitar é decisão do operador (não edita nesta skill); as skills AWS embutidas só valem após habilitar + REINICIAR o OpenCode |
-| Presente + `enabled: true` | ✓ confirmado |
+| Absent | ⚠️ pending item — the skill does NOT edit the jsonc; installing/enabling the server is the operator's decision; re-run later |
+| Present, `enabled: false` | ⚠️ pending item — enabling is the operator's decision (not edited by this skill); the embedded AWS skills only count after enabling + RESTARTING the OpenCode |
+| Present + `enabled: true` | ✓ confirmed |
 
-**Fronteira KISS:** esta skill não instala, não baixa e não edita config
-de MCP — o conhecimento de domínio AWS já vem embutido no server oficial
-(skills como `signing-in-to-aws`); duplicar aqui violaria o escopo thin
-wizard.
+**KISS boundary:** this skill does not install, download or edit MCP
+config — AWS domain knowledge already comes embedded in the official
+server (skills like `signing-in-to-aws`); duplicating it here would violate the thin
+wizard scope.
 
-### Passo 4 — Par de access keys no console IAM (operador executa)
+### Step 4 — Access key pair in the IAM console (operator executes)
 
-Caso de uso: acesso programático via CLI. Oriente o OPERADOR (passo no
-console web, fora da máquina):
+Use case: programmatic access via CLI. Guide the OPERATOR (step in the
+web console, outside the machine):
 
-1. Console IAM → Users → `<usuário-iam-do-operador>` → Security
+1. IAM console → Users → `<operator-iam-user>` → Security
    credentials
-2. Create access key → caso de uso **Command Line Interface (CLI)**
-3. (Recomendado) descrição/tag da key para rastreio
-4. O console exibe Access Key ID + Secret Access Key **uma única vez** —
-   o operador usa na hora no Passo 5, no terminal
+2. Create access key → use case **Command Line Interface (CLI)**
+3. (Recommended) key description/tag for traceability
+4. The console displays the Access Key ID + Secret Access Key **once only** —
+   the operator uses them right away in Step 5, in the terminal
 
-**Proibições absolutas:**
-- NUNCA criar access key na conta **root** — só usuário IAM, com escopo
-  mínimo
-- NUNCA colar Access Key ID ou Secret no chat desta skill (o wizard não
-  recebe segredo)
-- NUNCA escrever em arquivo, env var global, log ou commit
-- Em dúvida de método/renovação de credencial → cite a skill
-  `signing-in-to-aws` do MCP `aws-mcp` (referência viva), não improvise
+**Absolute prohibitions:**
+- NEVER create an access key on the **root** account — IAM user only, with minimum
+  scope
+- NEVER paste the Access Key ID or Secret into this skill's chat (the wizard does
+  not receive secrets)
+- NEVER write to a file, global env var, log or commit
+- In doubt about credential method/renewal → cite the
+  `signing-in-to-aws` skill of the `aws-mcp` MCP (living reference), do not improvise
 
-### Passo 5 — Configurar credenciais (`aws configure --profile`, terminal do operador)
+### Step 5 — Configure credentials (`aws configure --profile`, operator's terminal)
 
-A configuração é SEMPRE interativa, executada pelo OPERADOR no terminal:
+Configuration is ALWAYS interactive, executed by the OPERATOR in the terminal:
 
 ```powershell
-aws configure --profile <nome-do-perfil>
-# AWS Access Key ID:     <colado pelo operador direto no terminal>
-# AWS Secret Access Key: <idem>
-# Default region name:   <região, ex.: us-east-1 / sa-east-1>
+aws configure --profile <profile-name>
+# AWS Access Key ID:     <pasted by the operator directly into the terminal>
+# AWS Secret Access Key: <same>
+# Default region name:   <region, e.g.: us-east-1 / sa-east-1>
 # Default output format: json
 ```
 
-- O wizard NUNCA executa esse comando com valores inline, NUNCA recebe as
-  respostas e NUNCA grava `~/.aws/credentials` por conta própria
-- Perfil existente com mesmo nome → perguntar antes de orientar
-  sobrescrever (idempotência: sem confirmação, pular e registrar
-  ✓ "perfil já existe")
-- Alternativa avançada (sob demanda do operador): `aws configure sso` —
-  orientar e validar igual (Passo 6)
+- The wizard NEVER runs this command with inline values, NEVER receives the
+  answers and NEVER writes `~/.aws/credentials` on its own
+- Existing profile with the same name → ask before guiding an
+  overwrite (idempotency: without confirmation, skip and record
+  ✓ "profile already exists")
+- Advanced alternative (on the operator's request): `aws configure sso` —
+  guide and validate the same way (Step 6)
 
-### Passo 6 — Validar credenciais
+### Step 6 — Validate credentials
 
 ```powershell
-aws sts get-caller-identity --profile <nome-do-perfil>
+aws sts get-caller-identity --profile <profile-name>
 ```
 
-- Sucesso → JSON com `Arn`, `Account`, `UserId` — exiba ARN e conta
-  (dados não-sensíveis) como confirmação
-- `Unable to locate credentials` → Passo 5 não concluído para esse perfil
-- `InvalidClientTokenId` / `SignatureDoesNotMatch` → key inválida ou
-  colada errada; refazer Passos 4-5 (e desativar a key antiga no IAM)
-- `AccessDenied` no STS → política do usuário IAM sem
-  `sts:GetCallerIdentity` (permissão mínima)
+- Success → JSON with `Arn`, `Account`, `UserId` — display the ARN and account
+  (non-sensitive data) as confirmation
+- `Unable to locate credentials` → Step 5 not completed for that profile
+- `InvalidClientTokenId` / `SignatureDoesNotMatch` → invalid key or
+  pasted wrong; redo Steps 4-5 (and deactivate the old key in IAM)
+- `AccessDenied` on STS → the IAM user policy lacks
+  `sts:GetCallerIdentity` (minimum permission)
 
-### Passo 7 — Higiene de segurança (obrigatória no relatório)
+### Step 7 — Security hygiene (mandatory in the report)
 
-Checklist exibido no fim, com orientação de correção para cada item
-faltante:
+Checklist displayed at the end, with remediation guidance for each missing
+item:
 
-| Item | Orientação |
+| Item | Guidance |
 |------|-----------|
-| MFA no usuário IAM | Console IAM → Security credentials → Assign MFA device; CLI usa sessão temporária (`sts get-session-token` + `--serial-number`/`token-code`) |
-| Senha de console exposta/sem rotação | Trocar a senha no console; se a senha passou por chat/e-mail/log, trocar IMEDIATAMENTE |
-| `~/.aws` nunca dentro de repo | `~/.aws` fica no `$HOME`, fora de qualquer repo; validar que o diretório de projetos não contém `credentials`/`config` soltos |
+| MFA on the IAM user | IAM console → Security credentials → Assign MFA device; the CLI uses a temporary session (`sts get-session-token` + `--serial-number`/`token-code`) |
+| Console password exposed/not rotated | Change the password in the console; if the password went through chat/e-mail/logs, change it IMMEDIATELY |
+| `~/.aws` never inside a repo | `~/.aws` lives in `$HOME`, outside any repo; validate that the projects directory contains no loose `credentials`/`config` files |
 
-### Passo 8 — (opcional, sob confirmação) Registrar provider AWS + relatório final
+### Step 8 — (optional, under confirmation) Register the AWS provider + final report
 
-**Opcional, só com confirmação explícita:** gravar em
-`profile/client-profile.md` (gitignored — IMP-103) um bloco do provider AWS:
+**Optional, only with explicit confirmation:** write to
+`profile/client-profile.md` (gitignored — IMP-103) an AWS provider
+block:
 
 ```markdown
 <!-- provider-aws -->
-Conta AWS: <12 dígitos — campo Account do STS>
-Região default: <região>
-Profile CLI: <nome-do-perfil>
+AWS account: <12 digits — Account field from STS>
+Default region: <region>
+CLI profile: <profile-name>
 <!-- /provider-aws -->
 ```
 
-NUNCA gravar Access Key ID, Secret ou senha — só dados não-sensíveis
-(conta/região/profile). Sem confirmação, pule e registre ℹ️.
+NEVER write the Access Key ID, Secret or password — non-sensitive data
+only (account/region/profile). Without confirmation, skip and record ℹ️.
 
-Relatório final:
+Final report:
 
 ```text
-═══ gm-aws-setup — <RESULTADO> ═══
+═══ gm-aws-setup — <RESULT> ═══
 
-✅ AWS CLI: aws-cli/2.x | ⚠️ Ausente — winget install --id Amazon.AWSCLI -e
-✅ MCP server aws-mcp: presente e habilitado | ⚠️ <pendência — skill não edita jsonc>
-✅ Perfil <nome>: ARN <arn-do-usuário> | ⚠️ <erro do Passo 6>
-🔒 Higiene: MFA ✓/⚠️ | rotação ✓/⚠️ | ~/.aws fora de repo ✓/⚠️
-ℹ️ Provider no client-profile: registrado | não registrado (opcional)
+✅ AWS CLI: aws-cli/2.x | ⚠️ Absent — winget install --id Amazon.AWSCLI -e
+✅ MCP server aws-mcp: present and enabled | ⚠️ <pending item — skill does not edit the jsonc>
+✅ Profile <name>: ARN <user-arn> | ⚠️ <Step 6 error>
+🔒 Hygiene: MFA ✓/⚠️ | rotation ✓/⚠️ | ~/.aws outside repo ✓/⚠️
+ℹ️ Provider in the client-profile: registered | not registered (optional)
 
-🔍 Validação:
-| Verificação | Estado | Observação |
+🔍 Validation:
+| Check | State | Note |
 
-Próximo passo sugerido: continuar o gm-setup (Passo 6 — validação de
-ambiente), ou usar as skills AWS do MCP oficial com o acesso configurado.
+Suggested next step: continue gm-setup (Step 6 — environment
+validation), or use the official MCP's AWS skills with the access configured.
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Re-execução (idempotente):** passos já OK são pulados; perfil
-  existente não é sobrescrito sem confirmação — troca de credencial =
-  refazer o Passo 5 com o MESMO nome de perfil (nunca criar segunda
-  entrada).
-- **Múltiplos perfis:** `aws configure list-profiles` lista todos; valide
-  o perfil alvo informado (ou pergunte com `question` agrupada) — nunca
-  exiba conteúdo de credenciais, só nomes.
-- **Credencial colada no chat/arquivo:** recusa imediata (strict);
-  oriente DESATIVAR a key exposta no console IAM, criar outra e refazer
-  os Passos 4-5.
-- **Conta root:** recusar criar/orientar access key de root — só usuário
-  IAM.
-- **aws-mcp ausente/desabilitado:** pendência ⚠️ sem bloquear
-  CLI/credenciais (a CLI funciona independente do MCP); skills AWS
-  embutidas só valem após habilitar + reiniciar o OpenCode.
-- **SSO (IAM Identity Center):** caso avançado — orientar
-  `aws configure sso` (terminal do operador); validação idem Passo 6; o
-  nome do perfil vem do SSO.
-- **PATH sem a CLI após instalação:** use o fallback de path padrão
-  (`C:\Program Files\Amazon\AWSCLIV2\aws.exe`); persistindo, oriente
-  reabrir o terminal.
-- **Proxy corporativo:** a CLI respeita env vars de proxy; configure se a
-  rede exigir.
-- **Delegado pelo gm-setup:** ao concluir, retorne o relatório para o
-  wizard pai seguir ao Passo 6 (validação de ambiente).
+- **Re-run (idempotent):** steps already OK are skipped; an existing
+  profile is not overwritten without confirmation — credential rotation =
+  redo Step 5 with the SAME profile name (never create a second
+  entry).
+- **Multiple profiles:** `aws configure list-profiles` lists them all; validate
+  the informed target profile (or ask with a grouped `question`) — never
+  display credential contents, names only.
+- **Credential pasted into chat/file:** immediate refusal (strict);
+  guide DEACTIVATING the exposed key in the IAM console, creating another
+  one and redoing Steps 4-5.
+- **Root account:** refuse to create/guide a root access key — IAM user
+  only.
+- **aws-mcp absent/disabled:** ⚠️ pending item without blocking
+  CLI/credentials (the CLI works independently of the MCP); AWS
+  skills embedded only count after enabling + restarting the OpenCode.
+- **SSO (IAM Identity Center):** advanced case — guide
+  `aws configure sso` (operator's terminal); validation as in Step 6; the
+  profile name comes from SSO.
+- **PATH without the CLI after installation:** use the default path
+  fallback (`C:\Program Files\Amazon\AWSCLIV2\aws.exe`); if it persists, guide
+  reopening the terminal.
+- **Corporate proxy:** the CLI respects proxy env vars; configure them if the
+  network requires.
+- **Delegated by gm-setup:** when done, return the report so the
+  parent wizard can proceed to Step 6 (environment validation).

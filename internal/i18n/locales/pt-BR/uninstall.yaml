@@ -1,0 +1,43 @@
+# uninstall domain catalog (pt-BR) — strings ORIGINAIS do código
+# pré-migração, preservadas byte-a-byte.
+
+uninstall.err_engine_only: "uninstall suporta apenas --engine opencode nesta versão (pedido: %q)"
+uninstall.err_no_home: "sem HOME para o uninstall"
+uninstall.err_no_config: "config do engine não existe em %s — nada a desinstalar"
+
+uninstall.layer_ferramental_label: "Ferramental materializado"
+uninstall.layer_ferramental_hint: "agents/, skills/, profile/ (arquivos geridos layer core do manifest)"
+uninstall.layer_estado_label: "Estado do kit (.golmet/)"
+uninstall.layer_estado_hint: "manifest.json + personal.json — o inventário do Golmet nesta máquina"
+uninstall.layer_packs_label: "Packs instalados (working copy local)"
+uninstall.layer_packs_hint: "APENAS o working copy local — o repositório remoto NÃO é tocado (delete manual no GitHub)"
+uninstall.layer_pessoal_label: "Dados pessoais-por-design"
+uninstall.layer_pessoal_hint: "AGENTS.md, profile/client-profile.md, profile/operator-profile.md, cli.json, service.json (opencode.jsonc NÃO — é do engine)"
+uninstall.layer_naogeridos_label: "Não-geridos"
+uninstall.layer_naogeridos_hint: "arquivos no config que não são geridos, nem pessoais, nem de pack (ex.: plugins/)"
+uninstall.layer_engine_label: "Registro no engine (opencode.jsonc)"
+uninstall.layer_engine_hint: "remove SÓ as entradas do Golmet (MCP golmet, overrides gm-dev-*) — o arquivo e o resto da config permanecem"
+
+uninstall.plan_header: "golmet uninstall — PLANO (dry-run: nada foi apagado) [%s]\n"
+uninstall.plan_layer: "\n%s [default: %v] — %d alvo(s)\n"
+uninstall.plan_layer_hint: "  %s\n"
+
+uninstall.report_header: "golmet uninstall — %s [%s]\n"
+uninstall.report_layer_nothing: "  (nada — não selecionada ou sem alvos)\n"
+uninstall.report_removed: "  removido: %s\n"
+uninstall.report_error: "  erro: %s\n"
+uninstall.report_note: "  nota: %s\n"
+uninstall.report_pack_reminder: "\n⚠️ PACKS: apenas o working copy LOCAL foi apagado. O repositório remoto\n   (ex.: github.com/<org>/<pack-repo>) NÃO é tocado — delete-o\n   manualmente no GitHub se quiser remover de vez.\n"
+uninstall.report_total: "\n%d arquivo(s)/dir(s) removido(s).\n"
+
+uninstall.note_estado: "inventário do Golmet removido desta máquina"
+uninstall.note_packs: "apenas o working copy LOCAL - o repositório remoto NÃO é tocado (delete manual no GitHub)"
+uninstall.note_engine: "o engine opencode continua instalado — o Golmet apenas saiu dele"
+uninstall.err_not_regular_dir: "%s: não é um diretório regular"
+uninstall.layer_empty_label: "Diretórios vazios removidos"
+
+uninstall.engine_note_missing: "opencode.jsonc não existe — nada a remover"
+uninstall.engine_entry_removed: "opencode.jsonc: entrada \"%s\" removida"
+uninstall.engine_note_noop: "nenhuma entrada do Golmet no opencode.jsonc - no-op"
+uninstall.engine_err_invalid_json: "opencode.jsonc: a remoção produziria JSON inválido — arquivo INTACTO, remova as chaves manualmente (mcp.golmet, agent.gm-dev-*)"
+uninstall.engine_note_kept: "o arquivo opencode.jsonc e o resto da config do engine permanecem"

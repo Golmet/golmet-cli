@@ -1,0 +1,19 @@
+# scaffold domain catalog - populated by the scaffold i18n batch (G2e2)
+# seeded FILE CONTENT (REQUIREMENTS/DECISIONS/INDEX stubs) stays pt by design:
+# it is workspace artifact convention (on-disk pt), not CLI output
+scaffold.flags_exclusive: "--org and --into flags are mutually exclusive"
+scaffold.invalid_path: "invalid path"
+scaffold.into_needs_name: "--into requires the product name: golmet init <product> --into <container>"
+scaffold.invalid_container: "invalid container"
+scaffold.container_not_found: "container not found: %s"
+scaffold.not_a_dir: "%s exists and is not a folder"
+scaffold.home_guard: "root %s is the operator's HOME — init never creates in the home (the kit's global installation lives in ~/.golmet/); run init inside a subfolder"
+scaffold.mkdir_failed: "failed to create the folder: %s"
+scaffold.write_failed: "write failed: %s"
+scaffold.container_no_yaml: "container without golmet.yaml in %s"
+scaffold.container_yaml_unreadable: "container golmet.yaml unreadable (%s): %v"
+scaffold.container_yaml_unreadable_short: "container golmet.yaml unreadable: %v"
+scaffold.container_no_format: "container golmet.yaml without format (MUST be 1)"
+scaffold.format_unsupported: "format %s not supported — this kit supports format: 1 (§12)"
+scaffold.not_container: "%s is not a container (container: true missing from golmet.yaml)"
+scaffold.products_update_failed: "failed to update the container products"

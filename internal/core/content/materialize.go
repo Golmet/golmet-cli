@@ -35,6 +35,26 @@ type ContentManifest struct {
 	Files     []FileEntry          `json:"files"`
 }
 
+// Nomes de camada do modelo de camadas (DR-021). A camada mínima do kit
+// nasce "minimum" em manifests NOVOS (o valor legado era "base"); o nome
+// antigo segue lido e normalizado — dual-read — para nunca quebrar
+// manifests escritos por versões anteriores (o map Layers aceita ambas as
+// chaves; leituras/classificações passam por NormalizeLayer).
+const (
+	LayerMinimum    = "minimum" // nome canônico da camada mínima gravado em novos manifests
+	LayerLegacyBase = "base"    // valor legado do mesmo conceito — só leitura (dual-read)
+)
+
+// NormalizeLayer devolve o nome canônico da camada: o legado "base"
+// mapeia para "minimum" (dual-read); os demais valores passam intactos
+// (core, local, pack:<id>).
+func NormalizeLayer(layer string) string {
+	if layer == LayerLegacyBase {
+		return LayerMinimum
+	}
+	return layer
+}
+
 // MaterializeOptions controla a projeção do FULL no config do engine.
 type MaterializeOptions struct {
 	ConfigRoot string
@@ -45,14 +65,14 @@ type MaterializeOptions struct {
 	// DryRun calcula o plano sem criar, alterar ou remover arquivos, inclusive
 	// o manifest de conteúdo.
 	DryRun bool
-	// ManagedHashes identifica arquivos BASE já geridos pelo kit; permite
-	// promover BASE → FULL sem tratar o arquivo BASE como customização local.
+	// ManagedHashes identifica arquivos minimum já geridos pelo kit; permite
+	// promover minimum → FULL sem tratar o arquivo minimum como customização local.
 	ManagedHashes map[string]string // caminho relativo do engine → SHA-256
 	// ManifestPath é o caminho COMPLETO do manifest de conteúdo. Vazio =
 	// default <root>/.golmet/manifest.json (config roots globais de engines
 	// com skills nativas). O fallback do FULL na zona .golmet/ do workspace
 	// usa nome distinto (manifest-content.json) porque o manifest.json dessa
-	// pasta pertence ao BASE do update.Install — schema diferente no mesmo
+	// pasta pertence ao minimum do update.Install — schema diferente no mesmo
 	// diretório; um não pode sobrescrever nem ser parseado pelo outro.
 	ManifestPath string
 }
@@ -98,7 +118,7 @@ func SameContentNormalized(a, b []byte) bool {
 // ContentManifestPath devolve o caminho do manifest de conteúdo da raiz.
 // Override vazio = default <root>/.golmet/manifest.json (config roots
 // globais). O fallback do FULL na zona do workspace passa override com o
-// nome distinto manifest-content.json — manifest.json lá é do BASE.
+// nome distinto manifest-content.json — manifest.json lá é do minimum.
 func ContentManifestPath(root, override string) string {
 	if override != "" {
 		return override
@@ -283,7 +303,7 @@ func Materialize(fsys fs.FS, reg *Registry, opt MaterializeOptions) (*Materializ
 			continue
 		}
 		// Precedência local > full: arquivo registrado como local não é
-		// sobrescrito sem --force (a exceção explícita do FORMAT §2.1) —
+		// sobrescrito sem --force (a exceção explícita do METHODOLOGY §2.1) —
 		// diferença só de EOL não é customização: cura escrevendo o LF.
 		if hadOld && oldEntry.Layer == "local" && !opt.Force && !sameNorm {
 			rep.Preserved = append(rep.Preserved, rel)

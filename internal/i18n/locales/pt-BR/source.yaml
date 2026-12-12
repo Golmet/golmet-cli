@@ -1,0 +1,13 @@
+# catálogo do domínio source - populado pelo batch i18n do source (G2e2)
+# mensagens de commit git ("sync: acumulação local <ts>", "publish:
+# acumulação local") permanecem pt por design: são histórico git GRAVADO em
+# disco (regra dual-pattern — pack/state_test.go as assegura)
+source.empty_source: "source vazio"
+source.dirty_local: "fonte Git local suja; commit ou descarte as alterações antes de sincronizar: %s"
+source.dryrun_not_cached: "dry-run não sincroniza cache Git e a fonte não está em cache: %s"
+source.dryrun_cache_warning: "dry-run: cache Git não foi sincronizado; SHA é o HEAD local"
+source.dirty_cache: "cache Git sujo para %s; limpe ou remova o cache antes de sincronizar: %s"
+source.cache_not_git: "cache existe mas não é um repo Git: %s"
+source.rebase_conflict: "rebase com conflito no working copy do state pack (%s): resolva no git (git rebase --continue/--abort) e rode de novo — o kit nunca descarta acumulação"
+source.detached_head: "working copy em detached HEAD — volte para uma branch antes de sincronizar: %s"
+source.requires_git_repo: "state pack requer um working copy Git (com .git): %s"

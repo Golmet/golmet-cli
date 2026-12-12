@@ -6,9 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core"
 	"github.com/Golmet/golmet-cli/internal/core/scan"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"github.com/spf13/cobra"
 )
 
@@ -32,7 +35,7 @@ func newRootCmd() *cobra.Command {
 	root := &cobra.Command{
 		Use:     "golmet",
 		Short:   "The stone guardian of your product's documented truth",
-		Long:    "golmet valida workspaces contra o FORMAT v1: requisitos, specs e evidência congruentes com o código.",
+		Long:    i18n.T("cli.root.long"),
 		Version: Version, // binVersion — ldflags no release; "dev" no build local
 		CompletionOptions: cobra.CompletionOptions{
 			DisableDefaultCmd: true,
@@ -40,6 +43,11 @@ func newRootCmd() *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
+	// --locale: locale de saída (vazio = auto — a cadeia de resolução do
+	// package i18n cobre env/OS). A aplicação ANTES da construção da árvore
+	// (Execute → applyLocaleFlag) é o que faz Short/Long/flags resolverem no
+	// locale escolhido; a flag declarada aqui é a superfície de help/UX.
+	root.PersistentFlags().String("locale", "", i18n.T("cli.root.flag_locale"))
 	root.AddCommand(
 		newValidateCmd(),
 		newInitCmd(),
@@ -58,15 +66,41 @@ func newRootCmd() *cobra.Command {
 		newEvalCmd(),
 		newGraphCmd(),
 		newDBCmd(),
+		newI18nCmd(),
 		newTemplateCmd(),
 		newUninstallCmd(),
 	)
 	return root
 }
 
-// Execute roda o comando raiz.
+// Execute roda o comando raiz. O --locale é aplicado ANTES da construção
+// da árvore: Short/Long/help resolvem via i18n.T na construção — depois do
+// parse seria tarde (o help de --help imprime sem RunE).
 func Execute() error {
+	applyLocaleFlag(os.Args[1:])
 	return newRootCmd().Execute()
+}
+
+// applyLocaleFlag — scan manual dos args pelo --locale (cobra só parseia
+// depois da árvore existir). Valor presente → SetLocale explícito (a cadeia
+// env/OS do package i18n cobre o default auto); vazio = auto. Cobre as duas
+// formas (--locale en e --locale=en); sem valor a flag é erro do cobra.
+func applyLocaleFlag(args []string) {
+	for i, a := range args {
+		var v string
+		switch {
+		case a == "--locale" && i+1 < len(args):
+			v = args[i+1]
+		case strings.HasPrefix(a, "--locale="):
+			v = strings.TrimPrefix(a, "--locale=")
+		default:
+			continue
+		}
+		if strings.TrimSpace(v) != "" {
+			i18n.SetLocale(v)
+		}
+		return
+	}
 }
 
 // newValidateCmd — golmet validate [workspace] [--json] [--tolerant] [--strict] [--fix]
@@ -74,11 +108,11 @@ func newValidateCmd() *cobra.Command {
 	var jsonOut, tolerant, strict, fix bool
 	cmd := &cobra.Command{
 		Use:   "validate [workspace]",
-		Short: "Valida o workspace contra o FORMAT v1 (H1–H10, S1–S5)",
+		Short: i18n.T("cli.validate.short"),
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if tolerant && strict && cmd.Flags().Changed("strict") {
-				fmt.Fprintln(cmd.ErrOrStderr(), "golmet: flags --tolerant e --strict são exclusivas")
+				fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.err.exclusive_tolerant_strict"))
 				return exitError(2)
 			}
 			ws := "."
@@ -95,13 +129,13 @@ func newValidateCmd() *cobra.Command {
 				items := append(append([]core.GolmetError{}, res.Errors...), res.Warnings...)
 				enc := newJSONEncoder(out)
 				if err := enc.Encode(items); err != nil {
-					fmt.Fprintln(cmd.ErrOrStderr(), "golmet: falha ao serializar JSON: "+err.Error())
+					fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.err.json_encode", err.Error()))
 					return exitError(2)
 				}
 			} else {
 				printHuman(out, res)
 				if res.IndexWritten {
-					fmt.Fprintln(out, "índice atualizado (golmet.index.json)")
+					fmt.Fprintln(out, i18n.T("cli.validate.index_updated"))
 				}
 			}
 			if len(res.Errors) > 0 {
@@ -110,10 +144,10 @@ func newValidateCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&jsonOut, "json", false, "saída estruturada §11 (array de erros)")
-	cmd.Flags().BoolVar(&tolerant, "tolerant", false, "H4/H7 degradam para aviso com worklist")
-	cmd.Flags().BoolVar(&strict, "strict", true, "bloqueia H4/H7 (default; affirmativo)")
-	cmd.Flags().BoolVar(&fix, "fix", false, "recompõe o golmet.index.json mesmo com erros (recuperação pós-merge — §8)")
+	cmd.Flags().BoolVar(&jsonOut, "json", false, i18n.T("cli.validate.flag_json"))
+	cmd.Flags().BoolVar(&tolerant, "tolerant", false, i18n.T("cli.validate.flag_tolerant"))
+	cmd.Flags().BoolVar(&strict, "strict", true, i18n.T("cli.validate.flag_strict"))
+	cmd.Flags().BoolVar(&fix, "fix", false, i18n.T("cli.validate.flag_fix"))
 	return cmd
 }
 
@@ -122,24 +156,24 @@ func printHuman(w io.Writer, res *scan.Result) {
 	if ctx == "" {
 		ctx = scan.ContextWorkspace
 	}
-	fmt.Fprintf(w, "contexto: %s\n", ctx)
+	fmt.Fprintf(w, i18n.T("cli.human.context_fmt"), ctx)
 	for _, e := range res.Errors {
 		printFinding(w, e, "")
 	}
 	for _, wn := range res.Warnings {
-		printFinding(w, wn, "AVISO ")
+		printFinding(w, wn, i18n.T("cli.human.warn_prefix"))
 	}
 	if ctx == scan.ContextContainer && res.Container != nil {
 		if len(res.Errors) == 0 && len(res.Warnings) == 0 {
-			fmt.Fprintln(w, "ok — declaração do container íntegra")
+			fmt.Fprintln(w, i18n.T("cli.human.container_ok"))
 		}
 		fmt.Fprintln(w, res.Container.Summary())
 		return
 	}
 	if len(res.Errors) == 0 && len(res.Warnings) == 0 {
-		fmt.Fprintln(w, "ok — workspace conforme (FORMAT v1)")
+		fmt.Fprintln(w, i18n.T("cli.human.workspace_ok"))
 	}
-	fmt.Fprintf(w, "%d erro(s), %d aviso(s) — %d arquivo(s), RN %d, PEND %d, CR %d, ADR %d, CAND %d, Feature %d, Task %d, Spec %d\n",
+	fmt.Fprintf(w, i18n.T("cli.human.summary_fmt"),
 		len(res.Errors), len(res.Warnings), res.Files,
 		res.Counts["rn"], res.Counts["pend"], res.Counts["cr"], res.Counts["adr"],
 		res.Counts["cand"], res.Counts["feature"], res.Counts["task"], res.Counts["spec"])

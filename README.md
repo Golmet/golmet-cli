@@ -115,8 +115,8 @@ golmet install --engine opencode
 golmet init
 
 # the first commands, in order
-golmet validate   # the workspace against FORMAT v1 — exit ≠ 0 blocks CI
-golmet lint       # the deterministic structural sweep (L1-L14)
+golmet validate   # the workspace against METHODOLOGY v1 — exit ≠ 0 blocks CI
+golmet lint       # the deterministic structural sweep (L1-L15)
 golmet doctor     # environment health (S1–S5, machine checks)
 golmet status     # the entity-state dashboard
 ```
@@ -137,12 +137,11 @@ Start at the first step and let each page set up the next.
 | [docs/concepts/artefatos.md](docs/concepts/artefatos.md)           | The artifact architecture, meaning what each document is for, what feeds it and what it feeds                                                                    |
 | [docs/recommended.md](docs/recommended.md)                         | The recommended mode (Organization + FULL + Opencode), and what you lose without it                                                                  |
 | [docs/concepts/](docs/concepts/)                                   | The concepts in depth, from organization and versioning to content layers, profile, knowledge and self-governing                                                |
-| [docs/FORMAT.md](docs/FORMAT.md)                                   | The normative spec (v1), the contract that every check enforces                                                                                           |
+| [docs/METHODOLOGY.md](docs/METHODOLOGY.md)                         | The normative spec (v1), the contract that every check enforces                                                                                           |
 | [docs/reference/compatibility.md](docs/reference/compatibility.md) | The real MCP x engine compatibility matrix, verified cell by cell and locked by tests, with honest "unverified" marks                                       |
-| [docs/reference/](docs/reference/)                                 | Reference for the 18 commands and the 14 MCP tools                                                                                                          |
-| [docs/reference/lint.md](docs/reference/lint.md)                   | The lint layers in depth, with what each check (L1-L14) validates, why it exists, a finding example and the test that locks it                           |
-| [CHANGELOG.md](CHANGELOG.md)                                       | Wave by wave, with the real-world motivation for each change                                                                                          |
-| [LICENSE](LICENSE)                                                 | MIT                                                                                                                                                   |
+| [docs/reference/](docs/reference/)                                 | Reference for the 20 commands and the 15 MCP tools                                                                                                          |
+| [docs/reference/lint.md](docs/reference/lint.md)                   | The lint layers in depth, with what each check (L1-L15) validates, why it exists, a finding example and the test that locks it                           |
+| [CHANGELOG.md](CHANGELOG.md)                                       | Wave by wave, with the real-world motivation for each change                                                                                          || [LICENSE](LICENSE)                                                 | MIT                                                                                                                                                   |
 
 After each release, the public site renders this documentation tree. The
 repo is the source, and the site is a render of it.
