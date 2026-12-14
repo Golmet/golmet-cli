@@ -6,7 +6,17 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 // ---- catálogo global de organizações (~/.golmet/organizations.json) ----
 
@@ -67,7 +77,7 @@ func TestCatalogDuplicateNameDifferentPath(t *testing.T) {
 	if err == nil {
 		t.Fatalf("nome duplicado com path diferente deveria falhar")
 	}
-	for _, want := range []string{"já existe uma Organização", filepath.Join(home, "antiga"), "use outro nome"} {
+	for _, want := range []string{"already registered", filepath.Join(home, "antiga"), "use another name"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("erro sem %q: %v", want, err)
 		}

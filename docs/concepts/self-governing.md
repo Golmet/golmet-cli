@@ -19,7 +19,7 @@ anything.
 
 ## The two levels — and what they watch
 
-The **hard** level is `golmet validate`: the FORMAT's H1–H10 rules block —
+The **hard** level is `golmet validate`: the METHODOLOGY's H1–H10 rules block —
 a Feature is never born from a PEND (H1), a ready Feature requires an
 active RN (H3), an active RN requires evidence (H4), the evidence resolves
 in the code (H7), cross-references resolve (H10), the index state is

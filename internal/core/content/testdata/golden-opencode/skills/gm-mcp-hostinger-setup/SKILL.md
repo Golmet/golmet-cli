@@ -1,225 +1,225 @@
 ---
 name: gm-mcp-hostinger-setup
 description: >-
-   Wizard de configuração do MCP oficial da Hostinger no OpenCode — servidor REMOTE (Streamable HTTP em https://mcp.hostinger.com) com OAuth (tokens fora da config, refresh via PKCE — NUNCA pedir API token no chat), instalação via CLI `opencode mcp add --global` (formato V2, preserva config existente), sign-in pelo TUI /mcps e smoke test com billing_subscriptions_list. Dá ao workflow a API Hostinger completa (~410 operações em 13 grupos: VPS, hosting, domains, dns, billing, mail, wordpress e outros) via 3 ferramentas (search/execute/multi-execute). Idempotente, executado por demanda; consumidor natural: gm-devops. Use quando o usuário pedir "configurar MCP Hostinger", "mcp hostinger", "hostinger api no opencode" ou "conectar hostinger".
+   Official Hostinger MCP configuration wizard in OpenCode — REMOTE server (Streamable HTTP at https://mcp.hostinger.com) with OAuth (tokens outside the config, refresh via PKCE — NEVER ask for the API token in chat), installation via CLI `opencode mcp add --global` (V2 format, preserves the existing config), sign-in via the TUI /mcps and smoke test with billing_subscriptions_list. Gives the workflow the complete Hostinger API (~410 operations in 13 groups: VPS, hosting, domains, dns, billing, mail, wordpress and others) via 3 tools (search/execute/multi-execute). Idempotent, executed on demand; natural consumer: gm-devops. Use when the user asks for "configurar MCP Hostinger", "mcp hostinger", "hostinger api no opencode" or "conectar hostinger".
 requires: [file, edit, glob, grep, shell, ask]
 ---
 
 
-# gm-mcp-hostinger-setup — Wizard de configuração do MCP oficial da Hostinger
+# gm-mcp-hostinger-setup — Official Hostinger MCP setup wizard
 
-Integra a API Hostinger ao OpenCode via MCP **remoto oficial**
-(`https://mcp.hostinger.com`, Streamable HTTP) com **OAuth** — zero segredo
-gerenciado pelo usuário. Consumidores: infra de VPS da organização
-(`gm-vps-setup`, `gm-vps-troubleshoot`), gestão de domínios/DNS e
-billing, via 3 ferramentas (`search`, `execute`, `multi-execute`).
+Integrates the Hostinger API into OpenCode via the **official remote** MCP
+(`https://mcp.hostinger.com`, Streamable HTTP) with **OAuth** — zero secrets
+managed by the user. Consumers: the organization's VPS infra
+(`gm-vps-setup`, `gm-vps-troubleshoot`), domain/DNS and billing management,
+through 3 tools (`search`, `execute`, `multi-execute`).
 
-Fundação knowledge-first:
-`~/.config/opencode/knowledge/mcp-hostinger/KNOWLEDGE.md` (v1.0.0) — leia
-antes de operar; contém as armadilhas validadas em produção (2026-10-24).
+Knowledge-first foundation:
+`~/.config/opencode/knowledge/mcp-hostinger/KNOWLEDGE.md` (v1.0.0) — read it
+before operating; it contains the pitfalls validated in production (2026-10-24).
 
-- Idempotente: pode ser reexecutado a qualquer momento — passos já satisfeitos
-  são apenas confirmados.
-- Escopo padrão: **GLOBAL** (`~/.config/opencode`), convenção das skills
-  irmãs de MCP setup. Escopo projeto só sob pedido explícito.
+- Idempotent: can be re-run at any time — already satisfied steps
+  are merely confirmed.
+- Default scope: **GLOBAL** (`~/.config/opencode`), the convention of the
+  sibling MCP setup skills. Project scope only under explicit request.
 
-## Por que remote OAuth (e não stdio local)
+## Why remote OAuth (and not local stdio)
 
-| Opção | Veredito | Motivo |
+| Option | Verdict | Reason |
 |-------|----------|--------|
-| Remote `https://mcp.hostinger.com` + OAuth | ✅ **padrão** | Sem binário local, sem Node ≥ 24, tokens fora da config (PKCE, refresh automático), API completa em 1 server |
-| stdio `@hostinger/mcp` (npm) | ❌ não padrão | Exige Node ≥ 24; credenciais locais (`%APPDATA%\\hostinger-mcp\\credentials.json`) ou `HOSTINGER_API_TOKEN` (segredo em disco). Ver Casos de borda |
+| Remote `https://mcp.hostinger.com` + OAuth | ✅ **default** | No local binary, no Node ≥ 24, tokens outside the config (PKCE, automatic refresh), full API in 1 server |
+| stdio `@hostinger/mcp` (npm) | ❌ not default | Requires Node ≥ 24; local credentials (`%APPDATA%\\hostinger-mcp\\credentials.json`) or `HOSTINGER_API_TOKEN` (secret on disk). See Edge Cases |
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `~/.config/opencode/knowledge/mcp-hostinger/KNOWLEDGE.md` — base do domínio
-  (versão >= 1.0.0)
-- Saída de `opencode mcp list` — server `hostinger` já existe? Autenticado?
-- `~/.config/opencode/opencode.jsonc` — entrada `mcp.servers.hostinger`
-  (V2) e eventuais entradas legadas V1 flat (`mcp.<nome>`) para checar
-  duplicidade
+- `~/.config/opencode/knowledge/mcp-hostinger/KNOWLEDGE.md` — domain foundation
+  (version >= 1.0.0)
+- Output of `opencode mcp list` — does the `hostinger` server already exist? Authenticated?
+- `~/.config/opencode/opencode.jsonc` — the `mcp.servers.hostinger` entry
+  (V2) and any legacy flat V1 entries (`mcp.<name>`) to check for
+  duplication
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Entrada `mcp.servers.hostinger` no opencode.jsonc global (via CLI
-  `opencode mcp add` — preserva config existente)
-- Credenciais OAuth gerenciadas pelo OpenCode (fora da config, sem arquivo
-  escrito por esta skill)
-- Seção `<!-- hostinger-mcp -->` no `AGENTS.md` do projeto (opcional —
-  quando o projeto consome operações Hostinger e quer documentar as tools)
+- `mcp.servers.hostinger` entry in the global opencode.jsonc (via the
+  `opencode mcp add` CLI — preserves the existing config)
+- OAuth credentials managed by OpenCode (outside the config, no file
+  written by this skill)
+- `<!-- hostinger-mcp -->` section in the project `AGENTS.md` (optional —
+  when the project consumes Hostinger operations and wants to document the tools)
 
-## Nunca edita
+## Never edits
 
-- Código de aplicações
-- Entradas `mcp` de outros servers (azure-devops, playwright, figma,
-  postgres, sqlite, codebase-memory-mcp) — adiciona/ajusta SOMENTE o bloco
-  `hostinger`
-- **NENHUM arquivo com token/credencial** — proibido escrever
-  `HOSTINGER_API_TOKEN` ou credenciais OAuth em opencode.json(c), .env,
-  docs, scripts, git. No modo remoto não há token em disco; no stdio, as
-  credenciais do pacote (`credentials.json`) são segredo — nunca imprimir,
-  logar ou comitar
-- Config do OpenCode escrita à mão quando o CLI resolve — usar
-  `opencode mcp add`, não editar `mcp.servers` manualmente
+- Application code
+- `mcp` entries of other servers (azure-devops, playwright, figma,
+  postgres, sqlite, codebase-memory-mcp) — adds/adjusts ONLY the
+  `hostinger` block
+- **NO file containing token/credential** — writing
+  `HOSTINGER_API_TOKEN` or OAuth credentials into opencode.json(c), .env,
+  docs, scripts, git is forbidden. In remote mode there is no token on disk; in stdio,
+  the package credentials (`credentials.json`) are a secret — never print,
+  log or commit them
+- OpenCode config written by hand when the CLI can do it — use
+  `opencode mcp add`, do not edit `mcp.servers` manually
 
-## 1. Pré-requisitos
+## 1. Prerequisites
 
-- **OpenCode V2** (CLI `opencode mcp` disponível)
-- **Conta Hostinger** com acesso à API (o login OAuth é feito no browser)
-- **Rede** para `https://mcp.hostinger.com` e para o fluxo OAuth
-- **Reinício do OpenCode** após instalar o server — config não é
+- **OpenCode V2** (`opencode mcp` CLI available)
+- **Hostinger account** with API access (the OAuth login happens in the browser)
+- **Network** access to `https://mcp.hostinger.com` and to the OAuth flow
+- **OpenCode restart** after installing the server — the config is not
   hot-reloaded
 
-## 2. Verificar estado atual (idempotência)
+## 2. Check current state (idempotency)
 
 ```powershell
 opencode mcp list
 ```
 
-Interprete o estado:
+Interpret the state:
 
-| Estado | Ação |
+| State | Action |
 |--------|------|
-| `hostinger` não aparece | Instalar (Passo 3) |
-| `⚠ hostinger  needs authentication` | Server instalado — pular para o Passo 4 (sign-in) |
-| `✓ hostinger  connected` | Tudo pronto — rodar só o smoke test (Passo 5) para confirmar |
+| `hostinger` does not appear | Install (Step 3) |
+| `⚠ hostinger  needs authentication` | Server installed — skip to Step 4 (sign-in) |
+| `✓ hostinger  connected` | All set — run only the smoke test (Step 5) to confirm |
 
-Checagem de duplicidade (V2 vs legado V1 no mesmo arquivo): se existir
-`mcp.servers.hostinger` **E** `mcp.hostinger` no
-`~/.config/opencode/opencode.jsonc`, manter UMA só (preferir a V2 do CLI) —
-server duplicado deixa o estado ambíguo no `/mcps`.
+Duplication check (V2 vs legacy V1 in the same file): if both
+`mcp.servers.hostinger` **AND** `mcp.hostinger` exist in
+`~/.config/opencode/opencode.jsonc`, keep only ONE (prefer the CLI's V2) —
+a duplicated server leaves the state ambiguous in `/mcps`.
 
-## 3. Instalar o server (global — padrão)
+## 3. Install the server (global — default)
 
 ```powershell
 opencode mcp add hostinger --global --url https://mcp.hostinger.com
 ```
 
-- Grava `mcp.servers.hostinger` no opencode.jsonc global (formato V2) e
-  coexiste com entradas legadas V1 flat sem conflito.
-- Timeout no add → verificar conectividade com `https://mcp.hostinger.com`
-  antes de insistir.
-- Escopo project-local (mesmo comando sem `--global`, na raiz do projeto)
-  só se o operador pedir explicitamente.
+- Writes `mcp.servers.hostinger` into the global opencode.jsonc (V2 format) and
+  coexists with legacy flat V1 entries without conflict.
+- Timeout on add → check connectivity to `https://mcp.hostinger.com`
+  before retrying.
+- Project-local scope (same command without `--global`, at the project root)
+  only if the operator explicitly asks for it.
 
-## 4. Autenticação OAuth (sem token — nunca no chat)
+## 4. OAuth authentication (no token — never in the chat)
 
-1. **Confirme o estado esperado pós-add**: `opencode mcp list` mostra
-   `⚠ hostinger  needs authentication` — normal, não é erro.
-2. **Sign-in pelo TUI (interativo, na sessão do operador):**
-   `/mcps` → selecionar `hostinger` → autorizar no browser (login
-   Hostinger).
-3. **Estado final esperado**: `✓ hostinger  connected` no `/mcps` e no
+1. **Confirm the expected post-add state**: `opencode mcp list` shows
+   `⚠ hostinger  needs authentication` — normal, not an error.
+2. **Sign-in via the TUI (interactive, in the operator's session):**
+   `/mcps` → select `hostinger` → authorize in the browser (Hostinger
+   login).
+3. **Expected final state**: `✓ hostinger  connected` in `/mcps` and in
    `opencode mcp list`.
 
-> ⚠️ **NUNCA rodar `opencode mcp auth hostinger` via shell tool** — o link
-> de autorização pode ficar oculto em output de background process e o fluxo
-> OAuth não completa. Sempre instruir o `/mcps` interativo do TUI.
+> ⚠️ **NEVER run `opencode mcp auth hostinger` via the shell tool** — the
+> authorization link may stay hidden in background process output and the
+> OAuth flow does not complete. Always instruct the interactive TUI `/mcps`.
 
-- Tokens ficam fora da config: o OpenCode armazena as credenciais e faz
-  refresh automático via PKCE. Zero segredo em disco gerenciado pelo usuário.
-- Refazer login/trocar de conta: `opencode mcp logout hostinger` e repetir o
-  sign-in pelo `/mcps`.
+- Tokens stay outside the config: OpenCode stores the credentials and
+  refreshes them automatically via PKCE. Zero user-managed secrets on disk.
+- Re-login / account switch: `opencode mcp logout hostinger` and repeat the
+  sign-in via `/mcps`.
 
-## 5. Smoke test (validação final)
+## 5. Smoke test (final validation)
 
-Após **reiniciar o OpenCode** (tools `hostinger_*` no catálogo da sessão),
-duas etapas — só reportar sucesso com as DUAS OK:
+After **restarting OpenCode** (`hostinger_*` tools in the session catalog),
+two steps — only report success with BOTH OK:
 
-1. `search` encontra a operação canônica (retorna o `inputSchema`
-   autoritativo):
+1. `search` finds the canonical operation (returns the authoritative
+   `inputSchema`):
 
    ```json
    { "query": "list subscriptions billing" }
    ```
 
-   Esperado: retorna `billing_subscriptions_list` com `readOnly: true`.
+   Expected: returns `billing_subscriptions_list` with `readOnly: true`.
 
-2. `execute` roda a operação read-only:
+2. `execute` runs the read-only operation:
 
    ```json
    { "operation": "billing_subscriptions_list" }
    ```
 
-   Esperado: JSON com a lista de assinaturas da conta Hostinger.
+   Expected: JSON with the Hostinger account's subscription list.
 
-Nunca usar operação de escrita (create/delete) no smoke test.
+Never use a write operation (create/delete) in the smoke test.
 
-## 6. Relatar estado final
+## 6. Report final state
 
-Checklist de fechamento do wizard:
+Wizard closing checklist:
 
-- [ ] `mcp.servers.hostinger` no opencode.jsonc global — demais servers intactos
-- [ ] Sem duplicidade V1/V2 do server `hostinger`
+- [ ] `mcp.servers.hostinger` in the global opencode.jsonc — other servers intact
+- [ ] No V1/V2 duplication of the `hostinger` server
 - [ ] `✓ hostinger  connected` (OAuth via /mcps)
-- [ ] Smoke test OK (search → execute em `billing_subscriptions_list`)
-- [ ] **Reinício do OpenCode pendente?** — config não é hot-reloaded
-- [ ] (Opcional) seção `<!-- hostinger-mcp -->` no AGENTS.md do projeto que
-      consome operações Hostinger, listando as 3 tools
+- [ ] Smoke test OK (search → execute on `billing_subscriptions_list`)
+- [ ] **OpenCode restart pending?** — the config is not hot-reloaded
+- [ ] (Optional) `<!-- hostinger-mcp -->` section in the AGENTS.md of the project that
+      consumes Hostinger operations, listing the 3 tools
 
-## Ferramentas disponíveis
+## Available tools
 
-| Ferramenta | Uso | Exemplo |
+| Tool | Use | Example |
 |------------|-----|---------|
-| `search` | Encontra operação por keyword; o `inputSchema` retornado é AUTORITATIVO — as shapes vêm daqui, nunca de memória | `{ query: "list vps" }` |
-| `execute` | Roda 1 operação (params flat: path, query, body) | `{ operation: "billing_subscriptions_list" }` |
-| `multi-execute` | Até 20 operações em cadeia, para na 1ª falha; `$steps.<i>.<path>` encadeia saída → entrada | criar VPS → referenciar o id no passo seguinte |
+| `search` | Finds an operation by keyword; the returned `inputSchema` is AUTHORITATIVE — shapes come from it, never from memory | `{ query: "list vps" }` |
+| `execute` | Runs 1 operation (flat params: path, query, body) | `{ operation: "billing_subscriptions_list" }` |
+| `multi-execute` | Up to 20 operations in a chain, stops at the 1st failure; `$steps.<i>.<path>` chains output → input | create VPS → reference the id in the next step |
 
-Grupos da API (~410 operações em 13): `vps`, `hosting`, `domains`, `dns`,
+API groups (~410 operations in 13): `vps`, `hosting`, `domains`, `dns`,
 `billing`, `mail`, `wordpress`, `agency-hosting`, `ecommerce`,
 `horizons`, `reach`, `agent-readiness`, `oss`.
 
-Padrão de uso: `search` → ler `inputSchema` → `execute`/`multi-execute`.
-Operação assíncrona (ex.: criar VPS) retorna "queued" — pollar a operação de
-leitura correspondente com backoff; NUNCA reenviar a escrita.
+Usage pattern: `search` → read the `inputSchema` → `execute`/`multi-execute`.
+An async operation (e.g. create VPS) returns "queued" — poll the corresponding
+read operation with backoff; NEVER resend the write.
 
 ## Troubleshooting
 
-| Erro | Causa | Solução |
+| Error | Cause | Solution |
 |------|-------|---------|
-| `needs authentication` persistente | Fluxo OAuth não completado | Refazer sign-in via `/mcps`; se falhar, `opencode mcp logout hostinger` e logar de novo |
-| Server duplicado/ambíguo no /mcps | Entrada V2 (`mcp.servers.hostinger`) E V1 flat (`mcp.hostinger`) no mesmo arquivo | Manter UMA só (preferir a V2) |
-| Timeout no `mcp add` | Sem rota para o server | Verificar conectividade com `https://mcp.hostinger.com` (proxy corporativo → `HTTPS_PROXY`) |
-| Tools `hostinger_*` não aparecem | Sem reinício do OpenCode ou server desabilitado | Reiniciar o OpenCode; conferir `mcp.servers.hostinger` |
-| 401/403 no `execute` | Sessão OAuth expirada ou conta sem permissão à operação | `opencode mcp logout hostinger` + sign-in; conferir plano/permissões na conta |
-| `multi-execute` para no meio | Falha do passo N (cadeia para na 1ª falha) | Ler o erro do passo N; corrigir params e recomeçar a cadeia — passos já concluídos NÃO são reenviados |
+| Persistent `needs authentication` | OAuth flow not completed | Redo sign-in via `/mcps`; if it fails, `opencode mcp logout hostinger` and log in again |
+| Duplicate/ambiguous server in /mcps | V2 entry (`mcp.servers.hostinger`) AND flat V1 (`mcp.hostinger`) in the same file | Keep only ONE (prefer V2) |
+| Timeout on `mcp add` | No route to the server | Check connectivity to `https://mcp.hostinger.com` (corporate proxy → `HTTPS_PROXY`) |
+| `hostinger_*` tools do not appear | No OpenCode restart or server disabled | Restart OpenCode; check `mcp.servers.hostinger` |
+| 401/403 on `execute` | OAuth session expired or account lacks permission for the operation | `opencode mcp logout hostinger` + sign-in; check plan/permissions on the account |
+| `multi-execute` stops midway | Step N failed (chain stops at the 1st failure) | Read step N's error; fix the params and restart the chain — already completed steps are NOT resent |
 
-## Modo de erro
+## Error mode
 
-- **OAuth não completa (browser falha): ABORTAR e reportar** — nunca pedir
-  para o operador COLAR token no chat com workaround; orientar logout +
-  novo sign-in.
-- **Operador tenta colar token no chat/arquivo: recusar e orientar** — no
-  modo remoto não existe token a colar; o modo `HOSTINGER_API_TOKEN` só
-  existe no stdio (caso de borda) e memmo là o valor nunca passa pelo chat.
-- **Server `hostinger` já existente:** idempotente — apenas validar estado
-  (autenticação + smoke test); nunca duplicar a entrada.
-- **opencode.jsonc corrompido (JSON inválido): abortar e reportar** — nunca
-  reescrever o config por conta própria; pedir correiçao ao operador.
-- Falha no smoke test: seguir a tabela de Troubleshooting; se persistir,
-  reportar o erro exato (mensagem da tool).
+- **OAuth does not complete (browser fails): ABORT and report** — never ask
+  the operator to PASTE a token in the chat as a workaround; guide logout +
+  new sign-in.
+- **Operator tries to paste a token into chat/file: refuse and guide** — in
+  remote mode there is no token to paste; the `HOSTINGER_API_TOKEN` mode only
+  exists in stdio (edge case) and likewise the value never passes through the chat.
+- **`hostinger` server already existing:** idempotent — just validate the
+  state (authentication + smoke test); never duplicate the entry.
+- **Corrupted opencode.jsonc (invalid JSON): abort and report** — never
+  rewrite the config on your own; ask the operator to fix it.
+- Smoke test failure: follow the Troubleshooting table; if it persists,
+  report the exact error (tool message).
 
-## Casos de borda
+## Edge cases
 
-- **stdio local `@hostinger/mcp` (não padrão):** pacote npm oficial com
-  binários por categoria (`hostinger-vps-mcp`, `hostinger-dns-mcp`,
-  `hostinger-domains-mcp`, ... ou unificado `hostinger-api-mcp`). Exige
-  **Node.js ≥ 24**. Auth: OAuth PKCE do próprio pacote no 1ª tool call
-  (credenciais em `%APPDATA%\\hostinger-mcp\\credentials.json` no Windows)
-  ou env var `HOSTINGER_API_TOKEN` (bypassa OAuth). Só recomendar se o
-  operador precisar de ferramentas por categoria isoladas ou ambiente sem
-  OAuth no browser.
-- **Escopo projeto:** mesmo comando sem `--global` na raiz do projeto;
-  documentar as tools no AGENTS.md do projeto (segção
+- **Local stdio `@hostinger/mcp` (not default):** official npm package with
+  per-category binaries (`hostinger-vps-mcp`, `hostinger-dns-mcp`,
+  `hostinger-domains-mcp`, ... or the unified `hostinger-api-mcp`). Requires
+  **Node.js ≥ 24**. Auth: the package's own OAuth PKCE on the 1st tool call
+  (credentials in `%APPDATA%\\hostinger-mcp\\credentials.json` on Windows)
+  or `HOSTINGER_API_TOKEN` env var (bypasses OAuth). Only recommend it if the
+  operator needs isolated per-category tools or an environment without
+  browser OAuth.
+- **Project scope:** same command without `--global` at the project root;
+  document the tools in the project's AGENTS.md (section
   `<!-- hostinger-mcp -->`).
-- **Troca de conta Hostinger:** `opencode mcp logout hostinger` + novo
-  sign-in — não criar segunda entrada MCP.
-- **Proxy corporativo:** o transporte remoto respeita `HTTPS_PROXY`;
-  configurar env var de usuário se a rede exigir.
-- **CI/automação sem browser:** fora de escopo deste wizard (OAuth precisa
-  de browser) — avaliar o modo stdio com `HOSTINGER_API_TOKEN` como secret
-  do runner, nunca em arquivo versionado.
+- **Hostinger account switch:** `opencode mcp logout hostinger` + new
+  sign-in — do not create a second MCP entry.
+- **Corporate proxy:** the remote transport respects `HTTPS_PROXY`;
+  set the user env var if the network requires it.
+- **CI/automation without a browser:** out of scope for this wizard (OAuth needs
+  a browser) — evaluate the stdio mode with `HOSTINGER_API_TOKEN` as a runner
+  secret, never in a versioned file.
 
-## Formato de commit sugerido
+## Suggested commit format
 
 `feat(skills): add gm-mcp-hostinger-setup (MCP Hostinger remote OAuth)`

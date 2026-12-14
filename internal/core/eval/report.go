@@ -14,6 +14,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // EvalReportRetention — retenção: mantém os N relatórios mais recentes
@@ -43,24 +45,24 @@ func SkillFixture(fixtureDir string) (string, string) {
 // SkillFixture/SplitFixtureID pelos callers.
 func WriteReport(skill, fixture, workspace string, res *FixtureResult, reportsDir string) (string, error) {
 	if res == nil {
-		return "", fmt.Errorf("resultado da fixture ausente")
+		return "", fmt.Errorf("%s", i18n.T("eval.report_nil_result"))
 	}
 	dir := reportsDir
 	if dir == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			return "", fmt.Errorf("sem UserHomeDir e reportsDir vazio: %w", err)
+			return "", fmt.Errorf(i18n.T("eval.report_no_homedir"), err)
 		}
 		dir = ReportDirDefault(home)
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return "", fmt.Errorf("não criou o diretório de relatórios: %w", err)
+		return "", fmt.Errorf(i18n.T("eval.report_mkdir_failed"), err)
 	}
 	when := time.Now().UTC()
 	name := fmt.Sprintf("eval-%s-%s-%s.md", skill, fixture, when.Format("20060102-150405"))
 	path := filepath.Join(dir, name)
 	if err := os.WriteFile(path, []byte(renderReport(skill, fixture, workspace, res, when)), 0o644); err != nil {
-		return "", fmt.Errorf("não gravou o relatório: %w", err)
+		return "", fmt.Errorf(i18n.T("eval.report_write_failed"), err)
 	}
 	_ = pruneReports(dir, EvalReportRetention) // best-effort
 	return path, nil
@@ -68,18 +70,25 @@ func WriteReport(skill, fixture, workspace string, res *FixtureResult, reportsDi
 
 // renderReport — markdown humano: título, data UTC RFC3339, fixture,
 // workspace, status e tabela de checks (check/type/severity/status/detail).
+// PARSE-SENSITIVE (EVAL_REPORT é gravado e relido): o título
+// "# Eval Report —" fica inline como MARCADOR CANÔNICO — idêntico em todo
+// locale (assertado por testes do CLI fora deste pacote); "- fixture:",
+// "- workspace:", "- status:" e "- skipped:" já são tokens idênticos em EN.
+// O nome do ARQUIVO (regex de parse) não é texto user-facing — nunca
+// traduzido. O resto são rótulos/prosa livre (data/resumo/cabeçalho da
+// tabela) via catálogo i18n.
 func renderReport(skill, fixture, workspace string, res *FixtureResult, when time.Time) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Eval Report — %s/%s\n\n", skill, fixture)
-	fmt.Fprintf(&b, "- data (UTC): %s\n", when.Format(time.RFC3339))
+	fmt.Fprintf(&b, i18n.T("eval.report_date"), when.Format(time.RFC3339))
 	fmt.Fprintf(&b, "- fixture: %s/%s\n", skill, fixture)
 	fmt.Fprintf(&b, "- workspace: %s\n", workspace)
 	fmt.Fprintf(&b, "- status: %s\n", strings.ToUpper(res.Status))
 	if res.Status == StatusSkipped && res.SkippedRsn != "" {
 		fmt.Fprintf(&b, "- skipped: %s\n", res.SkippedRsn)
 	}
-	fmt.Fprintf(&b, "- resumo: %d PASS, %d FAIL, %d WARN, %d SKIPPED\n\n", res.Passed, res.Failed, res.Warned, res.Skipped)
-	b.WriteString("| Check | Tipo | Severidade | Status | Detalhe |\n|---|---|---|---|---|\n")
+	fmt.Fprintf(&b, i18n.T("eval.report_summary"), res.Passed, res.Failed, res.Warned, res.Skipped)
+	b.WriteString(i18n.T("eval.report_table_header"))
 	for _, c := range res.Checks {
 		fmt.Fprintf(&b, "| %s | %s | %s | %s | %s |\n",
 			mdCell(c.Check), mdCell(c.Type), mdCell(c.Severity), mdCell(c.Status), mdCell(c.Detail))
@@ -164,7 +173,7 @@ func ListReports(dir string) ([]ReportEntry, error) {
 		if os.IsNotExist(err) {
 			return []ReportEntry{}, nil
 		}
-		return nil, fmt.Errorf("não listou o diretório de relatórios: %w", err)
+		return nil, fmt.Errorf(i18n.T("eval.report_list_failed"), err)
 	}
 	out := []ReportEntry{}
 	for _, e := range entries {

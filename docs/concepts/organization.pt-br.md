@@ -20,7 +20,7 @@ modelo, o `.gitignore` é da raiz da org (o `init --org` o cria), a zona do
 kit (`.golmet/`) é da raiz — compartilhada — e o produto nasce enxuto, sem
 zona própria e sem `.gitignore` próprio: o versionamento da org já cobre.
 
-O outro modelo, `produtos-repo`, é o clássico do FORMAT (DR-008): cada
+O outro modelo, `produtos-repo`, é o clássico do METHODOLOGY (DR-008): cada
 produto é um repositório próprio, com a sua `.golmet/` versionada (o kit do
 repo DELE, que a equipe do produto herda ao clonar) e o `.gitignore` de
 cada um. Containers criados antes do campo existir são tratados como

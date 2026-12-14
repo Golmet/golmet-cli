@@ -1,0 +1,17 @@
+# catálogo do domínio jev - populado pelo batch i18n do jev (G2e2)
+# os critérios do payload wire do smoke ("runtime acessivel"/"runtime
+# inacessivel") permanecem pt por design: são conteúdo de payload da API,
+# não saída user-facing
+jev.key_missing: "TYPESAFE_API_KEY ausente — classificação offline (degradação heurística declarada)"
+jev.questions_invalid: "critérios questions não são JSON válido — verifique o formato TypeSafe"
+jev.payload_invalid: "payload ilegível: %s"
+jev.endpoint_invalid: "endpoint inválido: %s"
+jev.runtime_unavailable: "runtime Jev indisponível: %s"
+jev.runtime_status: "runtime Jev respondeu %d — verifique a key/endpoint"
+jev.response_unreadable: "resposta ilegível do runtime Jev: %s"
+jev.smoke_key_missing: "TYPESAFE_API_KEY ausente"
+jev.smoke_not_fired: "smoke não disparado (%s)"
+jev.smoke_unavailable: "smoke indisponível (rede?) — key presente"
+jev.smoke_rejected: "smoke respondeu %d — key rejeitada"
+jev.smoke_ok: "smoke respondeu %d — runtime Jev operacional"
+jev.smoke_check_endpoint: "smoke respondeu %d — verifique o endpoint"

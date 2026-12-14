@@ -1,334 +1,333 @@
 ---
 name: gm-perf-auditor
 description: >-
-   Auditoria de performance (read-only, pós-hoc) do runtime do engine — latência por turno, user→resposta, context bloat e p50/p95/max por dia/agente/modelo a partir do SQLite local (v2 via node:sqlite, Node >= 22.5; fallback v1 via CLI). Thresholds warning/crítico; roll-up heurístico por feature (IMP-099 — aproximado, não mapeadas nunca atribuídas). Capacidade db-introspect FULL-only (fallback N/A declarado). Gera quality/PERF_REPORT e hand-off ao gm-metrics-collector.
+   Performance audit (read-only, post-hoc) of the engine runtime — per-turn latency, user→response, context bloat and p50/p95/max per day/agent/model from the local SQLite (v2 via node:sqlite, Node >= 22.5; fallback v1 via CLI). warning/critical thresholds; heuristic roll-up per feature (IMP-099 — approximate, unmapped ones never attributed). db-introspect capability FULL-only (declared N/A fallback). Generates quality/PERF_REPORT and hand-off to gm-metrics-collector.
 requires: [file, write, shell, ask, skill]
 degrades: [edit, glob, webfetch]
 ---
 
-# gm-perf-auditor — Auditor de Performance do Runtime do Engine
 
-**Capacidade `db-introspect` (FULL-only):** a leitura do banco SQLite do
-runtime exige a capacidade `db-introspect` — engines sem ela (ou sem shell
-com acesso ao arquivo do banco) carregam a metodologia, mas a coleta
-reporta `db-introspect: não disponível` e o relatório sai "sem dados" com
-veredito `N/A` — cláusula de fallback padrão (IMP-080), nunca números
-inventados.
+# gm-perf-auditor — Engine Runtime Performance Auditor
 
-Auditoria pós-hoc, read-only, da latência de resposta do engine na
-interação com a IA. Lê o SQLite local do runtime e detecta gaps de
-performance causados por excesso de contexto (context bloat) ou outras
-causas.
+**`db-introspect` capability (FULL-only):** reading the runtime's SQLite
+database requires the `db-introspect` capability — engines without it (or without
+shell access to the database file) load the methodology, but collection
+reports `db-introspect: not available` and the report comes out "no data" with
+verdict `N/A` — standard fallback clause (IMP-080), never invented numbers.
 
-**Decisão de escopo:** somente skill auditora — **não** existe plugin de
-telemetria em tempo real (decisão do usuário) e a skill **nunca** escreve
-no banco do runtime.
+Post-hoc, read-only audit of the engine's response latency in
+AI interaction. Reads the runtime's local SQLite and detects performance gaps
+caused by context overload (context bloat) or other causes.
 
-## Diferenciação
+**Scope decision:** auditor skill only — **no** real-time
+telemetry plugin exists (user decision) and the skill **never** writes
+to the runtime database.
 
-| Skill | Escopo | Momento |
-|-------|--------|---------|
-| `gm-perf-auditor` | Latência do runtime (turn_ms, tok_in, context bloat) | Ao suspeitar de lentidão/gap de performance |
-| `gm-metrics-collector` | Métricas de projeto (cobertura, issues, quality gate) | Pós-retrospectiva |
-| `gm-drift-detector` | Degradação temporal da qualidade dos artefatos | Antes de entregas |
-| `gm-agent-health-monitor` | Conformidade de agents/skills (front matter, permissões) | Health check do workflow |
-| Kit golmet `progress` | Progresso do pipeline (cobertura de RNs, fase) | Reunião de status |
+## Differentiation
 
-## Fonte de dados
+| Skill | Scope | Timing |
+|-------|-------|--------|
+| `gm-perf-auditor` | Runtime latency (turn_ms, tok_in, context bloat) | When suspecting slowness/performance gap |
+| `gm-metrics-collector` | Project metrics (coverage, issues, quality gate) | Post-retrospective |
+| `gm-drift-detector` | Temporal degradation of artifact quality | Before deliveries |
+| `gm-agent-health-monitor` | Conformance of agents/skills (front matter, permissions) | Workflow health check |
+| golmet kit `progress` | Pipeline progress (RN coverage, phase) | Status meeting |
 
-**Engine v2 (padrão — IMP-104):**
+## Data source
 
-- Banco SQLite do runtime (diretório de dados do engine) — schema v2 com
-  as tabelas `session_v2` (id, directory, title, agent, model,
-  tokens_input/output, time_created, time_updated) e `session_message`
-  (session_id, type `user`/`assistant`, time_created, `data` JSON com
+**Engine v2 (default — IMP-104):**
+
+- Runtime SQLite database (engine data directory) — v2 schema with
+  the tables `session_v2` (id, directory, title, agent, model,
+  tokens_input/output, time_created, time_updated) and `session_message`
+  (session_id, type `user`/`assistant`, time_created, `data` JSON with
   `$.time.created`, `$.time.completed`, `$.tokens.input`,
   `$.tokens.output`, `$.agent`, `$.model`).
-- **Acesso exclusivamente leitura** via `node:sqlite` (`DatabaseSync` com
-  `{ readOnly: true }`) — script oficial
-  `scripts/get-perf-metrics-v2.mjs`. Requer **Node ≥ 22.5**
+- **Read-only access** via `node:sqlite` (`DatabaseSync` with
+  `{ readOnly: true }`) — official script
+  `scripts/get-perf-metrics-v2.mjs`. Requires **Node ≥ 22.5**
   (`node --version`).
-- O CLI embutido do engine foi **removido no v2.0.26** (breaking
-  change — evidência: `ERROR Unrecognized flag: --format`). Nunca usá-lo
-  no v2.
+- The engine's embedded CLI was **removed in v2.0.26** (breaking
+  change — evidence: `ERROR Unrecognized flag: --format`). Never use it
+  on v2.
 
-**Engine v1 (fallback — detectar com `opencode --version` ou equivalente):**
+**Engine v1 (fallback — detect with `opencode --version` or equivalent):**
 
-- Mesmo banco, schema v1: tabela `message` (`session_id`, `time_created`,
-  `data` com `$.role`, `$.time.created`, `$.time.completed`,
+- Same database, v1 schema: table `message` (`session_id`, `time_created`,
+  `data` with `$.role`, `$.time.created`, `$.time.completed`,
   `$.tokens.input`, `$.tokens.output`, `$.modelID`) + `session` (agent).
-- Acesso via CLI embutido do v1 (`"<SELECT>" --format json`;
-  `sqlite3` externo NÃO está instalado — nunca usá-lo), script
+- Access via the v1 embedded CLI (`"<SELECT>" --format json`;
+  external `sqlite3` is NOT installed — never use it), script
   `scripts/get-perf-metrics.ps1`.
 
-**Detecção de schema:** a presença da tabela `session_v2` indica banco v2;
-`message` sem `session_v2` indica v1. O script v2 detecta via
-`sqlite_master` e sai com exit 2 orientando o fallback.
+**Schema detection:** the presence of the `session_v2` table indicates a v2 database;
+`message` without `session_v2` indicates v1. The v2 script detects it via
+`sqlite_master` and exits with code 2 pointing to the fallback.
 
-**Fatos verificados nesta máquina:**
+**Facts verified on this machine:**
 
-- TTFT indisponível nos dois schemas (`time.first` null no v1; o v2 não
-  expõe) — não usar.
-- `session.agent`/`session_v2.agent` é **mutável** em sessão ativa — usar
-  `data.agent` da mensagem quando presente (o script v2 faz isso).
-- Turno em andamento tem `time.completed` null (filtrar).
-- `turn_ms` é wall-clock: inclui tools, subagentes, `question` humano e
-  **suspenção de máquina** (evidência: turnos de 12 h com tok_in 0).
-- Fonte secundária opcional: comando de stats do engine com `--days N`
-  (tokens/custo — só contexto qualitativo do relatório).
+- TTFT unavailable in both schemas (`time.first` null on v1; v2 does not
+  expose it) — do not use.
+- `session.agent`/`session_v2.agent` is **mutable** in an active session — use
+  the message's `data.agent` when present (the v2 script does this).
+- A turn in progress has `time.completed` null (filter it out).
+- `turn_ms` is wall-clock: it includes tools, subagents, human `question` and
+  **machine suspension** (evidence: 12 h turns with tok_in 0).
+- Optional secondary source: engine stats command with `--days N`
+  (tokens/cost — qualitative report context only).
 
-## Resolução de caminhos (IMP-049)
+## Path resolution (IMP-049)
 
-O PERF_REPORT é telemetria do **domínio do workflow** (não é documentação
-de produto nem acúmulo — nunca escrever no `accumulation/` do pack ativo nem
-em repos de produto):
+The PERF_REPORT is **workflow domain** telemetry (not product
+documentation nor accumulation — never write to the active pack's
+`accumulation/` nor to product repos):
 
-- Destino fixo: `quality/PERF_REPORT_<yyyy-MM-dd-hh:mm>.md` no diretório de
-  config do engine (ao lado de `WORKFLOW_IMPROVEMENTS.md`)
-- **Exceção sandbox de eval:** quando o runner fornece module root, escrever
-  em `<sandbox>/quality/` para verificação determinística.
+- Fixed destination: `quality/PERF_REPORT_<yyyy-MM-dd-hh:mm>.md` in the
+  engine config directory (next to `WORKFLOW_IMPROVEMENTS.md`)
+- **Eval sandbox exception:** when the runner provides a module root, write to
+  `<sandbox>/quality/` for deterministic verification.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- Banco SQLite do runtime (read-only — v2 via `node:sqlite`, v1 via CLI; capacidade `db-introspect` FULL-only)
-- `gm-metrics-collector` — contrato do schema do METRICS.md do acúmulo
-- `accumulation/metrics/METRICS.md` do pack ativo (IMP-061/IMP-111;
-  se existir — alvo do hand-off de append)
+- Runtime SQLite database (read-only — v2 via `node:sqlite`, v1 via CLI; `db-introspect` capability FULL-only)
+- `gm-metrics-collector` — accumulation METRICS.md schema contract
+- Active pack `accumulation/metrics/METRICS.md` (IMP-061/IMP-111;
+  if it exists — append hand-off target)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `quality/PERF_REPORT_<timestamp>.md` no config do engine (IMP-049)
-- Bloco `## Performance do Runtime` destinado ao
-  `accumulation/metrics/METRICS.md` do pack ativo — **entregue via hand-off ao
+- `quality/PERF_REPORT_<timestamp>.md` in the engine config (IMP-049)
+- `## Runtime Performance` block intended for the
+  active pack's `accumulation/metrics/METRICS.md` — **delivered via hand-off to
   `gm-metrics-collector`**
-  (a escrita do METRICS.md é do coletor; ver §Hand-off)
+  (writing METRICS.md is the collector's job; see §Hand-off)
 
-## Nunca edita
+## Never edits
 
-- O banco do runtime — **nunca** (sem INSERT/UPDATE/DELETE; o script v2 abre o
-  banco com `readOnly: true`, o v1 só faz SELECT via CLI)
-- Logs do engine
-- `accumulation/metrics/METRICS.md` diretamente (o append é responsabilidade do
-  `gm-metrics-collector`)
-- Artefatos de módulo (REQUIREMENTS, DATA_MODEL, TRACEABILITY, etc.)
-- Skills, agents e config do engine
+- The runtime database — **never** (no INSERT/UPDATE/DELETE; the v2 script opens the
+  database with `readOnly: true`, v1 only does SELECT via the CLI)
+- Engine logs
+- `accumulation/metrics/METRICS.md` directly (the append is
+  `gm-metrics-collector`'s responsibility)
+- Module artifacts (REQUIREMENTS, DATA_MODEL, TRACEABILITY, etc.)
+- Skills, agents and engine config
 
 ## Tools
 
-- `shell` + capacidade `db-introspect` (FULL-only) — executa o coletor via Node (v2):
+- `shell` + `db-introspect` capability (FULL-only) — runs the collector via Node (v2):
   `node <skill>/scripts/get-perf-metrics-v2.mjs --days <N> --out-file <temp>/perf-metrics-v2.json`;
-  fallback v1: `powershell -File <skill>/scripts/get-perf-metrics.ps1 -Days <N>`
-- `file` — `gm-metrics-collector` (contrato), `accumulation/metrics/METRICS.md` do pack ativo
-- `write` — gerar `quality/PERF_REPORT_<timestamp>.md`
-- `skill` — invocar `gm-metrics-collector` para o hand-off
-- `ask` — confirmar hand-off
+  v1 fallback: `powershell -File <skill>/scripts/get-perf-metrics.ps1 -Days <N>`
+- `file` — `gm-metrics-collector` (contract), active pack `accumulation/metrics/METRICS.md`
+- `write` — generate `quality/PERF_REPORT_<timestamp>.md`
+- `skill` — invoke `gm-metrics-collector` for the hand-off
+- `ask` — confirm the hand-off
 
-## Modo de erro
+## Error mode
 
-`warn` — falhas (banco indisponível, script com erro) não bloqueiam o
-pipeline: a skill reporta o motivo com mensagem acionável e encerra sem
-gerar relatório incompleto. Janela sem dados gera relatório marcado
-"sem dados" com veredito `N/A`. Nunca interrompe a sessão. Exit 2 do
-script v2 = banco schema v1 → reexecutar com o fallback `.ps1`.
+`warn` — failures (database unavailable, script error) do not block the
+pipeline: the skill reports the reason with an actionable message and exits
+without generating an incomplete report. A window without data produces a report marked
+"no data" with verdict `N/A`. Never interrupts the session. Script v2
+exit 2 = v1 schema database → rerun with the `.ps1` fallback.
 
-## Thresholds (defaults — ajustáveis na invocação)
+## Thresholds (defaults — adjustable at invocation)
 
-| Métrica | ⚠️ Warning | ❌ Crítico |
-|---------|-----------|-----------|
-| p95 turn_ms (janela/dia) | > 30.000 ms (30 s) | > 120.000 ms (120 s) |
-| Sessão context bloat | razão tok_in final/inicial > 3× **E** p95 2ª metade > 2× p95 1ª metade | idem + p95 da sessão > 120 s |
-| Sessão contexto runaway (IMP-042) | qualquer turno com tok_in > 200.000 (`--runaway-tok-in`, ajustável) | idem + tok_in > 500.000 em 2+ turnos |
-| Latência de interação p95 (user→1ª resposta) | > 30.000 ms | > 120.000 ms |
+| Metric | ⚠️ Warning | ❌ Critical |
+|--------|-----------|------------|
+| p95 turn_ms (window/day) | > 30,000 ms (30 s) | > 120,000 ms (120 s) |
+| Session context bloat | final/initial tok_in ratio > 3× **AND** 2nd-half p95 > 2× 1st-half p95 | same + session p95 > 120 s |
+| Session runaway context (IMP-042) | any turn with tok_in > 200,000 (`--runaway-tok-in`, adjustable) | same + tok_in > 500,000 in 2+ turns |
+| Interaction latency p95 (user→1st response) | > 30,000 ms | > 120,000 ms |
 
-**Percentis:** nearest-rank — índice = `ceiling(p/100 × N)` sobre o vetor
-ordenado ascendente (1-based). SQLite não tem `percentile()`: o cálculo é
-sempre feito no script (v2 em JS, v1 em PS1 — determinístico, sem aliases
-nativos).
+**Percentiles:** nearest-rank — index = `ceiling(p/100 × N)` over the vector
+sorted ascending (1-based). SQLite has no `percentile()`: the calculation is
+always done in the script (v2 in JS, v1 in PS1 — deterministic, no native
+aliases).
 
-## Formato de commit
+## Commit format
 
 ```
-docs(quality): perf audit <timestamp> — p95 <X>s (<veredito>)
+docs(quality): perf audit <timestamp> — p95 <X>s (<verdict>)
 ```
 
-## Algoritmo
+## Algorithm
 
-### Passo 1 — Destino do relatório
+### Step 1 — Report destination
 
-Fixo: `quality/PERF_REPORT_<timestamp>.md` no config do engine (IMP-049 —
-domínio do workflow; **não** há descoberta de módulo nem pergunta — a
-telemetria do runtime não é artefato de produto). Em sandbox de eval,
-usar `<sandbox>/quality/`.
+Fixed: `quality/PERF_REPORT_<timestamp>.md` in the engine config (IMP-049 —
+workflow domain; **no** module discovery and no question — runtime
+telemetry is not a product artifact). In an eval sandbox, use
+`<sandbox>/quality/`.
 
-### Passo 2 — Resolver a janela
+### Step 2 — Resolve the window
 
-Parâmetro `--days` (default **7**). O cutoff (epoch ms = agora − N dias)
-é calculado dentro do script (`Date.now() − days × 86400000`).
+Parameter `--days` (default **7**). The cutoff (epoch ms = now − N days)
+is computed inside the script (`Date.now() − days × 86400000`).
 
-### Passo 3 — Coletar métricas (script auxiliar v2)
+### Step 3 — Collect metrics (v2 helper script)
 
-Execute o coletor — ele abre o banco read-only (`node:sqlite`), detecta o
-schema (v1 vs v2), deduplica forks (IMP-062) e faz todos os cálculos
-(turn_ms, interação user→resposta, percentis, agregações, bloat, roll-up):
+Run the collector — it opens the database read-only (`node:sqlite`), detects the
+schema (v1 vs v2), deduplicates forks (IMP-062) and does all the calculations
+(turn_ms, user→response interaction, percentiles, aggregations, bloat, roll-up):
 
 ```bash
 node "<skill>/scripts/get-perf-metrics-v2.mjs" --days <N> --top-slow 10 --runaway-tok-in 200000 --out-file "<temp>/perf-metrics-v2.json"
 ```
 
-Critérios verificáveis:
+Verifiable criteria:
 
-- exit code 0 e `has_data = true` → prossegue para o Passo 4.
-- `has_data = false` → Caso de borda "janela vazia" (relatório "sem dados"
-  com veredito N/A).
-- exit code 2 → banco schema v1 (`message` sem `session_v2`): reexecute
-  com o fallback `get-perf-metrics.ps1` (engine v1).
-- erro ao abrir o DB (exit ≠ 0) → encerra com `warn` (banco
-  indisponível), sem relatório.
+- exit code 0 and `has_data = true` → proceed to Step 4.
+- `has_data = false` → Edge case "empty window" ("no data" report
+  with N/A verdict).
+- exit code 2 → v1 schema database (`message` without `session_v2`): rerun
+  with the `get-perf-metrics.ps1` fallback (engine v1).
+- error opening the DB (exit ≠ 0) → exit with `warn` (database
+  unavailable), no report.
 
-Contrato da saída JSON: `generated_at`, `days`, `cutoff_ms`, `source`,
+JSON output contract: `generated_at`, `days`, `cutoff_ms`, `source`,
 `has_data`, `summary` (turns, sessions, p50_ms, p95_ms, max_ms, verdict,
 bloat_sessions, runaway_sessions, insufficient_sessions), `by_day[]`
 (day, turns, p50_ms, p95_ms, max_ms, verdict), `by_agent[]` (agent, ...),
 `by_model[]` (model, ...), `top_slow[]` (session, agent, model, day,
-tok_in, turn_ms + `wall_clock`/`label` quando > 10 min), `context_bloat[]`
+tok_in, turn_ms + `wall_clock`/`label` when > 10 min), `context_bloat[]`
 (session, turns, tok_in_first, tok_in_last, ratio, p95_early_ms,
 p95_late_ms, flag), `context_runaway[]` (session, agent, turns,
 turns_over, max_tok_in, flag), `interaction` (samples_first,
 p50_first_ms, p95_first_ms, samples_interaction, p50_interaction_ms,
-p95_interaction_ms) e `rollup_099` (features, unmapped — IMP-099).
+p95_interaction_ms) and `rollup_099` (features, unmapped — IMP-099).
 
-### Passo 4 — Avaliar thresholds
+### Step 4 — Evaluate thresholds
 
-1. Classifique o p95 global e o p95 de cada dia com a tabela de Thresholds
+1. Classify the global p95 and each day's p95 with the Thresholds table
    (`OK` / `WARNING` / `CRITICO`).
-2. Marque sessões em `context_bloat` e piores agentes/modelos como
-   suspeitos de gap de performance.
-3. Cruze: dias `CRITICO` + agente dominante → recomendação direcionada.
+2. Mark the sessions in `context_bloat` and the worst agents/models as
+   suspected performance gaps.
+3. Cross-reference: `CRITICO` days + dominant agent → targeted recommendation.
 
-### Passo 5 — Gerar o relatório
+### Step 5 — Generate the report
 
-Monte `quality/PERF_REPORT_<timestamp>.md` com o template abaixo,
-convertendo ms → s (1 casa decimal) nas tabelas.
+Assemble `quality/PERF_REPORT_<timestamp>.md` with the template below,
+converting ms → s (1 decimal place) in the tables.
 
-### Passo 6 — Hand-off para gm-metrics-collector
+### Step 6 — Hand-off to gm-metrics-collector
 
-Gere o bloco no formato do §Hand-off e invoque `gm-metrics-collector`
-via capacidade `skill` pedindo o append no `accumulation/metrics/METRICS.md` do pack
-ativo. Se o coletor não
-puder ser invocado, deixe o bloco íntegro dentro do PERF_REPORT e
-instrua o usuário a invocá-lo depois.
+Generate the block in the §Hand-off format and invoke `gm-metrics-collector`
+via the `skill` capability asking for the append into the active pack's
+`accumulation/metrics/METRICS.md`. If the collector cannot
+be invoked, leave the block intact inside the PERF_REPORT and
+instruct the user to invoke it later.
 
-### Passo 7 — Resumo de saída
+### Step 7 — Output summary
 
-Apresente: caminho do relatório, veredito, p50/p95/max, nº de sessões com
-context bloat e estado do hand-off (anexado / pendente).
+Present: report path, verdict, p50/p95/max, number of sessions with
+context bloat and the hand-off state (attached / pending).
 
-## Queries de coleta (referência v2 — executadas pelo script)
+## Collection queries (v2 reference — executed by the script)
 
 ```sql
--- Detecção de schema (v1 vs v2)
+-- Schema detection (v1 vs v2)
 SELECT name FROM sqlite_master
 WHERE type = 'table' AND name IN ('session_v2', 'message');
 
--- Sessões (metadados; agent é mutável — só fallback)
+-- Sessions (metadata; agent is mutable — fallback only)
 SELECT id, directory, title, agent, model, tokens_input, tokens_output,
        time_created, time_updated
 FROM session_v2;
 
--- Mensagens da janela (data é JSON — parse no script)
+-- Window messages (data is JSON — parsed in the script)
 SELECT session_id, type, time_created, data
 FROM session_message
 WHERE type IN ('user', 'assistant')
-  AND time_created >= :cutoff_ms   -- epoch ms = agora − days × 86400000
+  AND time_created >= :cutoff_ms   -- epoch ms = now − days × 86400000
 ORDER BY session_id, time_created;
 ```
 
-- `assistant` sem `data.time.completed` é turno em andamento — filtrado.
-- Dedupe de forks pela assinatura `t_created|t_completed|type` (IMP-062).
-- Agente do turno = `data.agent` quando presente; senão
+- `assistant` without `data.time.completed` is a turn in progress — filtered out.
+- Fork dedupe by the `t_created|t_completed|type` signature (IMP-062).
+- Turn agent = `data.agent` when present; else
   `session_v2.agent`.
-- (O SQL v1 de referência permanece documentado no próprio
-  `get-perf-metrics.ps1`.)
+- (The v1 reference SQL remains documented inside
+  `get-perf-metrics.ps1` itself.)
 
-## Script auxiliar v2 — scripts/get-perf-metrics-v2.mjs
+## v2 helper script — scripts/get-perf-metrics-v2.mjs
 
 - **Interface:** `node get-perf-metrics-v2.mjs [--days 7] [--top-slow 10]
-  [--runaway-tok-in 200000] [--out-file <path>]` (default do out-file:
-  `<os.tmpdir()>/perf-metrics-v2.json` — `%TEMP%` com fallback
-  `os.tmpdir()`).
-- **Faz:** `node:sqlite` `DatabaseSync { readOnly: true }` → detecção de
-  schema → SELECT (apenas) → parse do JSON `data` → dedupe IMP-062 →
-  turn_ms por turno → interação user→resposta → percentis nearest-rank →
-  agregações por dia/agente/modelo → top-N lentos → bloat/runaway →
-  roll-up heurístico IMP-099 → JSON no `--out-file` (UTF-8 sem BOM) +
-  resumo no stdout.
-- **Invariantes (obrigatórios):** read-only absoluto (nunca abrir sem
-  `readOnly: true`; nenhum comando de escrita no script); percentis
-  nearest-rank; turnos sem `completed` filtrados; bloat só em sessões
-  com ≥ 4 turnos; sessões não mapeadas contadas e nunca atribuídas
-  (IMP-099); outlier > 10 min etiquetado wall-clock; saída UTF-8 sem
-  BOM; sem paths de máquina hardcoded (IMP-016); requer Node ≥ 22.5.
-- **Fórmulas:**
+  [--runaway-tok-in 200000] [--out-file <path>]` (out-file default:
+  `<os.tmpdir()>/perf-metrics-v2.json` — `%TEMP%` with
+  `os.tmpdir()` fallback).
+- **Does:** `node:sqlite` `DatabaseSync { readOnly: true }` → schema
+  detection → SELECT (only) → parse of the `data` JSON → IMP-062 dedupe →
+  turn_ms per turn → user→response interaction → nearest-rank percentiles →
+  aggregations per day/agent/model → slowest top-N → bloat/runaway →
+  heuristic IMP-099 roll-up → JSON to `--out-file` (UTF-8 without BOM) +
+  summary to stdout.
+- **Invariants (mandatory):** absolute read-only (never open without
+  `readOnly: true`; no write command in the script); nearest-rank
+  percentiles; turns without `completed` filtered out; bloat only in sessions
+  with ≥ 4 turns; unmapped sessions counted and never attributed
+  (IMP-099); outlier > 10 min labeled wall-clock; UTF-8 output without
+  BOM; no hardcoded machine paths (IMP-016); requires Node ≥ 22.5.
+- **Formulas:**
   - `turn_ms = data.time.completed − data.time.created` (assistant;
-    null/negativos descartados)
-  - `first_response_ms = t_completed do primeiro assistant concluído com
-    t_completed ≥ user.t_created − user.t_created` (latência até a
-    **CONCLUSÃO** da 1ª resposta — IMP-104; o marcador de início de
-    turno, usado pelo coletor emergencial, não tem valor analítico)
-  - `interaction_ms = t_completed do último assistant concluído antes do
-    próximo user − user.t_created`
-  - razão tok_in = `tok_in(último turno) / tok_in(primeiro turno)` da
-    sessão (≥ 4 turnos; primeiro = 0 → N/A)
-  - flag bloat = razão > 3 **E** `p95(2ª metade) > 2 × p95(1ª metade)`
-  - runaway (IMP-042) = qualquer turno da sessão com
-    `tok_in > --runaway-tok-in` (default 200.000); `turns_over` = nº de
-    turnos acima do limite, `max_tok_in` = pico
-  - veredito = p95 > 120.000 → `CRITICO`; > 30.000 → `WARNING`; senão `OK`
+    null/negative values discarded)
+  - `first_response_ms = t_completed of the first completed assistant with
+    t_completed ≥ user.t_created − user.t_created` (latency up to the
+    **COMPLETION** of the 1st response — IMP-104; the turn-start marker, used
+    by the emergency collector, has no analytical value)
+  - `interaction_ms = t_completed of the last completed assistant before the
+    next user − user.t_created`
+  - tok_in ratio = `tok_in(last turn) / tok_in(first turn)` of the
+    session (≥ 4 turns; first = 0 → N/A)
+  - bloat flag = ratio > 3 **AND** `p95(2nd half) > 2 × p95(1st half)`
+  - runaway (IMP-042) = any session turn with
+    `tok_in > --runaway-tok-in` (default 200,000); `turns_over` = number of
+    turns above the limit, `max_tok_in` = peak
+  - verdict = p95 > 120,000 → `CRITICO`; > 30,000 → `WARNING`; else `OK`
 
-## Fallback v1 — scripts/get-perf-metrics.ps1
+## v1 fallback — scripts/get-perf-metrics.ps1
 
-- Mantido para quem roda **engine v1** (detectar versão; ou banco com
-  tabela `message` e sem `session_v2` — o script v2 avisa com exit 2).
+- Kept for those running **engine v1** (detect the version; or database with
+  the `message` table and no `session_v2` — the v2 script warns with exit 2).
 - **Interface:** `param([int]$Days = 7, [int]$TopSlow = 10,
   [int]$RunawayTokIn = 200000, [string]$OutFile = "")`
-- **Faz:** CLI do engine (SELECT apenas) → mesmo pipeline de cálculo →
-  mesmo contrato JSON (sem `rollup_099` — o roll-up é montado pela skill).
-- **Disciplina de código (obrigatória):** PowerShell 5.1; somente cmdlets
-  com **nome completo** (`Get-Content`, `Sort-Object`, `Where-Object`,
-  `ForEach-Object`, `Set-Content`) — **proibido aliases nativos** (`ri`,
-  `rd`, `gc`, `iex`, `select`, `sort`, `where`, `foreach`): colisão de
-  alias com cmdlets destrutivos apaga arquivos. Sem `Invoke-Expression`.
-  Sem paths de máquina hardcoded (portabilidade — IMP-016).
+- **Does:** engine CLI (SELECT only) → same calculation pipeline →
+  same JSON contract (without `rollup_099` — the roll-up is assembled by the skill).
+- **Code discipline (mandatory):** PowerShell 5.1; only cmdlets with
+  **full names** (`Get-Content`, `Sort-Object`, `Where-Object`,
+  `ForEach-Object`, `Set-Content`) — **native aliases forbidden** (`ri`,
+  `rd`, `gc`, `iex`, `select`, `sort`, `where`, `foreach`): an alias collision
+  with destructive cmdlets deletes files. No `Invoke-Expression`.
+  No hardcoded machine paths (portability — IMP-016).
 
-## Agregação por Feature/Primary (heurística — IMP-099)
+## Aggregation per Feature/Primary (heuristic — IMP-099)
 
-Roll-up de tempo (turn_ms) e tokens (tok_in/tok_out) por **feature**
-(RN-âncora), por **primary** e por **tier de modelo**:
+Roll-up of time (turn_ms) and tokens (tok_in/tok_out) per **feature**
+(anchor RN), per **primary** and per **model tier**:
 
-1. **Join heurístico sessão ↔ módulo/feature:** mapeie cada sessão para um
-   módulo/feature pelo diretório de trabalho da sessão e/ou palavras do
-   título (ex.: título contém `RN-012` ou o nome do diretório do módulo).
-   Sessões com mais de um módulo no histórico entram na feature dominante
-   (mais turnos).
-2. **Roll-up:** soma e média de turn_ms e tokens das sessões mapeadas,
-   por feature, por primary e por tier de modelo.
-3. **Sessões não mapeadas:** EXCLUÍDAS do roll-up e contadas na linha
-   `sessões não mapeadas: N` — nunca atribuídas por chute.
+1. **Heuristic session ↔ module/feature join:** map each session to a
+   module/feature by the session's working directory and/or title words
+   (e.g. title contains `RN-012` or the module directory name).
+   Sessions with more than one module in the history join the dominant feature
+   (most turns).
+2. **Roll-up:** sum and average of turn_ms and tokens of the mapped sessions,
+   per feature, per primary and per model tier.
+3. **Unmapped sessions:** EXCLUDED from the roll-up and counted in the
+   `unmapped sessions: N` line — never attributed by guesswork.
 
-**Invariante (IMP-099):** o join é heurístico e a métrica é aproximada —
-declare isso explicitamente no cabeçalho da seção do relatório e no
-hand-off para o `gm-metrics-collector`. Nenhuma sessão é atribuída a uma
-feature sem evidência de diretório/título.
+**Invariant (IMP-099):** the join is heuristic and the metric is approximate —
+state this explicitly in the section header of the report and in the
+hand-off to `gm-metrics-collector`. No session is attributed to a
+feature without directory/title evidence.
 
-Seção no PERF_REPORT (quando houver sessões mapeadas):
+Section in the PERF_REPORT (when there are mapped sessions):
 
 ```markdown
-## Roll-up por Feature/Primary (aproximado — join heurístico, IMP-099)
+## Roll-up per Feature/Primary (approximate — heuristic join, IMP-099)
 
-| Feature/RN | Sessões | Turnos | Σ turn_ms | Σ tokens | p95 (s) |
-|------------|---------|--------|-----------|----------|---------|
+| Feature/RN | Sessions | Turns | Σ turn_ms | Σ tokens | p95 (s) |
+|------------|----------|-------|-----------|----------|---------|
 
-> Sessões não mapeadas: N (excluídas do roll-up — contadas, nunca atribuídas).
+> Unmapped sessions: N (excluded from the roll-up — counted, never attributed).
 ```
 
 ## Template — PERF_REPORT_<timestamp>.md
@@ -337,7 +336,7 @@ Seção no PERF_REPORT (quando houver sessões mapeadas):
 ---
 project: WORKFLOW_RUNTIME
 module: perf-report
-audience: [governanca, tecnica]
+audience: [governance, technical]
 status: draft
 generated_at: "YYYY-MM-DDTHH:mm:ssZ"
 window_days: <N>
@@ -345,91 +344,91 @@ window_days: <N>
 ```
 
 ```markdown
-# Perf Report — Runtime do Engine
+# Perf Report — Engine Runtime
 
-> **Gerado em:** DD/MM/AAAA HH:MM
-> **Janela:** últimos N dias
-> **Fonte:** banco do runtime (read-only) — N turnos, M sessões
-> **Veredito:** ✅ OK | ⚠️ WARNING (p95 > 30s) | ❌ CRÍTICO (p95 > 120s)
-
----
-
-## Resumo Executivo
-
-| Métrica | Valor |
-|---------|-------|
-| Turnos analisados | N |
-| Sessões | N |
-| p50 turn_ms | X,X s |
-| p95 turn_ms | X,X s |
-| Max turn_ms | X,X s |
-| Sessões com context bloat | N |
-| Sessões com contexto runaway | N |
-| p95 user→1ª resposta | X,X s |
-| Veredito | ✅/⚠️/❌ |
+> **Generated at:** DD/MM/YYYY HH:MM
+> **Window:** last N days
+> **Source:** runtime database (read-only) — N turns, M sessions
+> **Verdict:** ✅ OK | ⚠️ WARNING (p95 > 30s) | ❌ CRITICAL (p95 > 120s)
 
 ---
 
-## Latência por Dia
+## Executive Summary
 
-| Dia | Turnos | p50 (s) | p95 (s) | Max (s) | Veredito |
-|-----|--------|---------|---------|---------|----------|
+| Metric | Value |
+|--------|-------|
+| Turns analyzed | N |
+| Sessions | N |
+| p50 turn_ms | X.X s |
+| p95 turn_ms | X.X s |
+| Max turn_ms | X.X s |
+| Sessions with context bloat | N |
+| Sessions with runaway context | N |
+| p95 user→1st response | X.X s |
+| Verdict | ✅/⚠️/❌ |
 
-## Latência por Agente
+---
 
-| Agente | Turnos | p50 (s) | p95 (s) | Max (s) | Veredito |
-|--------|--------|---------|---------|---------|----------|
+## Latency per Day
 
-## Latência por Modelo
+| Day | Turns | p50 (s) | p95 (s) | Max (s) | Verdict |
+|-----|-------|---------|---------|---------|---------|
 
-| Modelo | Turnos | p50 (s) | p95 (s) | Max (s) | Veredito |
-|--------|--------|---------|---------|---------|----------|
+## Latency per Agent
 
-## Top-10 Turnos Mais Lentos
+| Agent | Turns | p50 (s) | p95 (s) | Max (s) | Verdict |
+|-------|-------|---------|---------|---------|---------|
 
-| # | Sessão | Agente | Modelo | Dia | tok_in | turn_ms | turn (s) | Nota |
-|---|--------|--------|--------|-----|--------|---------|----------|------|
+## Latency per Model
 
-## Context Bloat (sessões candidatas)
+| Model | Turns | p50 (s) | p95 (s) | Max (s) | Verdict |
+|-------|-------|---------|---------|---------|---------|
 
-| Sessão | Turnos | tok_in 1º | tok_in último | Razão | p95 1ª met. (s) | p95 2ª met. (s) | Flag |
-|--------|--------|-----------|---------------|-------|-----------------|-----------------|------|
+## Top-10 Slowest Turns
 
-### Contexto Runaway (tamanho absoluto — IMP-042)
+| # | Session | Agent | Model | Day | tok_in | turn_ms | turn (s) | Note |
+|---|---------|-------|-------|-----|--------|---------|----------|------|
 
-Sessões com qualquer turno cujo `tok_in` exceda `--runaway-tok-in`
-(default 200.000). Diferente do bloat (que mede *crescimento*), runaway
-detecta contexto gigante estático (herdado/importado/comprometido desde o
-1º turno). Contexto por turno nunca deveria exceder a casa das dezenas de
-k tokens — acima disso, a sessão provavelmente carrega contexto viciado
-(import de sessão antiga, output de tool gigante acumulado).
+## Context Bloat (candidate sessions)
 
-| Sessão | Agente | Turnos | Turnos > limite | Max tok_in |
-|--------|--------|--------|-----------------|------------|
+| Session | Turns | 1st tok_in | last tok_in | Ratio | 1st half p95 (s) | 2nd half p95 (s) | Flag |
+|---------|-------|------------|-------------|-------|------------------|------------------|------|
 
-## Latência de Interação (user → resposta)
+### Runaway Context (absolute size — IMP-042)
 
-| Métrica | p50 (s) | p95 (s) | Amostras |
-|---------|---------|---------|----------|
-| 1ª resposta | | | |
-| Conclusão do turno | | | |
+Sessions with any turn whose `tok_in` exceeds `--runaway-tok-in`
+(default 200,000). Unlike bloat (which measures *growth*), runaway
+detects statically huge context (inherited/imported/committed since the
+1st turn). Per-turn context should never exceed the tens of
+k tokens range — above that, the session is probably carrying poisoned
+context (import of an old session, accumulated huge tool output).
 
-## Recomendações
+| Session | Agent | Turns | Turns > limit | Max tok_in |
+|---------|-------|-------|---------------|------------|
 
-| Prioridade | Achado | Ação sugerida |
-|------------|--------|---------------|
+## Interaction Latency (user → response)
 
-## Metodologia e Limitações
+| Metric | p50 (s) | p95 (s) | Samples |
+|--------|---------|---------|---------|
+| 1st response | | | |
+| Turn completion | | | |
 
-- Roll-up por feature/primary é join heurístico — métrica aproximada; sessões não mapeadas excluídas e contadas (IMP-099).
-- Percentis nearest-rank; turnos com `time.completed = null` (em
-  andamento) filtrados.
-- TTFT não é medido em nenhum schema (`time.first` null no v1; o v2 não
-  expõe) — limitação da fonte.
-- "1ª resposta" = latência até a CONCLUSÃO da 1ª resposta (IMP-104).
-- Context bloat avaliado apenas em sessões com ≥ 4 turnos concluídos.
-- `session.agent`/`session_v2.agent` é mutável — o breakdown por agente
-  usa `data.agent` da mensagem quando presente; ao comparar execuções,
-  compare agregados globais primeiro.
-- Leitura read-only; nenhum dado é gravado no banco do runtime.
+## Recommendations
+
+| Priority | Finding | Suggested action |
+|----------|---------|------------------|
+
+## Methodology and Limitations
+
+- Roll-up per feature/primary is a heuristic join — approximate metric; unmapped sessions excluded and counted (IMP-099).
+- Nearest-rank percentiles; turns with `time.completed = null` (in
+  progress) filtered out.
+- TTFT is not measured in any schema (`time.first` null on v1; v2 does not
+  expose it) — source limitation.
+- "1st response" = latency up to the COMPLETION of the 1st response (IMP-104).
+- Context bloat evaluated only in sessions with ≥ 4 completed turns.
+- `session.agent`/`session_v2.agent` is mutable — the per-agent breakdown
+  uses the message's `data.agent` when present; when comparing runs,
+  compare global aggregates first.
+- Read-only reading; no data is written to the runtime database.
 ```

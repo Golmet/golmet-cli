@@ -30,7 +30,7 @@ folder `analysis/RN-NNN — title/` with the functional and technical
 analysis — the HOW. The spec is written from the rule (never the other way
 around): when a spec diverges from its RN, either the spec is `stale` (and
 must declare by which CR), or there was a derivation mistake. That is why
-the FORMAT has section §7.7: the `specs/DATA_MODEL.md` aggregate grows with
+the METHODOLOGY has section §7.7: the `specs/DATA_MODEL.md` aggregate grows with
 maturity, and the break by micro-context exists so whoever implements one
 RN doesn't have to load the whole bank.
 
@@ -75,10 +75,10 @@ delivery, it ends by becoming an organizational asset.
 
 ## The rules that sustain the chain
 
-The chain is only worth it if it's verified. The [FORMAT v1](../../docs/FORMAT.md)
+The chain is only worth it if it's verified. The [METHODOLOGY v1](../../docs/METHODOLOGY.md)
 defines the checks that keep it from rotting: H1 (PEND never anchors a
 Feature), H3 (a ready Feature requires an active RN), H4 (an active RN
 requires evidence), H7 (the evidence resolves in the code), H10
 (cross-references resolve), H8 (the state in the index is the history — an
 accepted ADR doesn't change). The soft (S1–S5) and the lint (L1–L10) watch
-the rest — the full discipline in [FORMAT §9](../../docs/FORMAT.md).
+the rest — the full discipline in [METHODOLOGY §9](../../docs/METHODOLOGY.md).

@@ -67,7 +67,7 @@ func TestUninstallOnlyRequiresYes(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "exit code 2") {
 		t.Fatalf("--only sem --yes deveria falhar com exit 2: %v", err)
 	}
-	if !strings.Contains(out, "exige --yes") {
+	if !strings.Contains(out, "requires --yes") {
 		t.Fatalf("mensagem clara ausente do stderr capturado: %s", out)
 	}
 	if !existsRel(cfg, "agents/gm-dev/gm-dev.md") {
@@ -106,7 +106,7 @@ func TestUninstallPackSelectedViaCLI(t *testing.T) {
 	if existsRel(cfg, "packs/org-pack") {
 		t.Errorf("working copy do pack deveria ser apagado quando selecionado")
 	}
-	if !strings.Contains(out, "repositório remoto") || !strings.Contains(out, "NÃO é tocado") {
+	if !strings.Contains(out, "remote repository") || !strings.Contains(out, "NOT touched") {
 		t.Errorf("aviso do repo remoto ausente do output:\n%s", out)
 	}
 }
@@ -143,7 +143,7 @@ func TestUninstallDryRunFlag(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Execute: %v — %s", err, out)
 	}
-	if !strings.Contains(out, "PLANO") || !strings.Contains(out, "AGENTS.md") {
+	if !strings.Contains(out, "PLAN") || !strings.Contains(out, "AGENTS.md") {
 		t.Errorf("plano ausente do output:\n%s", out)
 	}
 	for _, rel := range []string{"AGENTS.md", ".golmet/manifest.json", "plugins/x.dll", "packs/org-pack/pack.yaml"} {

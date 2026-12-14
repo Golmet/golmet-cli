@@ -10,7 +10,8 @@ import (
 // Container (M21): o índice é da gramática de workspace-produto — no
 // container o comando deve ser no-op limpo (sem panic e sem a mensagem
 // enganosa "índice já conforme", que saía antes do guarda: o scan nem
-// escreve no container).
+// escreve no container). Asserções ancoradas no catálogo EN (TestMain
+// pina locale EN).
 func TestIndexContainerNoOp(t *testing.T) {
 	tmp := inTempDir(t)
 	cfg := "format: 1\ncontainer: true\nproducts: [alfa]\n"
@@ -24,12 +25,12 @@ func TestIndexContainerNoOp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("container deveria ser no-op sem erro: %v — saída: %s", err, out)
 	}
-	if !strings.Contains(out, "contexto container") {
+	if !strings.Contains(out, "container context") {
 		t.Errorf("mensagem de container ausente na saída: %s", out)
 	}
 	// asserção negativa: a mensagem enganosa pré-fix ("índice já conforme",
 	// que saía no caminho container) NÃO pode voltar
-	if strings.Contains(out, "índice já conforme") {
-		t.Errorf("mensagem enganosa 'índice já conforme' no container: %s", out)
+	if strings.Contains(out, "index already conforms") {
+		t.Errorf("mensagem enganosa 'index already conforms' no container: %s", out)
 	}
 }

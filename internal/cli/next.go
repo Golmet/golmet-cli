@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/Golmet/golmet-cli/internal/core/next"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"github.com/spf13/cobra"
 )
 
@@ -12,7 +13,7 @@ func newNextCmd() *cobra.Command {
 	var jsonOut bool
 	cmd := &cobra.Command{
 		Use:   "next [workspace]",
-		Short: "Recomenda a próxima ação sobre o workspace (prioridades p1..p9)",
+		Short: i18n.T("cli.next.short"),
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ws := "."
@@ -31,6 +32,6 @@ func newNextCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().BoolVar(&jsonOut, "json", false, "saída estruturada (recomendações em JSON)")
+	cmd.Flags().BoolVar(&jsonOut, "json", false, i18n.T("cli.next.flag_json"))
 	return cmd
 }

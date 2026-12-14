@@ -11,7 +11,7 @@ import (
 
 // Override de ManifestPath: o config root da zona do workspace usa nome
 // distinto (manifest-content.json) — o default .golmet/manifest.json NÃO é
-// criado nem lido, preservando o manifest BASE do update.Install.
+// criado nem lido, preservando o manifest minimum do update.Install.
 func TestMaterializeManifestPathOverride(t *testing.T) {
 	root := t.TempDir()
 	core, err := fs.Sub(golmet.CoreDataFS(), "coredata")
@@ -31,18 +31,18 @@ func TestMaterializeManifestPathOverride(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rep.Total != 129 || len(rep.Written) != 126 {
+	if rep.Total != 132 || len(rep.Written) != 129 {
 		t.Fatalf("materialize override: total=%d written=%d", rep.Total, len(rep.Written))
 	}
 	if _, err := os.Stat(override); err != nil {
 		t.Fatalf("manifest de conteúdo não escrito no override: %v", err)
 	}
-	// default NÃO criado (é território do manifest BASE na zona do workspace)
+	// default NÃO criado (é território do manifest minimum na zona do workspace)
 	if _, err := os.Stat(filepath.Join(root, ".golmet", "manifest.json")); !os.IsNotExist(err) {
 		t.Errorf("override criou o manifest default (.golmet/manifest.json): %v", err)
 	}
 
-	// re-run lê o estado prévio DO OVERRIDE (126 preservadas = prev visto)
+	// re-run lê o estado prévio DO OVERRIDE (127 preservadas = prev visto)
 	rep2, err := Materialize(core, reg, MaterializeOptions{
 		ConfigRoot: root, Engine: "opencode", KitVersion: "test",
 		ManifestPath: override,

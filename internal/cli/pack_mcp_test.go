@@ -1,7 +1,7 @@
-// pack_mcp_test.go — camada CLI do `pack mcp status/sync`: roteamento,
+// pack_mcp_test.go - camada CLI do `pack mcp status/sync`: roteamento,
 // mensagens de vazio e saída JSON. Só cenários que NÃO executam CLI de
 // engine nem node (os fluxos de registro com injeção estão nos testes do
-// core — internal/core/install/mcp_pack_test.go).
+// core - internal/core/install/mcp_pack_test.go).
 package cli
 
 import (
@@ -12,7 +12,7 @@ import (
 )
 
 // seedStatePackCLI cria working copy de state pack no root do opencode da
-// home informada (SEM mcp/server.js — status lista como server-ausente e
+// home informada (SEM mcp/server.js - status lista como server-ausente e
 // sync não executa nada; sem sondagem de engine no teste).
 func seedStatePackCLI(t *testing.T, home, id string) {
 	t.Helper()
@@ -31,7 +31,7 @@ func TestPackMCPStatusNoStatePacks(t *testing.T) {
 	if err != nil {
 		t.Fatalf("pack mcp status: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "nenhum state pack sincronizado") {
+	if !strings.Contains(out, "no synchronized state pack") {
 		t.Errorf("mensagem de vazio ausente: %s", out)
 	}
 }
@@ -69,7 +69,7 @@ func TestPackMCPSyncNoEligible(t *testing.T) {
 	if err != nil {
 		t.Fatalf("pack mcp sync sem elegível deveria ser suave: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "nenhum state pack com mcp/server.js encontrado") {
+	if !strings.Contains(out, "no state pack with mcp/server.js found") {
 		t.Errorf("mensagem de vazio ausente: %s", out)
 	}
 }
@@ -79,7 +79,7 @@ func TestPackMCPSyncNoStatePacks(t *testing.T) {
 	if err != nil {
 		t.Fatalf("pack mcp sync: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "nenhum state pack com mcp/server.js encontrado") {
+	if !strings.Contains(out, "no state pack with mcp/server.js found") {
 		t.Errorf("mensagem de vazio ausente: %s", out)
 	}
 }
@@ -103,8 +103,8 @@ func TestPackMCPSyncPartialExitsOne(t *testing.T) {
 	}
 }
 
-// seedStatePackCLIWithServer — working copy de state pack COM mcp/server.js
-// (elegível ao sync). Sem sondagem de engine no seed — a execução externa
+// seedStatePackCLIWithServer - working copy de state pack COM mcp/server.js
+// (elegível ao sync). Sem sondagem de engine no seed - a execução externa
 // do teste é controlada pelo PATH.
 func seedStatePackCLIWithServer(t *testing.T, home, id string) {
 	t.Helper()

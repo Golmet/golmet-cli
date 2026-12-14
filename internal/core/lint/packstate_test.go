@@ -61,7 +61,7 @@ func TestL10PackState(t *testing.T) {
 	for _, f := range l10 {
 		switch {
 		case f.File == "packs/broken":
-			if !strings.Contains(f.Description, "fonte da verdade do pack sumiu") {
+			if !strings.Contains(f.Description, "source of truth is gone") {
 				t.Errorf("D deveria citar a fonte da verdade: %+v", f)
 			}
 		case f.File == "packs/org-pack/rules/sem-gatilho.md":

@@ -8,13 +8,14 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/container"
 	"github.com/Golmet/golmet-cli/internal/core/orgs"
 	"github.com/Golmet/golmet-cli/internal/core/scaffold"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"github.com/spf13/cobra"
 )
 
 // newInitCmd — golmet init [produto] [--org] [--into <container>] [--yes]
 // [--plain]. SEM flags e SEM arg (init bare): wizard interativo em TTY —
 // pergunta o que inicializar (Organização / workspace em Organização /
-// raiz livre) e confirma antes de criar (M22 — FORMAT §2); nunca mais
+// raiz livre) e confirma antes de criar (M22 — METHODOLOGY §2); nunca mais
 // cria no cwd silenciosamente. Sem TTY e sem --plain: fail-closed com o
 // comando a rodar (scripts/CI exigem --org ou --into + --yes).
 func newInitCmd() *cobra.Command {
@@ -23,7 +24,7 @@ func newInitCmd() *cobra.Command {
 	var yes, plain bool
 	cmd := &cobra.Command{
 		Use:   "init [produto]",
-		Short: "Inicializa um workspace (golmet.yaml, charter, zonas) — sem flags = wizard interativo",
+		Short: i18n.T("cli.init.short"),
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
@@ -36,8 +37,8 @@ func newInitCmd() *cobra.Command {
 			// o wizard pergunta; script/CI fail-closed com a remediação.
 			if !explicit {
 				if !isTTY() && !plain {
-					fmt.Fprintln(cmd.ErrOrStderr(), "golmet: 'golmet init' sem flags não cria nada em script/CI — nada foi escrito")
-					fmt.Fprintln(cmd.ErrOrStderr(), "     fix: rode com --org ou --into <container> e --yes; ou em terminal interativo (o wizard pergunta antes de criar); --plain ativa o wizard numerado em stdin")
+					fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.init.bare_no_tty"))
+					fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.init.bare_fix"))
 					return exitError(2)
 				}
 				base, berr := absCwd()
@@ -50,20 +51,20 @@ func newInitCmd() *cobra.Command {
 				// degradação elegante; sem TTY + --plain → numerado.
 				visual := isTTY() && enableVT()
 				if isTTY() && !visual {
-					fmt.Fprintln(out, "ℹ️ terminal sem suporte a VT — modo numerado (use Windows Terminal para o wizard visual)")
+					fmt.Fprintln(out, i18n.T("cli.init.no_vt"))
 				}
 				w := &initWizard{out: out, in: stdinReader(), cwd: base, tty: isTTY(), raw: visual}
 				opt, baseDir, wname, werr := runInitWizard(w, yes, visual)
 				if werr != nil {
 					if errors.Is(werr, errWizardCancelled) {
-						fmt.Fprintln(out, "cancelado — nada foi criado")
+						fmt.Fprintln(out, i18n.T("cli.init.cancelled"))
 						return nil
 					}
 					fmt.Fprintln(cmd.ErrOrStderr(), "golmet: "+werr.Error())
 					return exitError(2)
 				}
 				if opt == nil {
-					fmt.Fprintln(out, "cancelado — nada foi criado")
+					fmt.Fprintln(out, i18n.T("cli.init.cancelled"))
 					return nil
 				}
 				rep, err := scaffold.Run(baseDir, wname, *opt)
@@ -91,10 +92,10 @@ func newInitCmd() *cobra.Command {
 			return finishInit(cmd, org, rep, err)
 		},
 	}
-	cmd.Flags().BoolVar(&org, "org", false, "cria um container de organização (container: true — §2)")
-	cmd.Flags().StringVar(&into, "into", "", "cria o produto dentro de um container existente")
-	cmd.Flags().BoolVar(&yes, "yes", false, "pula a confirmação do wizard (script/CI — requer --org ou --into)")
-	cmd.Flags().BoolVar(&plain, "plain", false, "wizard em modo numerado lendo stdin (sem TTY)")
+	cmd.Flags().BoolVar(&org, "org", false, i18n.T("cli.init.flag_org"))
+	cmd.Flags().StringVar(&into, "into", "", i18n.T("cli.init.flag_into"))
+	cmd.Flags().BoolVar(&yes, "yes", false, i18n.T("cli.init.flag_yes"))
+	cmd.Flags().BoolVar(&plain, "plain", false, i18n.T("cli.init.flag_plain"))
 	return cmd
 }
 
@@ -124,7 +125,7 @@ func finishInit(cmd *cobra.Command, isOrg bool, rep *scaffold.Report, err error)
 		// o hint orienta o passo de Git do operador (o kit NUNCA roda
 		// git init por conta própria)
 		if !adoptedOrg(rep) {
-			fmt.Fprintln(cmd.OutOrStdout(), "Organização criada. Ela foi feita para ser o seu repositório de versionamento: rode `git init` na raiz e faça o primeiro commit (o .gitignore já protege a zona de trabalho).")
+			fmt.Fprintln(cmd.OutOrStdout(), i18n.T("cli.init.org_hint"))
 		}
 	}
 	return nil
@@ -140,19 +141,19 @@ func finishInit(cmd *cobra.Command, isOrg bool, rep *scaffold.Report, err error)
 func registerOrgCatalog(rep *scaffold.Report) (string, error) {
 	home, herr := userHomeFn()
 	if herr != nil {
-		return "", fmt.Errorf("home do operador indisponível — o catálogo global de organizações não pôde ser atualizado")
+		return "", errors.New(i18n.T("cli.init.home_unavailable"))
 	}
 	fields, isContainer, cerr := container.Config(rep.Root)
 	if cerr != nil || !isContainer || fields["format"].Str != "1" {
-		return fmt.Sprintf("⚠️ golmet.yaml de %s não declara Organização íntegra (container: true, format: 1) — catálogo global NÃO atualizado", rep.Root), nil
+		return fmt.Sprintf(i18n.T("cli.init.catalog_not_updated"), rep.Root), nil
 	}
 	if err := orgs.Register(home, rep.Name, rep.Root); err != nil {
 		return "", err
 	}
 	if adoptedOrg(rep) {
-		return fmt.Sprintf("Organização %s registrada no catálogo global (adoção — nada foi sobrescrito)", rep.Name), nil
+		return fmt.Sprintf(i18n.T("cli.init.registered_adoption"), rep.Name), nil
 	}
-	return fmt.Sprintf("Organização %s registrada no catálogo global (~/.golmet/organizations.json)", rep.Name), nil
+	return fmt.Sprintf(i18n.T("cli.init.registered"), rep.Name), nil
 }
 
 // adoptedOrg — o golmet.yaml já existia (scaffold pulou) = adoção de
@@ -172,26 +173,26 @@ func printScaffold(cmd *cobra.Command, rep *scaffold.Report) {
 	for _, f := range rep.Files {
 		switch {
 		case f.Note != "":
-			fmt.Fprintf(out, "  pulou (%s): %s\n", f.Note, f.Path)
+			fmt.Fprintf(out, i18n.T("cli.init.scaffold_skipped_note"), f.Note, f.Path)
 		case f.Skipped:
-			fmt.Fprintf(out, "  pulou (já existe): %s\n", f.Path)
+			fmt.Fprintf(out, i18n.T("cli.init.scaffold_skipped"), f.Path)
 		default:
-			fmt.Fprintf(out, "  criou: %s\n", f.Path)
+			fmt.Fprintf(out, i18n.T("cli.init.scaffold_created"), f.Path)
 		}
 	}
-	label := "workspace"
+	label := i18n.T("cli.init.scaffold_label_workspace")
 	if rep.ContainerUpdated {
-		label = "produto"
+		label = i18n.T("cli.init.scaffold_label_product")
 	}
-	fmt.Fprintf(out, "%s %s inicializado em %s — %d criado(s), %d pulado(s)\n",
+	fmt.Fprintf(out, i18n.T("cli.init.scaffold_summary"),
 		label, rep.Name, rep.Root, rep.Created, rep.Skipped)
 	if rep.ContainerUpdated {
-		fmt.Fprintf(out, "container atualizado: products: [%s]\n", rep.ContainerProducts)
+		fmt.Fprintf(out, i18n.T("cli.init.container_updated"), rep.ContainerProducts)
 	}
 	if rep.VersioningModel != "" {
-		fmt.Fprintf(out, "modelo de versionamento da organização: %s\n", rep.VersioningModel)
+		fmt.Fprintf(out, i18n.T("cli.init.versioning_model"), rep.VersioningModel)
 		if rep.ProductZoneSaved {
-			fmt.Fprintf(out, "produto SEM .golmet/ própria — a zona do kit é a da organização (org-repo)\n")
+			fmt.Fprint(out, i18n.T("cli.init.no_own_zone"))
 		}
 	}
 }

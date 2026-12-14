@@ -13,7 +13,17 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 func TestCompareVersions(t *testing.T) {
 	cases := []struct {
@@ -176,7 +186,7 @@ func TestRunCheckOnly(t *testing.T) {
 	if !res.Check.HasUpdate || res.Check.Latest != "v9.9.9" || res.Check.Current != "v1.0.0" {
 		t.Errorf("check = %+v", res.Check)
 	}
-	if !strings.Contains(out.String(), "atualização disponível") {
+	if !strings.Contains(out.String(), "update available") {
 		t.Errorf("saída sem o anúncio: %s", out.String())
 	}
 }
@@ -193,8 +203,8 @@ func TestRunAlreadyUpdated(t *testing.T) {
 	if res.Applied || res.Check.HasUpdate {
 		t.Errorf("igual deveria ser no-op: %+v", res)
 	}
-	if !strings.Contains(out.String(), "já está atualizado") {
-		t.Errorf("saída sem 'já está atualizado': %s", out.String())
+	if !strings.Contains(out.String(), "already up to date") {
+		t.Errorf("saída sem 'already up to date': %s", out.String())
 	}
 }
 
@@ -313,7 +323,7 @@ func TestRunAssetMissing(t *testing.T) {
 	if err == nil || res.Applied {
 		t.Fatalf("asset ausente deveria errar, got %+v err %v", res, err)
 	}
-	if !strings.Contains(err.Error(), "disponíveis") || !strings.Contains(err.Error(), "checksums.txt") {
+	if !strings.Contains(err.Error(), "available") || !strings.Contains(err.Error(), "checksums.txt") {
 		t.Errorf("erro sem a lista de assets disponíveis: %v", err)
 	}
 }
@@ -327,7 +337,7 @@ func TestRunNoRelease(t *testing.T) {
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	_, err := Run(context.Background(), Options{CheckOnly: true, APIBase: srv.URL}, "v1.0.0")
-	if err == nil || !strings.Contains(err.Error(), "nenhuma release publicada") {
+	if err == nil || !strings.Contains(err.Error(), "no release published") {
 		t.Errorf("erro de release ausente inadequado: %v", err)
 	}
 }

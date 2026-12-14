@@ -19,7 +19,7 @@ re-derivar o estado do projeto; ninguém precisa lembrar de conferir nada.
 
 ## Os dois níveis — e o que vigiam
 
-O **hard** é o `golmet validate`: as regras H1–H10 do FORMAT bloqueiam —
+O **hard** é o `golmet validate`: as regras H1–H10 do METHODOLOGY bloqueiam —
 uma Feature nunca nasce de um PEND (H1), Feature pronta exige RN ativa
 (H3), RN ativa exige evidência (H4), a evidência resolve no código (H7), as
 referências cruzadas resolvem (H10), o estado no índice é história

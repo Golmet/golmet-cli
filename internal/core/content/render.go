@@ -56,15 +56,15 @@ func Render(fsys fs.FS, reg *Registry, engine string) ([]Rendered, []ErrMissingB
 
 // renderItemFiles anexa os arquivos auxiliares declarados na chave `files:`
 // do item (lista de paths coredata-relativos — ex.:
-// sources/gm-knowledge-graph/scripts/build-knowledge-graph.mjs). O destino no
-// config deriva do kind do item: sources/<id>/<resto> → skills/<id>/<resto>
+// full/gm-knowledge-graph/scripts/build-knowledge-graph.mjs). O destino no
+// config deriva do kind do item: full/<id>/<resto> → skills/<id>/<resto>
 // (skill) ou agents/<id>/<resto> (primary/subagent). Conteúdo byte-fiel após
 // a normalização de resquícios de editor (BOM/EOL → canônico LF) — a mesma do
-// materialize. Path fora do prefixo sources/<id>/ ou ilegível vira item "sem
+// materialize. Path fora do prefixo full/<id>/ ou ilegível vira item "sem
 // corpo" (mesma reportagem dos bodies do registry).
 func renderItemFiles(fsys fs.FS, it *Item, isAgent bool, out *[]Rendered, missing *[]ErrMissingBody) {
 	id := it.Str("id")
-	prefix := "sources/" + id + "/"
+	prefix := "full/" + id + "/"
 	for _, f := range it.List("files") {
 		if !strings.HasPrefix(f, prefix) || strings.HasSuffix(f, "/") {
 			*missing = append(*missing, ErrMissingBody{ID: id + " (files)", Path: f})

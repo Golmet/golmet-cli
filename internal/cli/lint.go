@@ -6,6 +6,7 @@ import (
 
 	"github.com/Golmet/golmet-cli/internal/core/install"
 	"github.com/Golmet/golmet-cli/internal/core/lint"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"github.com/spf13/cobra"
 )
 
@@ -18,11 +19,11 @@ func newLintCmd() *cobra.Command {
 	var engineID, home, workspace string
 	cmd := &cobra.Command{
 		Use:   "lint",
-		Short: "Varredura estrutural determinística (refs mortas, órfãos, manifest stale, nomes, fantasmas, estrutura canônica, definitivo↔template)",
+		Short: i18n.T("cli.lint.short"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
 			if _, known := install.LookupEngine(engineID); !known {
-				fmt.Fprintf(cmd.ErrOrStderr(), "golmet: engine %q não existe — disponíveis: %s\n",
+				fmt.Fprintf(cmd.ErrOrStderr(), i18n.T("cli.err.engine_missing")+"\n",
 					engineID, strings.Join(install.Engines(), ", "))
 				return exitError(2)
 			}
@@ -36,7 +37,7 @@ func newLintCmd() *cobra.Command {
 			}
 			if jsonOut {
 				if encErr := newJSONEncoder(out).Encode(rep); encErr != nil {
-					fmt.Fprintf(cmd.ErrOrStderr(), "golmet: falha ao serializar JSON: %s\n", encErr.Error())
+					fmt.Fprintf(cmd.ErrOrStderr(), i18n.T("cli.err.json_encode")+"\n", encErr.Error())
 				}
 			} else {
 				fmt.Fprint(out, rep.Human())
@@ -47,9 +48,9 @@ func newLintCmd() *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&workspace, "workspace", ".", "dir alvo da varredura (kit repo para os checks L1/L5/L6/L7 de kit; default: atual)")
-	cmd.Flags().StringVar(&engineID, "engine", "opencode", "engine para resolver o config root (opencode | claude-code | cursor | gemini-cli | codex; vscode-copilot é workspace-scoped)")
-	cmd.Flags().StringVar(&home, "home", "", "home do usuário (default: UserHomeDir — override p/ testes)")
-	cmd.Flags().BoolVar(&jsonOut, "json", false, "saída estruturada (report do lint)")
+	cmd.Flags().StringVar(&workspace, "workspace", ".", i18n.T("cli.lint.flag_workspace"))
+	cmd.Flags().StringVar(&engineID, "engine", "opencode", i18n.T("cli.lint.flag_engine"))
+	cmd.Flags().StringVar(&home, "home", "", i18n.T("cli.lint.flag_home"))
+	cmd.Flags().BoolVar(&jsonOut, "json", false, i18n.T("cli.lint.flag_json"))
 	return cmd
 }

@@ -1,0 +1,18 @@
+# frontmatter domain catalog — parser of the METHODOLOGY §6.1 subset
+# (structured errors with line numbers).
+
+frontmatter.err_no_close: "missing closing delimiter '---'"
+frontmatter.err_expected_kv: "line %d: expected 'key: value' — found %q"
+frontmatter.err_invalid_key: "line %d: invalid key %q — use simple scalars (§6.1)"
+frontmatter.err_nesting: "line %d: nesting beyond 1 level is not supported (§6.1)"
+frontmatter.err_type_conflict: "line %d: type conflict on key %q (§6.1)"
+frontmatter.err_map_scalar_only: "line %d: map value only accepts scalar (§6.1)"
+frontmatter.err_duplicate_key: "line %d: duplicate key %q"
+frontmatter.err_array_unclosed: "line %d: inline array not closed in ']' (§6.1)"
+frontmatter.err_empty_array_item: "line %d: empty item in inline array (§6.1)"
+frontmatter.err_multiline: "line %d: multiline block (%q) is not supported — use a single-line string (§6.1)"
+frontmatter.err_anchors: "line %d: anchors (&) are not supported (§6.1)"
+frontmatter.err_aliases: "line %d: aliases (*) are not supported (§6.1)"
+frontmatter.err_tags: "line %d: tags (!!) are not supported (§6.1)"
+frontmatter.err_construct: "line %d: construct %q is not supported (§6.1)"
+frontmatter.err_unclosed_quotes: "line %d: unclosed quotes (§6.1)"

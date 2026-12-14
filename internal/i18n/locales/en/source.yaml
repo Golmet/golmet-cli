@@ -1,0 +1,13 @@
+# source domain catalog - populated by the source i18n batch (G2e2)
+# git commit messages ("sync: acumulação local <ts>", "publish: acumulação
+# local") stay pt by design: they are persisted on-disk git history (dual-
+# pattern rule — pack/state_test.go asserts them)
+source.empty_source: "empty source"
+source.dirty_local: "dirty local Git source; commit or discard the changes before syncing: %s"
+source.dryrun_not_cached: "dry-run does not sync the Git cache and the source is not cached: %s"
+source.dryrun_cache_warning: "dry-run: Git cache was not synced; SHA is the local HEAD"
+source.dirty_cache: "dirty Git cache for %s; clean or remove the cache before syncing: %s"
+source.cache_not_git: "cache exists but is not a Git repo: %s"
+source.rebase_conflict: "rebase conflict in the state pack working copy (%s): resolve it in git (git rebase --continue/--abort) and run again — the kit never discards accumulation"
+source.detached_head: "working copy in detached HEAD — switch to a branch before syncing: %s"
+source.requires_git_repo: "the state pack requires a Git working copy (with .git): %s"

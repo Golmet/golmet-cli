@@ -1,139 +1,140 @@
 ---
 name: gm-gh-pr-creator
 description: >-
-   Cria Pull Requests no GitHub a partir de branch feature, vinculando a issue, com template padronizado (RNs cobertas, checklist de testes, review). Gate: task SEM aprovação do gm-dev-reviewer NÃO abre PR. branch-base do Gate de branch (IMP-088) é a fonte da base. Capacidade tracker FULL-only.
+   Creates GitHub Pull Requests from a feature branch, linking the issue, with a standard template (covered RNs, test checklist, review). Gate: a task WITHOUT gm-dev-reviewer approval does NOT open a PR. The branch gate's branch-base (IMP-088) is the source of the base. Tracker capability FULL-only.
 requires: [file, shell, ask, tracker]
 degrades: [edit, write]
 ---
 
-# gm-gh-pr-creator — Criação de Pull Requests no GitHub (capacidade `tracker`)
 
-**Capacidade `tracker` (FULL-only):** todo conteúdo de tracker (PRs,
-branches remotas, issues vinculadas) é gated — engines sem tracker
-capability não executam esta skill; o roteamento fica no
+# gm-gh-pr-creator — GitHub Pull Request creation (`tracker` capability)
+
+**`tracker` capability (FULL-only):** all tracker content (PRs,
+remote branches, linked issues) is gated — engines without the tracker
+capability do not run this skill; routing stays with
 `gm-github-orchestrator`.
 
-Cria PRs no GitHub com template padronizado, vinculando a issue de origem
-e incluindo checklist de qualidade.
+Creates PRs on GitHub with a standard template, linking the source issue
+and including a quality checklist.
 
-## Pré-condições
+## Pre-conditions
 
-- `gh` CLI instalada e autenticada (`gh auth status`)
-- Branch feature já com push feito (`git push origin feature/<slug>`)
-- Pasta da feature do módulo disponível (fonte do body do PR — ver Lê)
-- Número da issue relacionada (opcional mas recomendado)
-- **Task aprovada pelo `gm-dev-reviewer`** — veredito `approve` informado
-  na delegação (ou front matter `reviewed: true` no Feature.md). Task sem
-  aprovação de review NÃO abre PR — retorne ao `gm-dev` para rodar a
-  revisão formal
+- `gh` CLI installed and authenticated (`gh auth status`)
+- Feature branch already pushed (`git push origin feature/<slug>`)
+- Module feature folder available (source of the PR body — see Reads)
+- Related issue number (optional but recommended)
+- **Task approved by `gm-dev-reviewer`** — `approve` verdict informed
+  in the delegation (or front matter `reviewed: true` in Feature.md). A task without
+  review approval does NOT open a PR — return to `gm-dev` to run the
+  formal review
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `branch-base` confirmada pelo operador no Gate de branch do `gm-dev`
-  (IMP-088) e informada na delegação — fonte preferencial da base do PR
-- Estado do repositório (branch atual, commits)
-- Pasta da feature do módulo (IMP-035/037/040) — `delivery/<YYYY-MM>/RN-NNN*/RN-NNN — Analise-Funcional.md` (CONTEÚDO do body: descrição, comportamento) e `RN-NNN — Analise-Tecnica.md` (RNs do campo **RNs**, issue principal, referências). Como o título é variável, resolva SEMPRE por glob de prefixo da PASTA — NUNCA construa o nome exato: glob `delivery/<YYYY-MM corrente>/RN-NNN*` (deve retornar 1 pasta; mais de 1 → pergunte; 0 → próximo passo) → sprints anteriores (pasta de sprint mais recente) → fallbacks legados (arquivo flat pré-IMP-040; `delivery/RN-*.md` pré-IMP-035; `TASKS*.md` pré-IMP-032 — nesses, extraia RNs e descrição do próprio arquivo)
-- ISSUES_CREATED.md (se existir, para vincular issues)
+- `branch-base` confirmed by the operator in the `gm-dev` branch gate
+  (IMP-088) and informed in the delegation — preferred source of the PR base
+- Repository state (current branch, commits)
+- Module feature folder (IMP-035/037/040) — `delivery/<YYYY-MM>/RN-NNN*/RN-NNN — Analise-Funcional.md` (BODY content: description, behavior) and `RN-NNN — Analise-Tecnica.md` (**RNs** field, main issue, references). Since the title is variable, ALWAYS resolve by glob of the FOLDER prefix — NEVER build the exact name: glob `delivery/<current YYYY-MM>/RN-NNN*` (must return 1 folder; more than 1 → ask; 0 → next step) → previous sprints (most recent sprint folder) → legacy fallbacks (flat file pre-IMP-040; `delivery/RN-*.md` pre-IMP-035; `TASKS*.md` pre-IMP-032 — in those, extract RNs and description from the file itself)
+- ISSUES_CREATED.md (if it exists, to link issues)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- PR no GitHub via `gh pr create`
+- PR on GitHub via `gh pr create`
 
-## Nunca edita
+## Never edits
 
-- Código fonte
-- Artefatos do módulo
-- Issues existentes
+- Source code
+- Module artifacts
+- Existing issues
 
 ## Tools
 
 - `shell` (gh CLI — `gh pr create`, `gh pr view`)
-- `ask` (confirmar antes de criar)
+- `ask` (confirm before creating)
 
-## Modo de erro
+## Error mode
 
-`interativo` — se `gh` não estiver disponível, aborta e orienta.
-Se branch não tiver push, aborta e orienta `git push`.
+`interactive` — if `gh` is not available, abort and guide.
+If the branch has no push, abort and guide `git push`.
 
-## Casos de Borda
+## Edge Cases
 
-- **Task sem aprovação de review:** veredito do `gm-dev-reviewer` ausente ou `request-changes` (sem `reviewed: true`) → **recusar** abrir PR e retornar ao `gm-dev` para revisão formal — nunca abrir PR não revisado.
-- **Branch sem commits novos vs. base:** `git log base..head` vazio → aborta — PR vazio não se cria; oriente commitar/push antes.
-- **`gh` CLI sem auth (`gh auth status` falha) ou não instalado:** aborte e encaminhe ao `gm-gh-setup` antes de reintentar.
-- **PR já existente para a branch:** `gh pr view feature/<slug>` retorna PR aberto → não duplique; reporte a URL existente e encerre.
-- **`branch-base` informada não existe no remote:** não caia para `main` por inferência — confirme com o operador (IMP-088) antes de criar.
-- **Pasta da feature não localizada (glob retorna 0):** aborta com orientação de regenerar via `gm-taskspec` — nunca monte body de PR sem fonte funcional.
+- **Task without review approval:** `gm-dev-reviewer` verdict absent or `request-changes` (no `reviewed: true`) → **refuse** to open the PR and return to `gm-dev` for formal review — never open an unreviewed PR.
+- **Branch with no new commits vs. base:** empty `git log base..head` → abort — an empty PR is not created; guide to commit/push first.
+- **`gh` CLI without auth (`gh auth status` fails) or not installed:** abort and refer to `gm-gh-setup` before retrying.
+- **PR already existing for the branch:** `gh pr view feature/<slug>` returns an open PR → do not duplicate; report the existing URL and stop.
+- **Informed `branch-base` does not exist on the remote:** do not fall back to `main` by inference — confirm with the operator (IMP-088) before creating.
+- **Feature folder not found (glob returns 0):** abort with guidance to regenerate via `gm-taskspec` — never assemble a PR body without a functional source.
 
 ## Workflow
 
-### Passo 1 — Coletar contexto
+### Step 1 — Gather context
 
 ```bash
 git branch --show-current
 git log --oneline -5
 ```
 
-### Passo 2 — Montar body do PR
+### Step 2 — Assemble the PR body
 
-O conteúdo funcional vem dos arquivos da pasta da feature:
+The functional content comes from the feature folder files:
 
 ```markdown
-## Descrição
-<"O que esta entrega faz" do RN-NNN — Analise-Funcional.md>
+## Description
+<"What this delivery does" from RN-NNN — Analise-Funcional.md>
 
-## RNs cobertas
-- RN-XXX ✅ (campo RNs da issue principal no RN-NNN — Analise-Tecnica.md)
+## RNs covered
+- RN-XXX ✅ (**RNs** field of the main issue in RN-NNN — Analise-Tecnica.md)
 - RN-YYY ✅
 
 ## Review
-Aprovado por @gm-dev-reviewer (veredito: approve — `reviewed: true`)
+Approved by @gm-dev-reviewer (verdict: approve — `reviewed: true`)
 
-## Docs atualizadas no ciclo
-<lista dos artefatos de specs/glossaries tocados pelo executor no Passo 9
-(do relatório da task) — ou "Nenhuma", com justificativa>
+## Docs updated in the cycle
+<list of specs/glossaries artifacts touched by the executor in Step 9
+(from the task report) — or "None", with justification>
 
 ## Checklist
-- [ ] Testes verdes (`cargo test` / `mvn verify` / `ng test`)
-- [ ] Lint aprovado (`cargo clippy` / `mvn checkstyle` / `ng lint`)
-- [ ] Código segue padrões da stack
-- [ ] Docs vivas atualizadas apenas nas seções afetadas (specs/glossaries) — REQUIREMENTS/DECISIONS intocados
-- [ ] Nenhuma spec foi editada
-- [ ] (se UI) Screenshots anexados
-- [ ] (se DB) Migração versionada
+- [ ] Tests green (`cargo test` / `mvn verify` / `ng test`)
+- [ ] Lint passed (`cargo clippy` / `mvn checkstyle` / `ng lint`)
+- [ ] Code follows stack standards
+- [ ] Living docs updated only in affected sections (specs/glossaries) — REQUIREMENTS/DECISIONS untouched
+- [ ] No spec was edited
+- [ ] (if UI) Screenshots attached
+- [ ] (if DB) Versioned migration
 
-## Issue relacionada
-Closes #<numero>
+## Related issue
+Closes #<number>
 
-## Notas
-<observações, decisões, pendências>
+## Notes
+<observations, decisions, pending items>
 ```
 
-### Passo 3 — Determinar branch target e confirmar
+### Step 3 — Determine target branch and confirm
 
-Determine a base nesta ordem (IMP-088):
-1. **`branch-base` confirmada (fonte preferencial):** base confirmada
-   pelo operador no Gate de branch do `gm-dev` e informada na
-   delegação — use-a sem re-inferir.
-2. **Fallback (campo ausente):** regra legada dos executors — compare
-   `git log -1 --format=%ci main` e `git log -1 --format=%ci dev` — a
-   mais recente é a target; sem `dev`, use `main`. Nunca fixe `main`
-   por padrão.
+Determine the base in this order (IMP-088):
+1. **Confirmed `branch-base` (preferred source):** base confirmed
+   by the operator in the `gm-dev` branch gate and informed in the
+   delegation — use it without re-inferring.
+2. **Fallback (field absent):** legacy executor rule — compare
+   `git log -1 --format=%ci main` and `git log -1 --format=%ci dev` — the
+   most recent is the target; without `dev`, use `main`. Never hardcode `main`
+   by default.
 
-Use `ask` para exibir o resumo e confirmar:
+Use `ask` to display the summary and confirm:
 
 - Repo: `<org>/<repo>`
-- Base: `<target determinada>`
+- Base: `<determined target>`
 - Head: `feature/<slug>`
-- Title: `<título da feature (RN-NNN)>`
-- Body: (exibir resumo)
+- Title: `<feature title (RN-NNN)>`
+- Body: (show summary)
 
-### Passo 4 — Criar PR
+### Step 4 — Create PR
 
 ```bash
 gh pr create \
   --repo "<org>/<repo>" \
-  --base "<target determinada no Passo 3>" \
+  --base "<target determined in Step 3>" \
   --head "feature/<slug>" \
-  --title "<título>" \
+  --title "<title>" \
   --body "<body>"
 ```

@@ -1,0 +1,9 @@
+# Catálogo i18n - domínio indexstate (erros de parse do golmet.index.json,
+# METHODOLOGY §8). Ambas as strings chegam ao usuário: entram na prosa do
+# finding H6 do scan (scan.h6_index_unreadable embute o err.Error() do
+# indexstate.Parse) e no stderr do CLI. O verbo %w é intencional - o valor
+# cru do catálogo passa pelo fmt.Errorf para preservar o wrapping do erro.
+# Nada mais no pacote é user-facing (writer.go não produz prosa).
+
+indexstate.json_invalid: "json inválido: %w"
+indexstate.format_unsupported: "format %d não suportado (esperado 1)"

@@ -100,7 +100,7 @@ func TestWizardMCPToggleAndGolmetLocked(t *testing.T) {
 	if !m.Checked["golmet"] {
 		t.Errorf("golmet perdeu a marca")
 	}
-	if !strings.Contains(m.Notice, "obrigatório") {
+	if !strings.Contains(m.Notice, "required") {
 		t.Errorf("notice inline ausente: %q", m.Notice)
 	}
 	// marcar playwright (navegar até ele)
@@ -217,11 +217,11 @@ func TestWizardActiveDescription(t *testing.T) {
 	m := newTestModel(t)
 	// passo perfil (primeiro): blurb da opção sob o cursor
 	p0 := m.ActiveDescription()
-	if p0 == "" || !strings.Contains(p0, "16 skills") {
+	if p0 == "" || !strings.Contains(p0, "16 gm-* skills") {
 		t.Fatalf("perfil sob o cursor sem o blurb: %q", p0)
 	}
 	m.ProfileMove(1)
-	if p1 := m.ActiveDescription(); p1 == p0 || !strings.Contains(p1, "126 componentes") {
+	if p1 := m.ActiveDescription(); p1 == p0 || !strings.Contains(p1, "127 components") {
 		t.Errorf("blurb do perfil deveria mudar ao navegar: %q", p1)
 	}
 	// passo engine: descrição do engine sob o cursor

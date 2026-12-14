@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/Golmet/golmet-cli/internal/core/graph"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"github.com/spf13/cobra"
 )
 
@@ -29,24 +30,17 @@ func newGraphCmd() *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "graph",
-		Short: "Grafo de conhecimento T1-T5 (workflow/pack/docs) — graph.json + HTML self-contained + resumo MD (determinístico)",
-		Long: `Gera o grafo navegável da base de conhecimento (stores T1-T5 do knowledge-routing).
-
-Seletor --what: workflow (T5) · pack (T1+T2+T3) · docs (T4) — combináveis com
-'+' (ex.: workflow+pack); default all. Arestas cruzadas só entram quando
-origem e destino estão selecionados. Strict SÓ no registry (ausente/inválido
-aborta exit 1); fontes T1-T4 ausentes viram aviso com grafo parcial. A saída
-é integral: os 3 artefatos ou nada. Determinístico — a única variação entre
-execuções é o gerado_em (precisão de minuto).`,
+		Short: i18n.T("cli.graph.short"),
+		Long:  i18n.T("cli.graph.long"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
 			if maxNodes < 0 {
-				fmt.Fprintln(cmd.ErrOrStderr(), "golmet: --max-nodes deve ser >= 0")
+				fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.graph.err_max_nodes"))
 				return exitError(2)
 			}
 			if fromJSON != "" {
 				if _, err := os.Stat(fromJSON); err != nil {
-					fmt.Fprintln(cmd.ErrOrStderr(), "golmet: --from-json ilegível: "+fromJSON)
+					fmt.Fprint(cmd.ErrOrStderr(), i18n.T("cli.graph.err_from_json")+fromJSON+"\n")
 					return exitError(2)
 				}
 			}
@@ -76,7 +70,7 @@ execuções é o gerado_em (precisão de minuto).`,
 				enc := json.NewEncoder(out)
 				enc.SetIndent("", "  ")
 				if jerr := enc.Encode(sum); jerr != nil {
-					fmt.Fprintln(cmd.ErrOrStderr(), "golmet: falha ao serializar JSON: "+jerr.Error())
+					fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.err.json_encode", jerr.Error()))
 					return exitError(2)
 				}
 				return nil
@@ -87,15 +81,15 @@ execuções é o gerado_em (precisão de minuto).`,
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&configRoot, "config-root", "", "raiz do config do engine (default: ~/.config/opencode)")
-	cmd.Flags().StringVar(&packsRoot, "packs-root", "", "raiz onde vive packs/ (default: --config-root)")
-	cmd.Flags().StringVar(&projectsRoot, "projects-root", "", "raiz dos módulos de produto (sem ela, T4 é pulado com aviso)")
-	cmd.Flags().StringVar(&outDir, "out", "", "diretório de saída (default: <cwd>/knowledge-graph)")
-	cmd.Flags().StringVar(&pack, "pack", "", "id do pack (default: único pack com domains/ em packs-root/packs)")
-	cmd.Flags().StringVar(&scope, "scope", "", "delta: restringe docs (T4) ao módulo nomeado")
-	cmd.Flags().IntVar(&maxNodes, "max-nodes", 3500, "teto de nós (poda determinística RN/PEND do global primeiro)")
-	cmd.Flags().StringVar(&fromJSON, "from-json", "", "regenera os artefatos de um graph.json congelado (sem re-parseio)")
-	cmd.Flags().StringVar(&what, "what", "all", "seletor de conteúdo: workflow|pack|docs|all — combinável com '+' (ex.: workflow+pack)")
-	cmd.Flags().BoolVar(&jsonOut, "json", false, "saída estruturada (resumo da execução)")
+	cmd.Flags().StringVar(&configRoot, "config-root", "", i18n.T("cli.graph.flag_config_root"))
+	cmd.Flags().StringVar(&packsRoot, "packs-root", "", i18n.T("cli.graph.flag_packs_root"))
+	cmd.Flags().StringVar(&projectsRoot, "projects-root", "", i18n.T("cli.graph.flag_projects_root"))
+	cmd.Flags().StringVar(&outDir, "out", "", i18n.T("cli.graph.flag_out"))
+	cmd.Flags().StringVar(&pack, "pack", "", i18n.T("cli.graph.flag_pack"))
+	cmd.Flags().StringVar(&scope, "scope", "", i18n.T("cli.graph.flag_scope"))
+	cmd.Flags().IntVar(&maxNodes, "max-nodes", 3500, i18n.T("cli.graph.flag_max_nodes"))
+	cmd.Flags().StringVar(&fromJSON, "from-json", "", i18n.T("cli.graph.flag_from_json"))
+	cmd.Flags().StringVar(&what, "what", "all", i18n.T("cli.graph.flag_what"))
+	cmd.Flags().BoolVar(&jsonOut, "json", false, i18n.T("cli.graph.flag_json"))
 	return cmd
 }

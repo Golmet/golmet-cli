@@ -1,0 +1,25 @@
+# SYNTHETIC es catalog — the translator's first pass with 3 deliberate
+# defects the pipeline must catch at the lint gate:
+#   1) app.pkg.import_failed drops the %s placeholder (lint: placeholder)
+#   2) app.ask.continue leaks pt ("Você")          (lint: no-leak)
+#   3) es.glossary.yaml missing (contract: glossary mandatory)
+app.hello: "¡Hola, %s!"
+app.bye: "¡Hasta luego!"
+app.progress.pct: "%d%%"
+app.ready: "workspace gm-x listo"
+app.changes.count: "{count, plural, one {# cambio} other {# cambios}}"
+app.ask.continue: "Você deseja continuar?"
+app.pkg.import_failed: "No se pudo importar el paquete:"
+app.pkg.export_done: "Paquete exportado a %s"
+app.err.permission: "Permiso denegado: %w"
+app.err.unknown: "Error desconocido (%d)"
+app.conf.saved: "Configuración guardada"
+app.conf.dirty: "Cambios sin guardar"
+app.registry.read: "Leyendo el registro..."
+app.engine.detect: "Motor detectado: %s"
+app.init.done: "workspace gm-x inicializado en %s"
+app.doctor.ok: "Todas las verificaciones pasaron (%d ok)"
+app.update.avail: "Nueva versión disponible: %s"
+app.pack.added: "Pack añadido: %s (pin %s)"
+app.locale.fallback: "Clave ausente en este locale — usando el fallback"
+app.validate.clean: "workspace validado (0 hallazgos)"

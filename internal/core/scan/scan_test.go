@@ -233,7 +233,7 @@ func TestUnsupportedFormatIsConfigError(t *testing.T) {
 	tmp := t.TempDir()
 	os.WriteFile(filepath.Join(tmp, "golmet.yaml"), []byte("format: 2\n"), 0o644)
 	_, err := Run(tmp, Options{})
-	if err == nil || !strings.Contains(err.Error(), "não suportado") {
+	if err == nil || !strings.Contains(err.Error(), "not supported") {
 		t.Errorf("esperava erro de formato, veio %v", err)
 	}
 }

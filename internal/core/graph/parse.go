@@ -12,6 +12,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 var (
@@ -47,12 +49,12 @@ var (
 func (g *engine) readText(abs, disp string) (string, bool) {
 	st, err := os.Stat(abs)
 	if err != nil || st.IsDir() {
-		g.aviso("fonte ausente: " + disp)
+		g.aviso(i18n.T("graph.source_missing", disp))
 		return "", false
 	}
 	data, err := os.ReadFile(abs)
 	if err != nil {
-		g.aviso("fonte ilegível: " + disp)
+		g.aviso(i18n.T("graph.source_unreadable", disp))
 		return "", false
 	}
 	return string(data), true
@@ -62,11 +64,11 @@ func (g *engine) readText(abs, disp string) (string, bool) {
 func readTextStrict(abs, disp string) (string, error) {
 	st, err := os.Stat(abs)
 	if err != nil || st.IsDir() {
-		return "", &StrictError{Msg: "ERRO: fonte ausente: " + disp}
+		return "", &StrictError{Msg: i18n.T("graph.strict_source_missing", disp)}
 	}
 	data, err := os.ReadFile(abs)
 	if err != nil {
-		return "", &StrictError{Msg: "ERRO: fonte ilegível: " + disp}
+		return "", &StrictError{Msg: i18n.T("graph.strict_source_unreadable", disp)}
 	}
 	return string(data), nil
 }
@@ -113,7 +115,7 @@ func (g *engine) parseT5() error {
 		return err
 	}
 
-	g.node("t5:config:agents", "t5_config", "AGENTS.md (config)", "T5", newAttrs().set("papel", "índice lazy + convenções"))
+	g.node("t5:config:agents", "t5_config", "AGENTS.md (config)", "T5", newAttrs().set("papel", i18n.T("graph.attr_config_role")))
 
 	blocks := parseRegistryBlocks(regTxt)
 
@@ -146,7 +148,7 @@ func (g *engine) parseT5() error {
 	}
 	// STRICT: registry sem NENHUM componente reconhecível = inválido → ABORTA
 	if len(blocks) == 0 && len(g.regSkills) == 0 {
-		return &StrictError{Msg: "ERRO: registry.yaml inválido (nenhum primary/subagent/domain/skill reconhecido): " + regDisp + " — camada T5 é a espinha dorsal do grafo (strict)."}
+		return &StrictError{Msg: i18n.T("graph.strict_registry_invalid", regDisp)}
 	}
 
 	for _, b := range blocks {
@@ -224,7 +226,7 @@ func (g *engine) parseT5() error {
 		}
 		if !dup {
 			seenImplicit[key] = true
-			g.edge(from, to, "pertence_a", newAttrs().set("implicita", "via domain do registro da skill"))
+			g.edge(from, to, "pertence_a", newAttrs().set("implicita", i18n.T("graph.attr_implicit")))
 		}
 	}
 	return nil
@@ -321,7 +323,7 @@ func (g *engine) discoverPack() {
 		return
 	}
 	if len(comDomains) > 1 {
-		g.aviso("múltiplos packs com domains/ — usando \"" + comDomains[0] + "\" (use --pack para fixar)")
+		g.aviso(i18n.T("graph.aviso_multiple_packs", comDomains[0]))
 	}
 	g.pack = comDomains[0]
 }
@@ -337,7 +339,7 @@ func (o Options) PacksRootOrCfg() string {
 
 func (g *engine) parseT1() {
 	if g.pack == "" {
-		g.aviso("nenhum pack com domains/ encontrado em " + g.packsDisp() + "/packs — T1 pulado")
+		g.aviso(i18n.T("graph.aviso_no_pack", g.packsDisp()))
 		return
 	}
 	disp := g.packsDisp() + "/packs/" + g.pack + "/domains/INDEX.md"
@@ -411,20 +413,20 @@ func (g *engine) parseT3() {
 		if strings.Contains(lazyTxt, "rules/"+f) {
 			g.edge("t5:config:agents", "t3:rule:"+name, "indice_lazy", nil)
 		} else {
-			g.aviso("rule fora do índice lazy: " + f + " (sinal válido — reportar ao gm-rule-keeper)")
+			g.aviso(i18n.T("graph.aviso_rule_not_indexed", f))
 		}
 	}
 	// registry T3 em yaml (ex.: stack-templates.yaml)
 	if fileExists(filepath.Join(rulesDir, "stack-templates.yaml")) {
 		g.node("t3:rule:stack-templates.yaml", "t3_rule", "stack-templates.yaml", "T3",
-			newAttrs().set("arquivo", "packs/"+g.pack+"/rules/stack-templates.yaml").set("tipo", "registry T3 (yaml)"))
+			newAttrs().set("arquivo", "packs/"+g.pack+"/rules/stack-templates.yaml").set("tipo", i18n.T("graph.attr_registry_yaml")))
 		// IMP-011: registry yaml é elegível a indice_lazy pelo mesmo match do
 		// índice lazy (attrs.arquivo contra a referência "rules/<arquivo>",
 		// independente de extensão .md) — sem isso o nó fica órfão permanente
 		if strings.Contains(lazyTxt, "rules/stack-templates.yaml") {
 			g.edge("t5:config:agents", "t3:rule:stack-templates.yaml", "indice_lazy", nil)
 		} else {
-			g.aviso("registry yaml fora do índice lazy: stack-templates.yaml (sinal válido — reportar ao gm-rule-keeper)")
+			g.aviso(i18n.T("graph.aviso_yaml_not_indexed"))
 		}
 	}
 }
@@ -479,7 +481,7 @@ func (g *engine) scanFund() {
 func (g *engine) scanFundDir(dir, disp, kind string) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		g.aviso("dir ausente para fundado_em: " + disp)
+		g.aviso(i18n.T("graph.aviso_fund_dir_missing", disp))
 		return
 	}
 	names := make([]string, 0, len(entries))
@@ -520,7 +522,7 @@ func (g *engine) scanFundDir(dir, disp, kind string) {
 			if g.byID[t1id] != nil && g.byID[from] != nil {
 				g.edge(from, t1id, "fundado_em", nil)
 			} else if g.byID[t1id] == nil {
-				g.aviso("fundado_em: domínio T1 inexistente \"" + d + "\" citado em " + disp + "/" + entry + suffix)
+				g.aviso(i18n.T("graph.aviso_fund_unknown_t1", d, disp, entry, suffix))
 			}
 		}
 	}
@@ -530,17 +532,17 @@ func (g *engine) scanFundDir(dir, disp, kind string) {
 
 func (g *engine) parseT4All() {
 	if g.opt.ProjectsRoot == "" {
-		g.aviso("sem --projects-root — camada T4 (módulos) pulada (modo \"estrutura do próprio Golmet\")")
+		g.aviso(i18n.T("graph.aviso_no_projects_root", i18n.T("graph.scope_default")))
 		return
 	}
 	root := g.opt.ProjectsRoot
 	if !dirExists(root) {
-		g.aviso("--projects-root inexistente: " + g.projectsDisp() + " — T4 pulado")
+		g.aviso(i18n.T("graph.aviso_projects_root_missing", g.projectsDisp()))
 		return
 	}
 	entries, err := os.ReadDir(root)
 	if err != nil {
-		g.aviso("--projects-root inexistente: " + g.projectsDisp() + " — T4 pulado")
+		g.aviso(i18n.T("graph.aviso_projects_root_missing", g.projectsDisp()))
 		return
 	}
 	var dirs []string
@@ -565,7 +567,7 @@ func (g *engine) parseT4All() {
 			}
 		}
 		if !found {
-			g.aviso("módulo do --scope não encontrado em " + g.projectsDisp() + ": " + g.opt.Scope + " — T4 vazio (delta)")
+			g.aviso(i18n.T("graph.aviso_scope_not_found", g.projectsDisp(), g.opt.Scope))
 		}
 		var filtered []string
 		for _, d := range dirs {
@@ -737,7 +739,7 @@ func (g *engine) parseT4Module(root, mod string) {
 				specID := "t4:spec:" + mod + ":" + colClean
 				if g.byID[specID] == nil {
 					g.node(specID, "t4_spec", colClean+".md", "T4",
-						newAttrs().set("arquivo", modDisp+"/specs/"+colClean+".md").set("origem", "TRACEABILITY (spec ausente)"))
+						newAttrs().set("arquivo", modDisp+"/specs/"+colClean+".md").set("origem", i18n.T("graph.attr_trace_missing")))
 				}
 				rnNodeID := "t4:pend:" + mod + ":" + rnFull
 				rnType := "t4_pend"
