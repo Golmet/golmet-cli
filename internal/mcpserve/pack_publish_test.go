@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // ---- gm_pack_publish (tool 14 — M32) ----
@@ -85,13 +87,13 @@ func TestGmPackPublishPreviewWithoutConfirm(t *testing.T) {
 	if payload.Tool != "gm_pack_publish" || !payload.RequiresConfirm {
 		t.Errorf("requires_confirm ausente: %+v", payload)
 	}
-	if payload.Message != "confirme com confirm=true para publicar" {
+	if payload.Message != i18n.T("mcp.publish.confirm_message") {
 		t.Errorf("message acionável ausente: %q", payload.Message)
 	}
 	if payload.Preview.Dir != workCopy || payload.Preview.Branch != "main" {
 		t.Errorf("preview diverge: %+v", payload.Preview)
 	}
-	if payload.Preview.Commit != "publish: maturidade via gm_pack_publish" || payload.Preview.Push != "origin main" {
+	if payload.Preview.Commit != "publish: "+i18n.T("mcp.publish.default_message") || payload.Preview.Push != "origin main" {
 		t.Errorf("commit/push alvo divergem: %+v", payload.Preview)
 	}
 	if len(payload.Preview.WIPFiles) != 1 || !strings.Contains(payload.Preview.WIPFiles[0], "rn001.md") {
@@ -116,7 +118,7 @@ func TestGmPackPublishAppliesWithConfirm(t *testing.T) {
 		`"branch":"main"`,
 		`"committed":true`,
 		`"pushed":true`,
-		`"message":"maturidade via gm_pack_publish"`,
+		`"message":"` + i18n.T("mcp.publish.default_message") + `"`,
 		"rn001.md",
 	} {
 		if !strings.Contains(out, want) {
@@ -168,8 +170,7 @@ func TestGmPackPublishMultiplePacksListsIds(t *testing.T) {
 	if !res.IsError {
 		t.Fatalf("2 packs sem o param deveria listar os id's: %s", out)
 	}
-	if !strings.Contains(out, "2 state packs instalados") ||
-		!strings.Contains(out, "pack-a, pack-b") {
+	if !strings.Contains(out, i18n.T("mcp.publish.multiple_state_packs", 2, "pack-a, pack-b")) {
 		t.Errorf("erro sem a lista de id's:\n%s", out)
 	}
 }
@@ -185,7 +186,7 @@ func TestGmPackPublishUnknownPack(t *testing.T) {
 	res, out := callTool(t, cs, "gm_pack_publish", map[string]any{
 		"home": home, "pack": "inexistente",
 	})
-	if !res.IsError || !strings.Contains(out, `state pack "inexistente" não encontrado`) ||
+	if !res.IsError || !strings.Contains(out, i18n.T("mcp.publish.pack_not_found", "inexistente", "techminds")) ||
 		!strings.Contains(out, "techminds") {
 		t.Fatalf("erro de pack inexistente inesperado: %s", out)
 	}

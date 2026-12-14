@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// ---- o padrão ÚNICO de cancelamento (FORMAT §2/§9 — wizard_read.go) ----
+// ---- o padrão ÚNICO de cancelamento (METHODOLOGY §2/§9 — wizard_read.go) ----
 
 func TestReadWizardLineEscKeyAndLiteral(t *testing.T) {
 	// ESC de teclado: a linha \x1b (ESC sozinho vaza como byte em alguns
@@ -45,7 +45,7 @@ func TestReadWizardLineEOFByContext(t *testing.T) {
 	if cancelled2 || serr2 == nil {
 		t.Fatalf("EOF fora de TTY deveria dar erro de script: %v", serr2)
 	}
-	if !strings.Contains(serr2.Error(), "stdin fechado (EOF)") || !strings.Contains(serr2.Error(), "rode com flags e --yes") {
+	if !strings.Contains(serr2.Error(), "stdin closed (EOF)") || !strings.Contains(serr2.Error(), "rode com flags e --yes") {
 		t.Errorf("mensagem de script incompleta: %v", serr2)
 	}
 }
@@ -75,10 +75,10 @@ func TestInitEscInTextFieldCancelsClean(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ESC deveria cancelar limpo (exit 0): %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "cancelado — nada foi criado") {
+	if !strings.Contains(out, "cancelled — nothing was created") {
 		t.Errorf("mensagem de cancelamento limpo ausente:\n%s", out)
 	}
-	if strings.Contains(out, "stdin fechado") || strings.Contains(out, "script/CI") {
+	if strings.Contains(out, "stdin closed") || strings.Contains(out, "script/CI") {
 		t.Errorf("mensagem de script/CI NUNCA no cancelamento:\n%s", out)
 	}
 	if _, serr := os.Stat(filepath.Join(cwd, "golmet.yaml")); serr == nil {
@@ -96,10 +96,10 @@ func TestInitCtrlCSimulatedCancelsClean(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CTRL+C (EOF no TTY) deveria cancelar limpo: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "cancelado — nada foi criado") {
+	if !strings.Contains(out, "cancelled — nothing was created") {
 		t.Errorf("mensagem de cancelamento limpo ausente:\n%s", out)
 	}
-	if strings.Contains(out, "script/CI") || strings.Contains(out, "stdin fechado") {
+	if strings.Contains(out, "script/CI") || strings.Contains(out, "stdin closed") {
 		t.Errorf("mensagem de script/CI NUNCA no TTY:\n%s", out)
 	}
 }
@@ -117,7 +117,7 @@ func TestInitEOFNonTTYScriptMessage(t *testing.T) {
 	if code, ok := ExitCodeOf(err); !ok || code != 2 {
 		t.Errorf("exit = %v, want 2", err)
 	}
-	if !strings.Contains(out, "stdin fechado (EOF)") || !strings.Contains(out, "script/CI") {
+	if !strings.Contains(out, "stdin closed (EOF)") || !strings.Contains(out, "script/CI") {
 		t.Errorf("mensagem de script esperada fora de TTY:\n%s", out)
 	}
 }
@@ -157,10 +157,10 @@ func TestUninstallWizardCancelByContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ESC deveria cancelar limpo: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "cancelado — nada foi removido") {
+	if !strings.Contains(out, "cancelled — nothing was removed") {
 		t.Errorf("mensagem de cancelamento do uninstall ausente:\n%s", out)
 	}
-	if strings.Contains(out, "script/CI") || strings.Contains(out, "stdin fechado") {
+	if strings.Contains(out, "script/CI") || strings.Contains(out, "stdin closed") {
 		t.Errorf("mensagem de script/CI NUNCA no cancelamento:\n%s", out)
 	}
 

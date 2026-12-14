@@ -7,6 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"github.com/Golmet/golmet-cli/internal/mcpserve"
 	"github.com/spf13/cobra"
 )
@@ -17,7 +18,7 @@ import (
 func newMcpCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "mcp",
-		Short: "Serve o kit via MCP (stdio) — validação, update e packs",
+		Short: i18n.T("cli.mcp.short"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 			defer stop()

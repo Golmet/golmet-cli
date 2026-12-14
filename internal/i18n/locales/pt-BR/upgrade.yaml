@@ -1,0 +1,33 @@
+# upgrade domain catalog (pt-BR) — strings ORIGINAIS do código
+# pré-migração, preservadas byte-a-byte.
+
+upgrade.err_api_failed: "consulta à API do GitHub falhou (verifique rede/proxy HTTP(S)_PROXY): %s"
+upgrade.err_no_release: "nenhuma release publicada ainda em github.com/%s/%s"
+upgrade.err_api_status: "API do GitHub respondeu %d — tente novamente ou configure GITHUB_TOKEN para o rate limit"
+upgrade.err_bad_response: "resposta da API ilegível: %s"
+upgrade.err_no_tag: "release sem tag_name na resposta da API"
+upgrade.err_download_failed: "download de %s falhou (verifique rede/proxy): %s"
+upgrade.err_download_status: "download de %s respondeu %d"
+upgrade.err_download_interrupted: "download de %s interrompido: %s"
+
+upgrade.progress_checking: "consultando a última release de github.com/%s/%s...\n"
+upgrade.progress_update_available: "atualização disponível: %s (local: %s)\n"
+upgrade.progress_up_to_date: "já está atualizado (%s)\n"
+upgrade.progress_up_to_date_noop: "já está atualizado (%s >= %s) — nada a fazer\n"
+upgrade.progress_npm_detected: "instalação via npm detectada (%s)\n"
+upgrade.progress_npm_howto: "atualize com: npm update -g golmet-cli (ou reinstale: npm install -g golmet-cli)\n"
+upgrade.progress_downloading: "baixando %s...\n"
+upgrade.progress_updated: "atualizado para %s — binário: %s\n"
+upgrade.progress_rollback: "rollback: o binário anterior está em %s (restaure renomeando de volta)\n"
+
+upgrade.err_bin_lookup: "não foi possível determinar o binário corrente — rode dentro de um golmet instalado: %s"
+upgrade.err_bin_abs: "não foi possível resolver o caminho do binário corrente: %s"
+upgrade.err_asset_missing: "asset %s ausente na release %s — disponíveis: %s"
+upgrade.err_checksums_missing: "checksums.txt ausente na release %s — verificação SHA-256 impossível; ABORTANDO sem alterar o binário (linha vermelha)"
+upgrade.err_checksum_entry_missing: "checksum de %s ausente no checksums.txt da release — ABORTANDO sem alterar o binário (linha vermelha)"
+upgrade.err_tmp_create: "falha ao criar o download temporário no volume do binário: %s"
+upgrade.err_checksum_mismatch: "checksum SHA-256 divergente (esperado %s) — o download foi descartado e o binário atual NÃO foi alterado"
+upgrade.err_rename_current: "falha ao renomear o binário corrente para %s: %s"
+upgrade.err_move_and_restore: "falha ao mover o novo binário para %s E falha ao restaurar o antigo (%s ainda existe — restaure manualmente): %s"
+upgrade.err_move_restored: "falha ao mover o novo binário para %s — o binário anterior foi restaurado: %s"
+upgrade.err_chmod: "falha ao aplicar chmod 755 no novo binário: %s"

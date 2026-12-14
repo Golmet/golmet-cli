@@ -1,0 +1,23 @@
+# db domain catalog (pt-BR) — strings ORIGINAIS do código pré-migração,
+# preservadas byte-a-byte.
+
+db.err_repo_walk: "varredura do repo: %s"
+db.err_migrations_missing: "pasta Migrations não encontrada em %s"
+db.err_migrations_ambiguous: "múltiplas pastas Migrations (%s) — desambigue com --migrations-dir"
+db.err_snapshot_missing: "ModelSnapshot não encontrado em %s"
+
+db.report_generated_by: "> Gerado por `golmet db drift` (determinístico). Interpretação: gm-dba.\n"
+db.report_live_schema: "> Schema vivo: não conectado nesta rodada.\n\n"
+db.report_sources: "**Fontes:** DATA_MODEL.md (%d tabelas) · Migrations (%d, `%s`) · ModelSnapshot (%d entidades)\n\n"
+db.report_section_doc_no_schema: "## 1. Documentado sem backing de schema (%d)\n\n"
+db.report_none: "Nenhum.\n\n"
+db.report_table_header: "| Tabela documentada | Ação sugerida |\n|---|---|\n"
+db.report_doc_no_schema_row: "| `%s` | Verificar delivery: spec à frente (aguardando implementação) ou atualizar o modelo |\n"
+db.report_section_schema_no_docs: "## 2. Schema sem documentação (%d)\n\n"
+db.report_entity_header: "| Entidade/Tabela | Ação sugerida |\n|---|---|\n"
+db.report_schema_no_docs_row: "| `%s` | Documentar no DATA_MODEL (ou confirmar como infra) |\n"
+db.report_infra: "Infra de framework (aceitável, citada à parte): %s\n\n"
+db.report_section_naming: "## 3. Naming entidade ↔ tabela (%d pares)\n\n"
+db.report_none_names: "Nenhum — nomes batem.\n\n"
+db.report_naming_header: "| Entidade (snapshot) | Tabela (migração/DB) |\n|---|---|\n"
+db.report_summary_header: "## Resumo\n\n"

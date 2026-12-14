@@ -1,21 +1,21 @@
-# F3_PILOTO — registry de amostra do lote FULL (5 de 61 skills + 29 agents)
-# Fonte da verdade do piloto: metadados + ponteiro para o corpo canônico
-# (sources/<id>.md) na linguagem de CAPACIDADES (ask/subagent/parallel —
-# sem nomes de tools de engine). O emitter (render-agents.mjs) projeta
-# este registry + corpo para o formato de cada engine.
+# F3_PILOTO — sample registry of the FULL batch (5 of 61 skills + 29 agents)
+# Pilot source of truth: metadata + pointer to the canonical body
+# (full/<id>.md) in CAPABILITY language (ask/subagent/parallel —
+# no engine tool names). The emitter (render-agents.mjs) projects
+# this registry + body into each engine's format.
 version: pilot-1
 engines:
   opencode: templates/opencode.mjs
   claude-code: templates/claude-code.mjs
 
 items:
-  # ---- 1. PRIMARY (o mais caro do lote: 15 delegações) ----
+  # ---- 1. PRIMARY (the most expensive of the batch: 15 delegations) ----
   - id: gm-req
     kind: primary
     description: >-
-      Agente principal para elicitação de requisitos, descoberta de negócio
-      e intake greenfield na letra R (Requirements). Conduz reuniões,
-      clarificação de ambiguidades, REQUIREMENTS.md, acordos de escopo e
+      Primary agent for requirements elicitation, business discovery
+      and greenfield intake in the R letter (Requirements). Conducts meetings,
+      clarification of ambiguities, REQUIREMENTS.md, scope agreements and
       Change Requests.
     mode: primary
     temperature: 0.3
@@ -23,1824 +23,1947 @@ items:
     invokes: [gm-handover, gm-setup, gm-agent-health-monitor, gm-drift-detector, gm-mcp-playwright-setup, gm-prompt-gate, gm-azure-workitem-creator, gm-detect-onboarding, gm-taskspec]
     requires: [file, edit, glob, grep, shell, ask, subagent, skill, tracker, websearch]
     degrades: [webfetch, lsp, graph]
-    tracker: true   # conteúdo de tracker github/azure mantido com nota de capacidade
-    body: sources/gm-req.md
+    tracker: true   # github/azure tracker content kept with a capability note
+    body: full/gm-req.md
 
-  # ---- 2. SUBAGENT orquestrador (mapa estático da fase) ----
+  # ---- 2. Orchestrator SUBAGENT (static map of the phase) ----
   - id: gm-requirements-orchestrator
     kind: subagent
     description: >-
-      Orquestrador da fase de Requisitos: centraliza o mapa de skills de
-      clarify, requirements, change requests, scope agreement, sync com
-      cliente e relatórios. Documento de referência — roteia, não executa.
+      Orchestrator of the Requirements phase: centralizes the map of
+      clarify, requirements, change requests, scope agreement, client sync
+      and report skills. Reference document — routes, does not execute.
     mode: subagent
     temperature: 0.1
     invokes: [gm-clarify, gm-requirements, gm-change-request, gm-scope, gm-clientreq, gm-client-report, gm-decision-log, gm-decision-audit]
     requires: [file, glob, grep, ask, skill]
     degrades: [edit]
-    body: sources/gm-requirements-orchestrator.md
+    body: full/gm-requirements-orchestrator.md
 
-  # ---- 3. SUBAGENT executor backend ----
+  # ---- 3. Backend executor SUBAGENT ----
   - id: gm-dev-backend
     kind: subagent
     description: >-
-      Executor genérico de código backend — detecta a stack do repo via
-      glob, carrega o playbook correspondente e implementa a task a partir
-      de specs e RNs. Spec antes de código, rastreabilidade RN, testes
-      verdes, relatório compacto. Nunca edita specs do módulo nem commita
-      sem pedido.
+      Generic backend code executor — detects the repo stack via
+      glob, loads the matching playbook and implements the task from
+      specs and RNs. Spec before code, RN traceability, green tests,
+      compact report. Never edits module specs nor commits
+      without being asked.
     mode: subagent
     temperature: 0.1
     invokes: [gm-stack-java-quarkus, gm-stack-rust, gm-stack-dotnet-csharp, gm-quality-gates]
     requires: [file, edit, glob, grep, skill, graph, shell]
     degrades: [webfetch]
-    graph: true     # orientação estrutural opcional via capacidade graph
-    body: sources/gm-dev-backend.md
+    graph: true     # optional structural guidance via the graph capability
+    body: full/gm-dev-backend.md
 
-  # ---- 4. SKILL com twin BASE (edição FULL — converge com gm-requirements BASE) ----
+  # ---- 4. SKILL with minimum twin (FULL edition — converges with gm-requirements minimum) ----
   - id: gm-requirements
     kind: skill
-    twin: gm-requirements   # twin BASE já publicada no kit — esta é a edição FULL
+    twin: gm-requirements   # minimum twin already published in the kit — this is the FULL edition
     description: >-
-      Gera ou atualiza REQUIREMENTS.md a partir da transcrição de reunião
-      de negócios: criação inicial e merge incremental, promoção de PEND a
-      RN (a RN ancora feature; PEND nunca), decisões em DECISIONS.md e
-      CHANGELOG.md como efeito colateral.
+      Generates or updates REQUIREMENTS.md from the business meeting
+      transcript: initial creation and incremental merge, promotion of
+      PEND to RN (the RN anchors the feature; PEND never), decisions in
+      DECISIONS.md and CHANGELOG.md as a side effect.
     requires: [file, edit, ask, tracker]
     degrades: []
-    body: sources/gm-requirements.md
+    body: full/gm-requirements.md
 
-  # ---- 5. AGENT revisor (sem twin — divergência da spec: era listado como
-  #         skill no pedido; na árvore real é agent. Pipeline idêntico.) ----
+  # ---- 5. Reviewer AGENT (no twin — spec divergence: it was listed as a
+  #         skill in the request; in the real tree it is an agent. Identical pipeline.) ----
   - id: gm-dev-reviewer
     kind: subagent
     description: >-
-      Revisão formal pré-PR do diff da task: RNs cobertas no diff, quality
-      gates, security audit contra a base de segurança, docs vivas e eixo
-      compliance quando a task toca dado pessoal. Veredito approve /
-      request-changes com lista acionável. Nunca edita nem commita.
+      Formal pre-PR review of the task diff: RNs covered in the diff, quality
+      gates, security audit against the security foundation, living docs and
+      the compliance axis when the task touches personal data. approve /
+      request-changes verdict with an actionable list. Never edits nor commits.
     mode: subagent
     temperature: 0.1
     invokes: [gm-quality-gates, gm-security-audit]
     requires: [file, glob, grep, skill, shell-readonly]
     degrades: [edit, write, webfetch]
-    body: sources/gm-dev-reviewer.md
+    body: full/gm-dev-reviewer.md
 
-  # ================= ONDA 1 (8 itens sem-twin) =================
+  # ================= WAVE 1 (8 no-twin items) =================
 
   - id: gm-dev-orchestrator
     kind: subagent
     description: >-
-      Orquestrador do domínio Dev: roteia o ciclo de fechamento da task
-      (boilerplate → executor backend/frontend → QA independente → revisão
-      formal pré-PR → PR só de task aprovada). Roteia, não executa.
+      Orchestrator of the Dev domain: routes the task closing cycle
+      (boilerplate → backend/frontend executor → independent QA → formal
+      pre-PR review → PR only for an approved task). Routes, does not execute.
     mode: subagent
     temperature: 0.1
     invokes: [gm-stack-boilerplate, gm-quality-gates]
     requires: [file, glob, grep, shell, tracking, ask]
     degrades: [edit, write]
     evals: [fixture-001]
-    body: sources/gm-dev-orchestrator.md
+    body: full/gm-dev-orchestrator.md
 
   - id: gm-dev-qa
     kind: subagent
     description: >-
-      QA independente do domínio Dev — roda as suítes conforme o playbook da
-      stack, mede cobertura e compara contra TEST_STRATEGY/DEFINITION_OF_DONE.
-      Veredito binário APROVADA/REPROVADA. Read-only: só executa e reporta.
+      Independent QA of the Dev domain — runs the suites per the stack
+      playbook, measures coverage and compares against TEST_STRATEGY/DEFINITION_OF_DONE.
+      Binary APROVADA/REPROVADA verdict. Read-only: only executes and reports.
     mode: subagent
     temperature: 0.1
     invokes: [gm-stack-java-quarkus, gm-stack-dotnet-csharp, gm-stack-rust, gm-stack-angular]
     requires: [file, glob, grep, skill, shell]
     degrades: [edit, write, webfetch]
-    body: sources/gm-dev-qa.md
+    body: full/gm-dev-qa.md
 
   - id: gm-devops-orchestrator
     kind: subagent
     description: >-
-      Orquestrador da fase de DevOps: roteia infraestrutura e deploy —
-      setup de VPS, troubleshooting por sintoma, pipeline GitHub Actions e
-      observabilidade. Roteia, não executa; modo guiado inegociável.
+      Orchestrator of the DevOps phase: routes infrastructure and deploy —
+      VPS setup, symptom-driven troubleshooting, GitHub Actions pipeline and
+      observability. Routes, does not execute; guided mode non-negotiable.
     mode: subagent
     temperature: 0.1
     invokes: [gm-vps-setup, gm-vps-troubleshoot, gm-cicd-workflow, gm-observability]
     requires: [file, glob, grep, shell, skill, ask, tracking]
     degrades: [edit, write]
     evals: [fixture-001]
-    body: sources/gm-devops-orchestrator.md
+    body: full/gm-devops-orchestrator.md
 
   - id: gm-quality-orchestrator
     kind: subagent
     description: >-
-      Orquestrador da fase de Qualidade e Entrega (convergência da DAG):
-      test strategy, rastreabilidade, validação da DAG, lint documental e
-      auditoria de performance. Documento de referência — não executa nada.
+      Orchestrator of the Quality and Delivery phase (DAG convergence):
+      test strategy, traceability, DAG validation, document lint and
+      performance audit. Reference document — executes nothing.
     mode: subagent
     temperature: 0.1
     invokes: [gm-teststrategy, gm-traceability, gm-validate, gm-wiki-lint]
     requires: [file, glob, grep, skill, ask]
     degrades: [edit, write]
-    body: sources/gm-quality-orchestrator.md
+    body: full/gm-quality-orchestrator.md
 
   - id: gm-vps-setup
     kind: skill
     description: >-
-      Wizard guiado de setup de VPS nova: sistema, Docker+Compose+buildx,
-      registry, deploy keys, chave SSH do GitHub Actions, tunnel Cloudflare
-      EXCLUSIVO por servidor, systemd, logging, pipeline de deploy e backup
-      RClone. Modo guiado — o operador executa na VPS. 12 fases na ordem.
+      Guided wizard for setting up a new VPS: system, Docker+Compose+buildx,
+      registry, deploy keys, GitHub Actions SSH key, EXCLUSIVE-per-server
+      Cloudflare tunnel, systemd, logging, deploy pipeline and RClone
+      backup. Guided mode — the operator executes on the VPS. 12 phases in order.
     requires: [file, glob, grep, ask, shell, ssh]
     degrades: [edit, write]
     evals: [fixture-001]
-    body: sources/gm-vps-setup.md
+    body: full/gm-vps-setup.md
 
   - id: gm-vps-troubleshoot
     kind: skill
     description: >-
-      Diagnóstico guiado por sintoma para VPS já configurada: container
-      unhealthy, GHCR denied, SSH action falhando, services duplicados,
-      tunnel compartilhado, porta ocupada, banco vazio. Modo guiado com
-      triagem por tabela de sintomas (runbook).
+      Symptom-driven guided diagnosis for an already-configured VPS:
+      unhealthy container, GHCR denied, failing SSH action, duplicate
+      services, shared tunnel, occupied port, empty database. Guided mode
+      with triage by symptom table (runbook).
     requires: [file, glob, grep, ask, shell, ssh]
     degrades: [edit, write]
     evals: [fixture-001]
-    body: sources/gm-vps-troubleshoot.md
+    body: full/gm-vps-troubleshoot.md
 
   - id: gm-cicd-workflow
     kind: skill
     description: >-
-      Cria e mantém o pipeline de deploy GitHub Actions dos repos de produto
-      (build → registry → ssh-action → deploy.sh). Dois modos: gerar
-      workflow novo e auditar workflow existente por matriz de sintomas.
+      Creates and maintains the GitHub Actions deploy pipeline of the
+      product repos (build → registry → ssh-action → deploy.sh). Two modes:
+      generate a new workflow and audit an existing workflow by symptom matrix.
     requires: [file, glob, grep, write, edit, shell, ask, websearch, webfetch]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-cicd-workflow.md
+    body: full/gm-cicd-workflow.md
 
   - id: gm-observability
     kind: skill
     description: >-
-      Configura verificação de saúde e alertas para APIs em VPS:
-      healthcheck do compose, endpoint /health, watchdog com canal de
-      alerta do perfil, cron e logs com rotação. Escopo mínimo KISS — sem
-      stack de métricas sem demanda validada.
+      Sets up health checks and alerts for APIs on VPS: healthcheck of the
+      compose, /health endpoint, watchdog with the profile's alert
+      channel, cron and logs with rotation. Minimal KISS scope — no
+      metrics stack without validated demand.
     requires: [file, glob, grep, write, edit, shell, ask]
     degrades: []
-    body: sources/gm-observability.md
+    body: full/gm-observability.md
 
-  # ================= ONDA 2 (8 itens com-twin: FULL = BASE + extras) =================
+  # ================= WAVE 2 (8 with-twin items: FULL = minimum + extras) =================
 
   - id: gm-clarify
     kind: skill
     twin: gm-clarify
     description: >-
-      Questiona ambiguidades com score 0-100 por item (>= 70 vira RN/CR,
-      < 70 vira PEND com follow-up); reavaliação incremental; triagem de
-      PENDs existentes com Ambiguidade Zero; checkpoint em meetings/.
+      Questions ambiguities with a score of 0-100 per item (>= 70 becomes
+      an RN/CR, < 70 becomes a PEND with follow-up); incremental
+      re-evaluation; triage of existing PENDs with Zero Ambiguity;
+      checkpoint in meetings/.
     requires: [file, ask]
     degrades:
       ask: chat-stop
     evals: [fixture-001, fixture-002, fixture-003]
-    body: sources/gm-clarify.md
+    body: full/gm-clarify.md
 
   - id: gm-charter
     kind: skill
     twin: gm-charter
     description: >-
-      PROJECT_CHARTER.md a partir da primeira conversa: modos completo e
-      simplificado (projetos existentes), campos legado/sistema_existente/
-      compliance, repos com HEAD congelado, regra de localização de
-      artefatos.
+      PROJECT_CHARTER.md from the first conversation: full and simplified
+      modes (existing projects), legado/sistema_existente/
+      compliance fields, repos with frozen HEAD, artifact location
+      rule.
     requires: [file, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-charter.md
+    body: full/gm-charter.md
 
   - id: gm-taskspec
     kind: skill
     twin: gm-taskspec
     description: >-
-      Gera a análise funcional + spec técnica pura (analysis/) e o arquivo
-      de feature (delivery/) com a RN como âncora; templates canônicos e
-      checkpoint post-write validate. PEND nunca ancora feature.
+      Generates the functional analysis + pure technical spec (analysis/)
+      and the feature file (delivery/) with the RN as anchor; canonical
+      templates and post-write validate checkpoint. PEND never anchors
+      a feature.
     requires: [file, edit, write, ask]
     degrades: []
     evals: [fixture-001, fixture-002, fixture-003]
-    body: sources/gm-taskspec.md
+    body: full/gm-taskspec.md
 
   - id: gm-uispec
     kind: skill
     twin: gm-uispec
     description: >-
-      UI_SPEC.md a partir das RNs: atores e telas, conteúdo por tela,
-      fluxo de navegação e regras de UI globais. Propagação de confiança
-      para RNs de legado.
+      UI_SPEC.md from the RNs: actors and screens, content per screen,
+      navigation flow and global UI rules. Confidence propagation
+      for legacy RNs.
     requires: [file, edit, write]
     degrades: []
     evals: [fixture-001, fixture-002]
-    body: sources/gm-uispec.md
+    body: full/gm-uispec.md
 
   - id: gm-datamodel
     kind: skill
     twin: gm-datamodel
     description: >-
-      DATA_MODEL.md a partir das RNs (§6): ER, tabelas com tipos de banco
-      (nunca tipos de aplicação) e decisão de armazenamento. Documenta
-      APENAS tabelas — colunas não usadas marcadas "(não usado)".
+      DATA_MODEL.md from the RNs (§6): ER, tables with database types
+      (never application types) and storage decision. Documents
+      ONLY tables — unused columns marked "(not used)".
     requires: [file, edit, write, ask]
     degrades: []
     evals: [fixture-001, fixture-002]
-    body: sources/gm-datamodel.md
+    body: full/gm-datamodel.md
 
   - id: gm-apicontracts
     kind: skill
     twin: gm-apicontracts
     description: >-
-      API_CONTRACTS.md (endpoints por grupo, convenções) e ERROR_CATALOG.md
-      (validação 400 / negócio 422 / recurso 404) a partir do DATA_MODEL e
-      das RNs.
+      API_CONTRACTS.md (endpoints per group, conventions) and ERROR_CATALOG.md
+      (validation 400 / business 422 / resource 404) from DATA_MODEL and
+      the RNs.
     requires: [file, edit, write]
     degrades: []
     evals: [fixture-001, fixture-002]
-    body: sources/gm-apicontracts.md
+    body: full/gm-apicontracts.md
 
   - id: gm-criteria
     kind: skill
     twin: gm-criteria
     description: >-
-      ACCEPTANCE_CRITERIA.md a partir das RNs: cada RN vira um ou mais
-      critérios Dado-Quando-Então (Gherkin) pela tabela de derivação EARS → Gherkin.
+      ACCEPTANCE_CRITERIA.md from the RNs: each RN becomes one or more
+      Given-When-Then criteria (Gherkin) via the EARS → Gherkin derivation table.
     requires: [file, edit, write]
     degrades: []
     evals: [fixture-001, fixture-002]
-    body: sources/gm-criteria.md
+    body: full/gm-criteria.md
 
   - id: gm-arch
     kind: skill
     twin: gm-arch
     description: >-
-      ARCHITECTURE.md (stack, diagrama, padrões, módulos, fluxo de dados)
-      e SECURITY.md (autenticação, autorização, dados sensíveis, auditoria)
-      a partir do DATA_MODEL e das RNs técnicas. Propagação de confiança
-      para RNs de legado.
+      ARCHITECTURE.md (stack, diagram, patterns, modules, data flow)
+      and SECURITY.md (authentication, authorization, sensitive data, audit)
+      from DATA_MODEL and the technical RNs. Confidence propagation
+      for legacy RNs.
     requires: [file, edit, write]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-arch.md
+    body: full/gm-arch.md
 
-  # ================= ONDA 3 (6 itens com-twin — FECHA a classe) =================
+  # ================= WAVE 3 (6 with-twin items — CLOSES the class) =================
 
   - id: gm-glossary
     kind: skill
     twin: gm-glossary
     description: >-
-      Gera/atualiza os 3 glossários (DEV técnico, BUSINESS negócio, USER
-      usuário final) com merge incremental — nunca deleta termos;
-      definição conflitante vai para ask.
+      Generates/updates the 3 glossaries (DEV technical, BUSINESS business,
+      USER end user) with incremental merge — never deletes terms;
+      conflicting definition goes to ask.
     requires: [file, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-glossary.md
+    body: full/gm-glossary.md
 
   - id: gm-clientreq
     kind: skill
     twin: gm-clientreq
     description: >-
-      CLIENT_REQUIREMENTS.md a partir do REQUIREMENTS.md — vista filtrada
-      para o cliente, sem vocabulário de implementação; sincronização por
-      delta do Git; pendências de decisão do cliente em Open Questions.
+      CLIENT_REQUIREMENTS.md from REQUIREMENTS.md — filtered view
+      for the client, no implementation vocabulary; sync via
+      Git delta; client decision pendings in Open Questions.
     requires: [file, glob, grep, write, edit, shell]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-clientreq.md
+    body: full/gm-clientreq.md
 
   - id: gm-scope
     kind: skill
     twin: gm-scope
     description: >-
-      SCOPE_AGREEMENT.md — acordo de escopo com o cliente em linguagem de
-      negócio: unifica escopo, RNs confirmadas, mudanças em andamento e
-      status de aprovação. Atualiza a cada novo lote ou CR aprovado.
+      SCOPE_AGREEMENT.md — scope agreement with the client in business
+      language: unifies scope, confirmed RNs, changes in progress and
+      approval status. Updated on each new batch or approved CR.
     requires: [file, write, grep]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-scope.md
+    body: full/gm-scope.md
 
   - id: gm-teststrategy
     kind: skill
     twin: gm-teststrategy
     description: >-
-      TEST_STRATEGY.md (níveis, ferramentas, dados de teste, CI/CD) e
-      DEFINITION_OF_DONE.md (checklist) a partir dos critérios de aceitação
-      e da arquitetura.
+      TEST_STRATEGY.md (levels, tools, test data, CI/CD) and
+      DEFINITION_OF_DONE.md (checklist) from the acceptance criteria
+      and the architecture.
     requires: [file, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-teststrategy.md
+    body: full/gm-teststrategy.md
 
   - id: gm-compliance
     kind: skill
     twin: gm-compliance
     description: >-
-      Checklist LGPD em specs/COMPLIANCE.md com os 10 eixos (levantamento,
-      base legal, consentimento, minimização, retenção, direitos do titular,
-      segurança, registros, terceiros, internacionalização), plano de
-      lacunas e candidatos a RN/CR.
+      LGPD checklist in specs/COMPLIANCE.md with the 10 axes (survey,
+      legal basis, consent, minimization, retention, data subject rights,
+      security, records, third parties, internationalization), gap
+      plan and RN/CR candidates.
     requires: [file, glob, grep, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-compliance.md
+    body: full/gm-compliance.md
 
   - id: gm-reverse
     kind: skill
     twin: gm-reverse
     description: >-
-      Gera LEGACY_CONTEXT.md a partir da análise de sistema/banco existente
-      (stack, arquitetura, banco, APIs, regras, armadilhas, glossário de
-      equivalência). Só executa com legado: true ou sistema_existente: true
-      no charter.
+      Generates LEGACY_CONTEXT.md from the analysis of an existing
+      system/database (stack, architecture, database, APIs, rules,
+      pitfalls, equivalence glossary). Only runs with legado: true or
+      sistema_existente: true in the charter.
     requires: [file, grep, glob, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-reverse.md
+    body: full/gm-reverse.md
 
-  # ================= ONDA 4 (8 itens sem-twin — suporte/ciclo de vida) =================
-  # Skills ABSORVIDAS pelo kit (validate, next, progress, tasks-pending,
-  # wiki-lint, decision-audit, propagation-guard, scan, skill-eval) não
-  # entram no lote — referências citam "(absorvida pelo kit)".
+  # ================= WAVE 4 (8 no-twin items — support/lifecycle) =================
+  # Skills ABSORBED by the kit (validate, next, progress, tasks-pending,
+  # wiki-lint, decision-audit, propagation-guard, scan, skill-eval) do
+  # not enter the batch — references cite "(absorbed by the kit)".
 
   - id: gm-known-error
     kind: skill
     description: >-
-      Registra incidentes de suporte reais em KNOWN_ERRORS.md — reativo,
-      NUNCA proativo. Cada entrada documenta sintoma, causa, workaround e
-      status. Erro já previsto em contrato é referenciado, não duplicado.
+      Records real support incidents in KNOWN_ERRORS.md — reactive,
+      NEVER proactive. Each entry documents symptom, cause, workaround and
+      status. An error already covered by contract is referenced, not duplicated.
     requires: [file, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-known-error.md
+    body: full/gm-known-error.md
 
   - id: gm-incident-postmortem
     kind: skill
     description: >-
-      Post-mortem estruturado de incidentes reais (timeline, causa raiz,
-      impacto, ações corretivas, lições aprendidas). Upstream do
-      gm-known-error — sugere a entrada de known error como follow-up.
+      Structured post-mortem of real incidents (timeline, root cause,
+      impact, corrective actions, lessons learned). Upstream of
+      gm-known-error — suggests a known error entry as follow-up.
     requires: [file, glob, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-incident-postmortem.md
+    body: full/gm-incident-postmortem.md
 
   - id: gm-migration
     kind: skill
     description: >-
-      MIGRATION.md durante o período real de migração de dados: escopo,
-      mapeamento campo a campo, scripts UP/DOWN, cronograma, validação
-      pós-migração e riscos. Condicional a trigger explícito do operador.
+      MIGRATION.md during the real data migration period: scope,
+      field-by-field mapping, UP/DOWN scripts, schedule, post-migration
+      validation and risks. Conditional on an explicit operator trigger.
     requires: [file, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-migration.md
+    body: full/gm-migration.md
 
   - id: gm-howto
     kind: skill
     description: >-
-      Documentação orientada a tarefas para suporte/usuário final
-      (docs/howto/<feature>.md) quando uma feature é marcada [done].
-      Modo de erro continue — documentação pós-lançamento não bloqueia.
+      Task-oriented documentation for support/end user
+      (docs/howto/<feature>.md) when a feature is marked [done].
+      Error mode continue — post-launch documentation does not block.
     requires: [file, write, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-howto.md
+    body: full/gm-howto.md
 
   - id: gm-handover
     kind: skill
     description: >-
-      Resumo de estado para assunção de módulo: veredito (finalizado/em
-      andamento/bloqueado/não iniciado) com justificativa, guia de leitura,
-      decisões-chave, stakeholders, pendências. Persiste em HANDOVER_LOG.md.
+      State summary for module handover: verdict (completed/in
+      progress/blocked/not started) with justification, reading guide,
+      key decisions, stakeholders, pending items. Persists in HANDOVER_LOG.md.
     requires: [file, glob, grep, ask]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-handover.md
+    body: full/gm-handover.md
 
   - id: gm-decision-log
     kind: skill
     description: >-
-      Formaliza decisões em DECISIONS.md (ADR-NNN, formato MADR) com merge
-      incremental, rastreabilidade RN/PEND, supersede e entradas legadas
-      DEC-XXX imutáveis. Modo strict.
+      Formalizes decisions in DECISIONS.md (ADR-NNN, MADR format) with
+      incremental merge, RN/PEND traceability, supersede and immutable
+      legacy DEC-XXX entries. Strict mode.
     requires: [file, write, grep, glob, ask]
     degrades: []
-    body: sources/gm-decision-log.md
+    body: full/gm-decision-log.md
 
   - id: gm-drift-detector
     kind: skill
     description: >-
-      Detector de drift de qualidade: mede tendência temporal dos artefatos
-      (tamanho, cobertura RN, IDs quebrados, formato, staleness) contra
-      baseline de 3 medições e gera DRIFT_REPORT com score 0-100 por artefato.
+      Quality drift detector: measures the temporal trend of artifacts
+      (size, RN coverage, broken IDs, format, staleness) against a
+      3-measurement baseline and generates a DRIFT_REPORT with a 0-100 score per artifact.
     requires: [file, glob, grep, write]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-drift-detector.md
+    body: full/gm-drift-detector.md
 
   - id: gm-agent-health-monitor
     kind: skill
     description: >-
-      Monitor de saúde dos components do workflow: subagents registrados,
-      skills com erros, artefatos órfãos, staleness, propagation status,
-      checklists, índice lazy do AGENTS.md e coerência PERMISSIONS.md.
-      Read-only absoluto; relatório de módulo é commitável, de raiz é efêmero.
+      Health monitor of the workflow components: registered subagents,
+      skills with errors, orphan artifacts, staleness, propagation status,
+      checklists, the AGENTS.md lazy index and PERMISSIONS.md coherence.
+      Absolute read-only; the module report is committable, the root one is ephemeral.
     requires: [file, glob, grep, ask, shell]
     degrades: []
     evals: [fixture-001]
-    body: sources/gm-agent-health-monitor.md
+    body: full/gm-agent-health-monitor.md
 
-  # ================= ONDA 5 (3 primaries + 3 tracker orchestrators — fecha a camada de primaries) =================
+  # ================= WAVE 5 (3 primaries + 3 tracker orchestrators — closes the primaries layer) =================
 
   - id: gm-doc
     kind: primary
     description: >-
-      Agente principal para documentação técnica de sistemas existentes,
-      engenharia reversa multi-repo e conformidade documental na letra D
-      (Documentation). Conduz a arqueologia de código, extração de specs e
-      indução de requisitos ancorados em evidências.
+      Primary agent for technical documentation of existing systems,
+      multi-repo reverse engineering and documentation compliance in the
+      D letter (Documentation). Conducts code archaeology, spec extraction
+      and evidence-anchored requirement induction.
     mode: primary
     temperature: 0.3
     delegates: [gm-reverse-orchestrator, gm-translation-orchestrator, gm-quality-orchestrator, gm-support-orchestrator, gm-next, gm-progress, gm-cr-propagation-guard, gm-workflow-builder, gm-workflow-improver, gm-onboarding-orchestrator, gm-compliance-orchestrator]
-    invokes: [gm-detect-onboarding, gm-prompt-gate, gm-security-audit, gm-agents-md-sync, gm-mcp-playwright-setup, gm-ui-capture, gm-validate]
+    invokes: [gm-detect-onboarding, gm-prompt-gate, gm-security-audit, gm-agents-md-sync, gm-mcp-playwright-setup, gm-ui-capture, gm-validate, gm-legacy-guide]
     requires: [file, edit, glob, grep, shell, ask, subagent, skill, websearch]
     degrades: [webfetch, lsp, graph]
-    body: sources/gm-doc.md
+    body: full/gm-doc.md
 
   - id: gm-dev
     kind: primary
     description: >-
-      Agente principal para sessões de desenvolvimento de código —
-      implementa features backend e frontend a partir dos artefatos de spec
-      do módulo, delegando execução aos subagents backend/frontend. Nunca
-      edita artefatos de specs.
+      Primary agent for code development sessions —
+      implements backend and frontend features from the module spec
+      artifacts, delegating execution to the backend/frontend subagents. Never
+      edits spec artifacts.
     mode: primary
     temperature: 0.3
     delegates: [gm-dev-orchestrator, gm-dev-backend, gm-dev-frontend, gm-dev-qa, gm-dev-reviewer, gm-pack-orchestrator, gm-next, gm-progress, gm-cr-propagation-guard, gm-tasks-pending, gm-azure-orchestrator, gm-workflow-builder, gm-workflow-improver, gm-onboarding-orchestrator]
     invokes: [gm-detect-onboarding, gm-prompt-gate, gm-mcp-playwright-setup, gm-project-retrospective]
     requires: [file, edit, glob, grep, shell, ask, subagent, skill, websearch]
     degrades: [webfetch, lsp, graph]
-    body: sources/gm-dev.md
+    body: full/gm-dev.md
 
   - id: gm-devops
     kind: primary
     description: >-
-      Agente principal da camada DevOps — setup de VPS, infraestrutura de
-      deploy (Docker, GHCR, SSH, Cloudflare tunnels, systemd, backup) e
-      troubleshooting de deploy/produção, conduzido de forma guiada.
-      Nunca executa comandos remotamente por conta própria.
+      Primary agent of the DevOps layer — VPS setup, deploy
+      infrastructure (Docker, GHCR, SSH, Cloudflare tunnels, systemd,
+      backup) and deploy/production troubleshooting, conducted in guided
+      fashion. Never executes commands remotely on its own.
     mode: primary
     temperature: 0.3
     delegates: [gm-devops-orchestrator, gm-next, gm-progress]
     invokes: [gm-detect-onboarding, gm-prompt-gate, gm-vps-setup, gm-vps-troubleshoot, gm-cicd-workflow, gm-observability, gm-known-error]
     requires: [file, glob, grep, shell, ask, skill, websearch]
     degrades: [edit, write, webfetch, lsp, graph]
-    body: sources/gm-devops.md
+    body: full/gm-devops.md
 
   - id: gm-github-orchestrator
     kind: subagent
     description: >-
-      Centraliza e roteia operações no GitHub: issues a partir das tasks,
-      PRs com template padronizado, milestones. Roteia, não executa.
-      Capacidade tracker FULL-only.
+      Centralizes and routes GitHub operations: issues from the tasks,
+      PRs with the standard template, milestones. Routes, does not execute.
+      Tracker capability FULL-only.
     mode: subagent
     temperature: 0.1
     invokes: [gm-gh-setup, gm-gh-issue-creator, gm-gh-pr-creator]
     requires: [file, glob, grep, shell, ask, skill, tracker]
     degrades: [edit, write]
     tracker: true
-    body: sources/gm-github-orchestrator.md
+    body: full/gm-github-orchestrator.md
 
   - id: gm-azure-orchestrator
     kind: subagent
     description: >-
-      Centraliza e roteia operações no Azure DevOps: setup do MCP (server +
-      PAT) e work items no Boards a partir das tasks do delivery. Roteia,
-      não executa. Capacidade tracker FULL-only.
+      Centralizes and routes Azure DevOps operations: MCP setup (server +
+      PAT) and Boards work items from the delivery tasks. Routes,
+      does not execute. Tracker capability FULL-only.
     mode: subagent
     temperature: 0.1
     invokes: [gm-azure-setup, gm-azure-workitem-creator]
     requires: [file, glob, grep, shell, ask, skill, tracker]
     degrades: [edit, write]
     tracker: true
-    body: sources/gm-azure-orchestrator.md
+    body: full/gm-azure-orchestrator.md
 
   - id: gm-intake-orchestrator
     kind: subagent
     description: >-
-      Orquestrador da fase de Intake: charter, CONSTITUTION e INDEX.
-      Fronteira formal: Intake DETECTA legado (flags no charter); a
-      DESCOBERTA de contexto do sistema existente é do domínio
-      Documentação (handoff, não invocação). Roteia, não executa.
+      Orchestrator of the Intake phase: charter, CONSTITUTION and INDEX.
+      Formal boundary: Intake DETECTS legacy (flags in the charter); the
+      DISCOVERY of existing-system context belongs to the Documentation
+      domain (handoff, not invocation). Routes, does not execute.
     mode: subagent
     temperature: 0.1
     invokes: [gm-charter, gm-init]
     requires: [file, glob, grep, ask, skill]
     degrades: [edit, write]
-    body: sources/gm-intake-orchestrator.md
+    body: full/gm-intake-orchestrator.md
 
-  # ================= ONDA 6 (11 subagents restantes — fecha o caminho de agents do runtime) =================
+  # ================= WAVE 6 (11 remaining subagents — closes the runtime agents path) =================
 
   - id: gm-compliance-orchestrator
     kind: subagent
     description: >-
-      Orquestrador do domínio Compliance: verificação LGPD de produtos que
-      tratam dado pessoal (checklist de 10 eixos), gatilho no intake (flag
-      compliance do charter), eixo compliance no dev-reviewer e finding no
-      kit golmet validate. Roteia, não executa. Não assessora juridicamente.
+      Orchestrator of the Compliance domain: LGPD verification of products
+      handling personal data (10-axis checklist), trigger at intake (charter
+      compliance flag), compliance axis in the dev-reviewer and finding in
+      the golmet validate kit. Routes, does not execute. Does not give legal advice.
     mode: subagent
     temperature: 0.1
     invokes: [gm-compliance]
     requires: [file, glob, grep, ask, skill]
     degrades: [edit, write]
-    body: sources/gm-compliance-orchestrator.md
+    body: full/gm-compliance-orchestrator.md
 
   - id: gm-dev-frontend
     kind: subagent
     description: >-
-      Executor genérico de código frontend de qualquer stack: detecta a
-      stack via glob, carrega o playbook de stack e implementa a task a
-      partir de UI_SPEC.md e RNs. Spec visual antes de código, testes
-      verdes, verificação visual browser-in-the-loop (MCP Playwright)
-      quando disponível, relatório compacto. Nunca edita specs nem cria
-      commit/push/PR sem pedido.
+      Generic frontend code executor for any stack: detects the
+      stack via glob, loads the stack playbook and implements the task
+      from UI_SPEC.md and RNs. Visual spec before code, green tests,
+      browser-in-the-loop visual verification (MCP Playwright)
+      when available, compact report. Never edits specs nor creates
+      a commit/push/PR without being asked.
     mode: subagent
     temperature: 0.1
     invokes: [gm-stack-angular, gm-stack-react, gm-quality-gates]
     requires: [file, edit, glob, grep, shell, ask, skill]
     degrades: [graph, webfetch]
-    body: sources/gm-dev-frontend.md
+    body: full/gm-dev-frontend.md
 
   - id: gm-figma-orchestrator
     kind: subagent
     description: >-
-      Centraliza e roteia pedidos do domínio Figma: prompts para protótipo
-      no Figma Make (figma-prompt, design-brief) e tasks a partir de design
-      real via MCP (figma-tasks — direção Figma → pipeline). Gate de
-      qualidade VALIDATION_REPORT e bypass consciente.
+      Centralizes and routes requests of the Figma domain: prompts for the
+      prototype in Figma Make (figma-prompt, design-brief) and tasks from
+      real design via MCP (figma-tasks — Figma → pipeline direction). Quality
+      gate VALIDATION_REPORT and conscious bypass.
     mode: subagent
     temperature: 0.1
     invokes: [gm-figma-prompt, gm-design-brief, gm-figma-tasks, gm-mcp-figma-setup, gm-taskspec]
     requires: [file, glob, grep, ask]
     degrades: [edit, write, shell]
-    body: sources/gm-figma-orchestrator.md
+    body: full/gm-figma-orchestrator.md
 
   - id: gm-governance-orchestrator
     kind: subagent
     description: >-
-      Orquestrador de skills de governança: reestruturação de projetos
-      legados (restructure) e revisão de CONSTITUTION.md/PRODUCT_GOAL.md.
-      Documento de referência — roteia, não executa.
+      Orchestrator of governance skills: restructuring of legacy
+      projects (restructure) and review of CONSTITUTION.md/PRODUCT_GOAL.md.
+      Reference document — routes, does not execute.
     mode: subagent
     temperature: 0.1
     invokes: [gm-restructure, gm-governance]
     requires: [file, glob, grep, ask, skill, shell]
     degrades: [edit, write]
-    body: sources/gm-governance-orchestrator.md
+    body: full/gm-governance-orchestrator.md
 
   - id: gm-onboarding-orchestrator
     kind: subagent
     description: >-
-      Orquestrador de onboarding para operadores novos — 4 áreas: setup de
-      ambiente (gm-setup), tour pelo workflow (lazy), primeiro projeto
-      guiado (roteiro para o primary delegar intake → requirements →
-      translation) e assumir módulo existente (gm-handover). Roteia, não
-      executa. Detecção automática no 1º turno pelos primaries.
+      Onboarding orchestrator for new operators — 4 areas: environment
+      setup (gm-setup), workflow tour (lazy), first guided
+      project (script for the primary to delegate intake → requirements →
+      translation) and taking over an existing module (gm-handover). Routes,
+      does not execute. Automatic detection on the 1st turn by the primaries.
     mode: subagent
     temperature: 0.1
     invokes: [gm-setup, gm-handover]
     requires: [file, glob, grep, ask, skill, shell]
     degrades: [edit, write]
-    body: sources/gm-onboarding-orchestrator.md
+    body: full/gm-onboarding-orchestrator.md
 
   - id: gm-reverse-orchestrator
     kind: subagent
     description: >-
-      Engenharia reversa de código multi-repo em contexto isolado: extrai
-      modelos de dados, contratos de API, telas de UI e induz regras de
-      negócio ancoradas em evidências [arquivo:linha @hash] e eventos de
-      domínio (DDD). 6 fatias, tríade O/I/U, ledger UNKNOWNS, fila
-      CANDIDATES, REVERSE_STATE, sharding por Bounded Context. Escrita
-      restrita à camada reverse/ do produto. Invocado pelo primary gm-doc.
+      Multi-repo reverse engineering of code in isolated context: extracts
+      data models, API contracts, UI screens and induces business
+      rules anchored in evidence [file:line @hash] and domain
+      events (DDD). 6 slices, O/I/U triad, UNKNOWNS ledger, CANDIDATES
+      queue, REVERSE_STATE, sharding by Bounded Context. Writing
+      restricted to the product's reverse/ layer. Invoked by the primary gm-doc.
     mode: subagent
     temperature: 0.1
     invokes: [gm-ui-capture, gm-security-audit]
     requires: [file, glob, grep, skill, graph, shell, write]
     degrades: [edit, webfetch]
-    body: sources/gm-reverse-orchestrator.md
+    body: full/gm-reverse-orchestrator.md
 
   - id: gm-support-orchestrator
     kind: subagent
     description: >-
-      Orquestrador de skills de suporte: known-errors, post-mortem de
-      incidentes e migração de dados. Reativo, nunca proativo; migration
-      só com trigger explícito do usuário. Documento de referência —
-      roteia, não executa.
+      Orchestrator of support skills: known-errors, post-mortem of
+      incidents and data migration. Reactive, never proactive; migration
+      only with an explicit user trigger. Reference document —
+      routes, does not execute.
     mode: subagent
     temperature: 0.1
     invokes: [gm-known-error, gm-migration, gm-incident-postmortem]
     requires: [file, glob, grep, ask, skill]
     degrades: [edit, write]
-    body: sources/gm-support-orchestrator.md
+    body: full/gm-support-orchestrator.md
 
   - id: gm-translation-orchestrator
     kind: subagent
     description: >-
-      Orquestrador da fase de Tradução Técnica: fan-out paralelo a partir
-      de REQUIREMENTS.md — data-model, api-contracts, ui-spec,
-      architecture, glossary, acceptance-criteria e task-spec. IDs
-      estáveis (RN-XXX nunca renumera). Roteia, não executa.
+      Orchestrator of the Technical Translation phase: parallel fan-out
+      from REQUIREMENTS.md — data-model, api-contracts, ui-spec,
+      architecture, glossary, acceptance-criteria and task-spec. Stable
+      IDs (RN-XXX never renumbered). Routes, does not execute.
     mode: subagent
     temperature: 0.1
     invokes: [gm-datamodel, gm-apicontracts, gm-uispec, gm-arch, gm-glossary, gm-criteria, gm-taskspec]
     requires: [file, glob, grep, ask, skill]
     degrades: [edit, write]
-    body: sources/gm-translation-orchestrator.md
+    body: full/gm-translation-orchestrator.md
 
   - id: gm-workflow-builder
     kind: subagent
     description: >-
-      Arquiteto de componentes do workflow: projeta e cria novos subagents,
-      primary agents e skills a partir da FUNÇÃO delimitada. Infere a
-      árvore de delegação consultando registry.yaml (T5) e ARCHITECTURE.md,
-      detecta duplicidade, confirma o grafo, cria em cascata bottom-up e
-      fecha o ciclo no registry + gm-registry-render. Knowledge-first:
-      domínio novo/stale exige fundação via gm-domain-research (T1).
+      Architect of workflow components: designs and creates new subagents,
+      primary agents and skills from the delimited FUNCTION. Infers the
+      delegation tree by consulting registry.yaml (T5) and ARCHITECTURE.md,
+      detects duplication, confirms the graph, creates bottom-up in
+      cascade and closes the cycle in the registry + gm-registry-render. Knowledge-first:
+      a new/stale domain requires foundation via gm-domain-research (T1).
     mode: subagent
     temperature: 0.1
     invokes: [gm-subagent-creator, gm-primary-agent-creator, gm-skill-creator, gm-domain-research, gm-registry-render]
     requires: [file, edit, glob, grep, shell, ask, skill, websearch]
     degrades: [webfetch]
-    body: sources/gm-workflow-builder.md
+    body: full/gm-workflow-builder.md
 
   - id: gm-workflow-improver
     kind: subagent
     description: >-
-      Diagnostica e corrige o workflow quando uma skill ou subagent produz
-      resultado insuficiente: localiza a causa raiz, aplica correção
-      mínima na config do engine sob gate Plan-first incondicional
-      (aprovação não-delegável) e registra a melhoria em
-      WORKFLOW_IMPROVEMENTS.md. Health check pós-edição obrigatório.
+      Diagnoses and fixes the workflow when a skill or subagent produces
+      an insufficient result: locates the root cause, applies the minimal
+      fix in the engine config under an unconditional Plan-first gate
+      (non-delegable approval) and records the improvement in
+      WORKFLOW_IMPROVEMENTS.md. Mandatory post-edit health check.
     mode: subagent
     temperature: 0.1
     invokes: [gm-registry-render, gm-agent-health-monitor]
     requires: [file, edit, glob, grep, shell, ask, skill]
     degrades: [webfetch]
-    body: sources/gm-workflow-improver.md
+    body: full/gm-workflow-improver.md
 
-  # ================= ONDA 7 (7 skills — fecha o caminho de criação de componentes; dependências do gm-workflow-builder) =================
+  # ================= WAVE 7 (7 skills — closes the component creation path; dependencies of gm-workflow-builder) =================
 
   - id: gm-registry-render
     kind: skill
     description: >-
-      Gera as views do ARCHITECTURE.md (diagramas Mermaid, tabelas de
-      agentes/skills/domínios) e as tabelas de subagents dos primary
-      agents a partir do manifesto canônico registry.yaml (T5). Lê o YAML,
-      monta os grafos de delegação e substitui os blocos delimitados por
-      BEGIN_REGISTRY/END_REGISTRY. Idempotente. Fonte de verdade T5.
+      Generates the ARCHITECTURE.md views (Mermaid diagrams, agent/skill/domain
+      tables) and the subagent tables of the primary
+      agents from the canonical registry.yaml manifest (T5). Reads the YAML,
+      builds the delegation graphs and replaces the blocks delimited by
+      BEGIN_REGISTRY/END_REGISTRY. Idempotent. T5 source of truth.
     domain: meta
     invokes: []
     requires: [file, edit, glob, grep, ask]
     degrades: [webfetch]
-    body: sources/gm-registry-render.md
+    body: full/gm-registry-render.md
 
   - id: gm-skill-creator
     kind: skill
     description: >-
-      Cria uma nova skill do workflow no diretório de config do engine
-      (skills/<nome>/SKILL.md). Coleta propósito e domínio, gera o SKILL.md
-      completo no padrão do workflow (front matter, Lê/Gera/Nunca edita,
-      Tools, Modo de erro, Algoritmo, Template, Formato de commit, Casos de
-      borda) e valida contra a schema. Fecha o ciclo com o orchestrator do
-      domínio e o gate de checklist.
+      Creates a new workflow skill in the engine config directory
+      (skills/<name>/SKILL.md). Collects purpose and domain, generates the
+      complete SKILL.md in the workflow pattern (front matter,
+      Reads/Generates/Never edits, Tools, Error mode, Algorithm, Template,
+      Commit format, Edge cases) and validates it against the schema.
+      Closes the loop with the domain orchestrator and the checklist gate.
     domain: meta
     invokes: []
     requires: [file, write, glob, grep, ask, skill]
     degrades: [webfetch]
-    body: sources/gm-skill-creator.md
+    body: full/gm-skill-creator.md
 
   - id: gm-subagent-creator
     kind: skill
     description: >-
-      Cria um novo subagent do workflow (agents/<nome>.md, mode: subagent).
-      Coleta o propósito, define o escopo de permissão pelo menor privilégio
-      (4 perfis), gera o prompt completo e valida o front matter contra a
-      schema. Skills invocadas verificadas com glob — faltantes viram
-      "skill a criar" para o builder encadear.
+      Creates a new workflow subagent (agents/<name>.md, mode: subagent).
+      Collects the purpose, defines the permission scope by least privilege
+      (4 profiles), generates the complete prompt and validates the front
+      matter against the schema. Invoked skills verified with glob —
+      missing ones become "skill to create" for the builder to chain.
     domain: meta
     invokes: []
     requires: [file, write, glob, grep, ask, skill]
     degrades: [webfetch]
-    body: sources/gm-subagent-creator.md
+    body: full/gm-subagent-creator.md
 
   - id: gm-primary-agent-creator
     kind: skill
     description: >-
-      Cria um novo primary agent do workflow (agents/<nome>.md, mode:
-      primary) no padrão do Quadri. Coleta o domínio de atuação, define
-      permissão ampla documentada, gera o prompt completo com identidade,
-      subagents que invoca e comportamento, e valida o front matter.
-      Bottom-up: subagent novo é criado antes do primary.
+      Creates a new workflow primary agent (agents/<name>.md, mode:
+      primary) in the Quadri pattern. Collects the domain of operation,
+      defines documented broad permission, generates the complete prompt
+      with identity, invoked subagents and behavior, and validates the
+      front matter. Bottom-up: the new subagent is created before the primary.
     domain: meta
     invokes: []
     requires: [file, write, glob, grep, ask, skill]
     degrades: [webfetch]
-    body: sources/gm-primary-agent-creator.md
+    body: full/gm-primary-agent-creator.md
 
   - id: gm-domain-research
     kind: skill
     description: >-
-      Pesquisa e registra a base de conhecimento de um domínio ANTES da
-      criação da camada que o consome (knowledge-first, fonte T1). Gera
-      knowledge/<dominio>/KNOWLEDGE.md a partir de fontes primárias atuais
-      (sempre com URL e data de acesso) e atualiza knowledge/INDEX.md
-      (merge incremental). Gatilho obrigatório do gm-workflow-builder para
-      domínio novo ou base stale.
+      Researches and records the knowledge base of a domain BEFORE the
+      creation of the layer that consumes it (knowledge-first, T1 source).
+      Generates knowledge/<domain>/KNOWLEDGE.md from current primary
+      sources (always with URL and access date) and updates knowledge/INDEX.md
+      (incremental merge). Mandatory trigger for gm-workflow-builder on
+      a new domain or stale base.
     domain: meta
     invokes: []
     requires: [file, write, glob, grep, shell, ask, websearch]
     degrades: [edit]
-    body: sources/gm-domain-research.md
+    body: full/gm-domain-research.md
 
   - id: gm-skill-evolution
     kind: skill
     description: >-
-      Evolui skills do workflow baseado em aprendizados acumulados de
-      múltiplos projetos: analisa retrospectivas, identifica padrões
-      recorrentes (3+ ocorrências), propõe mudanças, valida com eval de
-      regressão (kit golmet skill-eval) antes de aplicar e registra IMPs.
-      Inclui revisão periódica de calibração Jev.
+      Evolves workflow skills based on learnings accumulated from
+      multiple projects: analyzes retrospectives, identifies recurring
+      patterns (3+ occurrences), proposes changes, validates with a
+      regression eval (golmet kit skill-eval) before applying and records
+      IMPs. Includes periodic Jev calibration review.
     domain: meta
     invokes: [gm-project-retrospective, gm-metrics-collector]
     requires: [file, edit, glob, grep, ask, skill]
     degrades: [webfetch]
-    body: sources/gm-skill-evolution.md
+    body: full/gm-skill-evolution.md
 
   - id: gm-traceability
     kind: skill
     description: >-
-      Gera quality/TRACEABILITY.md — matriz de rastreabilidade entre RNs e
-      documentos downstream (DATA_MODEL, API_CONTRACTS, UI_SPEC). Atualizado
-      após cada skill de tradução técnica rodar. Consome pré-scan
-      determinístico do kit golmet validate quando disponível; modo de erro
-      skip (não bloqueia o fluxo).
+      Generates quality/TRACEABILITY.md — traceability matrix between RNs and
+      downstream documents (DATA_MODEL, API_CONTRACTS, UI_SPEC). Updated
+      after each technical translation skill runs. Consumes the
+      deterministic pre-scan of the golmet validate kit when available; error mode
+      skip (does not block the flow).
     domain: qualidade
     invokes: []
     requires: [file, grep, write, glob]
     degrades: [edit, webfetch]
-    body: sources/gm-traceability.md
+    body: full/gm-traceability.md
 
-  # ================= ONDA 8 (5 stack playbooks + 3 qualidade — os mais densos restantes) =================
+  # ================= WAVE 8 (5 stack playbooks + 3 quality — the densest remaining ones) =================
 
   - id: gm-stack-dotnet-csharp
     kind: skill
     description: >-
-      Playbook de stack .NET C# para os executors de dev (gm-dev-backend).
-      Comandos de build/test (dotnet CLI), Clean Architecture
-      (Api/Application/Domain/Infrastructure), padrões dominantes (MediatR
-      CQRS, FluentValidation, EF Core, Result pattern), convenções de teste
-      (xUnit, Moq, FluentAssertions) e pitfalls (DI lifecycle, async/await,
+      .NET C# stack playbook for the dev executors (gm-dev-backend).
+      Build/test commands (dotnet CLI), Clean Architecture
+      (Api/Application/Domain/Infrastructure), dominant patterns (MediatR
+      CQRS, FluentValidation, EF Core, Result pattern), test conventions
+      (xUnit, Moq, FluentAssertions) and pitfalls (DI lifecycle, async/await,
       nullable refs, EF tracking). Stack *.csproj/*.sln.
     domain: stack
     invokes: [gm-stack-boilerplate]
     requires: [file, glob, grep, shell]
     degrades: [edit, write, webfetch]
-    body: sources/gm-stack-dotnet-csharp.md
+    body: full/gm-stack-dotnet-csharp.md
 
   - id: gm-stack-angular
     kind: skill
     description: >-
-      Playbook de stack Angular para os executors de dev (gm-dev-frontend).
-      Comandos de build/verify (ng test builder-aware, ng lint), estrutura
-      de MFE com Webpack Module Federation, padrões (módulos federados,
-      componentes compartilhados, services HTTP, guards), validações
-      reativas e convenções de spec Karma/Jasmine. Stack angular.json.
+      Angular stack playbook for the dev executors (gm-dev-frontend).
+      Build/verify commands (ng test builder-aware, ng lint), MFE
+      structure with Webpack Module Federation, patterns (federated
+      modules, shared components, HTTP services, guards), reactive
+      validations and Karma/Jasmine spec conventions. Stack angular.json.
     domain: stack
     invokes: []
     requires: [file, glob, grep, shell]
     degrades: [edit, write, webfetch]
-    body: sources/gm-stack-angular.md
+    body: full/gm-stack-angular.md
 
   - id: gm-stack-rust
     kind: skill
     description: >-
-      Playbook de stack Rust para os executors de dev (gm-dev-backend em
-      repos CORE). Comandos de build/verify (cargo build/test/clippy/fmt),
-      estrutura de projeto, padrões dominantes (actix-web, tokio, serde,
-      sqlx, clap), convenções de teste (unit, integration, bench, doc-tests)
-      e pitfalls (borrow checker, async, lifetimes, FFI). Stack Cargo.toml.
+      Rust stack playbook for the dev executors (gm-dev-backend in
+      CORE repos). Build/verify commands (cargo build/test/clippy/fmt),
+      project structure, dominant patterns (actix-web, tokio, serde,
+      sqlx, clap), test conventions (unit, integration, bench, doc-tests)
+      and pitfalls (borrow checker, async, lifetimes, FFI). Stack Cargo.toml.
     domain: stack
     invokes: []
     requires: [file, glob, grep, shell]
     degrades: [edit, write, webfetch]
-    body: sources/gm-stack-rust.md
+    body: full/gm-stack-rust.md
 
   - id: gm-stack-java-quarkus
     kind: skill
     description: >-
-      Playbook de stack Java/Quarkus para os executors de dev
-      (gm-dev-backend). Comandos de build/verify (mvn), estrutura de
-      projeto, padrões dominantes (REST Client, Panache/Hibernate, OpenAPI,
-      Flyway), convenções de teste JUnit (@QuarkusTest, @InjectMock) e
-      pitfalls (JDK vs pom.xml, form-urlencoded, config por profile).
-      Validação condicional de schema Oracle antes de mapear @JoinColumn.
+      Java/Quarkus stack playbook for the dev executors
+      (gm-dev-backend). Build/verify commands (mvn), project
+      structure, dominant patterns (REST Client, Panache/Hibernate, OpenAPI,
+      Flyway), JUnit test conventions (@QuarkusTest, @InjectMock) and
+      pitfalls (JDK vs pom.xml, form-urlencoded, per-profile config).
+      Conditional Oracle schema validation before mapping @JoinColumn.
       Stack pom.xml/build.gradle.
     domain: stack
     invokes: []
     requires: [file, glob, grep, shell]
     degrades: [edit, write, webfetch]
-    body: sources/gm-stack-java-quarkus.md
+    body: full/gm-stack-java-quarkus.md
 
   - id: gm-stack-boilerplate
     kind: skill
     description: >-
-      Template engine para bootstrapping de projetos a partir de
-      boilerplates curados por stack: lê o registry T3
-      (profile/stack-templates.yaml), clona, executa o setup pós-clone
-      (rename, env, restore) e prepara o repo vazio para implementação.
-      Evita scaffold genérico — usa o repo curado do perfil do cliente.
+      Template engine for bootstrapping projects from boilerplates
+      curated by stack: reads the T3 registry
+      (profile/stack-templates.yaml), clones, runs the post-clone
+      setup (rename, env, restore) and prepares the empty repo for
+      implementation. Avoids generic scaffold — uses the client
+      profile's curated repo.
     domain: stack
     invokes: []
     requires: [file, glob, shell, ask]
     degrades: [edit, write, webfetch]
-    body: sources/gm-stack-boilerplate.md
+    body: full/gm-stack-boilerplate.md
 
   - id: gm-quality-gates
     kind: skill
     description: >-
-      Quality gates universal para qualquer stack backend e frontend
-      Angular — verifica KISS, YAGNI, DRY, SOLID, Clean Code, padrões de
-      teste, segurança (OWASP Top 10:2025 rasa) e performance. Comandos de
-      automação vêm do playbook da stack (fonte única). Métricas:
-      complexidade, cobertura, duplicação, smell-count. Triagem de
-      severidade ambígua com Jev (opcional, não bloqueante).
+      Universal quality gates for any backend stack and the Angular
+      frontend — checks KISS, YAGNI, DRY, SOLID, Clean Code, testing
+      patterns, security (shallow OWASP Top 10:2025) and performance. Automation
+      commands come from the stack playbook (single source). Metrics:
+      complexity, coverage, duplication, smell-count. Triage of
+      ambiguous severity with Jev (optional, non-blocking).
     domain: qualidade
     invokes: []
     requires: [file, glob, grep, shell]
     degrades: [edit, write, webfetch]
-    body: sources/gm-quality-gates.md
+    body: full/gm-quality-gates.md
 
   - id: gm-security-audit
     kind: skill
     description: >-
-      Camada dedicada de security review — revisão agêntica guiada pela
-      base T1 knowledge/security-review (OWASP ASVS 5.0.0, Top 10:2025).
-      Modo dif: tria o diff contra P-01..P-10 com findings classificados
-      (Crítico/Alto bloqueiam) como insumo do gm-dev-reviewer. Modo
-      baseline: varredura do repo inteiro gravando
-      quality/SECURITY_AUDIT_<timestamp>.md. Não é scanner; não emite
-      veredito; strict na fundação.
+      Dedicated security review layer — agentic review guided by the
+      T1 knowledge/security-review foundation (OWASP ASVS 5.0.0, Top 10:2025).
+      Diff mode: triages the diff against P-01..P-10 with classified findings
+      (Critical/High block) as input for gm-dev-reviewer. Baseline
+      mode: scan of the whole repo recording
+      quality/SECURITY_AUDIT_<timestamp>.md. Not a scanner; emits no
+      verdict; strict on the foundation.
     domain: qualidade
     invokes: [gm-domain-research]
     requires: [file, glob, grep, shell, write, ask]
     degrades: [edit, webfetch]
-    body: sources/gm-security-audit.md
+    body: full/gm-security-audit.md
 
   - id: gm-agents-md-sync
     kind: skill
     description: >-
-      Audita e sincroniza AGENTS.md entre os repositórios de um mesmo
-      produto, separando regras comuns (PRODUCT_COMMON) de específicas
-      (REPO_SPECIFIC). Auditoria read-only primeiro, diff por repo, edita
-      só após confirmação explícita. Governança multi-repo roteada pelo
+      Audits and syncs AGENTS.md across the repositories of the same
+      product, separating common rules (PRODUCT_COMMON) from repo-specific
+      ones (REPO_SPECIFIC). Read-only audit first, diff per repo, edits
+      only after explicit confirmation. Multi-repo governance routed by
       gm-doc.
     domain: qualidade
     invokes: []
     requires: [file, edit, glob, grep, ask, write]
     degrades: [webfetch]
-    body: sources/gm-agents-md-sync.md
+    body: full/gm-agents-md-sync.md
 
-  # ================= ONDA 9 (12 itens — tracker + figma/reverse + docs/requisitos) =================
+  # ================= WAVE 9 (12 items — tracker + figma/reverse + docs/requirements) =================
 
   - id: gm-gh-issue-creator
     kind: skill
     description: >-
-      Cria issues no GitHub a partir do arquivo de feature (IMP-092/093):
-      ESTRUTURA do Feature.md (issue principal, tasks RN-NNN-M, labels por
-      prefixo, milestone), CORPO do Analise-Funcional.md (linguagem de
-      negócio). Fallbacks legados preservados. gh CLI em lote com dry-run.
-      Capacidade tracker FULL-only.
+      Creates GitHub issues from the feature file (IMP-092/093):
+      STRUCTURE from Feature.md (main issue, RN-NNN-M tasks, labels by
+      prefix, milestone), BODY from Analise-Funcional.md (business
+      language). Legacy fallbacks preserved. Batch gh CLI with dry-run.
+      Tracker capability FULL-only.
     domain: azure
     invokes: []
     requires: [file, write, glob, shell, ask, tracker]
     degrades: [edit]
     tracker: true
-    body: sources/gm-gh-issue-creator.md
+    body: full/gm-gh-issue-creator.md
 
   - id: gm-gh-pr-creator
     kind: skill
     description: >-
-      Cria Pull Requests no GitHub a partir de branch feature, vinculando a
-      issue, com template padronizado (RNs cobertas, checklist de testes,
-      review). Gate: task SEM aprovação do gm-dev-reviewer NÃO abre PR.
-      branch-base do Gate de branch (IMP-088) é a fonte da base. Capacidade
-      tracker FULL-only.
+      Creates GitHub Pull Requests from a feature branch, linking the
+      issue, with a standard template (covered RNs, test checklist,
+      review). Gate: a task WITHOUT gm-dev-reviewer approval does NOT open
+      a PR. The branch gate's branch-base (IMP-088) is the source of the
+      base. Tracker capability FULL-only.
     domain: azure
     invokes: []
     requires: [file, shell, ask, tracker]
     degrades: [edit, write]
     tracker: true
-    body: sources/gm-gh-pr-creator.md
+    body: full/gm-gh-pr-creator.md
 
   - id: gm-azure-workitem-creator
     kind: skill
     description: >-
-      Cria work items no Azure Boards a partir das tasks do delivery
-      (IMP-092/093): ESTRUTURA do Feature.md (principal + tasks filhas com
-      parent link, Activity), CORPO do Analise-Funcional.md. Hierarquia
-      Feature/User Story → Tasks (pergunta ao operador). MCP Azure DevOps
-      strict (sem fallback CLI); PAT nunca logado. Capacidade tracker
+      Creates work items in Azure Boards from the delivery tasks
+      (IMP-092/093): STRUCTURE from Feature.md (main + child tasks with
+      parent link, Activity), BODY from Analise-Funcional.md. Feature/User
+      Story → Tasks hierarchy (asks the operator). Azure DevOps MCP
+      strict (no CLI fallback); PAT never logged. Tracker capability
       FULL-only.
     domain: azure
     invokes: []
     requires: [file, write, glob, ask, tracker]
     degrades: [edit, shell]
     tracker: true
-    body: sources/gm-azure-workitem-creator.md
+    body: full/gm-azure-workitem-creator.md
 
   - id: gm-figma-prompt
     kind: skill
     description: >-
-      Gera prompt para protótipo visual no Figma Make a partir de
-      REQUIREMENTS.md, UI_SPEC.md, DATA_MODEL.md e API_CONTRACTS.md.
-      Mapeamento RN→tela, árvore de componentes, delta incremental via git
-      diff e persistência append-only em FIGMA_PROMPTS.md. Modo continue.
+      Generates the prompt for a visual prototype in Figma Make from
+      REQUIREMENTS.md, UI_SPEC.md, DATA_MODEL.md and API_CONTRACTS.md.
+      RN→screen mapping, component tree, incremental delta via git
+      diff and append-only persistence in FIGMA_PROMPTS.md. Continue mode.
     domain: figma
     invokes: []
     requires: [file, glob, shell, ask]
     degrades: [edit, write]
-    body: sources/gm-figma-prompt.md
+    body: full/gm-figma-prompt.md
 
   - id: gm-figma-tasks
     kind: skill
     description: >-
-      Extrai o design real de um frame Figma via MCP (figma-developer-mcp),
-      cruza com os docs do módulo e gera o delta de specs/UI_SPEC.md +
-      propostas de RNs/CRs de UI + handoff de features candidatas
-      (RN-âncora + RNs do escopo) para o gm-taskspec. Direção Figma →
-      módulo — inversa da gm-figma-prompt. Fallback: notas do operador.
+      Extracts the real design from a Figma frame via MCP
+      (figma-developer-mcp), cross-checks it against the module docs and
+      generates the specs/UI_SPEC.md delta + UI RN/CR proposals + handoff
+      of candidate features (anchor RN + scope RNs) for gm-taskspec.
+      Figma → module direction — inverse of gm-figma-prompt. Fallback:
+      operator notes.
     domain: figma
     invokes: [gm-taskspec]
     requires: [file, edit, write, glob, grep, ask]
     degrades: [shell, webfetch]
-    body: sources/gm-figma-tasks.md
+    body: full/gm-figma-tasks.md
 
   - id: gm-ui-capture
     kind: skill
     description: >-
-      Captura evidência visual em runtime do sistema legado para migração
-      (golden master de UI) via MCP Playwright — screenshots por rota/estado
-      + ária snapshots (paridade dual P-17), requisições observadas e erros
-      de console, gravados em reverse/ui/ com manifesto reverse/UI_CAPTURE.md
-      e candidatas na fila reverse/CANDIDATES.md. NUNCA produção — linha
-      dura. Complemento runtime do gm-reverse-orchestrator.
+      Captures runtime visual evidence of the legacy system for migration
+      (UI golden master) via MCP Playwright — screenshots per route/state
+      + aria snapshots (dual parity P-17), observed requests and console
+      errors, recorded in reverse/ui/ with the reverse/UI_CAPTURE.md
+      manifest and candidates in the reverse/CANDIDATES.md queue. NEVER
+      production — hard line. Runtime complement of gm-reverse-orchestrator.
     domain: figma
     invokes: []
     requires: [file, write, glob, grep]
     degrades: [edit, shell, webfetch]
-    body: sources/gm-ui-capture.md
+    body: full/gm-ui-capture.md
 
   - id: gm-design-brief
     kind: skill
     description: >-
-      Gera specs/DESIGN_BRIEF.md — contexto de produto para a IA do Figma
-      Make: identidade e posicionamento, estilo visual, estado atual da UI e
-      constraints. Fonte única do estilo do produto; lê apenas
-      PROJECT_CHARTER.md, REQUIREMENTS.md e UI_SPEC.md (docs-only — nunca
-      código). Merge incremental never-delete.
+      Generates specs/DESIGN_BRIEF.md — product context for the Figma
+      Make AI: identity and positioning, visual style, current UI state
+      and constraints. Single source of the product's style; reads only
+      PROJECT_CHARTER.md, REQUIREMENTS.md and UI_SPEC.md (docs-only —
+      never code). Incremental never-delete merge.
     domain: figma
     invokes: [gm-figma-prompt]
     requires: [file, edit, write, glob, grep, ask]
     degrades: [shell, webfetch]
-    body: sources/gm-design-brief.md
+    body: full/gm-design-brief.md
 
   - id: gm-init
     kind: skill
     description: >-
-      Executado automaticamente após o charter. Verifica/cria CONSTITUTION.md
-      na raiz do repo (com §9 de Organização de Delivery e Análise — IMP-092,
-      defaults delivery_style: monthly e tracker: github) e INDEX.md
-      (invariants-only), registrando o projeto em ambos. Sugerir §9 ausente
-      só com confirmação do operador.
+      Executed automatically after the charter. Verifies/creates
+      CONSTITUTION.md at the repo root (with §9 Delivery and Analysis
+      Organization — IMP-092, defaults delivery_style: monthly and
+      tracker: github) and INDEX.md (invariants-only), registering the
+      project in both. Suggesting a missing §9 only with operator
+      confirmation.
     domain: intake
     invokes: [gm-restructure]
     requires: [file, write, edit, glob]
     degrades: [shell, webfetch]
-    body: sources/gm-init.md
+    body: full/gm-init.md
 
   - id: gm-change-request
     kind: skill
     description: >-
-      Registra mudança solicitada em requisito já confirmado —
-      CHANGE_REQUESTS.md com status pending/approved/rejected/implemented.
-      Gate de score (IMP-094 R3): >= 70 nasce CR direto; < 70 nasce PEND.
-      Bloco 0 de validação de abordagem obrigatório; campo Origem (IMP-099);
-      loop design-first para CR com impacto visual (IMP-128).
+      Records a requested change to an already confirmed requirement —
+      CHANGE_REQUESTS.md with pending/approved/rejected/implemented
+      status. Score gate (IMP-094 R3): >= 70 is born as a direct CR;
+      < 70 is born as a PEND. Mandatory Block 0 approach validation;
+      Origin field (IMP-099); design-first loop for CR with visual
+      impact (IMP-128).
     domain: requisitos
     invokes: [gm-figma-prompt, gm-figma-tasks, gm-datamodel, gm-apicontracts, gm-uispec]
     requires: [file, write, ask]
     degrades: [edit, shell, webfetch]
-    body: sources/gm-change-request.md
+    body: full/gm-change-request.md
 
   - id: gm-client-report
     kind: skill
     description: >-
-      Gera delivery/CLIENT_REPORT_<periodo>.md — relatório periódico para o
-      cliente em linguagem de negócio: entregas do período, andamentos,
-      pendências de decisão do cliente e mudanças de escopo (por Origem do
-      CR — IMP-099). Read-only nos insumos; IDs técnicos só no apêndice.
-      Modo continue (dado ausente = N/A declarado).
+      Generates delivery/CLIENT_REPORT_<period>.md — periodic report for
+      the client in business language: deliveries of the period, work in
+      progress, client decision pendings and scope changes (by CR
+      Origin — IMP-099). Read-only on inputs; technical IDs only in the
+      appendix. Continue mode (missing data = declared N/A).
     domain: requisitos
     invokes: []
     requires: [file, write, glob, grep, ask]
     degrades: [edit, shell, webfetch]
-    body: sources/gm-client-report.md
+    body: full/gm-client-report.md
 
   - id: gm-detect-onboarding
     kind: skill
     description: >-
-      Skill read-only de diagnóstico de onboarding: verifica 5 critérios
-      (flag de supressão, AGENTS.md legível, bloco projeto-padrao com valor,
-      projetos existentes, contagem de charters) e retorna
-      SUPRIMIDO/MÁQUINA NOVA/SEM PROJETOS/OPERANDO. Invocada automaticamente
-      pelos primaries no 1º turno da sessão.
+      Read-only onboarding diagnostic skill: checks 5 criteria
+      (suppression flag, readable AGENTS.md, populated projeto-padrao
+      block, existing projects, charter count) and returns
+      SUPRIMIDO/MÁQUINA NOVA/SEM PROJETOS/OPERANDO. Invoked automatically
+      by the primaries on the session's 1st turn.
     domain: meta
     invokes: []
     requires: [file, glob]
     degrades: [shell]
-    body: sources/gm-detect-onboarding.md
+    body: full/gm-detect-onboarding.md
 
   - id: gm-restructure
     kind: skill
     description: >-
-      Reestrutura projetos em 5 modos: (1) legado docs/projects/ → módulo;
-      (2) IMP-011 flat → subpastas; (3) merge de pastas por camada em
-      produto único; (4) split-delivery IMP-040 → duas camadas IMP-092
-      (análise + Feature.md); (5) reverse-layer → produto/reverse/ (IMP-142).
-      Move arquivos, atualiza referências cruzadas, lote multi-módulo,
-      MIGRATION_REPORT. Âncora PEND legada mantida — nunca promovida sozinha
-      (IMP-094).
+      Restructures projects in 5 modes: (1) legacy docs/projects/ →
+      module; (2) IMP-011 flat → subfolders; (3) merge of per-layer
+      folders into a single product; (4) IMP-040 split-delivery → two
+      IMP-092 layers (analysis + Feature.md); (5) reverse-layer →
+      product/reverse/ (IMP-142). Moves files, updates cross-references,
+      multi-module batch, MIGRATION_REPORT. Legacy PEND anchor kept —
+      never promoted on its own (IMP-094).
     domain: meta
     invokes: [gm-taskspec]
     requires: [file, write, edit, glob, grep, ask]
     degrades: [shell, webfetch]
-    body: sources/gm-restructure.md
+    body: full/gm-restructure.md
 
-  # ================= ONDA 10 (9 itens meta/workflow — FECHA O LOTE; skill de sync com GSD EXCLUÍDA por decisão do primary — runtime-layer, DR de integrações externas) =================
+  # ================= WAVE 10 (9 meta/workflow items — CLOSES THE BATCH; GSD sync skill EXCLUDED by primary decision — runtime-layer, DR of external integrations) =================
 
   - id: gm-prompt-gate
     kind: skill
     description: >-
-      Qualifica o prompt do operador ANTES de entrar no fluxo: clareza,
-      completude, ambiguidade e intenção via Jev (gm_jev_classify do kit
-      golmet mcp — DR-015; fallback), veredito por faixa
-      (>=70 passa · 50-69 sugere · <50 reescreve) com prompt otimizado e
-      roteamento sugerido. Read-only — output no chat; qualificador, nunca
-      bloqueador.
+      Qualifies the operator's prompt BEFORE it enters the flow: clarity,
+      completeness, ambiguity and intent via Jev (gm_jev_classify from the
+      golmet kit mcp — DR-015; fallback), verdict by band
+      (>=70 passes · 50-69 suggests · <50 rewrites) with an optimized
+      prompt and suggested routing. Read-only — output in the chat;
+      qualifier, never blocker.
     domain: meta
     invokes: []
     requires: [file, ask]
     degrades: [edit, write, shell, webfetch]
-    body: sources/gm-prompt-gate.md
+    body: full/gm-prompt-gate.md
 
   - id: gm-knowledge-auditor
     kind: skill
     description: >-
-      Auditoria do PAR de métricas de conhecimento (P-09) — hit rate +
-      tokens de conhecimento por tarefa — em MODO DEGRADADO: denominadores
-      são PROXY (heurística de globs), declaração obrigatória em todo
-      relatório. Métricas global, por store (T1/T2/T3) e por modelo (P-11);
-      merge incremental no METRICS.md do pack (T2). Capacidade
-      db-introspect FULL-only (fallback N/A declarado). Fundação T1:
+      Audit of the knowledge metrics PAIR (P-09) — hit rate +
+      knowledge tokens per task — in DEGRADED MODE: denominators
+      are PROXY (glob heuristic), mandatory declaration in every
+      report. Metrics global, per store (T1/T2/T3) and per model (P-11);
+      incremental merge in the pack's METRICS.md (T2). Capability
+      db-introspect FULL-only (declared N/A fallback). T1 foundation:
       knowledge-management v1.5.0.
     domain: meta
     invokes: [gm-perf-auditor]
     requires: [file, glob, shell, ask, skill]
     degrades: [edit, write, webfetch]
-    body: sources/gm-knowledge-auditor.md
+    body: full/gm-knowledge-auditor.md
 
   - id: gm-knowledge-graph
     kind: skill
     description: >-
-      Gera visualização em grafo navegável da base de conhecimento (stores
-      T1-T5 do knowledge-routing) — HTML self-contained interativo
-      (force-directed, filtros, file:// offline) + fallback Mermaid +
-      graph.json. Arestas REAIS derivadas dos metadados: registry.yaml (T5),
-      knowledge/INDEX.md (T1 staleness), patterns INDEX (T2), índice lazy +
-      rules/ (T3) e módulos T4. Modo global e delta (--scope). Read-only nas
-      fontes; idempotente na saída; strict só no registry.
+      Generates a navigable graph visualization of the knowledge base
+      (T1-T5 stores of knowledge-routing) — interactive self-contained
+      HTML (force-directed, filters, file:// offline) + Mermaid fallback +
+      graph.json. REAL edges derived from the metadata: registry.yaml (T5),
+      knowledge/INDEX.md (T1 staleness), patterns INDEX (T2), lazy index +
+      rules/ (T3) and T4 modules. Global and delta mode (--scope). Read-only
+      on sources; idempotent on output; strict only in the registry.
     domain: meta
     invokes: [gm-domain-research, gm-workflow-improver]
     requires: [file, glob, shell, ask]
     degrades: [edit, write, webfetch]
-    body: sources/gm-knowledge-graph.md
+    body: full/gm-knowledge-graph.md
 
   - id: gm-knowledge-route
     kind: skill
     description: >-
-      Roteador de conhecimento do workflow — decide o DESTINO de um artefato
-      a salvar quando não há gatilho determinístico ("salva isso aqui",
-      "onde gravo X?", "isso é norma ou aprendizado?"). A tabela
-      knowledge-routing (T1-T5) do AGENTS.md é o contrato; 4 perguntas de
-      encaixe NA ORDEM: componente de engine (não roteia —
-      gm-skill-creator/gm-subagent-creator), norma de comportamento
-      (packs/<id>/rules/<assunto>.md — uma norma por arquivo com gatilho
-      próprio; orienta edit no working copy + golmet pack publish, nunca
-      escreve), fundamento perene de domínio (delega gm-domain-research) ou
-      aprendizado de projeto concluído (delega gm-pattern-extractor/
-      gm-metrics-collector). Desempate calibrado via gm_jev_classify; sem a
-      tool, julgamento manual pela ordem com incerteza declarada. Saída
-      auditável: destino + escritor canônico + formato + porquê (1 linha).
-      A skill NÃO grava conteúdo — roteia e delega. Modo de erro continue.
-      Fora do escopo: gatilhos determinísticos (gm-workflow-builder,
-      gm-project-retrospective) — destino resolvido pelo processo. Use
-      quando o operador ou um agent quiser salvar algo sem destino óbvio.
+      Workflow knowledge router — decides the DESTINATION of an artifact
+      to be saved when there is no deterministic trigger ("save this
+      here", "where do I record X?", "is this a rule or a lesson?"). The
+      knowledge-routing table (T1-T5) of AGENTS.md is the contract; 4 fit
+      questions IN ORDER: engine component (does not route —
+      gm-skill-creator/gm-subagent-creator), behavioral rule
+      (packs/<id>/rules/<topic>.md — one rule per file with its own
+      trigger; guides edit in the working copy + golmet pack publish,
+      never writes), perennial domain foundation (delegates to
+      gm-domain-research) or completed-project lesson (delegates to
+      gm-pattern-extractor/gm-metrics-collector). Tie-break calibrated
+      via gm_jev_classify; without the tool, manual judgment by order
+      with declared uncertainty. Auditable output: destination +
+      canonical writer + format + why (1 line). The skill does NOT write
+      content — it routes and delegates. Error mode continue. Out of
+      scope: deterministic triggers (gm-workflow-builder,
+      gm-project-retrospective) — destination resolved by the process.
+      Use when the operator or an agent wants to save something without
+      an obvious destination.
     domain: meta
     requires: [file, glob, grep, ask, skill]
     degrades: [edit, write, webfetch]
-    body: sources/gm-knowledge-route.md
+    body: full/gm-knowledge-route.md
 
   - id: gm-knowledge-router
     kind: subagent
     description: >-
-      Bibliotecário do pack — executor do roteamento de conhecimento:
-      recebe o artefato/estado, aplica o contrato gm-knowledge-route (T1-T5,
-      4 perguntas na ordem, desempate Jev) e DELEGA ao escritor canônico
-      (gm-domain-research | gm-pattern-extractor | gm-metrics-collector);
-      rules de pack são orientadas (edit no working copy + golmet pack
-      publish — não executa). Escopo read + ask + skill — decide e delega,
-      nunca escreve conteúdo. Fora do escopo: gatilhos determinísticos com
-      destino já resolvido pelo processo (gm-workflow-builder fundando
-      domínio; gm-project-retrospective extraindo padrão). Modo de erro
-      continue — conteúdo segue com o chamador.
+      Pack librarian — executor of knowledge routing: receives the
+      artifact/state, applies the gm-knowledge-route contract (T1-T5,
+      4 questions in order, Jev tie-break) and DELEGATES to the canonical
+      writer (gm-domain-research | gm-pattern-extractor |
+      gm-metrics-collector); pack rules are guided (edit in the working
+      copy + golmet pack publish — does not execute). Read + ask + skill
+      scope — decides and delegates, never writes content. Out of scope:
+      deterministic triggers with destination already resolved by the
+      process (gm-workflow-builder founding a domain;
+      gm-project-retrospective extracting a pattern). Error mode
+      continue — content goes along with the caller.
     mode: subagent
     temperature: 0.1
     invokes: [gm-domain-research, gm-metrics-collector, gm-pattern-extractor, gm-skill-creator]
     requires: [file, glob, grep, ask, skill]
     degrades: [edit, write]
-    body: sources/gm-knowledge-router.agent.md
+    body: full/gm-knowledge-router.agent.md
 
   - id: gm-rule-keeper
     kind: skill
     description: >-
-      Guardião de normas do pack (T3 — rules/) — cria e edita normas da
-      organização em packs/<pack-ativo>/rules/ com o FORMAT canônico e o
-      fluxo seguro: classifica o assunto (edit/append no arquivo do tema ou
-      arquivo novo), impõe header H1 + gatilho explícito ("AO fazer X, leia
-      isto") + conteúdo prescritivo + referências cruzadas, UMA norma por
-      arquivo (nunca monólito — lição da org do rule de 544 linhas), propõe
-      a linha do lazy index no AGENTS.md sob ask (pessoal-por-design — nunca
-      edita sem confirmação) e publica via golmet pack publish com
-      confirmação do operador. A skill NÃO decide a norma — conteúdo é
-      decisão do operador/org (IMP de origem); ela garante formato e fluxo.
-      Nunca sobrescreve norma existente sem confirmação; modo de erro
-      continue. Use quando o operador pedir "criar/editar norma da org",
-      "nova regra para o pack" ou "documentar como a organização faz X".
+      Keeper of pack rules (T3 — rules/) — creates and edits the
+      organization's rules in packs/<active-pack>/rules/ with the
+      canonical METHODOLOGY and the safe flow: classifies the subject
+      (edit/append in the topic file or new file), enforces H1 header +
+      explicit trigger ("AO fazer X, leia isto") + prescriptive content +
+      cross-references, ONE rule per file (never a monolith — org lesson
+      from the 544-line rule), proposes the lazy index line in AGENTS.md
+      under ask (personal-by-design — never edits without confirmation)
+      and publishes via golmet pack publish with operator confirmation.
+      The skill does NOT decide the rule — content is an operator/org
+      decision (IMP of origin); it guarantees format and flow. Never
+      overwrites an existing rule without confirmation; error mode
+      continue. Use when the operator asks for "criar/editar norma da
+      org", "nova regra para o pack" or "documentar como a organização
+      faz X".
     requires: [file, write, edit, glob, grep, shell, ask]
     degrades: [webfetch]
-    body: sources/gm-rule-keeper.md
+    body: full/gm-rule-keeper.md
 
   - id: gm-pattern-extractor
     kind: skill
     description: >-
-      Extrai padrões reutilizáveis de retrospectivas e os documenta no
-      accumulation/patterns/ do pack ativo (T2 — genérico por organização).
-      Acumula referências de múltiplos projetos; INDEX.md automático;
-      staleness por item (data_ultima_revisao — MP-03) e invalidação por
-      contradição (status: ativo | superado + superado_por — P-05/MP-13).
-      Fronteira com stack playbooks documentada.
+      Extracts reusable patterns from retrospectives and documents them
+      in the active pack's
+      accumulation/patterns/ (T2 — generic per organization).
+      Accumulates references from multiple projects; automatic INDEX.md;
+      per-item staleness (data_ultima_revisao — MP-03) and invalidation by
+      contradiction (status: ativo | superado + superado_por — P-05/MP-13).
+      Boundary with stack playbooks documented.
     domain: meta
     invokes: []
     requires: [file, write, glob, grep, ask]
     degrades: [edit, shell, webfetch]
-    body: sources/gm-pattern-extractor.md
+    body: full/gm-pattern-extractor.md
 
   - id: gm-project-retrospective
     kind: skill
     description: >-
-      Retrospectiva pós-projeto — captura aprendizados, padrões e métricas
-      de cada projeto concluído (RETROSPECTIVE.md), com Scorecard do
-      Workflow (IMP-048 — 14 segmentos, evidência obrigatória). Invoca
-      gm-pattern-extractor (padrões → T2) e gm-metrics-collector (métricas →
-      T2). Acúmulo no pack ativo (IMP-061/112).
+      Post-project retrospective — captures learnings, patterns and
+      metrics from each completed project (RETROSPECTIVE.md), with the
+      Workflow Scorecard (IMP-048 — 14 segments, mandatory evidence).
+      Invokes gm-pattern-extractor (patterns → T2) and gm-metrics-collector
+      (metrics → T2). Accumulation in the active pack (IMP-061/112).
     domain: meta
     invokes: [gm-pattern-extractor, gm-metrics-collector]
     requires: [file, write, glob, grep, ask, skill]
     degrades: [edit, shell, webfetch]
-    body: sources/gm-project-retrospective.md
+    body: full/gm-project-retrospective.md
 
   - id: gm-metrics-collector
     kind: skill
     description: >-
-      Coleta métricas de projetos e acumula no accumulation/metrics/
-      METRICS.md do pack ativo (T2 — genérico por organização): skills
-      usadas, issues de qualidade, cobertura, duplicação, quality gate,
-      Outcome Metrics (IMP-099 — fonte/período declarados, N/A nunca zero
-      fingido). Hand-off do gm-perf-auditor (append é do coletor). Append
-      incremental — nunca reescreve histórico.
+      Collects project metrics and accumulates them in the
+      accumulation/metrics/ METRICS.md of the active pack (T2 — generic
+      per organization): skills used, quality issues, coverage,
+      duplication, quality gate, Outcome Metrics (IMP-099 — declared
+      source/period, N/A never faked as zero). Hand-off from the
+      gm-perf-auditor (the append belongs to the collector). Append
+      incremental — never rewrites history.
     domain: meta
     invokes: []
     requires: [file, write, glob, grep, ask]
     degrades: [edit, shell, webfetch]
-    body: sources/gm-metrics-collector.md
+    body: full/gm-metrics-collector.md
 
   - id: gm-nuance-collector
     kind: skill
     description: >-
-      Coletor de nuances (T2 — acúmulo do pack) — registra descobertas e
-      observações específicas DURANTE o trabalho ("descobrimos que X falha
-      quando Y", "funcionou diferente com Z") na hora, com contexto, em
-      packs/<pack-ativo>/accumulation/nuances/<tema>-nuances.md — um arquivo
-      por TEMA; cada nuance = seção leve com contexto (projeto/o que estava
-      sendo feito), observação, aplicação/prática e data_observacao; tema
-      novo cria o arquivo. Append incremental — nunca deleta o histórico do
-      tema. Diferença de rota explicitada: PATTERN é reutilizável com
-      implementação compilável, formato pesado, nasce na retrospectiva
-      (gm-pattern-extractor); NUANCE é observação específica, formato leve,
-      imediata. Nuance que evolui para padrão → sugere promover via
-      gm-pattern-extractor. Lembre golmet pack publish (push manual por
-      design). Escrita restrita a nuances/** do pack ativo; modo de erro
-      continue. Use quando o operador quiser registrar uma descoberta ou
-      observação com contexto na hora.
+      Nuance collector (T2 — pack accumulation) — records specific
+      discoveries and observations DURING the work ("we found that X
+      fails when Y", "it behaved differently with Z") on the spot, with
+      context, in packs/<active-pack>/accumulation/nuances/<theme>-nuances.md —
+      one file per THEME; each nuance = light section with context
+      (project/what was being done), observation, application/practice and
+      data_observacao; a new theme creates the file. Append incremental —
+      never deletes the theme's history. Explicit route difference:
+      PATTERN is reusable with compilable implementation, heavy format,
+      born in the retrospective (gm-pattern-extractor); NUANCE is a
+      specific observation, light format, immediate. A nuance that evolves
+      into a pattern → suggests promoting it via gm-pattern-extractor.
+      Reminds about golmet pack publish (manual push by design). Writing
+      restricted to the active pack's nuances/**; error mode continue. Use
+      when the operator wants to record a discovery or observation with
+      context on the spot.
     domain: meta
     invokes: []
     requires: [file, write, edit, glob, grep, ask]
     degrades: [shell, webfetch]
-    body: sources/gm-nuance-collector.md
+    body: full/gm-nuance-collector.md
 
   - id: gm-perf-auditor
     kind: skill
     description: >-
-      Auditoria de performance (read-only, pós-hoc) do runtime do engine —
-      latência por turno, user→resposta, context bloat e p50/p95/max por
-      dia/agente/modelo a partir do SQLite local (v2 via node:sqlite, Node
-      >= 22.5; fallback v1 via CLI). Thresholds warning/crítico; roll-up
-      heurístico por feature (IMP-099 — aproximado, não mapeadas nunca
-      atribuídas). Capacidade db-introspect FULL-only (fallback N/A
-      declarado). Gera quality/PERF_REPORT e hand-off ao gm-metrics-collector.
+      Performance audit (read-only, post-hoc) of the engine runtime —
+      per-turn latency, user→response, context bloat and p50/p95/max per
+      day/agent/model from the local SQLite (v2 via node:sqlite, Node
+      >= 22.5; fallback v1 via CLI). warning/critical thresholds; heuristic
+      roll-up per feature (IMP-099 — approximate, unmapped ones never
+      attributed). db-introspect capability FULL-only (declared N/A
+      fallback). Generates quality/PERF_REPORT and hand-off to
+      gm-metrics-collector.
     domain: meta
     invokes: [gm-metrics-collector]
     requires: [file, write, shell, ask, skill]
     degrades: [edit, glob, webfetch]
-    body: sources/gm-perf-auditor.md
+    body: full/gm-perf-auditor.md
 
   - id: gm-typesafe-ai
     kind: skill
     description: >-
       Build AI-powered software with TypeSafe: units of AI intelligence
-      (System One models — Choice, Noul, Score) como primitivas de
-      programação. Transporte Jev no workflow É o kit (gm_jev_classify via
-      golmet mcp — DR-015; plugin legado jev-tool.js substituído). Skill
-      advisory/read-only — docs vivas typesafe.ai são a fonte de verdade.
+      (System One models — Choice, Noul, Score) as programming
+      primitives. Jev transport in the workflow IS the kit (gm_jev_classify
+      via golmet mcp — DR-015; legacy jev-tool.js plugin replaced). Skill
+      advisory/read-only — living typesafe.ai docs are the source of truth.
     domain: meta
     invokes: []
     requires: [file]
     degrades: [edit, write, shell, webfetch]
-    body: sources/gm-typesafe-ai.md
+    body: full/gm-typesafe-ai.md
 
   - id: gm-split-commits-by-diff
     kind: skill
     description: >-
-      Transforma working tree misto em commits limpos e escopados: plano de
-      agrupamento por intenção antes de tocar no index, staging por paths
-      explícitos (nunca git add -A), mensagens Conventional Commits no
-      padrão do repo. Safety rules: nunca histórico reescrito, nunca
-      segredos, nunca commit vazio.
+      Turns a mixed working tree into clean, scoped commits: grouping
+      plan by intent before touching the index, staging by explicit
+      paths (never git add -A), Conventional Commits messages in the
+      repo's style. Safety rules: never rewritten history, never
+      secrets, never an empty commit.
     domain: meta
     invokes: []
     requires: [file, shell]
     degrades: [edit, write, webfetch]
-    body: sources/gm-split-commits-by-diff.md
+    body: full/gm-split-commits-by-diff.md
   - id: gm-legacy-guide
-      kind: skill
-      replaces: null
-      twin: null
-      description: >-
-        Gera docs/legacy/ - a camada humana do legado para migracoes e
-        evolutivas: visao geral por dominios derivados do codigo, mapa de
-        impacto (armadilhas + regras confirmadas com dente), guias por
-        dominio como superficie de confirmacao das CANDs (detalhe regra a
-        regra com ciclo de vida) e formulario para o cliente responder as
-        regras de negocio (Confirma/Correcao/Nao e regra/Nao sei com
-        write-back para RN/CR/PEND). Le reverse + LEGACY_CONTEXT + DECISIONS
-        + codigo legado (read-only). Anti-alucinacao: todo fato tecnico
-        rastreia para reverse, DECISIONS ou codigo com path.
-      requires: [file, shell]
-      degrades: []
-      body: sources/gm-legacy-guide.md
+    kind: skill
+    replaces: null
+    twin: null
+    description: >-
+      Generates docs/legacy/ - the human layer of the legacy for migrations
+      and evolutives: overview by domains derived from the code, impact
+      map (pitfalls + confirmed rules with teeth), per-domain guides as
+      the confirmation surface of the CANDs (rule-by-rule detail with
+      lifecycle) and a form for the client to answer the business rules
+      (Confirma/Correcao/Nao e regra/Nao sei with write-back to
+      RN/CR/PEND). Reads reverse + LEGACY_CONTEXT + DECISIONS
+      + legacy code (read-only). Anti-hallucination: every technical fact
+      traces to reverse, DECISIONS or code with path.
+    requires: [file, shell]
+    degrades: []
+    body: full/gm-legacy-guide.md
   - id: gm-dba
-      kind: skill
-      replaces: null        # kit-nativa nova (como gm-adopt/gm-legacy-guide)
-      twin: null
-      description: >-
-        Database Administrator do workflow - a camada principal de banco de
-        dados. 5 servicos chamaveis pelas outras camadas: modelar (revisao do
-        DATA_MODEL), migrar (revisao de mapeamento/scripts), performance
-        (queries, indices, N+1), drift (DATA_MODEL vs migrations vs schema
-        vivo) e operar (seguranca, tenant isolation, backup). Read-only por
-        default; DDL/DML exige gate explicito. Migration segue o playbook da
-        stack (nunca contradiz). As 10 regras de seguranca sao linha vermelha.
-      requires: [file, shell, mcp]
-      degrades:
-        mcp: shell
-      body: sources/gm-dba.md
+    kind: skill
+    replaces: null        # new kit-native (like gm-adopt/gm-legacy-guide)
+    twin: null
+    description: >-
+      Database Administrator of the workflow - the main database layer.
+      5 services callable by the other layers: model (DATA_MODEL review),
+      migrate (mapping/scripts review), performance (queries, indexes,
+      N+1), drift (DATA_MODEL vs migrations vs live schema) and operate
+      (security, tenant isolation, backup). Read-only by default; DDL/DML
+      requires an explicit gate. Migration follows the stack playbook
+      (never contradicts it). The 10 security rules are a red line.
+    requires: [file, shell, mcp]
+    degrades:
+      mcp: shell
+    body: full/gm-dba.md
 
-  # ================= ONDA 11 (4 componentes pack — camada de autoria L2 embarcada: fecha o lote em 93 itens = 68 skills + 4 primary + 21 subagents) =================
+  # ================= WAVE 11 (4 pack components — embedded L2 authoring layer: closes the batch at 93 items = 68 skills + 4 primary + 21 subagents) =================
 
   - id: gm-pack-scaffold
     kind: skill
-    replaces: null          # kit-nativa nova (sem predecessor no namespace legado)
+    replaces: null          # new kit-native (no predecessor in the legacy namespace)
     description: >-
-      Onboarding de uma NOVA organização no ecossistema de packs (L2) — cria
-      o esqueleto completo do pack a partir APENAS do contrato FORMAT §3.1
-      (pack.yaml, README, componentes de exemplo, accumulation vazio), faz o
-      primeiro commit, cria o repo remoto (`gh repo create <org>/<nome>
-      --private`), aplica o topic `golmet-pack` em packs públicos (descoberta
-      da comunidade), registra em `golmet.yaml` e instala com `golmet pack
-      add --engine <id>`. Passos de efeito externo só com confirmação
-      explícita do operador.
+      Onboarding of a NEW organization into the pack ecosystem (L2) —
+      creates the complete pack skeleton from ONLY the METHODOLOGY §3.1
+      contract (pack.yaml, README, example components, empty
+      accumulation), makes the first commit, creates the remote repo
+      (`gh repo create <org>/<name> --private`), applies the `golmet-pack`
+      topic on public packs (community discovery), registers in
+      `golmet.yaml` and installs with `golmet pack add --engine <id>`.
+      External-effect steps only with explicit operator confirmation.
     domain: meta
     invokes: [gm-pack-update]
     requires: [file, write, glob, grep, shell, ask]
     degrades: [edit, webfetch]
     evals: [fixture-001]
-    body: sources/gm-pack-scaffold.md
+    body: full/gm-pack-scaffold.md
 
   - id: gm-pack-publish
     kind: skill
-    replaces: null          # kit-nativa nova (sem predecessor no namespace legado)
+    replaces: null          # new kit-native (no predecessor in the legacy namespace)
     description: >-
-      Publica o pack da organização no repo remoto — valida o working tree do
-      clone, roda os evals do pack, commita por path explícito, faz push
-      origin main (nunca força), reaplica o overlay no engine (`golmet pack
-      update <repo> --engine <id>` ou MCP `gm_pack_update` com confirm),
-      move o pin do `golmet.yaml` para o SHA novo e reporta o delta. Par de
-      publicação do `gm-pack-update` (que consome).
+      Publishes the organization's pack to the remote repo — validates the
+      clone's working tree, runs the pack evals, commits by explicit
+      path, pushes to origin main (never force), reapplies the overlay in
+      the engine (`golmet pack update <repo> --engine <id>` or MCP
+      `gm_pack_update` with confirm), moves the `golmet.yaml` pin to the
+      new SHA and reports the delta. Publishing counterpart of
+      `gm-pack-update` (which consumes).
     domain: meta
     invokes: [gm-pack-update]
     requires: [file, glob, grep, shell, ask]
     degrades: [edit, write, webfetch]
     evals: [fixture-001]
-    body: sources/gm-pack-publish.md
+    body: full/gm-pack-publish.md
 
   - id: gm-pack-update
     kind: skill
-    replaces: null          # kit-nativa nova (sem predecessor no namespace legado)
+    replaces: null          # new kit-native (no predecessor in the legacy namespace)
     description: >-
-      Atualiza packs instalados no engine — `golmet pack update <repo>
-      --engine <id>` ressincroniza o cache `~/.golmet/packs/` e reaplica o
-      overlay validando `requires-core` (BREAKING-CHANGES.md) e no-override;
-      o pin do `golmet.yaml` manda e só se move sob pedido explícito do
-      operador. `golmet pack list`/MCP `gm_pack_list` para inventário.
+      Updates packs installed in the engine — `golmet pack update <repo>
+      --engine <id>` resynchronizes the `~/.golmet/packs/` cache and
+      reapplies the overlay validating `requires-core`
+      (BREAKING-CHANGES.md) and no-override; the `golmet.yaml` pin rules
+      and only moves under an explicit operator request. `golmet pack
+      list`/MCP `gm_pack_list` for inventory.
     domain: meta
     invokes: []
     requires: [file, glob, grep, shell, ask]
     degrades: [edit, write, webfetch]
     evals: [fixture-001]
-    body: sources/gm-pack-update.md
+    body: full/gm-pack-update.md
 
   - id: gm-pack-orchestrator
     kind: subagent
-    replaces: null          # kit-nativa novo (orquestrador do ciclo de packs)
+    replaces: null          # new kit-native (packs lifecycle orchestrator)
     description: >-
-      Orquestrador do domínio Pack: centraliza o ciclo completo de packs L2 —
-      criar (scaffold + `gh repo create` + primeiro publish), publicar
-      (versões), consumir (`golmet pack add|update|list` + MCP
-      `gm_pack_update`/`gm_pack_list`) e descobrir (topic `golmet-pack` para
-      packs públicos). Roteia, não executa; o pin manda.
+      Orchestrator of the Pack domain: centralizes the complete L2 packs
+      cycle — create (scaffold + `gh repo create` + first publish),
+      publish (versions), consume (`golmet pack add|update|list` + MCP
+      `gm_pack_update`/`gm_pack_list`) and discover (the `golmet-pack`
+      topic for public packs). Routes, does not execute; the pin rules.
     mode: subagent
     temperature: 0.1
     invokes: [gm-pack-scaffold, gm-pack-publish, gm-pack-update]
     requires: [file, glob, grep, shell, ask, skill]
     degrades: [edit, write]
-    body: sources/gm-pack-orchestrator.md
+    body: full/gm-pack-orchestrator.md
 
-  # ---- G2: componentes pessoais embedados (onda M3 "config morre de vez") ----
-  # fontes: runtime config (~/.config/opencode) - 21 skills + 5 agents;
-  # ids coexistentes skill+agent apontam para bodies distintos
-  # (sources/<id>.md vs sources/<id>.agent.md)
+  # ---- G2: embedded personal components (wave M3 "config dies for good") ----
+  # sources: runtime config (~/.config/opencode) - 21 skills + 5 agents;
+  # coexisting skill+agent ids point to distinct bodies
+  # (full/<id>.md vs full/<id>.agent.md)
 
   - id: gm-setup
     kind: skill
     description: >-
-      Wizard de primeira configuração do workflow numa máquina nova —
-      idempotente e executado por demanda. Pergunta o diretório padrão de
-      projetos, coleta os defaults do cliente (org Azure, projeto, repos,
-      usuário) e grava `profile/client-profile.md` (IMP-103), coleta a identidade
-      do operador (nome, e-mail, papel, contas git/GitHub) e grava
-      `profile/operator-profile.md` (IMP-136), cria/repara o AGENTS.md local A
-      PARTIR do `AGENTS.template.md` versionado (neutro — IMP-105), repõe o
-      índice lazy de `profile/` (IMP-048), aplica os overrides de permissão dos
-      subagents de dev (gm-dev-backend, gm-dev-frontend) no opencode.jsonc,
-      instala os packs declarados no perfil (`packs:` — clone em `packs/<id>/`,
-      instala `provides`, grava `sources.yaml`), delega para gm-azure-setup,
-      gm-gh-setup, gm-aws-setup e gm-jev-setup (opcionais); valida o ambiente
-      conforme o **perfil de adoção** — **core-only** (só o
-      workflow: sem tracker/infra, valida só gh/git) ou **completo** (tracker
-      Azure + infra + packs + validações de stack). Use quando o usuário pedir
-      "configurar o workflow", "setup do workflow", "primeira configuração",
-      "onboarding do workflow" ou ao migrar de máquina.
+      First-configuration wizard of the workflow on a new machine —
+      idempotent and executed on demand. Asks for the default projects
+      directory, collects the client defaults (Azure org, project, repos,
+      user) and writes `profile/client-profile.md` (IMP-103), collects the
+      operator identity (name, e-mail, role, git/GitHub accounts) and
+      writes `profile/operator-profile.md` (IMP-136), creates/repairs the
+      local AGENTS.md FROM the versioned `AGENTS.template.md` (neutral —
+      IMP-105), restores the lazy index of `profile/` (IMP-048), applies
+      the permission overrides of the dev subagents (gm-dev-backend,
+      gm-dev-frontend) in opencode.jsonc, installs the packs declared in
+      the profile (`packs:` — clone into `packs/<id>/`, installs
+      `provides`, writes `sources.yaml`), delegates to gm-azure-setup,
+      gm-gh-setup, gm-aws-setup and gm-jev-setup (optional); validates the
+      environment per the **adoption
+      profile** — **core-only** (workflow only: no tracker/infra,
+      validates only gh/git) or **full** (Azure tracker + infra + packs +
+      stack validations). Use when the user asks for "configurar o
+      workflow", "setup do workflow", "primeira configuração", "onboarding
+      do workflow" or when migrating machines.
     requires: [file, edit, glob, grep, shell, ask]
-    invokes: [gm-aws-setup, gm-azure-setup, gm-clarify, gm-decision-audit, gm-decision-log, gm-dev-backend, gm-dev-frontend, gm-gh-issue-creator, gm-gh-pr-creator, gm-gh-setup, gm-jev-classifier, gm-jev-setup, gm-mcp-context7-setup, gm-next, gm-onboarding-orchestrator, gm-prompt-gate, gm-quality-gates, gm_upgrade]
-    body: sources/gm-setup.md
+    invokes: [gm-aws-setup, gm-azure-setup, gm-clarify, gm-decision-audit, gm-decision-log, gm-dev-backend, gm-dev-frontend, gm-gh-issue-creator, gm-gh-pr-creator, gm-gh-setup, gm-jev-classifier, gm-jev-setup, gm-mcp-context7-setup, gm-next, gm-onboarding-orchestrator, gm-prompt-gate, gm-quality-gates]
+    body: full/gm-setup.md
 
   - id: gm-aws-setup
     kind: skill
     description: >-
-      Wizard de configuração do acesso AWS para o workflow — verifica a AWS CLI
-      v2 instalada (winget id `Amazon.AWSCLI`; path padrão `C:\Program
-      Files\Amazon\AWSCLIV2\aws.exe` quando o PATH não atualizou), valida a
-      PRESENÇA do MCP server oficial `aws-mcp` no opencode.jsonc (só valida —
-      não instala nem edita a config), orienta a criação do par de access keys
-      no console IAM (passo executado pelo OPERADOR no console web), configura
-      credenciais SEMPRE via `aws configure --profile <nome>` interativo no
-      terminal do operador (nunca recebe, imprime, loga ou grava senha de
-      console nem access keys), valida com `aws sts get-caller-identity
-      --profile <nome>` e fecha com higiene obrigatória (MFA no usuário IAM,
-      rotação de senha exposta, `~/.aws` nunca dentro de repo). Idempotente e
-      executado por demanda; delegado pelo gm-setup. Use quando o usuário pedir
-      "configurar aws", "setup aws", "aws cli", "credenciais aws", "perfil aws"
-      ou "onboarding aws".
+      AWS access configuration wizard for the workflow — verifies AWS CLI
+      v2 installed (winget id `Amazon.AWSCLI`; default path `C:\Program
+      Files\Amazon\AWSCLIV2\aws.exe` when PATH was not updated), validates
+      the PRESENCE of the official `aws-mcp` MCP server in
+      opencode.jsonc (validates only — does not install nor edit the
+      config), guides the creation of the access key pair in the IAM
+      console (step executed by the OPERATOR in the web console),
+      configures credentials ALWAYS via interactive `aws configure
+      --profile <name>` in the operator's terminal (never receives,
+      prints, logs or stores the console password nor access keys),
+      validates with `aws sts get-caller-identity --profile <name>` and
+      closes with mandatory hygiene (MFA on the IAM user, rotation of the
+      exposed password, `~/.aws` never inside a repo). Idempotent and
+      executed on demand; delegated by gm-setup. Use when the user asks
+      for "configurar aws", "setup aws", "aws cli", "credenciais aws",
+      "perfil aws" or "onboarding aws".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-gh-setup, gm-setup]
-    body: sources/gm-aws-setup.md
+    body: full/gm-aws-setup.md
 
   - id: gm-azure-setup
     kind: skill
     description: >-
-      Wizard de configuração do MCP Azure DevOps para o workflow — verifica o
-      server `azure-devops` no opencode.jsonc global, orienta o cadastro do PAT
-      na env var de usuário ADO_PAT_B64 (nunca imprime, loga ou comita o token),
-      habilita enabled: true, valida conexão com a org/projeto definidos no
-      perfil do cliente (profile/client-profile.md) e confirma as tools do MCP.
-      Idempotente e executado por demanda; delegado pelo gm-setup. Use quando o
-      usuário pedir "configurar MCP Azure DevOps", "setup azure devops mcp",
-      "configurar PAT do azure", "token do azure devops", "conectar azure boards
-      ao opencode" ou "onboarding azure".
+      Azure DevOps MCP configuration wizard for the workflow — verifies
+      the `azure-devops` server in the global opencode.jsonc, guides the
+      registration of the PAT in the ADO_PAT_B64 user env var (never
+      prints, logs or commits the token), enables enabled: true, validates
+      the connection with the org/project defined in the client profile
+      (profile/client-profile.md) and confirms the MCP tools. Idempotent
+      and executed on demand; delegated by gm-setup. Use when the user
+      asks for "configurar MCP Azure DevOps", "setup azure devops mcp",
+      "configurar PAT do azure", "token do azure devops", "conectar azure
+      boards ao opencode" or "onboarding azure".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-azure-orchestrator, gm-azure-workitem-creator, gm-gh-setup, gm-setup]
-    body: sources/gm-azure-setup.md
+    body: full/gm-azure-setup.md
 
   - id: gm-gh-setup
     kind: skill
     description: >-
-      Wizard de configuração da GitHub CLI (gh) para o workflow — verifica
-      instalação, autentica via gh auth login e valida o acesso à org GitHub do
-      perfil (`org_github` em `profile/client-profile.md` — IMP-103/IMP-105).
-      Idempotente e executado por demanda; delegado pelo gm-setup. Use quando o
-      usuário pedir "configurar gh", "setup do gh", "autenticar github cli",
-      "instalar gh" ou "onboarding github".
+      GitHub CLI (gh) configuration wizard for the workflow — verifies
+      installation, authenticates via gh auth login and validates access
+      to the profile's GitHub org (`org_github` in
+      `profile/client-profile.md` — IMP-103/IMP-105). Idempotent and
+      executed on demand; delegated by gm-setup. Use when the user asks
+      for "configurar gh", "setup do gh", "autenticar github cli",
+      "instalar gh" or "onboarding github".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-gh-issue-creator, gm-gh-pr-creator, gm-github-orchestrator, gm-setup]
-    body: sources/gm-gh-setup.md
+    body: full/gm-gh-setup.md
 
   - id: gm-jev-setup
     kind: skill
     description: >-
-      Wizard de verificação do runtime Jev (TypeSafe System One) para o workflow
-      — confirma a presença da tool `jev_classify` no catálogo da sessão,
-      executa smoke test com input trivial (resposta JSON tipada com
-      probabilidades = runtime funcional) e, se ausente, diagnostica a causa
-      (plugin jev-tool.js ausente no runtime OU TYPESAFE_API_KEY não definida) e
-      registra pendência NÃO bloqueante (padrão IMP-080) com a remediação
-      correta — copiar `plugins/jev-tool.js` (versionado no core desde
-      28/10/2026) e/ou criar a key em console.typesafe.ai/keys — listando os
-      consumidores que degradam para fallback (gm-decision-audit,
-      gm-quality-gates, gm-prompt-gate). Idempotente e executado por demanda;
-      delegado pelo gm-setup (Passo 5d). Use quando o usuário pedir "configurar
-      o jev", "setup jev", "verificar o jev" ou reportar "jev_classify ausente".
+      Jev runtime (TypeSafe System One) verification wizard for the
+      workflow — confirms the presence of the `jev_classify` tool in the
+      session catalog, runs a smoke test with a trivial input (typed JSON
+      response with probabilities = functional runtime) and, if absent,
+      diagnoses the cause (jev-tool.js plugin missing in the runtime OR
+      TYPESAFE_API_KEY not set) and records a NON-blocking pending item
+      (IMP-080 pattern) with the correct remediation — copy
+      `plugins/jev-tool.js` (versioned in core since 28/10/2026) and/or
+      create the key at console.typesafe.ai/keys — listing the consumers
+      that degrade to fallback (gm-decision-audit, gm-quality-gates,
+      gm-prompt-gate). Idempotent and executed on demand; delegated by
+      gm-setup (Step 5d). Use when the user asks for "configurar o jev",
+      "setup jev", "verificar o jev" or reports "jev_classify ausente".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-aws-setup, gm-decision-audit, gm-jev-classifier, gm-prompt-gate, gm-quality-gates, gm-setup, gm-typesafe-ai]
-    body: sources/gm-jev-setup.md
+    body: full/gm-jev-setup.md
 
   - id: gm-mcp-codegraph-setup
     kind: skill
     description: >-
-      Wizard de configuração do MCP codebase-memory-mcp (DeusData — grafo de
-      conhecimento de código via tree-sitter + Hybrid LSP) no OpenCode — detecta
-      instalação existente (idempotente), baixa a release oficial com
-      verificação OBRIGATÓRIA de supply-chain (SHA-256 do checksums.txt + gh
-      attestation verify SLSA L3 + scan Windows Defender), configura MANUALMENTE
-      no opencode.jsonc global (escopo corrente desta máquina — servidor
-      agnóstico a repo, decisão do operador 2026-10-23; escopo de projeto só se
-      pedido; install.ps1 NUNCA executado) e valida com smoke test. Use quando o
-      usuário pedir "configurar MCP codegraph", "setup codebase-memory",
-      "codegraph mcp", "grafo de código via MCP", "indexar repo no grafo" ou
+      MCP configuration wizard for codebase-memory-mcp (DeusData — code
+      knowledge graph via tree-sitter + Hybrid LSP) in OpenCode — detects
+      an existing installation (idempotent), downloads the official
+      release with MANDATORY supply-chain verification (SHA-256 of
+      checksums.txt + gh attestation verify SLSA L3 + Windows Defender
+      scan), configures MANUALLY in the global opencode.jsonc (current
+      scope of this machine — repo-agnostic server, operator decision
+      2026-10-23; project scope only if requested; install.ps1 NEVER
+      executed) and validates with a smoke test. Use when the user asks
+      for "configurar MCP codegraph", "setup codebase-memory", "codegraph
+      mcp", "grafo de código via MCP", "indexar repo no grafo" or
       "codebase-memory-mcp".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-gh-setup, gm-reverse-orchestrator]
-    body: sources/gm-mcp-codegraph-setup.md
+    body: full/gm-mcp-codegraph-setup.md
 
   - id: gm-mcp-context7-setup
     kind: skill
     description: >-
-      Wizard de configuração do MCP Context7 no OpenCode — server REMOTE
-      oficial (Streamable HTTP em https://mcp.context7.com/mcp), funciona SEM
-      credenciais (initialize + tools/list OK; rate limits baixos); API key
-      OPCIONAL e recomendada (grátis em context7.com/dashboard, prefixo
-      ctx7sk) via header Authorization Bearer. Duas rotas: remota
-      (recomendada — sem Node.js) e local (npx @upstash/context7-mcp,
-      Node 20+, key via CONTEXT7_API_KEY); rota automática oficial
-      `npx ctx7 setup --opencode` citada como alternativa. Expõe
-      resolve-library-id e query-docs; a regra de COMPORTAMENTO (quando
-      consultar docs de libs) vive em profile/context7.md do operador — esta
-      skill cuida da INFRAESTRUTURA do server. Modo de erro continue
-      (setup de MCP não bloqueia o fluxo). Idempotente e executado por
-      demanda; delegado pelo gm-setup. Use quando o usuário pedir
-      "configurar MCP Context7", "setup context7", "conectar context7 ao
-      opencode" ou "docs de libs no agente".
+      Context7 MCP configuration wizard in OpenCode — official REMOTE
+      server (Streamable HTTP at https://mcp.context7.com/mcp), works
+      WITHOUT credentials (initialize + tools/list OK; low rate limits);
+      OPTIONAL and recommended API key (free at context7.com/dashboard,
+      ctx7sk prefix) via the Authorization Bearer header. Two routes:
+      remote (recommended — no Node.js) and local (npx
+      @upstash/context7-mcp, Node 20+, key via CONTEXT7_API_KEY); the
+      official automatic route `npx ctx7 setup --opencode` cited as an
+      alternative. Exposes resolve-library-id and query-docs; the
+      BEHAVIOR rule (when to consult lib docs) lives in the operator's
+      profile/context7.md — this skill takes care of the server
+      INFRASTRUCTURE. Error mode continue (MCP setup does not block the
+      flow). Idempotent and executed on demand; delegated by gm-setup.
+      Use when the user asks for "configurar MCP Context7", "setup
+      context7", "conectar context7 ao opencode" or "docs de libs no
+      agente".
     requires: [file, edit, glob, grep, shell, ask]
-    body: sources/gm-mcp-context7-setup.md
+    body: full/gm-mcp-context7-setup.md
 
   - id: gm-mcp-figma-setup
     kind: skill
     description: >-
-      Wizard de configuração do MCP Figma (figma-developer-mcp / Framelink) para
-      o OpenCode — verifica o server no opencode.jsonc global ou cria entrada no
-      escopo do projeto (.opencode/opencode.json), orienta o cadastro da env var
-      FIGMA_API_KEY (nunca imprime, loga ou comita o token), habilita enabled:
-      true e valida a conexão com a API Figma. Idempotente e executado por
-      demanda. Use quando o usuário pedir "configurar MCP Figma", "setup figma
-      mcp", "conectar figma ao opencode", "token do figma" ou "configurar figma
-      developer mcp".
+      Figma MCP configuration wizard (figma-developer-mcp / Framelink)
+      for OpenCode — verifies the server in the global opencode.jsonc or
+      creates an entry in the project scope (.opencode/opencode.json),
+      guides the registration of the FIGMA_API_KEY env var (never prints,
+      logs or commits the token), enables enabled: true and validates the
+      connection with the Figma API. Idempotent and executed on demand.
+      Use when the user asks for "configurar MCP Figma", "setup figma
+      mcp", "conectar figma ao opencode", "token do figma" or "configurar
+      figma developer mcp".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-figma-tasks]
-    body: sources/gm-mcp-figma-setup.md
+    body: full/gm-mcp-figma-setup.md
 
   - id: gm-mcp-hostinger-setup
     kind: skill
     description: >-
-      Wizard de configuração do MCP oficial da Hostinger no OpenCode — servidor
-      REMOTE (Streamable HTTP em https://mcp.hostinger.com) com OAuth (tokens
-      fora da config, refresh via PKCE — NUNCA pedir API token no chat),
-      instalação via CLI `opencode mcp add --global` (formato V2, preserva
-      config existente), sign-in pelo TUI /mcps e smoke test com
-      billing_subscriptions_list. Dá ao workflow a API Hostinger completa (~410
-      operações em 13 grupos: VPS, hosting, domains, dns, billing, mail,
-      wordpress e outros) via 3 ferramentas (search/execute/multi-execute).
-      Idempotente, executado por demanda; consumidor natural: gm-devops. Use
-      quando o usuário pedir "configurar MCP Hostinger", "mcp hostinger",
-      "hostinger api no opencode" ou "conectar hostinger".
+      Official Hostinger MCP configuration wizard in OpenCode — REMOTE
+      server (Streamable HTTP at https://mcp.hostinger.com) with OAuth
+      (tokens outside the config, refresh via PKCE — NEVER ask for the
+      API token in chat), installation via CLI `opencode mcp add --global`
+      (V2 format, preserves the existing config), sign-in via the TUI
+      /mcps and smoke test with billing_subscriptions_list. Gives the
+      workflow the complete Hostinger API (~410 operations in 13 groups:
+      VPS, hosting, domains, dns, billing, mail, wordpress and others) via
+      3 tools (search/execute/multi-execute). Idempotent, executed on
+      demand; natural consumer: gm-devops. Use when the user asks for
+      "configurar MCP Hostinger", "mcp hostinger", "hostinger api no
+      opencode" or "conectar hostinger".
     requires: [file, edit, glob, grep, shell, ask]
     invokes: [gm-vps-setup, gm-vps-troubleshoot]
-    body: sources/gm-mcp-hostinger-setup.md
+    body: full/gm-mcp-hostinger-setup.md
 
   - id: gm-mcp-playwright-setup
     kind: skill
     description: >-
-      Guia completo para configurar o MCP Playwright (@playwright/mcp) em
-      projetos OpenCode, sempre no escopo do projeto (.opencode/opencode.json).
-      Use quando o usuário pedir "configurar MCP Playwright", "setup playwright
-      mcp", "adicionar MCP de browser", "conectar playwright ao opencode",
-      "criar profile de conexão playwright".
+      Complete guide to configure the Playwright MCP (@playwright/mcp) in
+      OpenCode projects, always in the project scope
+      (.opencode/opencode.json). Use when the user asks for "configurar
+      MCP Playwright", "setup playwright mcp", "adicionar MCP de browser",
+      "conectar playwright ao opencode", "criar profile de conexão
+      playwright".
     requires: [file, edit, glob, grep, shell, ask]
-    body: sources/gm-mcp-playwright-setup.md
+    body: full/gm-mcp-playwright-setup.md
 
   - id: gm-mcp-postgres-setup
     kind: skill
     description: >-
-      Guia completo para configurar o MCP PostgreSQL (@microsoft/postgres-mcp)
-      em projetos OpenCode, sempre no escopo do projeto
-      (.opencode/opencode.json). Use quando o usuário pedir "configurar MCP
-      postgres", "setup postgres mcp", "adicionar MCP de banco", "conectar
-      postgres ao opencode", "criar profile de conexão postgres".
+      Complete guide to configure the PostgreSQL MCP
+      (@microsoft/postgres-mcp) in OpenCode projects, always in the
+      project scope (.opencode/opencode.json). Use when the user asks for
+      "configurar MCP postgres", "setup postgres mcp", "adicionar MCP de
+      banco", "conectar postgres ao opencode", "criar profile de conexão
+      postgres".
     requires: [file, edit, glob, grep, shell, ask]
-    body: sources/gm-mcp-postgres-setup.md
+    body: full/gm-mcp-postgres-setup.md
 
   - id: gm-mcp-sqlite-setup
     kind: skill
     description: >-
-      Guia completo para configurar o MCP SQLite (rusq/mcp-sqlite — binário
-      nativo Go) no OpenCode — baixa o release oficial com verificação SHA256 do
-      checksums.txt (nunca instala binário sem hash conferido), instala em
-      %LOCALAPPDATA%\Programs\mcp-sqlite\, grava o bloco mcp.sqlite no
-      opencode.jsonc global (sem banco fixo — o .db é escolhido por sessão via
-      open_database) e valida com smoke test (handshake MCP + banco descartável
-      no Temp). Idempotente, executado por demanda; delegado pelo gm-setup. Use
-      quando o usuário pedir "configurar MCP SQLite", "setup sqlite mcp",
-      "conectar sqlite ao opencode" ou "mcp de banco sqlite".
+      Complete guide to configure the SQLite MCP (rusq/mcp-sqlite —
+      native Go binary) in OpenCode — downloads the official release with
+      SHA256 verification of checksums.txt (never installs a binary
+      without a checked hash), installs in
+      %LOCALAPPDATA%\Programs\mcp-sqlite\, writes the mcp.sqlite block in
+      the global opencode.jsonc (no fixed database — the .db is chosen
+      per session via open_database) and validates with a smoke test (MCP
+      handshake + disposable database in Temp). Idempotent, executed on
+      demand; delegated by gm-setup. Use when the user asks for
+      "configurar MCP SQLite", "setup sqlite mcp", "conectar sqlite ao
+      opencode" or "mcp de banco sqlite".
     requires: [file, edit, glob, grep, shell, ask]
-    body: sources/gm-mcp-sqlite-setup.md
+    body: full/gm-mcp-sqlite-setup.md
 
   - id: gm-skill-eval
     kind: skill
     description: >-
-      Executa testes de regressão (evals) em skills a partir de fixtures
-      armazenadas em evals/<skill>/fixture-N/. Cada fixture contém input de
-      exemplo e criteria.yaml com checks esperados. A skill alvo é invocada com
-      os inputs da fixture, o output gerado é verificado contra os criteria, e
-      um relatório EVAL_REPORT_<skill>_<ts>.md é gerado com PASS/FAIL por check.
-      Use quando o usuário pedir "testar skill X", "rodar evals", "verificar
-      regressão", "golden path", ou automaticamente via @gm-workflow-improver e
-      @gm-workflow-builder após edições em skills.
+      Runs regression tests (evals) on skills from fixtures stored in
+      evals/<skill>/fixture-N/. Each fixture contains a sample input and
+      a criteria.yaml with expected checks. The target skill is invoked
+      with the fixture inputs, the generated output is verified against
+      the criteria, and an EVAL_REPORT_<skill>_<ts>.md report is generated
+      with PASS/FAIL per check. Use when the user asks for "testar skill
+      X", "rodar evals", "verificar regressão", "golden path", or
+      automatically via @gm-workflow-improver and @gm-workflow-builder
+      after skill edits.
     requires: [file, glob, grep, shell]
     invokes: [gm-datamodel, gm-gh-issue-creator, gm-taskspec]
-    body: sources/gm-skill-eval.md
+    body: full/gm-skill-eval.md
 
   - id: gm-next
     kind: skill
     description: >-
-      Inspeciona o estado real dos artefatos workflow no filesystem e recomenda
-      a(s) próxima(s) skill(s) a executar. Read-only — nunca escreve, edita ou
-      executa. Prioriza artefatos stale (PROPAGATION_STATUS.md), pendências de
-      cliente (PEND-XXX), artefatos de tradução ausentes, e fases de qualidade.
-      Use quando o usuário pedir "próxima skill", "o que fazer agora", "próximo
-      passo do módulo" ou "auto-routing".
+      Inspects the real state of the workflow artifacts on the filesystem
+      and recommends the next skill(s) to run. Read-only — never writes,
+      edits or executes. Prioritizes stale artifacts
+      (PROPAGATION_STATUS.md), client pendings (PEND-XXX), missing
+      translation artifacts, and quality phases. Use when the user asks
+      for "próxima skill", "o que fazer agora", "próximo passo do módulo"
+      or "auto-routing".
     requires: [file, glob, grep, shell]
     invokes: [gm-apicontracts, gm-arch, gm-change-request, gm-charter, gm-clarify, gm-clientreq, gm-criteria, gm-cr-propagation-guard, gm-datamodel, gm-figma-prompt, gm-glossary, gm-howto, gm-init, gm-known-error, gm-migration, gm-progress, gm-requirements, gm-restructure, gm-reverse, gm-scope, gm-taskspec, gm-teststrategy, gm-traceability, gm-uispec, gm-validate]
-    body: sources/gm-next.md
+    body: full/gm-next.md
 
   - id: gm-progress
     kind: skill
     description: >-
-      Dashboard de progresso do pipeline. Consolida dados de TRACEABILITY.md,
-      PROPAGATION_STATUS.md, PEND-XXX e artefatos da DAG em 5 blocos: cobertura
-      de requisitos, drift, pendências de cliente, resultado (outcome) e fase
-      atual. Read-only — não edita nada. Use quando o usuário pedir "dashboard
-      de progresso", "status do projeto", "onde estamos" ou "relatório para
-      reunião".
+      Pipeline progress dashboard. Consolidates data from
+      TRACEABILITY.md, PROPAGATION_STATUS.md, PEND-XXX and DAG artifacts
+      into 5 blocks: requirements coverage, drift, client pendings,
+      outcome and the current phase. Read-only — edits nothing. Use when
+      the user asks for "dashboard de progresso", "status do projeto",
+      "onde estamos" or "relatório para reunião".
     requires: [file, glob, grep, shell]
     invokes: [gm-charter, gm-clarify, gm-cr-propagation-guard, gm-next, gm-requirements, gm-restructure, gm-traceability, gm-validate]
-    body: sources/gm-progress.md
+    body: full/gm-progress.md
 
   - id: gm-tasks-pending
     kind: skill
     description: >-
-      Lista as tasks que falta concluir (pendentes/em andamento) no pipeline,
-      agrupadas por sistema → feature (RN-âncora) → tasks (ID RN-NNN-M, título,
-      status, tipo, repo). Fontes: front matter `status` dos arquivos "RN-NNN —
-      <título> — Feature.md" (IMP-093; fallback `— Tasks.md` pré-rename IMP-092)
-      localizados por glob recursivo delivery/**/ (IMP-092 — agnóstico ao
-      delivery_style da CONSTITUTION.md §9), fallbacks legados (pasta IMP-040
-      com 2 arquivos, RN-*.md, TASKS*.md / TASKS.md) e, opcionalmente, issues
-      abertas do GitHub via gh CLI (complemento, nunca bloqueante). Âncoras
-      `PEND-NNN` em features são legado pré-IMP-094 (leitura ok — IMP-094); nada
-      gera feature PEND. Read-only — nunca edita artefato, cria issue ou
-      commita. Se o sistema NÃO for informado de antemão, questiona o operador
-      antes de listar (cada sistema detectado + "Todos os sistemas") — nunca
-      assume escopo por omissão (IMP-031). Use quando o usuário pedir "tasks
-      pendentes", "listar tasks", "o que falta fazer", "backlog de tasks",
-      "tasks em andamento" ou "tasks pendentes do <sistema>".
+      Lists the tasks still to be completed (pending/in progress) in the
+      pipeline, grouped by system → feature (RN anchor) → tasks (ID
+      RN-NNN-M, title, status, type, repo). Sources: front matter `status`
+      of the "RN-NNN — <title> — Feature.md" files (IMP-093; fallback
+      `— Tasks.md` pre-rename IMP-092) located by recursive glob
+      delivery/**/ (IMP-092 — agnostic to the delivery_style of the
+      CONSTITUTION.md §9), legacy fallbacks (IMP-040 folder with 2 files,
+      RN-*.md, TASKS*.md / TASKS.md) and, optionally, open GitHub issues
+      via gh CLI (complement, never blocking). `PEND-NNN` anchors in
+      features are pre-IMP-094 legacy (reading ok — IMP-094); nothing
+      generates a PEND feature. Read-only — never edits an artifact,
+      creates an issue or commits. If the system is NOT informed upfront,
+      questions the operator before listing (each detected system +
+      "Todos os sistemas") — never assumes scope by omission (IMP-031).
+      Use when the user asks for "tasks pendentes", "listar tasks", "o
+      que falta fazer", "backlog de tasks", "tasks em andamento" or
+      "tasks pendentes do <sistema>".
     requires: [file, glob, grep, shell]
     invokes: [gm-charter, gm-dev, gm-gh-issue-creator, gm-github-orchestrator, gm-next, gm-progress, gm-quality-orchestrator, gm-taskspec, gm-validate]
-    body: sources/gm-tasks-pending.md
+    body: full/gm-tasks-pending.md
 
   - id: gm-cr-propagation-guard
     kind: skill
     description: >-
-      Detecta artefatos técnicos desatualizados (stale) após aprovação ou
-      implementação de Change Requests. Varre CHANGE_REQUESTS.md, identifica RNs
-      afetadas, verifica presença nos downstreams e persiste o estado em
-      PROPAGATION_STATUS.md. Não bloqueia — apenas sinaliza. Use quando o
-      usuário pedir "propagação de CR", "verificar artefatos stale", "detectar
-      staleness" ou "atualizar PROPAGATION_STATUS".
+      Detects stale technical artifacts after Change Request approval or
+      implementation. Scans CHANGE_REQUESTS.md, identifies affected RNs,
+      checks presence in the downstreams and persists state in
+      PROPAGATION_STATUS.md. Non-blocking — flags only. Use when the user
+      asks for "propagação de CR", "verificar artefatos stale", "detectar
+      staleness" or "atualizar PROPAGATION_STATUS".
     requires: [file, glob, grep, shell]
     invokes: [gm-restructure, gm-validate]
-    body: sources/gm-cr-propagation-guard.md
+    body: full/gm-cr-propagation-guard.md
 
   - id: gm-decision-audit
     kind: skill
     description: >-
-      Valida integridade semântica de DECISIONS.md: verifica se decisões novas
-      contradizem decisões anteriores, se IDs são sequenciais, se RNs/PENDs
-      referenciados existem, e se há decisões órfãs. Complementa gm-validate
-      (que valida integridade estrutural da DAG) com foco em conflitos de
-      decisões. Use quando o usuário pedir "auditar decisões", "verificar
-      conflitos de decisões", "decision audit" ou "validar DECISIONS.md".
-      Entradas legadas `DEC-XXX` são reconhecidas como imutáveis (não falham a
-      auditoria).
+      Validates the semantic integrity of DECISIONS.md: checks whether
+      new decisions contradict earlier ones, whether IDs are sequential,
+      whether referenced RNs/PENDs exist, and whether there are orphan
+      decisions. Complements gm-validate (which validates the structural
+      integrity of the DAG) with a focus on decision conflicts. Use when
+      the user asks for "auditar decisões", "verificar conflitos de
+      decisões", "decision audit" or "validar DECISIONS.md". Legacy
+      `DEC-XXX` entries are recognized as immutable (they do not fail the
+      audit).
     requires: [file, glob, grep, shell]
     invokes: [gm-decision-log, gm-jev-classifier, gm-restructure, gm-skill-eval, gm-validate]
-    body: sources/gm-decision-audit.md
+    body: full/gm-decision-audit.md
 
   - id: gm-governance
     kind: skill
     description: >-
-      Revisa CONSTITUTION.md e PRODUCT_GOAL.md. Baixa frequência — só quando os
-      princípios do produto precisam ser atualizados. Não cria do zero, apenas
-      revisa o existente. Use quando o usuário pedir "revisar CONSTITUTION",
-      "atualizar princípios do produto", "governança do workflow" ou "revisar
-      PRODUCT_GOAL".
+      Reviews CONSTITUTION.md and PRODUCT_GOAL.md. Low frequency — only
+      when the product principles need updating. Does not create from
+      scratch, only reviews the existing. Use when the user asks for
+      "revisar CONSTITUTION", "atualizar princípios do produto",
+      "governança do workflow" or "revisar PRODUCT_GOAL".
     requires: [file, edit, glob, grep, ask]
-    body: sources/gm-governance.md
+    body: full/gm-governance.md
 
   - id: gm-adopt
     kind: skill
     description: >-
-      Conduz a adoção do formato GOLMET por um workspace existente — handshake
-      de 7 passos com o kit (dry-run → julgamento → gates → apply → validate
-      tolerant → correção → strict), agente conduz e kit executa.
+      Conducts the adoption of the GOLMET format by an existing workspace
+      — 7-step handshake with the kit (dry-run → judgment → gates →
+      apply → validate tolerant → correction → strict), agent conducts
+      and kit executes.
     requires: [file, edit, glob, grep, shell, ask]
-    body: sources/gm-adopt.md
+    body: full/gm-adopt.md
 
   - id: gm-validate
     kind: skill
     description: >-
-      Percorre o grafo de documentos do projeto e valida integridade: RN sem
-      downstream esperado, ID quebrado, CR aprovado sem reflexo. Gera relatório
-      VALIDATION_REPORT.md. Suporta flag --fix para auto-correção. Use quando o
-      usuário pedir "validar integridade", "checar a DAG", "validar referências
-      cruzadas" ou "validação do módulo".
+      Walks the project document graph and validates integrity: RN
+      without an expected downstream, broken ID, approved CR without
+      reflection. Generates the VALIDATION_REPORT.md report. Supports the
+      --fix flag for auto-correction. Use when the user asks for "validar
+      integridade", "checar a DAG", "validar referências cruzadas" or
+      "validação do módulo".
     requires: [file, glob, grep, shell]
     invokes: [gm-apicontracts, gm-compliance, gm-compliance-orchestrator, gm-datamodel, gm-doc, gm-drift-detector, gm-jev-classifier, gm-requirements, gm-restructure]
-    body: sources/gm-validate.md
+    body: full/gm-validate.md
 
   - id: gm-wiki-lint
     kind: skill
     description: >-
-      Audita integridade dos artefatos workflow: contradições entre seções,
-      artefatos órfãos, referências cruzadas quebradas, links internos inválidos
-      e drift de estrutura. Complementa gm-validate (que valida a DAG de RNs →
-      downstreams) e gm-decision-audit (que valida DECISIONS.md) com foco em
-      integridade documental dos artefatos individualmente. Use quando o usuário
-      pedir "lint dos documentos", "verificar integridade dos artefatos", "wiki
-      lint", "contradições nos docs" ou "validar estrutura".
+      Audits the integrity of the workflow artifacts: contradictions
+      between sections, orphan artifacts, broken cross-references,
+      invalid internal links and structure drift. Complements gm-validate
+      (which validates the RNs → downstreams DAG) and gm-decision-audit
+      (which validates DECISIONS.md) with a focus on the document
+      integrity of the artifacts individually. Use when the user asks for
+      "lint dos documentos", "verificar integridade dos artefatos", "wiki
+      lint", "contradições nos docs" or "validar estrutura".
     requires: [file, glob, grep, shell]
     invokes: [gm-decision-audit, gm-drift-detector, gm-registry-render, gm-restructure, gm-validate]
-    body: sources/gm-wiki-lint.md
+    body: full/gm-wiki-lint.md
 
   - id: gm-next
     kind: subagent
     description: >-
-      Recomenda a próxima ação no pipeline, com base no estado atual de
-      artefatos, drift (PROPAGATION_STATUS.md) e pendências de cliente
-      (PEND-XXX). Não executa nada, apenas diagnostica e recomenda. Invocar no
-      início de uma sessão de trabalho para saber o que fazer.
+      Recommends the next action in the pipeline, based on the current
+      state of artifacts, drift (PROPAGATION_STATUS.md) and client
+      pendings (PEND-XXX). Executes nothing, only diagnoses and
+      recommends. Invoke at the start of a work session to know what to
+      do.
     mode: subagent
     temperature: 0.1
     requires: [file, glob, grep, shell]
     invokes: [gm-apicontracts, gm-charter, gm-clarify, gm-datamodel, gm-init, gm-requirements, gm-teststrategy, gm-traceability, gm-validate]
-    body: sources/gm-next.agent.md
+    body: full/gm-next.agent.md
 
   - id: gm-progress
     kind: subagent
     description: >-
-      Dashboard de status do projeto workflow — cobertura de requisitos
-      (TRACEABILITY.md), drift (PROPAGATION_STATUS.md), pendências de cliente
-      (PEND-XXX), fase atual da DAG, gate de qualidade (VALIDATION_REPORT.md) e
-      progresso de tasks (TASKS.md). Opcionalmente salva relatório em
-      PROGRESS_REPORT.md com --save. Invocar para reuniões de status ou diff
-      semanal de evolução.
+      Workflow project status dashboard — requirements coverage
+      (TRACEABILITY.md), drift (PROPAGATION_STATUS.md), client pendings
+      (PEND-XXX), current DAG phase, quality gate (VALIDATION_REPORT.md)
+      and task progress (TASKS.md). Optionally saves a report in
+      PROGRESS_REPORT.md with --save. Invoke for status meetings or a
+      weekly evolution diff.
     mode: subagent
     temperature: 0.1
     requires: [file, glob, grep, shell]
     invokes: [gm-clarify, gm-cr-propagation-guard, gm-next, gm-traceability]
-    body: sources/gm-progress.agent.md
+    body: full/gm-progress.agent.md
 
   - id: gm-tasks-pending
     kind: subagent
     description: >-
-      Lista tasks pendentes/em andamento do pipeline por sistema — front matter
-      dos arquivos "RN-NNN — <título> — Feature.md" em delivery/**/ (IMP-093,
-      glob recursivo agnóstico ao delivery_style da §9 da CONSTITUTION),
-      fallbacks `— Tasks.md` IMP-092 (pré-rename) e legados (pasta IMP-040 com 2
-      arquivos, TASKS.md/RN-*.md) e issues GitHub via gh (opcional,
-      não-bloqueante). Read-only; se o sistema não for informado de antemão,
-      questiona o operador (cada sistema detectado + "Todos os sistemas") —
-      nunca assume escopo por omissão (IMP-031). Use para "tasks pendentes",
-      "listar tasks", "o que falta fazer", "backlog de tasks", "tasks em
-      andamento".
+      Lists pending/in progress pipeline tasks per system — front matter
+      of the "RN-NNN — <title> — Feature.md" files in delivery/**/
+      (IMP-093, recursive glob agnostic to the §9 delivery_style of the
+      CONSTITUTION), IMP-092 `— Tasks.md` fallbacks (pre-rename) and
+      legacy ones (IMP-040 folder with 2 files, TASKS.md/RN-*.md) and
+      GitHub issues via gh (optional, non-blocking). Read-only; if the
+      system is not informed upfront, questions the operator (each
+      detected system + "Todos os sistemas") — never assumes scope by
+      omission (IMP-031). Use for "tasks pendentes", "listar tasks", "o
+      que falta fazer", "backlog de tasks", "tasks em andamento".
     mode: subagent
     temperature: 0.1
     requires: [file, glob, grep, shell]
     invokes: [gm-charter, gm-taskspec]
-    body: sources/gm-tasks-pending.agent.md
+    body: full/gm-tasks-pending.agent.md
 
   - id: gm-cr-propagation-guard
     kind: subagent
     description: >-
-      Detecta artefatos técnicos desatualizados (stale) quando um
-      CHANGE_REQUESTS.md muda de estado. Varre os artefatos, identifica RNs
-      afetadas por CRs aprovados/implementados, persiste o estado em
-      PROPAGATION_STATUS.md, e sugere re-execução das skills de Fase 2
-      associadas. Invocar após aprovar ou implementar um CR, ou para reconciliar
-      o estado a qualquer momento.
+      Detects stale technical artifacts when a CHANGE_REQUESTS.md changes
+      state. Scans the artifacts, identifies RNs affected by
+      approved/implemented CRs, persists state in
+      PROPAGATION_STATUS.md, and suggests re-running the associated
+      Phase 2 skills. Invoke after approving or implementing a CR, or to
+      reconcile state at any time.
     mode: subagent
     temperature: 0.1
     requires: [file, glob, grep, shell]
     invokes: [gm-apicontracts, gm-arch, gm-criteria, gm-datamodel, gm-glossary, gm-requirements, gm-uispec]
-    body: sources/gm-cr-propagation-guard.agent.md
+    body: full/gm-cr-propagation-guard.agent.md
 
   - id: gm-jev-classifier
     kind: subagent
     description: >-
-      Classifica textos usando o modelo Jev (TypeSafe System One) via API REST,
-      com respostas tipadas e probabilidades calibradas. Segunda camada de
-      validação das skills: contradições semânticas no gm-decision-audit,
-      triagem de severidade no gm-quality-gates, e qualquer decisão que se
-      beneficie de saída probability-aware. Invocar quando uma skill workflow
-      solicitar calibração Jev ou quando o usuário pedir "classificar com jev".
+      Classifies texts using the Jev model (TypeSafe System One) via REST
+      API, with typed responses and calibrated probabilities. Second
+      validation layer of the skills: semantic contradictions in
+      gm-decision-audit, severity triage in gm-quality-gates, and any
+      decision that benefits from probability-aware output. Invoke when a
+      workflow skill requests Jev calibration or when the user asks for
+      "classificar com jev".
     mode: subagent
     temperature: 0.1
     requires: []
     degrades: []
     invokes: [gm-decision-audit, gm-quality-gates]
-    body: sources/gm-jev-classifier.agent.md
+    body: full/gm-jev-classifier.agent.md
+
+  # ================= WAVE 12 (IMP-007 — TEMPORARY Confluence → docs-in-repo bridge; EXPLICIT operator trigger, NO invocation edge from agents; candidates for removal when the migration completes) =================
+
+  - id: gm-mcp-confluence-setup
+    kind: skill
+    replaces: null          # new component (setup wizard — standard gm-mcp-*-setup skill pattern)
+    description: >-
+      Official Atlassian MCP configuration wizard in OpenCode — REMOTE
+      server (Streamable HTTP at https://mcp.atlassian.com/v2/mcp, v2
+      officially recommended; legacy v1 /v1/sse) with OAuth 2.1 browser
+      (tokens outside the config — NEVER ask for the API token in chat),
+      installation via CLI `opencode mcp add --global` (V2 format,
+      preserves the existing config), sign-in via the TUI /mcps and a
+      read-only smoke test (search_confluence with simple CQL or
+      read_confluence of a known page). Exposes the Confluence tools
+      (read_confluence, search_confluence, write_confluence) and the Jira
+      tools. Idempotent, executed on demand; natural consumer:
+      gm-confluence-import. Use when the user asks for "configurar MCP
+      Confluence", "setup atlassian mcp", "mcp confluence", "conectar
+      confluence ao opencode" or "configurar atlassian mcp".
+    requires: [file, edit, glob, grep, shell, ask]
+    invokes: [gm-confluence-import]
+    body: full/gm-mcp-confluence-setup.md
+
+  - id: gm-confluence-import
+    kind: skill
+    replaces: null          # new component (IMP-007 — approved by the operator on 17/11/2026)
+    description: >-
+      READ-ONLY import of Confluence pages as markdown snapshots with
+      mandatory provenance (URL, space, page id, version) recorded in
+      <Product>/import/confluence/ in the destination module of the docs
+      workspace, via the Atlassian Remote MCP Server (read tools only).
+      Non-negotiable boundaries: NEVER writes to reverse/
+      (evidence-governed) nor specs/ (avoids a 2nd source of truth —
+      docs-in-repo is the long-term direction). EXPLICIT operator trigger
+      — never called by other agents (transitory by design: candidate for
+      removal when the migration to docs-in-repo completes). Inputs: page
+      ids or Confluence space + destination module. Outputs: markdown
+      snapshots + batch summary (count, pages, conflicts/errors). T1
+      foundation: mcp-atlassian. Use when the operator asks for "importar
+      do confluence", "importar páginas do confluence", "snapshot de
+      páginas do confluence" or "puxar páginas do confluence para o
+      módulo".
+    requires: [file, write, glob, grep, ask, mcp]
+    degrades: [edit, shell]
+    evals: [fixture-001]
+    body: full/gm-confluence-import.md
+
+  # ================= WAVE 13 (i18n — locale contribution pipeline over the `golmet i18n` engine; ARCHITECTURE-I18N §10) =================
+
+  - id: gm-i18n-locale
+    kind: skill
+    replaces: null          # new kit-native (locale contribution pipeline)
+    description: >-
+      Contribution and maintenance pipeline for locale packages of the
+      kit's CLI string catalog — `golmet i18n scaffold` creates the rich
+      package FLAT in the pack (`packs/<org>/i18n/cli/`: `<locale>.yaml` +
+      `<locale>.manifest.json` + `<locale>.glossary.yaml` side by side —
+      no per-locale subdir, the discovery contract is the non-recursive
+      glob `packs/*/i18n/cli`; catalog seeded
+      with the EN text, manifest with source_hash, glossary, shared
+      overrides), translation runs key-by-key under the contract
+      (placeholders %s %d %w preserved verbatim and in order, ICU
+      one/other grammar kept with localized branch text, flags/IDs/§
+      anchors/machine keys and kit vocabulary never translate, glossary
+      mandatory), the `golmet i18n lint` gate must exit 0 (errors block;
+      ambiguous no-leak markers are advisory warnings), a NATIVE reviewer
+      (never the generator) samples values + glossary before `reviewed:
+      true`, recording goes by explicit path in the pack working copy +
+      `golmet pack update`, and the upstream PR (catalog+glossary+manifest
+      only — never overrides) is optional and confirm-gated. Maintenance
+      flow: `golmet i18n diff` → stale keys → re-translate → lint. Error
+      mode continue (partial translation usable — per-key fallback). Use
+      when the user asks for "contribuir locale", "traduzir o catálogo do
+      golmet", "novo locale no pack", "manter locale" or "i18n do kit".
+    domain: meta
+    invokes: [gm-pack-update]
+    requires: [file, edit, write, glob, grep, shell, ask]
+    degrades: [webfetch]
+    evals: [fixture-001]
+    body: full/gm-i18n-locale.md
 

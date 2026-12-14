@@ -64,10 +64,10 @@ func TestDoctorEngineConfigContext(t *testing.T) {
 		t.Errorf("pessoal-por-design = %d, want 1", rep.EngineConfig.PersonalTotal)
 	}
 	h := rep.Human()
-	if !strings.Contains(h, "contexto: engine-config") {
+	if !strings.Contains(h, "context: engine-config") {
 		t.Errorf("Human sem mensagem de contexto:\n%s", h)
 	}
-	if !strings.Contains(h, "relatório completo do engine-config") {
+	if !strings.Contains(h, "full engine-config report") {
 		t.Errorf("Human sem o cabeçalho do relatório detalhado:\n%s", h)
 	}
 	if !strings.Contains(h, "core: 1") || !strings.Contains(h, "local: 1") {
@@ -86,7 +86,7 @@ func TestDoctorEngineConfigContextRootMissing(t *testing.T) {
 	if rep.Context != ContextEngineConfig {
 		t.Errorf("contexto = %q, want %q", rep.Context, ContextEngineConfig)
 	}
-	if c := checkOf(t, rep, "engine-config"); !strings.Contains(c.Detail, "inexistente") {
+	if c := checkOf(t, rep, "engine-config"); !strings.Contains(c.Detail, "non-existent") {
 		t.Errorf("check engine-config deveria reportar raiz inexistente: %+v", c)
 	}
 }
@@ -96,7 +96,7 @@ func TestDoctorEngineConfigContextRootMissing(t *testing.T) {
 func TestDoctorNonWorkspaceWithoutMatch(t *testing.T) {
 	ws := t.TempDir()
 	_, err := Run(ws, Options{EngineConfigRoot: filepath.Join(os.TempDir(), "outro-config")})
-	if err == nil || !strings.Contains(err.Error(), "golmet.yaml ausente") {
+	if err == nil || !strings.Contains(err.Error(), "golmet.yaml missing") {
 		t.Fatalf("workspace sem golmet.yaml deveria falhar: %v", err)
 	}
 }
@@ -116,7 +116,7 @@ func TestDoctorContainerContextLabel(t *testing.T) {
 		t.Errorf("contexto = %q, want %q", rep.Context, ContextContainer)
 	}
 	checkOf(t, rep, "container-products") // checklist de hierarquia intacto
-	if !strings.Contains(rep.Human(), "contexto: container") {
+	if !strings.Contains(rep.Human(), "context: container") {
 		t.Errorf("Human sem mensagem de contexto:\n%s", rep.Human())
 	}
 }
@@ -133,7 +133,7 @@ func TestDoctorWorkspaceContextLabel(t *testing.T) {
 	if rep.Context != ContextWorkspaceProduct {
 		t.Errorf("contexto = %q, want %q", rep.Context, ContextWorkspaceProduct)
 	}
-	if !strings.Contains(rep.Human(), "contexto: workspace-produto") {
+	if !strings.Contains(rep.Human(), "context: workspace-produto") {
 		t.Errorf("Human sem mensagem de contexto:\n%s", rep.Human())
 	}
 }

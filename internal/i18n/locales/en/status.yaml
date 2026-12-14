@@ -1,0 +1,13 @@
+# status domain catalog - populated by the status i18n batch (G2e2)
+status.workspace_invalid: "invalid workspace"
+status.workspace_not_found: "workspace not found: %s"
+status.yaml_missing: "golmet.yaml missing in %s — workspace not initialized (run 'golmet init')"
+status.yaml_unreadable: "golmet.yaml unreadable: %v"
+status.yaml_no_format: "golmet.yaml without format (MUST be 1)"
+status.format_unsupported: "format %s not supported — this kit supports format: 1 (§12)"
+status.format_unsupported_short: "(NOT supported by this kit)"
+status.pends_open: "Open PENDs"
+status.crs_not_implemented: "CRs not implemented"
+status.pending_tasks: " — pending tasks: %s"
+status.debt_propagation: "debt propagation: YES - implemented CR with stale spec (S1)\n"
+status.err_container: "container context at %s — 'golmet status' is product-scoped: run in a product workspace (the org portrait lives in 'golmet doctor')"

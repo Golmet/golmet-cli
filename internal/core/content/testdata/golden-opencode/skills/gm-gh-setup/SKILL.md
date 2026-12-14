@@ -1,151 +1,151 @@
 ---
 name: gm-gh-setup
 description: >-
-   Wizard de configuração da GitHub CLI (gh) para o workflow — verifica instalação, autentica via gh auth login e valida o acesso à org GitHub do perfil (`org_github` em `profile/client-profile.md` — IMP-103/IMP-105). Idempotente e executado por demanda; delegado pelo gm-setup. Use quando o usuário pedir "configurar gh", "setup do gh", "autenticar github cli", "instalar gh" ou "onboarding github".
+   GitHub CLI (gh) configuration wizard for the workflow — verifies installation, authenticates via gh auth login and validates access to the profile's GitHub org (`org_github` in `profile/client-profile.md` — IMP-103/IMP-105). Idempotent and executed on demand; delegated by gm-setup. Use when the user asks for "configurar gh", "setup do gh", "autenticar github cli", "instalar gh" or "onboarding github".
 requires: [file, edit, glob, grep, shell, ask]
 ---
 
-# gm-gh-setup — Wizard de Configuração da GitHub CLI
+# gm-gh-setup — GitHub CLI Setup Wizard
 
-Setup da `gh` CLI numa máquina: garante instalação, autenticação e
-acesso à org GitHub do perfil (`org_github`). Pré-condição das skills `gm-gh-issue-creator`
-e `gm-gh-pr-creator` (e do `@gm-github-orchestrator`). Idempotente —
-pode ser reexecutado; passos já completos são pulados.
+Sets up the `gh` CLI on a machine: ensures installation, authentication and
+access to the profile's GitHub org (`org_github`). Precondition of the skills `gm-gh-issue-creator`
+and `gm-gh-pr-creator` (and of `@gm-github-orchestrator`). Idempotent —
+can be re-run; already-complete steps are skipped.
 
-## Contexto do problema que resolve
+## Problem context it solves
 
-O ecossistema GitHub do workflow depende da `gh` CLI instalada e autenticada,
-mas não havia skill de setup: o `gm-gh-issue-creator`/`gm-gh-pr-creator`
-apenas abortavam com "orientar `gh auth login`", e o `gm-setup` não
-validava `gh` no Passo 6 nem delegava para um setup de GitHub.
+The workflow's GitHub ecosystem depends on the `gh` CLI being installed and authenticated,
+but there was no setup skill: `gm-gh-issue-creator`/`gm-gh-pr-creator`
+only aborted with "guide the user through `gh auth login`", and `gm-setup` did
+not validate `gh` in Step 6 nor delegate to a GitHub setup.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- Saída de `gh --version` — instalação presente?
-- Saída de `gh auth status` — autenticação ativa? org atual?
+- Output of `gh --version` — installed?
+- Output of `gh auth status` — active authentication? current org?
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Relatório textual de validação (não persiste arquivo)
-- Estado autenticado da `gh` CLI (efeito colateral: `gh auth login`)
+- Textual validation report (does not persist a file)
+- Authenticated state of the `gh` CLI (side effect: `gh auth login`)
 
-## Nunca edita
+## Never edits
 
-- Agentes e skills gerados pelo kit (`agents/gm-*.md`, `skills/gm-*/SKILL.md`) — cache do `golmet install`, nunca editados à mão
-- Artefatos de módulo workflow (REQUIREMENTS, TASKS, etc.)
-- `AGENTS.md` / `opencode.jsonc` — este setup não toca a config do OpenCode
-- Remote — nunca commita nem push
+- Kit-generated agents and skills (`agents/gm-*.md`, `skills/gm-*/SKILL.md`) — cache of `golmet install`, never hand-edited
+- Workflow module artifacts (REQUIREMENTS, TASKS, etc.)
+- `AGENTS.md` / `opencode.jsonc` — this setup does not touch the OpenCode config
+- Remote — never commits or pushes
 
 ## Tools
 
-- `bash` (validação: `gh --version`, `gh auth status`; `gh auth login` é interativo)
-- `question` (perguntar se deseja instalar/autenticar quando ausente)
-- `read` (opcional: ler bloco `<!-- repositorios -->` no AGENTS.md para contexto de org)
+- `bash` (validation: `gh --version`, `gh auth status`; `gh auth login` is interactive)
+- `question` (ask whether to install/authenticate when absent)
+- `read` (optional: read the `<!-- repositorios -->` block in AGENTS.md for org context)
 
-## Modo de erro
+## Error mode
 
-`warn` — validações que falharem não bloqueiam a conclusão do wizard:
-entram no relatório como ⚠️ com orientação de correção. Só é `strict`
-na validação final mínima (sem `gh` instalada, reporta falha clara e
-orienta instalação antes de encerrar).
+`warn` — failed validations do not block wizard completion:
+they enter the report as ⚠️ with remediation guidance. Only `strict`
+on the minimal final validation (without `gh` installed, it reports a clear failure and
+guides installation before finishing).
 
-## Formato de commit
+## Commit format
 
-Nenhum — este wizard não edita artefatos versionados e nunca commita.
+None — this wizard does not edit versioned artifacts and never commits.
 
-## Algoritmo
+## Algorithm
 
-### Fluxo síncrono (obrigatório)
+### Synchronous flow (mandatory)
 
 ```
-Passo 1 → Passo 2 → Passo 3 → Passo 4 → Passo 5
+Step 1 → Step 2 → Step 3 → Step 4 → Step 5
               ↓           ↓           ↓
-           [pular]     [pular]     [pular]
+           [skip]     [skip]     [skip]
 ```
 
-### Passo 1 — Detectar estado atual
+### Step 1 — Detect current state
 
 ```bash
 gh --version 2>&1
 gh auth status 2>&1
 ```
 
-Monte o diagnóstico:
+Build the diagnosis:
 
-| Item | Fonte | Estado esperado |
+| Item | Source | Expected state |
 |------|-------|----------------|
-| `gh` instalada | `gh --version` | versão >= 2.x exibida |
-| Autenticada | `gh auth status` | `Logged in to github.com` |
-| Org/acesso | `gh auth status` / `gh api user` | acesso à org `org_github` do perfil |
+| `gh` installed | `gh --version` | version >= 2.x displayed |
+| Authenticated | `gh auth status` | `Logged in to github.com` |
+| Org/access | `gh auth status` / `gh api user` | access to the profile's `org_github` org |
 
-Exiba o diagnóstico antes de alterar qualquer coisa.
+Display the diagnosis before changing anything.
 
-### Passo 2 — Instalação (se ausente)
+### Step 2 — Installation (if absent)
 
-Se `gh --version` falhar:
+If `gh --version` fails:
 
 - **Windows:** `winget install --id GitHub.cli -e`
 - **macOS:** `brew install gh`
-- **Linux (Debian/Ubuntu):** seguir docs oficiais (`apt` repo do GitHub CLI)
+- **Linux (Debian/Ubuntu):** follow the official docs (GitHub CLI `apt` repo)
 
-Após instalar, peça confirmação para revalidar (`gh --version`). Se ainda
-ausente (PATH não atualizado), oriente reiniciar o terminal/sessão e
-registre ⚠️ no relatório.
+After installing, ask for confirmation to revalidate (`gh --version`). If still
+absent (PATH not updated), guide restarting the terminal/session and
+record ⚠️ in the report.
 
-### Passo 3 — Autenticação (se ausente)
+### Step 3 — Authentication (if absent)
 
-Se `gh auth status` falhar:
+If `gh auth status` fails:
 
 ```bash
 gh auth login --web
 ```
 
-Fluxo preferido: **GitHub.com → HTTPS → Login with a web browser**.
-O `gh` exibirá um one-time code e abrirá o browser — o wizard orienta o
-usuário a concluir lá. Aguarde a conclusão e revalide com `gh auth status`.
+Preferred flow: **GitHub.com → HTTPS → Login with a web browser**.
+`gh` will display a one-time code and open the browser — the wizard guides the
+user to complete it there. Wait for completion and revalidate with `gh auth status`.
 
-### Passo 4 — Validar a org do perfil (`org_github`)
+### Step 4 — Validate the profile's org (`org_github`)
 
 ```bash
 gh api user --jq .login
-gh api orgs/<org_github do perfil> --jq .login 2>&1
+gh api orgs/<org-from-profile> --jq .login 2>&1
 ```
 
-- Se a org responder 200 → acesso OK.
-- Se 404/403 → o usuário autenticado não tem acesso à org
-  `<org_github>` do perfil; oriente solicitar acesso ao admin da org e
-  registre ⚠️.
-- Fonte da org: `profile/client-profile.md` (`org_github`, IMP-103/IMP-105) —
-  a skill apenas valida, não altera config global do `gh`. Sem perfil,
-  pergunte a org ao operador (question agrupada).
+- If the org responds 200 → access OK.
+- If 404/403 → the authenticated user does not have access to the
+  profile's `<org_github>` org; guide requesting access from the org admin and
+  record ⚠️.
+- Org source: `profile/client-profile.md` (`org_github`, IMP-103/IMP-105) —
+  the skill only validates; it does not change the `gh` global config. Without a profile,
+  ask the operator for the org (grouped question).
 
-### Passo 5 — Relatório final
+### Step 5 — Final report
 
 ```text
-═══ gm-gh-setup — <RESULTADO> ═══
+═══ gm-gh-setup — <RESULT> ═══
 
-✅ gh instalada: <versão>
-✅ Autenticada: <login> @ github.com
-✅ Org <org_github do perfil>: acesso confirmado | ⚠️ Sem acesso — solicite ao admin
+✅ gh installed: <version>
+✅ Authenticated: <login> @ github.com
+✅ Org <org_github from the profile>: access confirmed | ⚠️ No access — request it from the admin
 
-🔍 Validação:
-| Verificação | Estado | Observação |
+🔍 Validation:
+| Check | State | Note |
 
-Próximo passo sugerido: @gm-github-orchestrator para issues/PRs,
-ou continue o gm-setup (Passo 6 — validação de ambiente).
+Suggested next step: @gm-github-orchestrator for issues/PRs,
+or continue gm-setup (Step 6 — environment validation).
 ```
 
-## Casos de borda
+## Edge cases
 
-- **Re-execução (idempotente):** itens já OK são pulados; nada é refeito.
-- **`gh` instalada mas desatualizada:** reporte a versão; upgrade é opcional
-  (`gh upgrade`) — não bloqueia.
-- **Múltiplas contas logadas:** `gh auth status` pode listar várias —
-  valide que ao menos uma tem acesso à org do perfil; não troca conta sem pedido.
-- **Ambiente sem browser (SSH/headless):** `gh auth login --web` pode
-  falhar — oriente `gh auth login` com token PAT (scope `repo`, `read:org`)
-  como alternativa.
-- **winget/brew indisponível:** oriente instalação manual via página de
-  releases do `cli/cli` no GitHub.
-- **Delegado pelo gm-setup:** ao concluir, retorne o relatório para o
-  wizard pai seguir ao Passo 6 (validação de ambiente).
+- **Re-run (idempotent):** items already OK are skipped; nothing is redone.
+- **`gh` installed but outdated:** report the version; upgrade is optional
+  (`gh upgrade`) — not blocking.
+- **Multiple logged-in accounts:** `gh auth status` may list several —
+  validate that at least one has access to the profile's org; do not switch accounts unasked.
+- **Browser-less environment (SSH/headless):** `gh auth login --web` may
+  fail — guide `gh auth login` with a PAT token (scope `repo`, `read:org`)
+  as an alternative.
+- **winget/brew unavailable:** guide manual installation via the
+  `cli/cli` releases page on GitHub.
+- **Delegated by gm-setup:** when done, return the report so the
+  parent wizard can proceed to Step 6 (environment validation).

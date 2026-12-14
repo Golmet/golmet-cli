@@ -20,7 +20,7 @@ the kit zone (`.golmet/`) belongs to the root — shared — and the product is
 born lean, without its own zone and without its own `.gitignore`: the
 org's versioning already covers it.
 
-The other model, `produtos-repo`, is the FORMAT classic (DR-008): each
+The other model, `produtos-repo`, is the METHODOLOGY classic (DR-008): each
 product is its own repository, with its own versioned `.golmet/` (the kit
 of THAT repo, inherited by the product team when cloning) and its own
 `.gitignore`. Containers created before the field existed are treated as

@@ -99,7 +99,7 @@ func TestInstallProgressAbortClosesSpinner(t *testing.T) {
 	time.Sleep(20 * time.Millisecond)
 	p.abort()
 	out := buf.String()
-	if !strings.Contains(out, "interrompido") {
+	if !strings.Contains(out, "interrupted") {
 		t.Errorf("linha de interrupção ausente: %q", out[len(out)-60:])
 	}
 	// p.abort de novo é no-op (sem panic de double-close)

@@ -91,7 +91,7 @@ func TestOpenCodeConfigFallbackRegistered(t *testing.T) {
 	if err != nil || o != OutcomeRegistered {
 		t.Fatalf("fallback config = %s (%v)", o, err)
 	}
-	if !strings.Contains(detail, "confirmado no config") {
+	if !strings.Contains(detail, "confirmed in the engine config") {
 		t.Errorf("detail sem a confirmação do config: %s", detail)
 	}
 }
@@ -119,7 +119,7 @@ func TestOpenCodeListUnavailableConfigFallback(t *testing.T) {
 	if err != nil || o != OutcomeRegistered {
 		t.Fatalf("list indisponível + config = %s (%v)", o, err)
 	}
-	if !strings.Contains(detail, "confirmado no config") {
+	if !strings.Contains(detail, "confirmed in the engine config") {
 		t.Errorf("detail sem a confirmação do config: %s", detail)
 	}
 }
@@ -159,8 +159,8 @@ func TestOpenCodePrecheckConfigSkip(t *testing.T) {
 // status `pending` → registrado com nota de sondagem em curso (a tabela
 // de health do `mcp list` não-determinístico).
 func TestOpenCodePendingHealthNote(t *testing.T) {
-	if note := opencodeHealthNote("pending"); !strings.Contains(note, "sondagem em curso") {
-		t.Errorf("healthNote(pending) = %q, want contendo 'sondagem em curso'", note)
+	if note := opencodeHealthNote("pending"); !strings.Contains(note, "probe still in progress") {
+		t.Errorf("healthNote(pending) = %q, want contendo 'probe still in progress'", note)
 	}
 }
 
@@ -181,8 +181,8 @@ func TestOpenCodePendingRegisteredViaList(t *testing.T) {
 	if err != nil || o != OutcomeRegistered {
 		t.Fatalf("pending = %s (%v)", o, err)
 	}
-	if !strings.Contains(detail, "sondagem em curso") {
-		t.Errorf("detail = %q, want contendo 'sondagem em curso'", detail)
+	if !strings.Contains(detail, "probe still in progress") {
+		t.Errorf("detail = %q, want contendo 'probe still in progress'", detail)
 	}
 }
 
@@ -212,10 +212,10 @@ func TestOpenCodePostVerifyErrorRequiresBothSources(t *testing.T) {
 		t.Fatal("err nil")
 	}
 	msg := err.Error()
-	if !strings.Contains(msg, "não aparece em 'opencode mcp list'") || !strings.Contains(msg, "config do engine") {
+	if !strings.Contains(msg, "does not appear in 'opencode mcp list'") || !strings.Contains(msg, "engine config") {
 		t.Errorf("mensagem deveria citar as duas fontes: %s", msg)
 	}
-	if strings.Contains(msg, "CLI não encontrada") || strings.Contains(msg, "rode manualmente") {
+	if strings.Contains(msg, "not found in PATH") || strings.Contains(msg, "run manually") {
 		t.Errorf("mensagem contaminada com a nota de CLI-ausente: %s", msg)
 	}
 }

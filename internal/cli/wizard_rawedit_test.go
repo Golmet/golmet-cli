@@ -154,10 +154,10 @@ func TestInitRawFieldEscCancels(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ESC no campo raw deveria cancelar limpo: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "cancelado — nada foi criado") {
+	if !strings.Contains(out, "cancelled — nothing was created") {
 		t.Errorf("mensagem de cancelamento limpo ausente:\n%s", out)
 	}
-	if strings.Contains(out, "script/CI") || strings.Contains(out, "stdin fechado") {
+	if strings.Contains(out, "script/CI") || strings.Contains(out, "stdin closed") {
 		t.Errorf("mensagem de script/CI NUNCA no cancelamento:\n%s", out)
 	}
 	if _, serr := os.Stat(filepath.Join(cwd, "MinhaOrg")); serr == nil {
@@ -175,7 +175,7 @@ func TestInitRawFieldCtrlCCancels(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CTRL+C no campo raw deveria cancelar limpo: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "cancelado — nada foi criado") {
+	if !strings.Contains(out, "cancelled — nothing was created") {
 		t.Errorf("mensagem de cancelamento limpo ausente:\n%s", out)
 	}
 }
@@ -194,7 +194,7 @@ func TestInitRawFieldTextFlow(t *testing.T) {
 	if _, serr := os.Stat(filepath.Join(base, "MinhaOrg", "golmet.yaml")); serr != nil {
 		t.Fatalf("Organização não criada pelo fluxo raw: %v\n%s", serr, out)
 	}
-	if !strings.Contains(out, "inicializado em") {
+	if !strings.Contains(out, "initialized in") {
 		t.Errorf("relatório do scaffold ausente:\n%s", out)
 	}
 }
@@ -213,14 +213,14 @@ func TestInitRawLeftNavigatesBackToChoice(t *testing.T) {
 	if err != nil {
 		t.Fatalf("← deveria voltar e o esc cancelar: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "cancelado — nada foi criado") {
+	if !strings.Contains(out, "cancelled — nothing was created") {
 		t.Errorf("mensagem de cancelamento ausente:\n%s", out)
 	}
 	if _, serr := os.Stat(filepath.Join(cwd, "MinhaOrg")); serr == nil {
 		t.Errorf("voltar não deveria criar nada")
 	}
 	// o menu re-renderizou (2 frames: a entrada e o retorno do back)
-	if n := strings.Count(echo.String(), "O que inicializar?"); n < 2 {
+	if n := strings.Count(echo.String(), "What to initialize?"); n < 2 {
 		t.Errorf("o menu deveria re-renderizar após o back (frames=%d):\n%s", n, echo)
 	}
 }
@@ -236,14 +236,14 @@ func TestInitRawLeftOnFirstStepIgnored(t *testing.T) {
 	if err != nil {
 		t.Fatalf("esc no menu deveria cancelar: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "cancelado — nada foi criado") {
+	if !strings.Contains(out, "cancelled — nothing was created") {
 		t.Errorf("cancelamento ausente:\n%s", out)
 	}
 	// ← no menu é no-op de seleção (full-clear redraw igual aos demais
 	// passos — o padrão do install): o ativo SEGUE sendo a opção 1
 	plain := stripANSI(echo.String())
-	if strings.Count(plain, ">   Organização") != 2 ||
-		strings.Contains(plain, ">   Workspace") {
+	if strings.Count(plain, ">   Organization") != 2 ||
+		strings.Contains(plain, ">   Product") {
 		t.Errorf("← no primeiro passo deveria manter a seleção (2 frames da opção 1):\n%s", echo)
 	}
 }

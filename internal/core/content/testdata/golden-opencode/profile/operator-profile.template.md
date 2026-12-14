@@ -1,26 +1,26 @@
-# Perfil do Operador (IMP-136)
+# Operator Profile (IMP-136)
 
-<!-- Fonte de verdade da identidade do operador DESTA máquina. -->
-<!-- Gravado pelo `gm-setup` (Passo 2c). NUNCA versionado (gitignore). -->
-<!-- Este template é o esqueleto versionado; o preenchido vive em profile/operator-profile.md (gitignored). -->
-<!-- Consumido por: gm-clarify (triagem de PENDs — campo Responsável), gm-decision-log (campo Decisor) -->
-<!-- e registro de IMPs em WORKFLOW_IMPROVEMENTS.md (campo Autor). -->
-<!-- Fallback: se o arquivo não existir, as skills pedem os dados ao operador manualmente -->
-<!-- (comportamento anterior ao IMP-136). -->
-<!-- Regra: 1 operador por máquina — trocar de operador = editar o arquivo. -->
+<!-- Source of truth for the operator identity of THIS machine. -->
+<!-- Written by `gm-setup` (Step 2c). NEVER versioned (gitignore). -->
+<!-- This template is the versioned skeleton; the filled copy lives in profile/operator-profile.md (gitignored). -->
+<!-- Consumed by: gm-clarify (PEND triage — Owner field), gm-decision-log (Decider field) -->
+<!-- and IMP registration in WORKFLOW_IMPROVEMENTS.md (Author field). -->
+<!-- Fallback: if the file does not exist, skills ask the operator for the data manually -->
+<!-- (behavior prior to IMP-136). -->
+<!-- Rule: 1 operator per machine — switching operators = editing this file. -->
 
-## Identidade
+## Identity
 
-| Campo | Valor |
+| Field | Value |
 |-------|-------|
-| Nome | `<nome>` |
+| Name | `<name>` |
 | E-mail | `<email>` |
-| Papel | `<arquiteto>` \| `<dev>` \| `<PO>` |
+| Role | `<architect>` \| `<dev>` \| `<PO>` |
 
-## Identidade git e contas
+## Git identity and accounts
 
-| Campo | Valor |
+| Field | Value |
 |-------|-------|
-| Nome de commit (git user.name) | `<nome-de-commit>` |
-| E-mail de commit (git user.email) | `<email-de-commit>` |
-| Conta GitHub (username) | `<username>` |
+| Commit name (git user.name) | `<commit-name>` |
+| Commit e-mail (git user.email) | `<commit-email>` |
+| GitHub account (username) | `<username>` |

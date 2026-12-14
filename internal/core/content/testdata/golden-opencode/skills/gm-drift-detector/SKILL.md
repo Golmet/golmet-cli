@@ -1,313 +1,314 @@
 ---
 name: gm-drift-detector
 description: >-
-   Detector de drift de qualidade: mede tendência temporal dos artefatos (tamanho, cobertura RN, IDs quebrados, formato, staleness) contra baseline de 3 medições e gera DRIFT_REPORT com score 0-100 por artefato.
+   Quality drift detector: measures the temporal trend of artifacts (size, RN coverage, broken IDs, format, staleness) against a 3-measurement baseline and generates a DRIFT_REPORT with a 0-100 score per artifact.
 requires: [file, glob, grep, write]
 ---
 
-# gm-drift-detector — Detector de Drift de Qualidade
 
-Detecta degradação temporal na qualidade dos artefatos do pipeline, comparando
-o estado atual com um baseline anterior. Mede *tendência* — artefatos
-ficando mais curtos, perdendo cobertura de RNs, desviando de templates.
+# gm-drift-detector — Quality Drift Detector
 
-**Diferenciação:**
+Detects temporal degradation in the quality of pipeline artifacts by comparing
+the current state with a previous baseline. It measures *trend* — artifacts
+getting shorter, losing RN coverage, drifting away from templates.
 
-| Verificação | Escopo | Momento |
+**Differentiation:**
+
+| Check | Scope | Timing |
 |-------|--------|---------|
-| `gm-validate` | Integridade pontual da DAG (RNs sem downstream, IDs quebrados) | Após tradução técnica |
-| `gm-progress` | Progresso do pipeline (cobertura, fase atual) | Reunião de status |
-| `gm-drift-detector` | Tendência temporal de qualidade (baseline → atual) | Periodicamente, antes de entregues |
+| `gm-validate` | Point-in-time DAG integrity (RNs without downstream, broken IDs) | After technical translation |
+| `gm-progress` | Pipeline progress (coverage, current phase) | Status meeting |
+| `gm-drift-detector` | Temporal quality trend (baseline → current) | Periodically, before deliveries |
 
-## Referências
+## References
 
-- Grafo de documentos: `CONSTITUTION.md §4`
-- Estrutura de artefatos: mapa de pastas do módulo
+- Document graph: `CONSTITUTION.md §4`
+- Artifact structure: module folder map
 
-## Resolução de caminhos
+## Path resolution
 
-Os artefatos do módulo seguem a estrutura com subpastas:
+Module artifacts follow the subfolder structure:
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
 - **`delivery/`:** TASKS.md, TASKS_*.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo; se não existir, use o caminho legado na raiz do módulo. Ao
-**ESCREVER/GERAR**, use sempre o caminho novo. Módulos ainda não migrados
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check the
+new path first; if it does not exist, use the legacy path at the module root. When
+**WRITING/GENERATING**, always use the new path. Modules not yet migrated
+remain readable during the transition.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<modulo>/<projeto>/` — todos os artefatos (raiz + specs/ + quality/ + delivery/ + support/ + glossaries/)
-- `<modulo>/<projeto>/quality/DRIFT_BASELINE.md` (baseline anterior, se existir)
+- `<module>/<project>/` — all artifacts (root + specs/ + quality/ + delivery/ + support/ + glossaries/)
+- `<module>/<project>/quality/DRIFT_BASELINE.md` (previous baseline, if it exists)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `<modulo>/<projeto>/quality/DRIFT_REPORT_<yyyy-MM-dd-hh:mm>.md`
-- `<modulo>/<projeto>/quality/DRIFT_BASELINE.md` (atualiza o baseline para comparações futuras)
+- `<module>/<project>/quality/DRIFT_REPORT_<yyyy-MM-dd-hh:mm>.md`
+- `<module>/<project>/quality/DRIFT_BASELINE.md` (updates the baseline for future comparisons)
 
-## Nunca edita
+## Never edits
 
-- Artefatos técnicos (DATA_MODEL, API_CONTRACTS, UI_SPEC, ARCHITECTURE, SECURITY)
-- Artefatos de requisitos (REQUIREMENTS.md, DECISIONS.md)
-- Artefatos de qualidade (TRACEABILITY, VALIDATION_REPORT, PROPAGATION_STATUS)
-- Artefatos de delivery (TASKS, SCOPE_AGREEMENT, CLIENT_REQUIREMENTS)
+- Technical artifacts (DATA_MODEL, API_CONTRACTS, UI_SPEC, ARCHITECTURE, SECURITY)
+- Requirements artifacts (REQUIREMENTS.md, DECISIONS.md)
+- Quality artifacts (TRACEABILITY, VALIDATION_REPORT, PROPAGATION_STATUS)
+- Delivery artifacts (TASKS, SCOPE_AGREEMENT, CLIENT_REQUIREMENTS)
 
-## Capacidades
+## Capabilities
 
-- `glob` (listar artefatos do módulo, verificar baseline)
-- `file` (ler artefatos para medir métricas, ler baseline anterior)
-- `grep` (buscar IDs RN-XXX, referências cruzadas, padrões de template)
-- `write` (escrever DRIFT_REPORT e atualizar DRIFT_BASELINE)
+- `glob` (list module artifacts, check the baseline)
+- `file` (read artifacts to measure metrics, read the previous baseline)
+- `grep` (search RN-XXX IDs, cross-references, template patterns)
+- `write` (write the DRIFT_REPORT and update the DRIFT_BASELINE)
 
-## Modo de erro
+## Error mode
 
-`warn` — se o baseline não existir, compare com um baseline "zero"
-(sem histórico) e gere o relatório como baseline inicial. Não bloqueie
-a execução.
+`warn` — if the baseline does not exist, compare against a "zero"
+baseline (no history) and generate the report as the initial baseline. Do not block
+execution.
 
-## Formato de commit
+## Commit format
 
 ```
 docs(governance): add drift report <timestamp>
 ```
 
-## Algoritmo
+## Algorithm
 
-### Passo 1 — Descobrir módulo
+### Step 1 — Discover module
 
-Use `glob` para encontrar diretórios com `PROJECT_CHARTER.md`.
+Use `glob` to find directories with `PROJECT_CHARTER.md`.
 
-- Se nenhum → "Nenhum módulo encontrado. Informe o caminho do módulo."
-- Se 1 → use-o.
-- Se múltiplos → `ask` para perguntar qual módulo analisar.
+- If none → "No module found. Inform the module path."
+- If 1 → use it.
+- If multiple → `ask` to ask which module to analyze.
 
-### Passo 2 — Carregar baseline anterior
+### Step 2 — Load the previous baseline
 
-1. Verifique se `<modulo>/<projeto>/quality/DRIFT_BASELINE.md` existe.
-2. Se existir, leia e extraia as métricas do baseline (tamanho, cobertura,
-   contagem de erros, timestamps).
-3. Se não existir, marque como "baseline inaugural" — a primeira execução
-   estabelece o baseline sem comparação.
+1. Check whether `<module>/<project>/quality/DRIFT_BASELINE.md` exists.
+2. If it exists, read it and extract the baseline metrics (size, coverage,
+   error counts, timestamps).
+3. If it does not exist, mark it as the "inaugural baseline" — the first run
+   establishes the baseline without comparison.
 
-### Passo 3 — Calcular métricas atuais
+### Step 3 — Compute current metrics
 
-Para cada artefato relevante (exclua CHANGELOG.md, CONSTITUTION.md):
+For each relevant artifact (exclude CHANGELOG.md, CONSTITUTION.md):
 
-#### Métrica 1: Tamanho (linhas)
+#### Metric 1: Size (lines)
 
-Conte o número de linhas do artefato. Compare com o baseline:
-- Diminuição > 20% → 🔴 drift negativo (artefato encurtando)
-- Diminuição 10-20% → 🟡 drift leve
-- Estável ou crescendo → ✅ ok
+Count the number of lines in the artifact. Compare with the baseline:
+- Decrease > 20% → 🔴 negative drift (artifact shrinking)
+- Decrease 10-20% → 🟡 light drift
+- Stable or growing → ✅ ok
 
-#### Métrica 2: Cobertura de RNs
+#### Metric 2: RN coverage
 
-Busque por referências a `RN-XXX` no artefato. Conte quantas RNs únicas
-são referenciadas. Compare com o baseline:
-- Diminuição > 10% → 🔴 drift negativo (perdendo cobertura)
-- Diminuição 5-10% → 🟡 drift leve
-- Estável ou crescendo → ✅ ok
+Search the artifact for references to `RN-XXX`. Count how many unique RNs
+are referenced. Compare with the baseline:
+- Decrease > 10% → 🔴 negative drift (losing coverage)
+- Decrease 5-10% → 🟡 light drift
+- Stable or growing → ✅ ok
 
-**Artefatos aplicáveis:** DATA_MODEL, API_CONTRACTS, UI_SPEC,
+**Applicable artifacts:** DATA_MODEL, API_CONTRACTS, UI_SPEC,
 ACCEPTANCE_CRITERIA, USER_STORIES, TRACEABILITY.
 
-#### Métrica 3: IDs Quebrados
+#### Metric 3: Broken IDs
 
-Busque por `RN-XXX`, `PEND-XXX`, `DEC-XXX`, `CR-XXX` no artefato.
-Verifique se cada ID referenciado existe no documento de origem
+Search the artifact for `RN-XXX`, `PEND-XXX`, `DEC-XXX`, `CR-XXX`.
+Check that each referenced ID exists in the source document
 (REQUIREMENTS.md, DECISIONS.md, CHANGE_REQUESTS.md).
 
-Compare com o baseline:
-- Aumento de IDs quebrados → 🔴 drift negativo
-- Diminuição → ✅ melhoria
-- Estável → ✅ ok
+Compare with the baseline:
+- Increase in broken IDs → 🔴 negative drift
+- Decrease → ✅ improvement
+- Stable → ✅ ok
 
-#### Métrica 4: Formato/Estrutura
+#### Metric 4: Format/Structure
 
-Verifique se o artefato segue o template padrão:
-- Presença de front matter YAML (`---`)
-- Presença de seções obrigatórias (varia por artefato)
-- Ausência de placeholders (`TODO`, `FIXME`, `<descrição>`, `[NÃO IMPLEMENTADO]`)
+Check that the artifact follows the standard template:
+- Presence of YAML front matter (`---`)
+- Presence of mandatory sections (varies per artifact)
+- Absence of placeholders (`TODO`, `FIXME`, `<description>`, `[NOT IMPLEMENTED]`)
 
-Compare com o baseline:
-- Mais placeholders que baseline → 🔴 drift negativo
-- Menos placeholders → ✅ melhoria
-- Estável → ✅ ok
+Compare with the baseline:
+- More placeholders than the baseline → 🔴 negative drift
+- Fewer placeholders → ✅ improvement
+- Stable → ✅ ok
 
-#### Métrica 5: Frequência de Atualização
+#### Metric 5: Update Frequency
 
-Se o módulo estiver em Git, verifique a data da última modificação
-de cada artefato via `git log -1 --format=%ai -- <arquivo>`.
+If the module is in Git, check the date of the last modification
+of each artifact via `git log -1 --format=%ai -- <file>`.
 
-Classifique:
-- Atualizado nos últimos 7 dias → ✅
-- 7-30 dias sem atualização → 🟡 (stale)
-- > 30 dias → 🔴 (muito stale)
+Classify:
+- Updated in the last 7 days → ✅
+- 7-30 days without update → 🟡 (stale)
+- > 30 days → 🔴 (very stale)
 
-Compare com o baseline (se disponível): se artefato que era "fresco"
-agora é "stale" → drift.
+Compare with the baseline (if available): if an artifact that was "fresh"
+is now "stale" → drift.
 
-### Passo 4 — Calcular score de drift
+### Step 4 — Compute the drift score
 
-Para cada artefato, calcule o **drift score** (0-100):
+For each artifact, compute the **drift score** (0-100):
 
-- Cada métrica 🔴 = 25 pontos de drift
-- Cada métrica 🟡 = 10 pontos de drift
-- Cada métrica ✅ = 0 pontos
+- Each 🔴 metric = 25 drift points
+- Each 🟡 metric = 10 drift points
+- Each ✅ metric = 0 points
 
-**Drift score do artefato** = soma dos pontos (máx 100).
+**Artifact drift score** = sum of points (max 100).
 
-Classificação:
-- 0 → ✅ Sem drift
-- 1-25 → 🟡 Drift leve
-- 26-50 → 🟠 Drift moderado
-- 51-75 → 🔴 Drift severo
-- 76-100 → ❌ Drift crítico
+Classification:
+- 0 → ✅ No drift
+- 1-25 → 🟡 Light drift
+- 26-50 → 🟠 Moderate drift
+- 51-75 → 🔴 Severe drift
+- 76-100 → ❌ Critical drift
 
-**Drift score global** = média dos drift scores dos artefatos.
+**Global drift score** = average of the artifact drift scores.
 
-### Passo 5 — Gerar relatório
+### Step 5 — Generate report
 
-Monte o relatório com o template abaixo. Inclua resumo executivo com
-drift score global, tabela por artefato, detalhamento das métricas,
-tendência comparada ao baseline e recomendações de ação.
+Assemble the report from the template below. Include an executive summary with
+the global drift score, a per-artifact table, the metric breakdown,
+the trend compared to the baseline and recommended actions.
 
-### Passo 6 — Atualizar baseline
+### Step 6 — Update the baseline
 
-Salve as métricas atuais como novo baseline em
-`<modulo>/<projeto>/quality/DRIFT_BASELINE.md`. Mantenha os últimos
-3 baselines para análise de tendência.
+Save the current metrics as the new baseline in
+`<module>/<project>/quality/DRIFT_BASELINE.md`. Keep the last
+3 baselines for trend analysis.
 
 ## Template — DRIFT_REPORT_<timestamp>.md
 
 ```yaml
 ---
-project: <NOME_DO_MODULO>
+project: <MODULE_NAME>
 module: drift-report
-audience: [governanca, tecnica]
+audience: [governance, technical]
 status: draft
 generated_at: "YYYY-MM-DDTHH:mm:ssZ"
-baseline_date: "YYYY-MM-DD" ou "baseline inaugural"
+baseline_date: "YYYY-MM-DD" or "inaugural baseline"
 ---
 ```
 
 ```markdown
-# Drift Report — <nome-do-modulo>
+# Drift Report — <module-name>
 
-> **Gerado em:** DD/MM/AAAA HH:MM
-> **Baseline:** DD/MM/AAAA (ou "Baseline inaugural — primeira execução")
-> **Drift Score Global:** 0-100 — ✅ Estável | 🟡 Drift leve | 🟠 Moderado | 🔴 Severo | ❌ Crítico
+> **Generated at:** DD/MM/YYYY HH:MM
+> **Baseline:** DD/MM/YYYY (or "Inaugural baseline — first run")
+> **Global Drift Score:** 0-100 — ✅ Stable | 🟡 Light drift | 🟠 Moderate | 🔴 Severe | ❌ Critical
 
 ---
 
-## Resumo Executivo
+## Executive Summary
 
-<2-3 frases: estado geral do módulo, se há tendência de degradação,
-principais achados>
+<2-3 sentences: overall state of the module, whether there is a degradation trend,
+main findings>
 
-| Métrica | Baseline | Atual | Tendência |
+| Metric | Baseline | Current | Trend |
 |---------|----------|-------|-----------|
-| Artefatos analisados | N | N | — |
-| Drift score global | — | 0-100 | ✅/🟡/🟠/🔴/❌ |
-| Artefatos com drift > 25 | — | N | ↑/↓/→ |
+| Artifacts analyzed | N | N | — |
+| Global drift score | — | 0-100 | ✅/🟡/🟠/🔴/❌ |
+| Artifacts with drift > 25 | — | N | ↑/↓/→ |
 
 ---
 
-## Drift Score por Artefato
+## Drift Score per Artifact
 
-| Artefato | Tamanho | Cobertura RNs | IDs Quebrados | Formato | Staleness | **Score** |
+| Artifact | Size | RN coverage | Broken IDs | Format | Staleness | **Score** |
 |----------|---------|--------------|---------------|---------|-----------|-----------|
 
-**Legenda:** ✅ ok (0) | 🟡 drift leve (10) | 🔴 drift negativo (25)
+**Legend:** ✅ ok (0) | 🟡 light drift (10) | 🔴 negative drift (25)
 
 ---
 
-## Detalhamento por Artefato
+## Breakdown per Artifact
 
-### <Artefato> — Score: N
+### <Artifact> — Score: N
 
-**Tamanho:** N linhas (baseline: N linhas, -N%) → ✅/🟡/🔴
-**Cobertura RNs:** N de N RNs referenciadas (-N%) → ✅/🟡/🔴
-**IDs quebrados:** N → ✅/🔴
-**Formato:** Template OK / N placeholders → ✅/🔴
-**Staleness:** Última atualização: DD/MM/AAAA (N dias) → ✅/🟡/🔴
+**Size:** N lines (baseline: N lines, -N%) → ✅/🟡/🔴
+**RN coverage:** N of N RNs referenced (-N%) → ✅/🟡/🔴
+**Broken IDs:** N → ✅/🔴
+**Format:** Template OK / N placeholders → ✅/🔴
+**Staleness:** Last updated: DD/MM/YYYY (N days) → ✅/🟡/🔴
 
-**Recomendação:** <ação sugerida>
-
----
-
-## Artefatos Sem Baseline (Primeira Execução)
-
-<lista de artefatos que não tinham baseline anterior>
+**Recommendation:** <suggested action>
 
 ---
 
-## Recomendações
+## Artifacts Without Baseline (First Run)
 
-| Prioridade | Ação | Artefato | Skill corretiva |
+<list of artifacts that had no previous baseline>
+
+---
+
+## Recommendations
+
+| Priority | Action | Artifact | Corrective skill |
 |-----------|------|----------|-----------------|
-| 🔴 Alta | <ação> | <artefato> | gm-<skill> |
-| 🟠 Média | <ação> | <artefato> | gm-<skill> |
-| 🟡 Baixa | <ação> | <artefato> | gm-<skill> |
+| 🔴 High | <action> | <artifact> | gm-<skill> |
+| 🟠 Medium | <action> | <artifact> | gm-<skill> |
+| 🟡 Low | <action> | <artifact> | gm-<skill> |
 ```
 
 ## Template — DRIFT_BASELINE.md
 
 ```yaml
 ---
-project: <NOME_DO_MODULO>
+project: <MODULE_NAME>
 module: drift-baseline
 generated_at: "YYYY-MM-DDTHH:mm:ssZ"
 ---
 ```
 
 ```markdown
-# Drift Baseline — <nome-do-modulo>
+# Drift Baseline — <module-name>
 
-> Baseline mantido para comparação de tendência. Últimas 3 medições.
+> Baseline kept for trend comparison. Last 3 measurements.
 
 ---
 
-## Baseline #3 (mais recente) — DD/MM/AAAA HH:MM
+## Baseline #3 (most recent) — DD/MM/YYYY HH:MM
 
-| Artefato | Linhas | RNs cobertas | IDs quebrados | Placeholders | Última atualização |
+| Artifact | Lines | RNs covered | Broken IDs | Placeholders | Last updated |
 |----------|--------|-------------|---------------|--------------|--------------------|
 
 ---
 
-## Baseline #2 — DD/MM/AAAA HH:MM
+## Baseline #2 — DD/MM/YYYY HH:MM
 
-| Artefato | Linhas | RNs cobertas | IDs quebrados | Placeholders | Última atualização |
+| Artifact | Lines | RNs covered | Broken IDs | Placeholders | Last updated |
 |----------|--------|-------------|---------------|--------------|--------------------|
 
 ---
 
-## Baseline #1 — DD/MM/AAAA HH:MM
+## Baseline #1 — DD/MM/YYYY HH:MM
 
-| Artefato | Linhas | RNs cobertas | IDs quebrados | Placeholders | Última atualização |
+| Artifact | Lines | RNs covered | Broken IDs | Placeholders | Last updated |
 |----------|--------|-------------|---------------|--------------|--------------------|
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **Primeira execução (sem baseline):** gere o relatório como "baseline
-  inaugural" — todas as métricas são marcadas ✅ (não há comparação possível).
-  Salve o baseline para futuras comparações.
-- **Módulo pré-estrutura de subpastas:** verifique artefatos na raiz.
-  No relatório, note que o módulo ainda não foi migrado.
-- **Baseline com mais de 3 medições:** ao atualizar, remova a medição
-  mais antiga (mantenha apenas as 3 mais recentes).
-- **Artefato novo (não existia no baseline):** marque como "novo — sem
-  tendência". Não gere drift score para ele.
-- **Artefato deletado (existia no baseline mas não mais):** marque como
-  "removido" — drift score = 100 (crítico, a menos que a remoção
-  tenha sido intencional via CR).
-- **Módulo com 1 único artefato:** analise apenas esse artefato.
-  O drift score global é o score desse único artefato.
+- **First run (no baseline):** generate the report as the "inaugural
+  baseline" — all metrics are marked ✅ (no comparison is possible).
+  Save the baseline for future comparisons.
+- **Module predating the subfolder structure:** check artifacts at the root.
+  In the report, note that the module has not been migrated yet.
+- **Baseline with more than 3 measurements:** when updating, remove the
+  oldest measurement (keep only the 3 most recent).
+- **New artifact (did not exist in the baseline):** mark it as "new — no
+  trend". Do not generate a drift score for it.
+- **Deleted artifact (was in the baseline but is no longer):** mark it as
+  "removed" — drift score = 100 (critical, unless the removal
+  was intentional via a CR).
+- **Module with a single artifact:** analyze only that artifact.
+  The global drift score is the score of that single artifact.

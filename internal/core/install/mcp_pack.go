@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core/pack"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // nodeMinMajor — versão mínima do Node para o server.js do pack (a
@@ -178,7 +179,7 @@ func PackMCPSync(home string, force bool) ([]PackMCPSyncResult, error) {
 		adapter, ok := LookupEngine(p.engineID)
 		if !ok {
 			res.Status = OutcomeError
-			res.Detail = "engine sem adapter: " + p.engineID
+			res.Detail = i18n.T("install.pack_no_adapter", p.engineID)
 			out = append(out, res)
 			continue
 		}

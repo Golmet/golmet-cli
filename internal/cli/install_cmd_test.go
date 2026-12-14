@@ -33,7 +33,7 @@ func TestInstallCmdFlagsEndToEnd(t *testing.T) {
 		t.Fatalf("install: %v\n%s", err, out)
 	}
 	// codex não tem sistema de skills — nota impressa, skills ficam no workspace
-	if !strings.Contains(out, "não tem sistema de skills") {
+	if !strings.Contains(out, "has no skills system") {
 		t.Errorf("nota do engine sem skills ausente:\n%s", out)
 	}
 	if _, err := os.Stat(filepath.Join(home, ".codex", "config.toml")); err != nil {
@@ -48,7 +48,7 @@ func TestInstallCmdFlagsEndToEnd(t *testing.T) {
 		t.Errorf("placeholder @self vazou para o config do engine:\n%s", content)
 	}
 	// workspace do doctor sem golmet.yaml → doctor reporta no relatório mas não falha
-	if !strings.Contains(out, "install concluído") {
+	if !strings.Contains(out, "install completed") {
 		t.Errorf("saída sem o fechamento do install:\n%s", out)
 	}
 }
@@ -90,7 +90,7 @@ func TestInstallCmdPartialExit1(t *testing.T) {
 	}
 }
 
-// --profile full é alias válido de completo (a camada de 126 componentes
+// --profile full é alias válido de completo (a camada de 127 componentes
 // materializa); valores desconhecidos são rejeitados com exit 2 pelo
 // install.Run, listando os perfis válidos.
 func TestInstallCmdProfileUnknownExit2(t *testing.T) {
@@ -99,7 +99,7 @@ func TestInstallCmdProfileUnknownExit2(t *testing.T) {
 	if code, ok := ExitCodeOf(err); !ok || code != 2 {
 		t.Errorf("perfil desconhecido deveria sair 2, veio %d (ok=%v)", code, ok)
 	}
-	if !strings.Contains(out, "perfil") || !strings.Contains(out, "essencial") || !strings.Contains(out, "completo") {
+	if !strings.Contains(out, "profile") || !strings.Contains(out, "essencial") || !strings.Contains(out, "completo") {
 		t.Errorf("erro deveria citar o perfil rejeitado e os válidos:\n%s", out)
 	}
 }

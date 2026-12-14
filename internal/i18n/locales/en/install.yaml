@@ -1,0 +1,159 @@
+# install domain catalog - `golmet install` user-facing strings (Run flow,
+# engine adapters, MCP catalog, wizard model). Profile ids (essencial/
+# completo), engine ids, MCP names, env/param names, CLI command names and
+# engine status tokens (connected/failed/...) are identifiers - never
+# translated. Coupling note: install.health_* markers MUST remain substrings
+# of the corresponding install.health_note_* templates in BOTH locales
+# (mcpHealthSnippet matches them inside adapter details).
+install.profiles_blurb: "Profiles: essencial (kit from the repository — 16 gm-* skills in the workspace .golmet/ zone, versioned with the repo · any engine) · completo (full experience on the machine — 127 components in the engine format · native agents only in opencode and claude-code)."
+
+install.full_no_target: "engine %q has no skills directory and no workspace was informed — cannot determine the FULL destination (pass --workspace)"
+install.engine_unsupported: "engine %q is not supported"
+install.full_embed_unreadable: "embedded FULL is unreadable: %w"
+install.full_registry_unreadable: "FULL registry unreadable: %w"
+install.base_embed_invalid: "embedded minimum is invalid: %d error(s)"
+install.no_home: "no HOME available for the install: %w"
+install.profile_invalid: "profile %q does not exist — valid: essencial, completo (accepted aliases: base, full)"
+install.engine_missing: "engine %q does not exist — available: %s"
+install.full_needs_native_skills: "the completo profile requires an engine with native skills — compatible: %s; for %s, use the essencial profile"
+
+install.skills_done: "skills gm-* — %d written"
+install.skills_done_preserved: "skills gm-* — %d written, %d preserved (modified locally)"
+install.base_subset_unreadable: "embedded minimum subset is invalid: %w"
+install.base_subset_invalid: "embedded minimum subset is invalid — not installed (%d skill(s) with unreadable front matter)"
+install.self_exe_unresolved: "could not resolve the kit executable: %w"
+
+install.param_missing: "required parameter missing: %s"
+install.param_missing_fix: "syntax: golmet install --mcp %s=<%s> --engine %s (e.g. --mcp %s=MinhaOrg)"
+install.env_missing_prefix: "required env missing"
+install.env_missing_fix: "export %s and run golmet install --mcp %s --engine %s"
+
+install.doctor_start: "doctor — checking workspace..."
+install.doctor_could_not_run_detail: "doctor — could not run on the workspace"
+install.doctor_summary: "doctor — %d ok, %d warning(s)"
+install.doctor_summary_fails: "doctor — %d ok, %d warning(s), %d failure(s)"
+install.doctor_could_not_run: "doctor could not run on the given workspace: %s"
+install.no_result: "no result"
+
+install.engine_missing_short: "engine %q does not exist"
+install.full_not_installed: "FULL not installed: %w"
+install.full_done: "workflow FULL — %d written in %s (%s)"
+install.full_done_conflicts: "workflow FULL — %d written, %d conflict(s) preserved in %s (%s)"
+
+install.download_start: "%s — downloading verified binary (may take a minute)"
+install.download_failed: "%s — download failed: %s"
+install.download_binary_missing: "%s — download finished but the binary is not at %s"
+install.codegraph_installed: "codegraph — installed (SHA-256 + attestation)"
+install.codegraph_binary_missing: "codegraph binary missing and the download failed (%s)"
+install.codegraph_binary_missing_fix: "check connectivity or run 'golmet tools install codegraph' manually; then run golmet install --mcp codegraph --engine %s"
+install.codegraph_manual_fix: "run 'golmet tools install codegraph' manually"
+install.sqlite_installed: "sqlite — installed (SHA-256 from checksums.txt)"
+install.sqlite_binary_missing: "sqlite binary missing and the download failed (%s)"
+install.sqlite_binary_missing_fix: "download release %s from github.com/rusq/mcp-sqlite (verify the checksum), extract the binary to %s and run golmet install --mcp sqlite --engine %s"
+install.sqlite_manual_fix: "run 'golmet tools install sqlite' manually"
+
+# MCP step lines (human progress) + health notes/snippets.
+install.step_registered: "%s — registered"
+install.step_unchanged: "%s — already registered"
+install.step_manual: "%s — manual registration required"
+install.step_pending: "%s — pending"
+install.step_diverged: "%s — diverged from what is installed"
+install.step_failed: "%s — failed"
+install.health_auth: "authenticate in the engine"
+install.health_probe: "probe still in progress"
+install.health_connect_marker: "failed to connect"
+install.health_disabled: "disabled in the engine"
+install.health_connect_snippet: "engine did not connect — check the binary"
+install.health_note_pending: "registered — %s in the engine (status: pending)"
+install.health_note_auth: "registered — %s (status: needs authentication)"
+install.health_note_failed: "registered, but the engine %s — check the binary or restart the engine (status: %s)"
+install.health_note_disabled: "registered, but %s — enable it in the engine config (status: disabled)"
+
+# Engine adapters - patch/TOML writers.
+install.config_invalid_json: "existing config is not valid JSON (%s): %w"
+install.block_unchanged: "block already present with the same content"
+install.block_diverged: "block %s.%s exists with different content — skipped without --force"
+install.write_failed: "failed to write %s: %w"
+install.block_overwritten: "block %s.%s overwritten (--force)"
+install.block_written: "block %s.%s written"
+install.toml_section_exists: "section [%s] already exists in the codex config"
+install.toml_section_appended: "section [%s] appended"
+install.skills_mkdir_failed: "failed to create %s: %w"
+
+# Engine descriptions (wizard `?` / --list-engines).
+install.engine_opencode_desc: "Skills in ~/.config/opencode/skills + MCP via the engine CLI (stdio and remote); first-class"
+install.engine_claude_desc: "Skills in ~/.claude/skills + MCP in ~/.claude.json (stdio and remote; literal env in the patch)"
+install.engine_copilot_desc: "MCP in $COPILOT_HOME/mcp-config.json (stdio and remote; CLI-first with patch fallback) — no native skills system"
+install.engine_vscode_desc: "MCP in the workspace .vscode/mcp.json (stdio only) — no native skills system"
+install.engine_cursor_desc: "MCP in ~/.cursor/mcp.json (stdio and remote via url) — no native skills system"
+install.engine_gemini_desc: "MCP in ~/.gemini/settings.json (stdio only) — no native skills system"
+install.engine_codex_desc: "MCP in ~/.codex/config.toml (stdio only, TOML) — no native skills system"
+
+# Claude adapter.
+install.claude_add_failed: "claude mcp add failed: %w"
+install.claude_postverify_missing: "claude mcp add exited 0 but the MCP does not appear in 'claude mcp list' — register it manually in ~/.claude.json (mcpServers.%s)"
+install.registered_cli_unverified: "registered via the engine CLI (claude mcp list unavailable to confirm): %s"
+install.registered_cli: "registered via the engine CLI: %s %s"
+
+# Copilot adapter.
+install.copilot_add_failed: "copilot mcp add failed: %w"
+install.copilot_postverify_failed: "copilot mcp add exited 0 but 'copilot mcp get %s' failed — register it manually in $COPILOT_HOME/mcp-config.json (mcpServers.%s)"
+
+# OpenCode adapter.
+install.oc_already_engine: "already registered in the engine (status: %s)"
+install.oc_already_config: "already registered in the engine config (opencode.jsonc)"
+install.oc_add_failed: "opencode mcp add failed: %w"
+install.oc_registered_note: "registered via the engine CLI — %s"
+install.oc_registered_status: "registered via the engine CLI (status: %s)"
+install.oc_registered_config: "registered via the engine CLI — confirmed in the engine config (opencode.jsonc); health via 'opencode mcp list'"
+install.oc_registered_unverified: "registered via the engine CLI — warning: could not confirm via 'opencode mcp list' (unavailable)"
+install.oc_postverify_missing: "opencode mcp add exited 0 but the MCP does not appear in 'opencode mcp list' nor in the engine config (opencode.jsonc) — confirm with 'opencode mcp list' or register it manually (mcpServers.%s)"
+install.oc_manual_remote: "run manually: opencode mcp add %s --global --url %s (opencode CLI not found in PATH — the jsonc has comments, the kit does not patch it)"
+install.oc_manual_stdio: "run manually: opencode mcp add %s --global -- %s %s (opencode CLI not found in PATH — the jsonc has comments, the kit does not patch it)"
+
+# Patch engines - unsupported remote / workspace requirement.
+install.vscode_needs_workspace: "vscode-copilot: registration requires a workspace — use golmet install --workspace <ws> (.vscode/mcp.json)"
+install.vscode_remote_unsupported: "vscode-copilot: remote not verified in v0.1 — register it manually in .vscode/mcp.json (url: %s)"
+install.gemini_remote_unsupported: "gemini-cli: remote not supported in v0.1 — register it manually in ~/.gemini/settings.json (url: %s)"
+install.codex_remote_unsupported: "codex: remote not supported in v0.1 — register it manually in ~/.codex/config.toml (url: %s)"
+
+# MCP catalog descriptions + attributes + selection parse errors.
+install.mcp_golmet_desc: "GOLMET itself within the agent's reach: validates the project, shows its health and points to the next step"
+install.mcp_codegraph_desc: "The agent understands your code as a map: functions, relations and architecture without manual searching"
+install.mcp_azure_devops_desc: "Connects the agent to Azure DevOps: tasks, repos, pipelines and PRs of the organization"
+install.mcp_github_desc: "Connects the agent to GitHub: creates issues and pull requests, reviews code and follows actions"
+install.mcp_supabase_desc: "Connects the agent to Supabase: databases, tables and login of your projects"
+install.mcp_cloudflare_desc: "Connects the agent to Cloudflare: domains, DNS, workers and deployments"
+install.mcp_aws_desc: "Connects the agent to AWS with your local credentials: queries and uses cloud services"
+install.mcp_sqlite_desc: "Lets the agent open and query local SQLite databases (.db files) when needed"
+install.mcp_figma_desc: "The agent reads your designs in Figma: screens, components and measurements to implement the visual"
+install.mcp_playwright_desc: "Gives the agent a browser: it opens pages, tests screens and takes screenshots of what it built"
+install.mcp_postgres_desc: "The agent explores PostgreSQL databases: sees tables, schemas and runs queries"
+install.mcp_hostinger_desc: "Connects the agent to Hostinger: VPS servers, hosting and domains of your account"
+install.mcp_context7_desc: "The agent consults up-to-date library and framework documentation before answering"
+install.attr_required: "required"
+install.attr_recommended: "recommended"
+install.attr_remote: "remote"
+install.attr_local_binary: "local binary"
+install.mcp_missing: "mcp %q does not exist in the catalog — available: %s"
+install.param_required: "mcp %s requires the %q parameter — syntax: --mcp %s=<%s> (e.g. --mcp %s=MinhaOrg)"
+install.param_not_accepted: "mcp %s does not accept a parameter (= %q) — use the name only"
+
+# Interactive wizard model (profile/engine/MCP steps + notices + non-TTY).
+install.wizard.profile_essencial_what: "kit coupled to the repository — 16 gm-* skills in the .golmet/ zone, versioned with the repo: whoever clones the project inherits the kit"
+install.wizard.profile_essencial_for: "teams that want the workflow versioned and shared — works on any agentic engine, installing nothing on the machine"
+install.wizard.profile_essencial_limitation: "no native agents (no spawnable subagent) — only the document core"
+install.wizard.profile_completo_what: "full experience on your machine — 127 components (agents + skills + rules) in the engine's native format, in the global config (personal, not versioned)"
+install.wizard.profile_completo_for: "those who adopt the workflow as their personal working standard — requires an engine with native skills (opencode or claude-code); the wizard filters the list"
+install.wizard.profile_completo_limitation: "compatible only with opencode and claude-code (derived via SkillsDir) — on engines without native skills, use the essencial profile"
+install.wizard.profile_blurb_fmt: "%s — indicated for: %s — limitation: %s"
+install.wizard.no_engines: "no engine available"
+install.wizard.no_profiles: "no profile available"
+install.wizard.profile_unknown: "unknown profile: %s"
+install.wizard.golmet_locked: "%s is required and cannot be unchecked"
+install.wizard.nontty_error: "stdin/stdout is not a terminal (pipe/CI) — the interactive wizard needs a TTY"
+install.wizard.nontty_fix: "run with flags: golmet install --engine %s --mcp golmet --workspace . --yes (lists: --list-engines, --list-mcps)"
+
+# Pack MCP sync (state packs).
+install.pack_no_adapter: "engine without adapter: %s"
+install.fullmanifest_unreadable: "engine %s content manifest unreadable (%s): %w"

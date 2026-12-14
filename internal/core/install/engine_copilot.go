@@ -17,6 +17,8 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 type engineCopilot struct{}
@@ -42,7 +44,7 @@ func (engineCopilot) SkillsDir(home string) string {
 }
 
 func (engineCopilot) Description() string {
-	return "MCP em $COPILOT_HOME/mcp-config.json (stdio e remote; CLI-first com fallback patch) — sem sistema de skills"
+	return i18n.T("install.engine_copilot_desc")
 }
 
 func (engineCopilot) RegisterMCP(home string, entry map[string]any, def MCPDef, force bool) (string, string, error) {
@@ -68,14 +70,14 @@ func registerViaCopilotCLI(def MCPDef) (string, string, error) {
 		}
 	}
 	if _, err := runEngineCmd("copilot", args); err != nil {
-		return OutcomeError, "", fmt.Errorf("copilot mcp add falhou: %w", err)
+		return OutcomeError, "", fmt.Errorf(i18n.T("install.copilot_add_failed"), err)
 	}
 	// verificação pós-add: `copilot mcp get <nome>` deve exit 0
 	if _, gerr := runEngineCmd("copilot", []string{"mcp", "get", def.Name}); gerr != nil {
 		return OutcomeError, "", fmt.Errorf(
-			"copilot mcp add saiu 0 mas 'copilot mcp get %s' falhou — registre manualmente em $COPILOT_HOME/mcp-config.json (mcpServers.%s)", def.Name, def.Name)
+			i18n.T("install.copilot_postverify_failed"), def.Name, def.Name)
 	}
-	return OutcomeRegistered, "registrado via CLI do engine: copilot " + strings.Join(args, " "), nil
+	return OutcomeRegistered, i18n.T("install.registered_cli", "copilot", strings.Join(args, " ")), nil
 }
 
 // copilotEntry adapta o entry central para o formato do mcp-config.json

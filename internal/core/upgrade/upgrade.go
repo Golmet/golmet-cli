@@ -23,6 +23,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // BinaryVersion é a versão corrente do binário — o package cli sincroniza
@@ -35,7 +37,9 @@ var BinaryVersion = "dev"
 var DefaultAPIBase = "https://api.github.com"
 
 // ErrNotSemver sinaliza versão não comparável (ex.: "dev" de build local).
-var ErrNotSemver = errors.New("versão não é semver comparável")
+// SENTINEL estático em EN — a identidade (errors.Is) exige valor fixo;
+// não passa pelo catálogo i18n por design.
+var ErrNotSemver = errors.New("version is not comparable semver")
 
 const (
 	repoOwner = "Golmet"
@@ -190,14 +194,14 @@ func fetchLatest(ctx context.Context, apiBase string) (*Release, error) {
 	client := &http.Client{Timeout: dlTimeout}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("consulta à API do GitHub falhou (verifique rede/proxy HTTP(S)_PROXY): %w", err)
+		return nil, errors.New(i18n.T("upgrade.err_api_failed", err.Error()))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound {
-		return nil, fmt.Errorf("nenhuma release publicada ainda em github.com/%s/%s", repoOwner, repoName)
+		return nil, errors.New(i18n.T("upgrade.err_no_release", repoOwner, repoName))
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("API do GitHub respondeu %d — tente novamente ou configure GITHUB_TOKEN para o rate limit", resp.StatusCode)
+		return nil, errors.New(i18n.T("upgrade.err_api_status", resp.StatusCode))
 	}
 	var payload struct {
 		TagName string `json:"tag_name"`
@@ -207,10 +211,10 @@ func fetchLatest(ctx context.Context, apiBase string) (*Release, error) {
 		} `json:"assets"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
-		return nil, fmt.Errorf("resposta da API ilegível: %w", err)
+		return nil, errors.New(i18n.T("upgrade.err_bad_response", err.Error()))
 	}
 	if payload.TagName == "" {
-		return nil, fmt.Errorf("release sem tag_name na resposta da API")
+		return nil, errors.New(i18n.T("upgrade.err_no_tag"))
 	}
 	rel := &Release{Tag: payload.TagName}
 	for _, a := range payload.Assets {
@@ -229,11 +233,11 @@ func download(ctx context.Context, url, destPath string) error {
 	client := &http.Client{Timeout: dlTimeout}
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("download de %s falhou (verifique rede/proxy): %w", filepath.Base(url), err)
+		return errors.New(i18n.T("upgrade.err_download_failed", filepath.Base(url), err.Error()))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("download de %s respondeu %d", filepath.Base(url), resp.StatusCode)
+		return errors.New(i18n.T("upgrade.err_download_status", filepath.Base(url), resp.StatusCode))
 	}
 	f, err := os.Create(destPath)
 	if err != nil {
@@ -241,7 +245,7 @@ func download(ctx context.Context, url, destPath string) error {
 	}
 	defer f.Close()
 	if _, err := io.Copy(f, resp.Body); err != nil {
-		return fmt.Errorf("download de %s interrompido: %w", filepath.Base(url), err)
+		return errors.New(i18n.T("upgrade.err_download_interrupted", filepath.Base(url), err.Error()))
 	}
 	return nil
 }
@@ -262,7 +266,7 @@ func Run(ctx context.Context, opt Options, current string) (*Result, error) {
 	if apiBase == "" {
 		apiBase = DefaultAPIBase
 	}
-	fmt.Fprintln(out, "consultando a última release de github.com/"+repoOwner+"/"+repoName+"...")
+	fmt.Fprint(out, i18n.T("upgrade.progress_checking", repoOwner, repoName))
 	rel, err := fetchLatest(ctx, apiBase)
 	if err != nil {
 		return nil, err
@@ -278,14 +282,14 @@ func Run(ctx context.Context, opt Options, current string) (*Result, error) {
 	}
 	if opt.CheckOnly {
 		if res.Check.HasUpdate {
-			fmt.Fprintf(out, "atualização disponível: %s (local: %s)\n", rel.Tag, current)
+			fmt.Fprint(out, i18n.T("upgrade.progress_update_available", rel.Tag, current))
 		} else {
-			fmt.Fprintf(out, "já está atualizado (%s)\n", current)
+			fmt.Fprint(out, i18n.T("upgrade.progress_up_to_date", current))
 		}
 		return res, nil
 	}
 	if !res.Check.HasUpdate {
-		fmt.Fprintf(out, "já está atualizado (%s >= %s) — nada a fazer\n", current, rel.Tag)
+		fmt.Fprint(out, i18n.T("upgrade.progress_up_to_date_noop", current, rel.Tag))
 		return res, nil
 	}
 
@@ -293,19 +297,19 @@ func Run(ctx context.Context, opt Options, current string) (*Result, error) {
 	if bin == "" {
 		bin, err = os.Executable()
 		if err != nil {
-			return res, fmt.Errorf("não foi possível determinar o binário corrente — rode dentro de um golmet instalado: %w", err)
+			return res, errors.New(i18n.T("upgrade.err_bin_lookup", err.Error()))
 		}
 	}
 	bin, err = filepath.Abs(bin)
 	if err != nil {
-		return res, fmt.Errorf("não foi possível resolver o caminho do binário corrente: %w", err)
+		return res, errors.New(i18n.T("upgrade.err_bin_abs", err.Error()))
 	}
 	// M31 — via npm: o binário sob gestão npm (o path contém node_modules)
 	// NÃO é substituído pelo self-update (o npm rematerializaria o antigo
 	// no próximo install/update) — orienta a via npm e sai limpo.
 	if npmManaged(bin) {
-		fmt.Fprintf(out, "instalação via npm detectada (%s)\n", bin)
-		fmt.Fprintf(out, "atualize com: npm update -g golmet-cli (ou reinstale: npm install -g golmet-cli)\n")
+		fmt.Fprint(out, i18n.T("upgrade.progress_npm_detected", bin))
+		fmt.Fprint(out, i18n.T("upgrade.progress_npm_howto"))
 		return res, nil
 	}
 	wantAsset := AssetForPlatform(runtime.GOOS, runtime.GOARCH)
@@ -319,11 +323,11 @@ func Run(ctx context.Context, opt Options, current string) (*Result, error) {
 		}
 	}
 	if asset == nil {
-		return res, fmt.Errorf("asset %s ausente na release %s — disponíveis: %s",
-			wantAsset, rel.Tag, strings.Join(assetNames(rel.Assets), ", "))
+		return res, errors.New(i18n.T("upgrade.err_asset_missing",
+			wantAsset, rel.Tag, strings.Join(assetNames(rel.Assets), ", ")))
 	}
 	if sums == nil {
-		return res, fmt.Errorf("checksums.txt ausente na release %s — verificação SHA-256 impossível; ABORTANDO sem alterar o binário (linha vermelha)", rel.Tag)
+		return res, errors.New(i18n.T("upgrade.err_checksums_missing", rel.Tag))
 	}
 
 	tmpDir := filepath.Dir(bin) // MESMO volume — rename atômico sem cópia entre discos
@@ -339,13 +343,13 @@ func Run(ctx context.Context, opt Options, current string) (*Result, error) {
 	checksums := parseChecksums(sumsData)
 	expected, ok := checksums[wantAsset]
 	if !ok {
-		return res, fmt.Errorf("checksum de %s ausente no checksums.txt da release — ABORTANDO sem alterar o binário (linha vermelha)", wantAsset)
+		return res, errors.New(i18n.T("upgrade.err_checksum_entry_missing", wantAsset))
 	}
 
-	fmt.Fprintf(out, "baixando %s...\n", wantAsset)
+	fmt.Fprint(out, i18n.T("upgrade.progress_downloading", wantAsset))
 	tmpBin, err := os.CreateTemp(tmpDir, ".golmet-upgrade-*.tmp")
 	if err != nil {
-		return res, fmt.Errorf("falha ao criar o download temporário no volume do binário: %w", err)
+		return res, errors.New(i18n.T("upgrade.err_tmp_create", err.Error()))
 	}
 	tmpPath := tmpBin.Name()
 	defer os.Remove(tmpPath)
@@ -361,29 +365,29 @@ func Run(ctx context.Context, opt Options, current string) (*Result, error) {
 	}
 	if sha256Hex(got) != expected {
 		_ = os.Remove(tmpPath)
-		return res, fmt.Errorf("checksum SHA-256 divergente (esperado %s) — o download foi descartado e o binário atual NÃO foi alterado", expected)
+		return res, errors.New(i18n.T("upgrade.err_checksum_mismatch", expected))
 	}
 
 	old := bin + ".old"
 	_ = os.Remove(old) // .old anterior de um upgrade passado — rollback dele não é mais possível
 	if err := os.Rename(bin, old); err != nil {
-		return res, fmt.Errorf("falha ao renomear o binário corrente para %s: %w", old, err)
+		return res, errors.New(i18n.T("upgrade.err_rename_current", old, err.Error()))
 	}
 	if err := os.Rename(tmpPath, bin); err != nil {
 		// restaura o corrente — nunca deixar o operador sem binário
 		if rerr := os.Rename(old, bin); rerr != nil {
-			return res, fmt.Errorf("falha ao mover o novo binário para %s E falha ao restaurar o antigo (%s ainda existe — restaure manualmente): %w", bin, old, err)
+			return res, errors.New(i18n.T("upgrade.err_move_and_restore", bin, old, err.Error()))
 		}
-		return res, fmt.Errorf("falha ao mover o novo binário para %s — o binário anterior foi restaurado: %w", bin, err)
+		return res, errors.New(i18n.T("upgrade.err_move_restored", bin, err.Error()))
 	}
 	if err := os.Chmod(bin, 0o755); err != nil && runtime.GOOS != "windows" {
-		return res, fmt.Errorf("falha ao aplicar chmod 755 no novo binário: %w", err)
+		return res, errors.New(i18n.T("upgrade.err_chmod", err.Error()))
 	}
 	res.Applied = true
 	res.BinPath = bin
 	res.BackupPath = old
-	fmt.Fprintf(out, "atualizado para %s — binário: %s\n", rel.Tag, bin)
-	fmt.Fprintf(out, "rollback: o binário anterior está em %s (restaure renomeando de volta)\n", old)
+	fmt.Fprint(out, i18n.T("upgrade.progress_updated", rel.Tag, bin))
+	fmt.Fprint(out, i18n.T("upgrade.progress_rollback", old))
 	return res, nil
 }
 

@@ -3,15 +3,26 @@ package update
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/Golmet/golmet-cli/internal/core/content"
 	"github.com/Golmet/golmet-cli/internal/core/doctor"
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
 	"github.com/Golmet/golmet-cli/internal/core/scaffold"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 // scaffoldWS prepara um workspace válido via o scaffold do kit.
 func scaffoldWS(t *testing.T) string {
@@ -32,7 +43,7 @@ func readFile(t *testing.T, path string) string {
 	return string(data)
 }
 
-// O subset BASE embutido deve conter as 16 skills gm-* com front matter
+// O subset minimum embutido deve conter as 16 skills gm-* com front matter
 // §10 parseável pelo subset §6.1 — qualquer desvio aborta o install.
 func TestEmbeddedSkillsSixteenValid(t *testing.T) {
 	skills, skillErrs, err := EmbeddedSkills()
@@ -70,10 +81,10 @@ func TestValidateFrontMatterRejectsCorrupted(t *testing.T) {
 		content string
 		wantSub string
 	}{
-		{"sem front matter", "# skill solta\n", "front matter ausente"},
-		{"sem name", "---\ndescription: x\nrequires: [file]\n---\n", "name ausente"},
-		{"name sem gm-", "---\nname: charter\ndescription: x\n---\n", "prefixo gm-"},
-		{"requires escalar", "---\nname: gm-x\nrequires: file\n---\n", "array inline"},
+		{"sem front matter", "# skill solta\n", "front matter missing"},
+		{"sem name", "---\ndescription: x\nrequires: [file]\n---\n", "name field missing"},
+		{"name sem gm-", "---\nname: charter\ndescription: x\n---\n", "gm- prefix"},
+		{"requires escalar", "---\nname: gm-x\nrequires: file\n---\n", "inline array"},
 		{"multiline rejeitado", "---\nname: gm-x\ndescription: |\n  bloco\n---\n", "multiline"},
 	}
 	for _, tc := range cases {
@@ -113,7 +124,18 @@ func TestInstallCreatesSkillsManifestAndDoctorGreen(t *testing.T) {
 	if mf.Version != indexstate.KitVersion || mf.InstalledAt == "" || len(mf.Skills) != 16 {
 		t.Errorf("manifest inválido: %+v", mf)
 	}
+	// camada mínima gravada com o nome canônico "minimum" (o legado
+	// "base" só existe em manifests antigos — dual-read na leitura).
+	if _, ok := mf.Layers[content.LayerMinimum]; !ok {
+		t.Errorf("manifest sem a camada %q: %+v", content.LayerMinimum, mf.Layers)
+	}
+	if _, ok := mf.Layers[content.LayerLegacyBase]; ok {
+		t.Errorf("manifest novo não deve gravar a camada legada %q: %+v", content.LayerLegacyBase, mf.Layers)
+	}
 	for _, en := range mf.Skills {
+		if en.Layer != content.LayerMinimum {
+			t.Errorf("skill %s com layer %q, want %q", en.Name, en.Layer, content.LayerMinimum)
+		}
 		data, rerr := os.ReadFile(filepath.Join(ws, ".golmet", filepath.FromSlash(en.File)))
 		if rerr != nil {
 			t.Errorf("skill %s não instalada: %v", en.Name, rerr)
@@ -138,6 +160,84 @@ func TestInstallCreatesSkillsManifestAndDoctorGreen(t *testing.T) {
 	}
 	if manifestCheck == nil || manifestCheck.Status != doctor.OK {
 		t.Errorf("doctor manifest pós-update = %+v, want ok", manifestCheck)
+	}
+}
+
+// Manifest legado (kit antigo gravava a camada mínima como "base") parseia
+// e classifica sem erro — dual-read: o valor novo é "minimum", o legado
+// segue lido em ambas as posições (layers["base"] e entry.layer "base").
+func TestLegacyBaseManifestParsesAndClassifies(t *testing.T) {
+	ws := scaffoldWS(t)
+	if _, err := Install(ws); err != nil {
+		t.Fatalf("install: %v", err)
+	}
+
+	// reescreve o manifest com o SHAPE LEGADO: layers chave "base" e
+	// entries com layer "base" (hashes/version reais do install acima).
+	mf, err := ParseManifest(ws)
+	if err != nil || mf == nil {
+		t.Fatalf("manifest pós-install: %v", err)
+	}
+	legacy := map[string]any{
+		"version":      mf.Version,
+		"installed_at": mf.InstalledAt,
+		"layers": map[string]any{
+			"base": map[string]any{"source": "embedded", "kit_version": mf.Version},
+		},
+	}
+	type legacyEntry struct {
+		Name   string `json:"name"`
+		File   string `json:"file"`
+		SHA256 string `json:"sha256"`
+		Layer  string `json:"layer"`
+	}
+	skills := make([]legacyEntry, 0, len(mf.Skills))
+	for _, en := range mf.Skills {
+		skills = append(skills, legacyEntry{
+			Name: en.Name, File: en.File, SHA256: en.SHA256, Layer: "base",
+		})
+	}
+	legacy["skills"] = skills
+	data, merr := json.MarshalIndent(legacy, "", "  ")
+	if merr != nil {
+		t.Fatalf("marshal legacy: %v", merr)
+	}
+	if werr := os.WriteFile(filepath.Join(ws, ".golmet", "manifest.json"), append(data, '\n'), 0o644); werr != nil {
+		t.Fatal(werr)
+	}
+
+	// parse sem erro e camada legada visível pela chave original
+	parsed, perr := ParseManifest(ws)
+	if perr != nil || parsed == nil {
+		t.Fatalf("manifest legado ilegível: %v", perr)
+	}
+	if _, ok := parsed.Layers["base"]; !ok {
+		t.Errorf("manifest legado deveria expor layers[\"base\"]: %+v", parsed.Layers)
+	}
+	// normalização dual-read: "base" → "minimum"; demais intactos
+	if got := content.NormalizeLayer("base"); got != content.LayerMinimum {
+		t.Errorf("NormalizeLayer(base) = %q, want %q", got, content.LayerMinimum)
+	}
+	if got := content.NormalizeLayer(content.LayerMinimum); got != content.LayerMinimum {
+		t.Errorf("NormalizeLayer(minimum) = %q, want %q", got, content.LayerMinimum)
+	}
+	if got := content.NormalizeLayer("local"); got != "local" {
+		t.Errorf("NormalizeLayer(local) = %q, want local", got)
+	}
+
+	// Check classifica sem erro e não vê divergência (hashes reais
+	// preservados no shape legado)
+	crep, cerr := Check(ws)
+	if cerr != nil {
+		t.Fatalf("Check sobre manifest legado: %v", cerr)
+	}
+	if crep.NotInstalled || len(crep.Modificados) != 0 || len(crep.Faltantes) != 0 || len(crep.Extras) != 0 {
+		t.Errorf("Check sobre manifest legado = %+v, want zona conforme", crep)
+	}
+
+	// doctor roda a checklist da zona sem erro com o manifest legado
+	if _, derr := doctor.Run(ws, doctor.Options{}); derr != nil {
+		t.Fatalf("doctor sobre manifest legado: %v", derr)
 	}
 }
 

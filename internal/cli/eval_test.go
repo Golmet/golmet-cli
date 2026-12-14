@@ -103,7 +103,7 @@ func TestEvalCmdAllSuite(t *testing.T) {
 	if err != nil {
 		t.Fatalf("eval --all: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "gm-datamodel/fixture-001") || !strings.Contains(out, "geral:") {
+	if !strings.Contains(out, "gm-datamodel/fixture-001") || !strings.Contains(out, "overall:") {
 		t.Errorf("saída da suite inesperada:\n%s", out)
 	}
 	// --json da suite (decoder tolera as linhas "relatório:" no buffer)
@@ -126,7 +126,7 @@ func TestEvalCmdWritesReport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("eval: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "relatório: ") {
+	if !strings.Contains(out, "report: ") {
 		t.Errorf("linha do relatório ausente:\n%s", out)
 	}
 	dir := filepath.Join(home, ".golmet", "eval-reports")

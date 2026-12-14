@@ -64,7 +64,7 @@ norms once; every product inherits. See
 ## 7. Deterministic self-governance
 
 Three validators with declared contracts: **`golmet validate`** (H1-H10 —
-the workspace against the FORMAT), **`golmet doctor`** (S1-S5 + engine-config
+the workspace against the METHODOLOGY), **`golmet doctor`** (S1-S5 + engine-config
 state: managed / personal / pack) and **`golmet lint`** (L1-L12 — dead
 references, orphans, stale manifest, canonical names, ghost components,
 canonical structure, definitive↔template conformance, registry schema, pack
@@ -120,7 +120,7 @@ distribution channel — not by customer tier):
 
 ```
 ┌─────────────────────────────────────────────┐
-│ 1. FORMAT — versioned spec                  │
+│ 1. METHODOLOGY — versioned spec            │
 │    workspace layout · artifact schemas ·    │
 │    state transitions · evidence grammar     │
 ├─────────────────────────────────────────────┤
@@ -134,5 +134,5 @@ distribution channel — not by customer tier):
 └─────────────────────────────────────────────┘
 ```
 
-The normative contract lives in [docs/FORMAT.md](../FORMAT.md); everything
+The normative contract lives in [docs/METHODOLOGY.md](../METHODOLOGY.md); everything
 this page lists is enforced by the validators of item 6.

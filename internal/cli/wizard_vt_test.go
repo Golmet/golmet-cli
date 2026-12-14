@@ -79,15 +79,15 @@ func TestInstallDispatchVTFallbackPlainAuto(t *testing.T) {
 	if err != nil {
 		t.Fatalf("install interativo com VT ausente: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "terminal sem suporte a VT") {
+	if !strings.Contains(out, "terminal without VT support") {
 		t.Errorf("linha ℹ️ de fallback ausente:\n%s", out)
 	}
-	idxPerfil := strings.Index(out, "Escolha o perfil:")
-	idxEngine := strings.Index(out, "Escolha o engine:")
+	idxPerfil := strings.Index(out, "Choose the profile:")
+	idxEngine := strings.Index(out, "Choose the engine:")
 	if idxPerfil < 0 || idxEngine < 0 || idxPerfil > idxEngine {
 		t.Errorf("perfil deveria vir antes do engine no modo numerado (perfil=%d engine=%d):\n%s", idxPerfil, idxEngine, out)
 	}
-	if !strings.Contains(out, "cancelado — nada foi aplicado") {
+	if !strings.Contains(out, "cancelled — nothing was applied") {
 		t.Errorf("cancelamento do modo numerado ausente:\n%s", out)
 	}
 	if strings.Contains(out, "◆") && strings.Contains(out, "Plano") {

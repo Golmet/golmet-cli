@@ -14,10 +14,10 @@ func TestGmLintViaMCP(t *testing.T) {
 	cs := session(t, context.Background())
 
 	ws := t.TempDir()
-	os.MkdirAll(filepath.Join(ws, "coredata", "sources"), 0o755)
+	os.MkdirAll(filepath.Join(ws, "coredata", "full"), 0o755)
 	os.WriteFile(filepath.Join(ws, "coredata", "registry.yaml"),
-		[]byte("version: pilot-1\nitems:\n  - id: gm-a\n    kind: skill\n    body: sources/gm-a.md\n"), 0o644)
-	os.WriteFile(filepath.Join(ws, "coredata", "sources", "gm-a.md"),
+		[]byte("version: pilot-1\nitems:\n  - id: gm-a\n    kind: skill\n    body: full/gm-a.md\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "coredata", "full", "gm-a.md"),
 		[]byte("- `sub/nada-disso.md` — ref morta (com localização)\n"), 0o644)
 
 	_, out := callTool(t, cs, "gm_lint", map[string]any{"workspace": ws, "home": t.TempDir()})

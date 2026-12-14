@@ -1,503 +1,504 @@
 ---
 name: gm-next
 description: >-
-   Inspeciona o estado real dos artefatos workflow no filesystem e recomenda a(s) próxima(s) skill(s) a executar. Read-only — nunca escreve, edita ou executa. Prioriza artefatos stale (PROPAGATION_STATUS.md), pendências de cliente (PEND-XXX), artefatos de tradução ausentes, e fases de qualidade. Use quando o usuário pedir "próxima skill", "o que fazer agora", "próximo passo do módulo" ou "auto-routing".
+   Inspects the real state of the workflow artifacts on the filesystem and recommends the next skill(s) to run. Read-only — never writes, edits or executes. Prioritizes stale artifacts (PROPAGATION_STATUS.md), client pendings (PEND-XXX), missing translation artifacts, and quality phases. Use when the user asks for "próxima skill", "o que fazer agora", "próximo passo do módulo" or "auto-routing".
 requires: [file, glob, grep, shell]
 ---
 
-# gm-next — Auto-Routing do pipeline
 
-Inspeciona o módulo ativo e recomenda qual skill rodar a seguir, baseado
-no estado real dos artefatos. Não executa nada — apenas diagnostica.
+# gm-next — Pipeline Auto-Routing
 
-## Referências
+Inspects the active module and recommends which skill to run next, based on
+the real state of the artifacts. It executes nothing — it only diagnoses.
 
-- DAG de documentos: `CONSTITUTION.md §4`
-- Fases do pipeline: `CONSTITUTION.md §2`
-- Fluxo de demanda: `CONSTITUTION.md §8`
-- IDs RN-XXX, PEND-XXX: `CONSTITUTION.md §1`
+## References
 
-## Resolução de caminhos (IMP-011)
+- Document DAG: `CONSTITUTION.md §4`
+- Pipeline phases: `CONSTITUTION.md §2`
+- Demand flow: `CONSTITUTION.md §8`
+- RN-XXX, PEND-XXX IDs: `CONSTITUTION.md §1`
 
-Os artefatos do módulo seguem a estrutura com subpastas (IMP-011):
+## Path resolution (IMP-011)
 
-- **Raiz:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
+Module artifacts follow the structure with subfolders (IMP-011):
+
+- **Root:** PROJECT_CHARTER.md, CONSTITUTION.md, REQUIREMENTS.md, DECISIONS.md, CHANGELOG.md
 - **`specs/`:** DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, UI_SPEC.md, ARCHITECTURE.md, SECURITY.md, ACCEPTANCE_CRITERIA.md, USER_STORIES.md, US<NNN>.md, FIGMA_PROMPTS.md, COMPLIANCE.md
 - **`quality/`:** TEST_STRATEGY.md, DEFINITION_OF_DONE.md, TRACEABILITY.md, VALIDATION_REPORT.md, PROPAGATION_STATUS.md, PROGRESS_REPORT.md
-- **`analysis/`:** `RN-NNN — <título>/` — pasta por feature com 2 análises (`RN-NNN — Analise-Funcional.md` + `RN-NNN — Analise-Tecnica.md` — IMP-092)
-- **`delivery/<grupo-do-estilo>/`:** arquivo de feature `RN-NNN — <título> — Feature.md` por feature (IMP-093; fallbacks legados de leitura: `— Tasks.md` IMP-092, pasta IMP-040 com 2 arquivos, flat pré-IMP-040, `RN-*.md` IMP-034, `TASKS*.md`)
-- **`delivery/` (raiz):** TASKS.md, TASKS_*.md, TASKS_AZURE_CONSOLIDADO.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
+- **`analysis/`:** `RN-NNN — <title>/` — folder per feature with 2 analyses (`RN-NNN — Analise-Funcional.md` + `RN-NNN — Analise-Tecnica.md` — IMP-092)
+- **`delivery/<style-group>/`:** feature file `RN-NNN — <title> — Feature.md` per feature (IMP-093; legacy read fallbacks: `— Tasks.md` IMP-092, IMP-040 folder with 2 files, pre-IMP-040 flat, `RN-*.md` IMP-034, `TASKS*.md`)
+- **`delivery/` (root):** TASKS.md, TASKS_*.md, TASKS_AZURE_CONSOLIDADO.md, SCOPE_AGREEMENT.md, CLIENT_REQUIREMENTS.md, CLIENT_REPORT_*.md, HANDOVER_LOG.md
 - **`support/`:** LEGACY_CONTEXT.md, KNOWN_ERRORS.md, MIGRATION.md, CHANGE_REQUESTS.md
 - **`glossaries/`:** DEV_GLOSSARY.md, BUSINESS_GLOSSARY.md, USER_GLOSSARY.md, GLOSSARY.md
-- **`docs/`:** howto/*.md e documentos auxiliares
-- **`meetings/`, `contracts/`:** checkpoints (inalterados)
+- **`docs/`:** howto/*.md and auxiliary documents
+- **`meetings/`, `contracts/`:** checkpoints (unchanged)
 
-**Regra de fallback (transição):** ao **LER** um artefato, verifique primeiro
-o caminho novo (ex: `specs/DATA_MODEL.md`); se não existir, use o caminho
-legado na raiz do módulo (ex: `DATA_MODEL.md`). Ao **ESCREVER/GERAR**, use
-sempre o caminho novo. Módulos ainda não migrados via `gm-restructure`
-continuam legíveis durante a transição.
+**Fallback rule (transition):** when **READING** an artifact, check the new
+path first (e.g. `specs/DATA_MODEL.md`); if it does not exist, use the legacy
+path at the module root (e.g. `DATA_MODEL.md`). When **WRITING/GENERATING**, use
+always the new path. Modules not yet migrated via `gm-restructure`
+remain readable during the transition.
 
-**Container de organização (FORMAT §2):** o container não roda o pipeline
-de RNs — sua navegação é o `INDEX.md` da raiz (IMP-012); recomende ações
-por workspace filho (`products:` do golmet.yaml do container).
+**Organization container (METHODOLOGY §2):** the container does not run the RN
+pipeline — its navigation is the root `INDEX.md` (IMP-012); recommend actions
+per child workspace (`products:` from the container's golmet.yaml).
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `<module-root>/PROJECT_CHARTER.md` (tipo de projeto, legado, escopo)
-- `<module-root>/CONSTITUTION.md` (se existir, DAG do módulo)
-- `<module-root>/REQUIREMENTS.md` (RNs, PENDs abertos)
-- `<module-root>/support/CHANGE_REQUESTS.md` (CRs ativos; fallback: raiz)
-- `<module-root>/quality/PROPAGATION_STATUS.md` (entradas stale pendentes; fallback: raiz)
-- `<module-root>/meetings/` (checkpoints de clarify, para PENDs abertos)
-- Artefatos de tradução (em `specs/`): `DATA_MODEL.md`, `API_CONTRACTS.md`, `UI_SPEC.md`,
+- `<module-root>/PROJECT_CHARTER.md` (project type, legacy, scope)
+- `<module-root>/CONSTITUTION.md` (if it exists, module DAG)
+- `<module-root>/REQUIREMENTS.md` (RNs, open PENDs)
+- `<module-root>/support/CHANGE_REQUESTS.md` (active CRs; fallback: root)
+- `<module-root>/quality/PROPAGATION_STATUS.md` (pending stale entries; fallback: root)
+- `<module-root>/meetings/` (clarify checkpoints, for open PENDs)
+- Translation artifacts (in `specs/`): `DATA_MODEL.md`, `API_CONTRACTS.md`, `UI_SPEC.md`,
   `ARCHITECTURE.md`, `ACCEPTANCE_CRITERIA.md`
-- Glossários (em `glossaries/`): `DEV_GLOSSARY.md`, `BUSINESS_GLOSSARY.md`,
+- Glossaries (in `glossaries/`): `DEV_GLOSSARY.md`, `BUSINESS_GLOSSARY.md`,
   `USER_GLOSSARY.md`, `GLOSSARY.md`
-- Artefatos de qualidade (em `quality/`): `TEST_STRATEGY.md`,
-  `TRACEABILITY.md`, `VALIDATION_REPORT.md`; e `delivery/SCOPE_AGREEMENT.md`
-- Artefatos de suporte: `support/LEGACY_CONTEXT.md`, `DECISIONS.md` (raiz),
+- Quality artifacts (in `quality/`): `TEST_STRATEGY.md`,
+  `TRACEABILITY.md`, `VALIDATION_REPORT.md`; and `delivery/SCOPE_AGREEMENT.md`
+- Support artifacts: `support/LEGACY_CONTEXT.md`, `DECISIONS.md` (root),
   `support/KNOWN_ERRORS.md`, `support/MIGRATION.md`
 
-> **Fallback (transição IMP-011):** ao verificar existência de artefato,
-> tente primeiro o caminho com subpasta (ex: `specs/DATA_MODEL.md`); se
-> não existir, verifique o caminho legado na raiz (ex: `DATA_MODEL.md`).
-> Considere o artefato existente se estiver em qualquer um dos dois.
+> **Fallback (IMP-011 transition):** when checking artifact existence,
+> try the subfolder path first (e.g. `specs/DATA_MODEL.md`); if
+> it does not exist, check the legacy path at the root (e.g. `DATA_MODEL.md`).
+> Consider the artifact existing if it is in either location.
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Por padrão, nada — a saída é textual, exibida ao usuário.
-- Opcional (`--save`): `<module-root>/quality/NEXT_RECOMMENDATION.md` — grava
-  a recomendação para histórico e diff entre execuções (mesmo padrão do
-  `--save` do `gm-progress`; convenção da IMP-026). Sem `--save`, o
-  comportamento permanece idêntico ao original (nenhum arquivo escrito).
+- By default, nothing — the output is textual, shown to the user.
+- Optional (`--save`): `<module-root>/quality/NEXT_RECOMMENDATION.md` — records
+  the recommendation for history and diff between runs (same pattern as
+  the `--save` of `gm-progress`; IMP-026 convention). Without `--save`, the
+  behavior remains identical to the original (no file written).
 
-## Nunca edita
+## Never edits
 
-- Nenhum artefato de módulo — com ou sem `--save`, a skill é read-only
-  quanto aos artefatos; o único arquivo que escreve (com `--save`) é o
-  próprio relatório `quality/NEXT_RECOMMENDATION.md`.
+- No module artifact — with or without `--save`, the skill is read-only
+  regarding artifacts; the only file it writes (with `--save`) is the
+  `quality/NEXT_RECOMMENDATION.md` report itself.
 
 ## Tools
 
-- `glob` (descobrir módulos, listar artefatos existentes)
-- `read` (ler conteúdo de artefatos para detectar PENDs, RNs, CRs, staleness)
-- `grep` (contar RNs em REQUIREMENTS.md, detectar PEND-XXX)
-- `question` (se múltiplos módulos, perguntar qual inspecionar)
+- `glob` (discover modules, list existing artifacts)
+- `read` (read artifact content to detect PENDs, RNs, CRs, staleness)
+- `grep` (count RNs in REQUIREMENTS.md, detect PEND-XXX)
+- `question` (if multiple modules, ask which one to inspect)
 
-## Modo de erro
+## Error mode
 
-`warn` — se algo falhar na leitura (ex: artefato corrompido), reporta
-mas continua com os dados que conseguiu ler.
+`warn` — if something fails on read (e.g. a corrupted artifact), it reports
+it but continues with the data it managed to read.
 
-## Algoritmo de Roteamento
+## Routing Algorithm
 
-### Passo 1 — Descobrir módulo(s)
+### Step 1 — Discover module(s)
 
-Use `glob` para encontrar diretórios que contêm `PROJECT_CHARTER.md`.
-Um **módulo** é qualquer diretório com este arquivo na raiz.
+Use `glob` to find directories containing `PROJECT_CHARTER.md`.
+A **module** is any directory with this file at the root.
 
-- Se nenhum módulo encontrado → recomende `gm-charter` e pare.
-- Se exatamente 1 módulo → use-o.
-- Se múltiplos módulos → use `question` para perguntar qual inspecionar.
-  Se o usuário não especificar, analise todos e mostre recomendações
-  separadas por módulo.
+- If no module is found → recommend `gm-charter` and stop.
+- If exactly 1 module → use it.
+- If multiple modules → use `question` to ask which one to inspect.
+  If the user does not specify, analyze all and show recommendations
+  separated by module.
 
-### Passo 2 — Mapa de artefatos
+### Step 2 — Artifact map
 
-Para o módulo selecionado, verifique a existência de cada artefato
-(caminhos seguem IMP-011; em módulos pré-IMP-011, verifique também
-o fallback na raiz do módulo):
+For the selected module, check the existence of each artifact
+(paths follow IMP-011; in pre-IMP-011 modules, also check
+the fallback at the module root):
 
-**Fase 0 — Intake & Governança:**
-| Artefato | Arquivo | Skill que gera |
-|----------|---------|---------------|
+**Phase 0 — Intake & Governance:**
+| Artifact | File | Generating skill |
+|----------|------|------------------|
 | Project Charter | `PROJECT_CHARTER.md` | `gm-charter` |
 | Constitution | `CONSTITUTION.md` | `gm-init` |
 | Legacy Context | `support/LEGACY_CONTEXT.md` | `gm-reverse` |
 | Clarify checkpoints | `meetings/*.md` | `gm-clarify` |
 
-**Fase 1 — Requisitos & Escopo:**
-| Artefato | Arquivo | Skill que gera |
-|----------|---------|---------------|
+**Phase 1 — Requirements & Scope:**
+| Artifact | File | Generating skill |
+|----------|------|------------------|
 | Requirements | `REQUIREMENTS.md` | `gm-requirements` |
 | Change Requests | `support/CHANGE_REQUESTS.md` | `gm-change-request` |
 | Propagation Status | `quality/PROPAGATION_STATUS.md` | `gm-cr-propagation-guard` |
 | Scope Agreement | `delivery/SCOPE_AGREEMENT.md` | `gm-scope` |
 | Client Requirements | `delivery/CLIENT_REQUIREMENTS.md` | `gm-clientreq` |
 
-**Fase 2 — Tradução Técnica (6 artefatos):**
-| # | Artefato | Arquivo | Skill que gera |
-|---|----------|---------|---------------|
+**Phase 2 — Technical Translation (6 artifacts):**
+| # | Artifact | File | Generating skill |
+|---|----------|------|------------------|
 | T1 | Data Model | `specs/DATA_MODEL.md` | `gm-datamodel` |
 | T2 | API Contracts | `specs/API_CONTRACTS.md` | `gm-apicontracts` |
 | T3 | UI Spec | `specs/UI_SPEC.md` | `gm-uispec` |
 | T4 | Architecture | `specs/ARCHITECTURE.md` | `gm-arch` |
-| T5 | Glossary | `glossaries/DEV_GLOSSARY.md`, `glossaries/BUSINESS_GLOSSARY.md`, `glossaries/USER_GLOSSARY.md`, ou `glossaries/GLOSSARY.md` | `gm-glossary` |
+| T5 | Glossary | `glossaries/DEV_GLOSSARY.md`, `glossaries/BUSINESS_GLOSSARY.md`, `glossaries/USER_GLOSSARY.md`, or `glossaries/GLOSSARY.md` | `gm-glossary` |
 | T6 | Acceptance Criteria | `specs/ACCEPTANCE_CRITERIA.md` | `gm-criteria` |
 
-**Fase 3 — Qualidade & Entrega:**
-| Artefato | Arquivo | Skill que gera |
-|----------|---------|---------------|
+**Phase 3 — Quality & Delivery:**
+| Artifact | File | Generating skill |
+|----------|------|------------------|
 | Test Strategy | `quality/TEST_STRATEGY.md` | `gm-teststrategy` |
 | Traceability | `quality/TRACEABILITY.md` | `gm-traceability` |
 | Validation Report | `quality/VALIDATION_REPORT.md` | `gm-validate` |
-| Features (análise + delivery) | `analysis/RN-NNN — <título>/` + `delivery/<grupo>/RN-NNN — <título> — Feature.md` | `gm-taskspec` |
-| Figma Prompt | `specs/FIGMA_PROMPTS.md` ou via Q7 | `gm-figma-prompt` |
+| Features (analysis + delivery) | `analysis/RN-NNN — <title>/` + `delivery/<group>/RN-NNN — <title> — Feature.md` | `gm-taskspec` |
+| Figma Prompt | `specs/FIGMA_PROMPTS.md` or via Q7 | `gm-figma-prompt` |
 | How-to guides | `docs/howto/*.md` | `gm-howto` |
 
-**Documentos de Suporte:**
-| Artefato | Arquivo | Skill que gera |
-|----------|---------|---------------|
-| Decisions | `DECISIONS.md` | efeito colateral de várias skills |
+**Support Documents:**
+| Artifact | File | Generating skill |
+|----------|------|------------------|
+| Decisions | `DECISIONS.md` | side effect of several skills |
 | Known Errors | `support/KNOWN_ERRORS.md` | `gm-known-error` |
 | Migration | `support/MIGRATION.md` | `gm-migration` |
 
-### Passo 3 — Coletar indicadores
+### Step 3 — Collect indicators
 
-Para cada artefato que existe, colete:
+For each existing artifact, collect:
 
 1. **PROJECT_CHARTER.md**:
-   - `legado: true/false` — se true e sem LEGACY_CONTEXT.md → gap
-   - Status do projeto (active/draft)
+   - `legado: true/false` — if true and no LEGACY_CONTEXT.md → gap
+   - Project status (active/draft)
 
 2. **REQUIREMENTS.md**:
-   - Contagem de RNs (via `grep` para `RN-\d{3}`)
-   - Contagem de PENDs abertos (via `grep` para `**PEND-`, excluindo
-     `[resolvido]` ou `[bloqueado]`)
-   - Se PENDs abertos existem em `REQUIREMENTS.md §11`
+   - RN count (via `grep` for `RN-\d{3}`)
+   - Open PEND count (via `grep` for `**PEND-`, excluding
+     `[resolved]` or `[blocked]`)
+   - Whether open PENDs exist in `REQUIREMENTS.md §11`
 
 3. **CHANGE_REQUESTS.md**:
-   - CRs com status `approved` ou `implemented` (que podem gerar staleness)
-   - CRs com status `pending` (que precisam de aprovação)
+   - CRs with status `approved` or `implemented` (which can generate staleness)
+   - CRs with status `pending` (which need approval)
 
 4. **PROPAGATION_STATUS.md**:
-   - Entradas na seção ## Pendentes (arte e CR ativos c/ staleness)
-   - Copie os artefatos stale listados (ex: `DATA_MODEL`, `API_CONTRACTS`)
+   - Entries in the ## Pending section (active artifacts and CRs w/ staleness)
+   - Copy the stale artifacts listed (e.g. `DATA_MODEL`, `API_CONTRACTS`)
 
-5. **Checkpoints de clarify** (`meetings/*.md`):
-   - Itens com score < 70 ou marcados como PEND-XXX
-   - Itens com `[bloqueado]` após 3 tentativas
+5. **Clarify checkpoints** (`meetings/*.md`):
+   - Items with score < 70 or marked as PEND-XXX
+   - Items with `[blocked]` after 3 attempts
 
-6. **Artefatos de tradução (T1-T7)**:
-   - Para cada artefato, se existe ou não
-   - Se existe, se contém RNs referenciadas (via grep para `RN-\d{3}`)
+6. **Translation artifacts (T1-T7)**:
+   - For each artifact, whether it exists or not
+   - If it exists, whether it contains referenced RNs (via grep for `RN-\d{3}`)
 
-7. **Artefatos de qualidade**:
-   - `TEST_STRATEGY.md` — se existe
-   - `SCOPE_AGREEMENT.md` — se existe
-   - `TRACEABILITY.md`, `VALIDATION_REPORT.md` — se existem
+7. **Quality artifacts**:
+   - `TEST_STRATEGY.md` — whether it exists
+   - `SCOPE_AGREEMENT.md` — whether it exists
+   - `TRACEABILITY.md`, `VALIDATION_REPORT.md` — whether they exist
 
-### Passo 4 — Gerar recomendações
+### Step 4 — Generate recommendations
 
-Avalie as condições abaixo na ordem de prioridade. Cada condição
-verdadeira gera uma recomendação. Limite a 5 recomendações no máximo
-(se houver mais, mostre as 5 de maior prioridade).
+Evaluate the conditions below in priority order. Each true condition
+generates one recommendation. Limit to 5 recommendations at most
+(if there are more, show the 5 highest-priority ones).
 
-#### Prioridade 1 — Staleness ativo (PROPAGATION_STATUS.md)
+#### Priority 1 — Active staleness (PROPAGATION_STATUS.md)
 
-**Condição:** `PROPAGATION_STATUS.md` existe e tem entradas na seção
-"## Pendentes".
+**Condition:** `PROPAGATION_STATUS.md` exists and has entries in the
+"## Pending" section.
 
-**Recomendação:** Para cada entrada pendente, gere uma ação recomendando
-a skill de tradução que cobre o artefato stale.
+**Recommendation:** For each pending entry, generate an action recommending
+the translation skill that covers the stale artifact.
 
-**Formato:** `1. 🔴 Rodar workflow-{skill} — {RN} stale em {artefato} desde {data} (CR-XXX)`
+**Format:** `1. 🔴 Run workflow-{skill} — {RN} stale in {artifact} since {date} (CR-XXX)`
 
-**Exemplo:**
+**Example:**
 ```
-1. 🔴 Rodar `gm-datamodel` — RN-020 stale em DATA_MODEL.md desde 28/07/2026 (CR-002)
-2. 🔴 Rodar `gm-apicontracts` — RN-021 stale em API_CONTRACTS.md desde 28/07/2026 (CR-002)
-```
-
-Se múltiplas entradas stale referenciam o mesmo artefato (ex: duas RNs
-diferentes stale no mesmo DATA_MODEL.md), agrupe em uma única recomendação:
-"Rodar `gm-datamodel` — 2 RNs stale (RN-020, RN-021)".
-
-#### Prioridade 2 — Pendência de cliente (PEND-XXX aberto)
-
-**Condição:** `REQUIREMENTS.md` §11 tem PENDs abertos (sem `[resolvido]`
-nem `[bloqueado]`), ou checkpoints de clarify têm itens com score < 70.
-
-**Recomendação:** Sugerir `gm-clarify` para resolver as pendências,
-listando quantos PENDs estão em aberto.
-
-**Formato:** `2. 🟡 Rodar gm-clarify — {N} PEND(s) em aberto aguardando resposta do cliente`
-
-**Exemplo:**
-```
-2. 🟡 Rodar `gm-clarify` — 3 PENDs em aberto (PEND-001, PEND-004, PEND-005)
+1. 🔴 Run `gm-datamodel` — RN-020 stale in DATA_MODEL.md since 28/07/2026 (CR-002)
+2. 🔴 Run `gm-apicontracts` — RN-021 stale in API_CONTRACTS.md since 28/07/2026 (CR-002)
 ```
 
-#### Prioridade 3 — Bloqueio por tentativas esgotadas
+If multiple stale entries reference the same artifact (e.g. two different
+RNs stale in the same DATA_MODEL.md), group them into a single recommendation:
+"Run `gm-datamodel` — 2 RNs stale (RN-020, RN-021)".
 
-**Condição:** Existem PENDs com `[bloqueado]` após 3 tentativas de clarify.
+#### Priority 2 — Client pending item (open PEND-XXX)
 
-**Recomendação:** Sugerir prosseguir com `gm-requirements` mesmo com
-pendência, com nota de bloqueio.
+**Condition:** `REQUIREMENTS.md` §11 has open PENDs (without `[resolved]`
+or `[blocked]`), or clarify checkpoints have items with score < 70.
 
-**Formato:** `3. 🟡 Rodar gm-requirements — {N} PEND(s) bloqueado(s) após 3 tentativas, prosseguir com nota`
+**Recommendation:** Suggest `gm-clarify` to resolve the pending items,
+listing how many PENDs are open.
 
-#### Prioridade 4 — Artefatos de tradução ausentes
+**Format:** `2. 🟡 Run gm-clarify — {N} PEND(s) open awaiting client response`
 
-**Condição:** `REQUIREMENTS.md` existe e contém RNs, mas um ou mais
-artefatos T1-T7 estão ausentes.
-
-Para cada artefato ausente, verifique:
-- Se o artefato tem pré-requisitos satisfeitos (ex: `gm-glossary`
-  pode rodar a qualquer momento).
-- Se o artefato não se aplica ao projeto → não recomende. Para detectar
-  aplicabilidade, use convenções (ex: projeto declarado como "API-only"
-  pode pular `gm-uispec` — por default, todos são aplicáveis).
-
-**Ordem sugerida dentro desta prioridade:** T1 → T2 → T3 → T4 → T5 → T6
-(seguindo a ordem natural da DAG: modelo primeiro, depois contratos,
-depois UI, etc.).
-
-**Formato:** `4. 🟢 Rodar workflow-{skill} — {artefato} ausente, {N} RNs em REQUIREMENTS.md`
-
-**Exemplo:**
+**Example:**
 ```
-4. 🟢 Rodar `gm-apicontracts` — API_CONTRACTS.md ausente, 50 RNs em REQUIREMENTS.md
-5. 🟢 Rodar `gm-uispec` — UI_SPEC.md ausente, REQUIREMENTS.md já tem RNs de UI
+2. 🟡 Run `gm-clarify` — 3 PENDs open (PEND-001, PEND-004, PEND-005)
 ```
 
-#### Prioridade 5 — Features (analysis/ + delivery/) ausentes
+#### Priority 3 — Blockage after exhausted attempts
 
-**Condição:** `REQUIREMENTS.md` existe com RNs confirmadas e não há
-nenhuma feature no módulo: nenhuma pasta `RN-NNN — *` em `analysis/` e
-nenhum `RN-NNN — <título> — Feature.md` em `delivery/` (glob recursivo;
-fallbacks legados — pasta IMP-040 com 2 arquivos, flat pré-IMP-040,
-`RN-*.md` IMP-034, `TASKS*.md` — contam como cobertura existente).
+**Condition:** There are PENDs with `[blocked]` after 3 clarify attempts.
 
-**Recomendação:** Sugerir `gm-taskspec` — gerar a análise
-(`analysis/RN-NNN — <título>/`) + o arquivo de feature
-(`delivery/<grupo>/RN-NNN — <título> — Feature.md` — IMP-092/093) por
-RN-âncora. Specs de tradução ausentes não bloqueiam (a skill marca as
-tasks afetadas como "sujeitas a revisão").
+**Recommendation:** Suggest proceeding with `gm-requirements` despite the
+pending item, with a blockage note.
 
-**Formato:** `5. 🟢 Rodar gm-taskspec — {N} RNs em REQUIREMENTS.md sem feature em analysis/ + delivery/`
+**Format:** `3. 🟡 Run gm-requirements — {N} PEND(s) blocked after 3 attempts, proceed with note`
 
-#### Prioridade 6 — Artefatos de qualidade
+#### Priority 4 — Missing translation artifacts
 
-**Condição:** Pelo menos T1 (DATA_MODEL), T2 (API_CONTRACTS), T3 (UI_SPEC)
-e T7 (ACCEPTANCE_CRITERIA) existem (pré-requisitos de Q1).
+**Condition:** `REQUIREMENTS.md` exists and contains RNs, but one or more
+T1-T7 artifacts are missing.
 
-**Recomendação:** Sugerir `gm-teststrategy` se `TEST_STRATEGY.md`
-estiver ausente.
+For each missing artifact, check:
+- Whether the artifact's prerequisites are satisfied (e.g. `gm-glossary`
+  can run at any time).
+- If the artifact does not apply to the project → do not recommend. To detect
+  applicability, use conventions (e.g. a project declared "API-only"
+  may skip `gm-uispec` — by default, all are applicable).
 
-**Formato:** `6. 🟢 Rodar gm-teststrategy — pré-requisitos T1/T2/T3/T7 presentes, TEST_STRATEGY.md ausente`
+**Suggested order within this priority:** T1 → T2 → T3 → T4 → T5 → T6
+(following the natural DAG order: model first, then contracts,
+then UI, etc.).
 
-#### Prioridade 7 — Documentos de suporte
+**Format:** `4. 🟢 Run workflow-{skill} — {artifact} missing, {N} RNs in REQUIREMENTS.md`
 
-**Condição:** 
-- `LEGACY_CONTEXT.md` indica migração e `MIGRATION.md` ausente → sugerir
+**Example:**
+```
+4. 🟢 Run `gm-apicontracts` — API_CONTRACTS.md missing, 50 RNs in REQUIREMENTS.md
+5. 🟢 Run `gm-uispec` — UI_SPEC.md missing, REQUIREMENTS.md already has UI RNs
+```
+
+#### Priority 5 — Features (analysis/ + delivery/) missing
+
+**Condition:** `REQUIREMENTS.md` exists with confirmed RNs and there is no
+feature in the module: no `RN-NNN — *` folder in `analysis/` and
+no `RN-NNN — <title> — Feature.md` in `delivery/` (recursive glob;
+legacy fallbacks — IMP-040 folder with 2 files, pre-IMP-040 flat,
+`RN-*.md` IMP-034, `TASKS*.md` — count as existing coverage).
+
+**Recommendation:** Suggest `gm-taskspec` — generate the analysis
+(`analysis/RN-NNN — <title>/`) + the feature file
+(`delivery/<group>/RN-NNN — <title> — Feature.md` — IMP-092/093) per
+anchor RN. Missing translation specs do not block (the skill marks the
+affected tasks as "subject to review").
+
+**Format:** `5. 🟢 Run gm-taskspec — {N} RNs in REQUIREMENTS.md without a feature in analysis/ + delivery/`
+
+#### Priority 6 — Quality artifacts
+
+**Condition:** At least T1 (DATA_MODEL), T2 (API_CONTRACTS), T3 (UI_SPEC)
+and T7 (ACCEPTANCE_CRITERIA) exist (Q1 prerequisites).
+
+**Recommendation:** Suggest `gm-teststrategy` if `TEST_STRATEGY.md`
+is missing.
+
+**Format:** `6. 🟢 Run gm-teststrategy — T1/T2/T3/T7 prerequisites present, TEST_STRATEGY.md missing`
+
+#### Priority 7 — Support documents
+
+**Condition:**
+- `LEGACY_CONTEXT.md` indicates migration and `MIGRATION.md` is missing → suggest
   `gm-migration`
-- `SCOPE_AGREEMENT.md` ausente e requisitos maduros → sugerir
+- `SCOPE_AGREEMENT.md` is missing and requirements are mature → suggest
   `gm-scope`
-- `CLIENT_REQUIREMENTS.md` ausente e `REQUIREMENTS.md` existe → sugerir
+- `CLIENT_REQUIREMENTS.md` is missing and `REQUIREMENTS.md` exists → suggest
   `gm-clientreq`
 
-**Formato:** `7. 🔵 Rodar gm-migration — LEGACY_CONTEXT.md indica migração, MIGRATION.md ausente`
+**Format:** `7. 🔵 Run gm-migration — LEGACY_CONTEXT.md indicates migration, MIGRATION.md missing`
 
-#### Prioridade 8 — Validação e Governança
+#### Priority 8 — Validation and Governance
 
-**Condição:** 
-- `TRACEABILITY.md` ausente e múltiplos artefatos de tradução existem →
-  sugerir `gm-traceability`
-- `VALIDATION_REPORT.md` nunca gerado e vários artefatos prontos →
-  sugerir `gm-validate`
+**Condition:**
+- `TRACEABILITY.md` is missing and multiple translation artifacts exist →
+  suggest `gm-traceability`
+- `VALIDATION_REPORT.md` never generated and several artifacts ready →
+  suggest `gm-validate`
 
-**Formato:** `8. ⚪ Rodar gm-traceability — 4 artefatos de tradução gerados, matriz de rastreabilidade ausente`
+**Format:** `8. ⚪ Run gm-traceability — 4 translation artifacts generated, traceability matrix missing`
 
-### Passo 5 — Montar saída
+### Step 5 — Assemble output
 
-Combine as recomendações em ordem de prioridade (1 = mais alta).
-Limite a **5 itens**. Se houver mais que 5, mostre os 5 primeiros
-e uma nota: `"+ {N} recomendações adicionais. Execute gm-next novamente após resolver as acima."`
+Combine the recommendations in priority order (1 = highest).
+Limit to **5 items**. If there are more than 5, show the first 5
+plus a note: `"+ {N} additional recommendations. Run gm-next again after resolving the above."`
 
-Se **nenhuma recomendação** for gerada (todos os artefatos existem,
-sem staleness, sem PENDs abertos):
+If **no recommendation** is generated (all artifacts exist,
+no staleness, no open PENDs):
 
 ```
-Nada pendente para o módulo <nome>.
+Nothing pending for module <name>.
 
 ✓ PROJECT_CHARTER.md — ok
 ✓ CONSTITUTION.md — ok
-✓ REQUIREMENTS.md — {N} RNs, sem PENDs abertos
-✓ PROPAGATION_STATUS.md — sem entradas pendentes
-✓ Todos os artefatos de tradução (T1-T7) gerados
+✓ REQUIREMENTS.md — {N} RNs, no open PENDs
+✓ PROPAGATION_STATUS.md — no pending entries
+✓ All translation artifacts (T1-T7) generated
 ✓ TEST_STRATEGY.md — ok
 ```
 
-## Formato de commit
+## Commit format
 
-Não se aplica — skill read-only, nunca escreve arquivos nem gera commit.
+Not applicable — read-only skill, never writes files or generates a commit.
 
-## Casos de Borda
+## Edge Cases
 
-### Projeto recém-criado (só PROJECT_CHARTER.md)
+### Newly created project (only PROJECT_CHARTER.md)
 
-Recomendação única: `gm-init` (para gerar CONSTITUTION.md e estrutura),
-depois `gm-clarify` + `gm-requirements` na sequência.
-
-```
-1. 🟢 Rodar `gm-init` — CONSTITUTION.md ausente, módulo sem estrutura DAG
-2. 🟢 Rodar `gm-clarify` — próxima etapa após CONSTITUTION.md pronta
-```
-
-### Todos os artefatos completos
-
-Não invente recomendação artificial. Mostre o sumário de "tudo ok" e
-encerre. Se houver CRs recém-implementados, sugira rodar
-`gm-cr-propagation-guard` para verificar se algo ficou stale. Antes de
-declarar "tudo ok", confirme que as RNs confirmadas têm feature
-correspondente (`analysis/` + `delivery/`) — caso contrário, a Prioridade 5
-se aplica.
-
-### Artefato de tradução não aplicável
-
-Se um artefato não se aplica ao módulo (ex: `gm-uispec` para
-projeto API-only, `gm-glossary` para módulo já glossariado), não
-sugira. Para detectar:
-
-1. Se o diretório do projeto é backend-only por declaração
-   (`PROJECT_CHARTER.md` pode conter anotação tipo `ui: false` no
-    front matter — se não houver, assuma que UI é aplicável).
-2. Se o artefato já existe e contém RNs → já foi feito, não sugira de novo.
-3. Se `meetings/` contém checkpoint que explicitamente diz "sem UI" →
-   não sugira.
-4. Para GLOSSARY: se pelo menos um dos arquivos
-   (`DEV_GLOSSARY.md`, `BUSINESS_GLOSSARY.md`, `USER_GLOSSARY.md` ou
-   `GLOSSARY.md`) existe, considere T5 como concluído.
-
-### Múltiplas pendências de tipos diferentes
-
-Se há stale entries E PENDs abertos E artefatos ausentes, liste todos
-respeitando a ordem de prioridade. Ex:
+Single recommendation: `gm-init` (to generate CONSTITUTION.md and structure),
+then `gm-clarify` + `gm-requirements` in sequence.
 
 ```
-1. 🔴 Rodar `gm-datamodel` — RN-020 stale em DATA_MODEL.md (CR-002)
-2. 🟡 Rodar `gm-clarify` — 3 PENDs abertos (PEND-001, PEND-004)
-3. 🟢 Rodar `gm-apicontracts` — API_CONTRACTS.md ausente, 50 RNs
-4. 🟢 Rodar `gm-uispec` — UI_SPEC.md ausente
-5. 🔵 Rodar `gm-scope` — SCOPE_AGREEMENT.md ausente
+1. 🟢 Run `gm-init` — CONSTITUTION.md missing, module without DAG structure
+2. 🟢 Run `gm-clarify` — next step after CONSTITUTION.md is ready
 ```
 
-### REQUIREMENTS.md sem RNs ainda
+### All artifacts complete
 
-Se REQUIREMENTS.md existe mas não contém RNs (só escopo, atores),
-não sugira artefatos de tradução — a fonte ainda não está madura.
-Sugira `gm-requirements` para popular RNs primeiro.
+Do not invent an artificial recommendation. Show the "all ok" summary and
+stop. If there are recently implemented CRs, suggest running
+`gm-cr-propagation-guard` to check whether anything became stale. Before
+declaring "all ok", confirm that the confirmed RNs have a corresponding
+feature (`analysis/` + `delivery/`) — otherwise Priority 5
+applies.
 
-### Módulo com legado mas LEGACY_CONTEXT.md já gerado
+### Non-applicable translation artifact
 
-Se `legado: true` e `LEGACY_CONTEXT.md` existe, não sugira novamente.
-Avance para as recomendações de Fase 1 ou 2 conforme o estado.
+If an artifact does not apply to the module (e.g. `gm-uispec` for an
+API-only project, `gm-glossary` for an already-glossed module), do not
+suggest it. To detect:
 
-### CHANGE_REQUESTS.md com CRs pending mas não approved
+1. If the project directory is backend-only by declaration
+   (`PROJECT_CHARTER.md` may contain an annotation like `ui: false` in
+   the front matter — if absent, assume UI is applicable).
+2. If the artifact already exists and contains RNs → already done, do not suggest it again.
+3. If `meetings/` contains a checkpoint that explicitly says "no UI" →
+   do not suggest.
+4. For GLOSSARY: if at least one of the files
+   (`DEV_GLOSSARY.md`, `BUSINESS_GLOSSARY.md`, `USER_GLOSSARY.md` or
+   `GLOSSARY.md`) exists, consider T5 complete.
 
-CRs em `pending` não acionam staleness. Se não houver outros
-indicadores, apenas registre que existem CRs pendentes de aprovação.
+### Multiple pending items of different types
+
+If there are stale entries AND open PENDs AND missing artifacts, list all
+of them respecting the priority order. E.g.:
+
+```
+1. 🔴 Run `gm-datamodel` — RN-020 stale in DATA_MODEL.md (CR-002)
+2. 🟡 Run `gm-clarify` — 3 open PENDs (PEND-001, PEND-004)
+3. 🟢 Run `gm-apicontracts` — API_CONTRACTS.md missing, 50 RNs
+4. 🟢 Run `gm-uispec` — UI_SPEC.md missing
+5. 🔵 Run `gm-scope` — SCOPE_AGREEMENT.md missing
+```
+
+### REQUIREMENTS.md without RNs yet
+
+If REQUIREMENTS.md exists but contains no RNs (only scope, actors),
+do not suggest translation artifacts — the source is not mature yet.
+Suggest `gm-requirements` to populate RNs first.
+
+### Module with legacy but LEGACY_CONTEXT.md already generated
+
+If `legado: true` and `LEGACY_CONTEXT.md` exists, do not suggest it again.
+Move on to the Phase 1 or 2 recommendations according to the state.
+
+### CHANGE_REQUESTS.md with pending but not approved CRs
+
+CRs in `pending` do not trigger staleness. If there are no other
+indicators, just record that there are CRs awaiting approval.
 
 ## Workflow
 
-1. Descubra módulo(s) com PROJECT_CHARTER.md (Passo 1).
-2. Se múltiplos, pergunte ao usuário qual inspecionar.
-3. Para o módulo selecionado, faça o mapeamento de artefatos (Passo 2).
-4. Colete indicadores lendo cada artefato existente (Passo 3).
-5. Gere recomendações avaliando condições na ordem de prioridade (Passo 4).
-6. Monte a saída com no máximo 5 itens (Passo 5).
-7. Exiba o resultado ao usuário.
-8. Se `--save` foi solicitado, grave a recomendação em
-   `<module-root>/quality/NEXT_RECOMMENDATION.md` (template abaixo),
-   criando o diretório `quality/` se necessário.
+1. Discover module(s) with PROJECT_CHARTER.md (Step 1).
+2. If multiple, ask the user which one to inspect.
+3. For the selected module, build the artifact map (Step 2).
+4. Collect indicators by reading each existing artifact (Step 3).
+5. Generate recommendations by evaluating the conditions in priority order (Step 4).
+6. Assemble the output with at most 5 items (Step 5).
+7. Show the result to the user.
+8. If `--save` was requested, record the recommendation in
+   `<module-root>/quality/NEXT_RECOMMENDATION.md` (template below),
+   creating the `quality/` directory if needed.
 
-## Formato de saída
+## Output format
 
 ```text
-═══ gm-next — <nome-do-modulo> ═══
+═══ gm-next — <module-name> ═══
 
-1. 🔴 Rodar `gm-datamodel` — RN-020 stale em DATA_MODEL.md (CR-002)
-   Desde 28/07/2026. Regerar DATA_MODEL.md refletindo a mudança da RN-020.
+1. 🔴 Run `gm-datamodel` — RN-020 stale in DATA_MODEL.md (CR-002)
+   Since 28/07/2026. Regenerate DATA_MODEL.md reflecting the RN-020 change.
 
-2. 🟡 Rodar `gm-clarify` — 2 PENDs em aberto (PEND-001, PEND-005)
-   Aguardando resposta do cliente sobre: contradição de nomenclatura.
+2. 🟡 Run `gm-clarify` — 2 open PENDs (PEND-001, PEND-005)
+   Awaiting client response on: naming contradiction.
 
-3. 🟢 Rodar `gm-apicontracts` — API_CONTRACTS.md ausente
-   REQUIREMENTS.md tem 50 RNs, nenhuma referenciada em contratos de API ainda.
+3. 🟢 Run `gm-apicontracts` — API_CONTRACTS.md missing
+   REQUIREMENTS.md has 50 RNs, none referenced in API contracts yet.
 
-4. 🟢 Rodar `gm-uispec` — UI_SPEC.md ausente
-   REQUIREMENTS.md tem seções de UI (telas, fluxos) não especificadas.
+4. 🟢 Run `gm-uispec` — UI_SPEC.md missing
+   REQUIREMENTS.md has UI sections (screens, flows) not yet specified.
 
-5. 🔵 Rodar `gm-teststrategy` — pré-requisitos T1/T2/T3/T7 completos
-   DATA_MODEL, API_CONTRACTS, UI_SPEC e ACCEPTANCE_CRITERIA existem.
+5. 🔵 Run `gm-teststrategy` — T1/T2/T3/T7 prerequisites complete
+   DATA_MODEL, API_CONTRACTS, UI_SPEC and ACCEPTANCE_CRITERIA exist.
 
-Dica: execute cada skill na ordem acima. Após resolver os itens 🔴,
-rode gm-next novamente para ver as próximas recomendações.
+Tip: run each skill in the order above. After resolving the 🔴 items,
+run gm-next again to see the next recommendations.
 ```
 
-**Legenda dos ícones:**
-| Ícone | Significado |
-|-------|-------------|
-| 🔴 | Staleness — drift ativo entre requisito e artefato |
-| 🟡 | Pendência de cliente — aguardando resposta externa |
-| 🟢 | Próximo passo natural da DAG |
-| 🔵 | Documento de suporte ou governança |
-| ⚪ | Validação / qualidade |
+**Icon legend:**
+| Icon | Meaning |
+|------|---------|
+| 🔴 | Staleness — active drift between requirement and artifact |
+| 🟡 | Client pending item — awaiting external response |
+| 🟢 | Natural next step of the DAG |
+| 🔵 | Support or governance document |
+| ⚪ | Validation / quality |
 
-## Template — NEXT_RECOMMENDATION.md (para --save)
+## Template — NEXT_RECOMMENDATION.md (for --save)
 
 ```yaml
 ---
-project: <NOME>
+project: <NAME>
 module: next-recommendation
-audience: [tecnica]
+audience: [technical]
 status: draft
 generated_at: "YYYY-MM-DDTHH:mm:ssZ"
 ---
 ```
 
 ```markdown
-# workflow Next Recommendation — <nome-do-modulo>
+# workflow Next Recommendation — <module-name>
 
-> **Gerado em:** DD/MM/AAAA HH:MM
+> **Generated at:** DD/MM/YYYY HH:MM
 
-## Recomendação
+## Recommendation
 
-| # | Prioridade | Skill | Motivo |
-|---|-----------|-------|--------|
-| 1 | 🟢 | gm-datamodel | DATA_MODEL.md ausente, 3 RNs em REQUIREMENTS.md |
+| # | Priority | Skill | Reason |
+|---|----------|-------|--------|
+| 1 | 🟢 | gm-datamodel | DATA_MODEL.md missing, 3 RNs in REQUIREMENTS.md |
 
-## Estado analisado
+## Analyzed State
 
-- <indicadores-chave: RNs, PENDs abertos, staleness, artefatos ausentes>
+- <key-indicators: RNs, open PENDs, staleness, missing artifacts>
 ```
 
-## Exemplos de consulta
+## Query examples
 
-### Módulo único
+### Single module
 
 ```text
-Encontrei 1 módulo: vacinacao/
+Found 1 module: vaccination/
 ```
 
-### Múltiplos módulos (pergunta ao usuário)
+### Multiple modules (asks the user)
 
 ```
-Encontrei 3 módulos com PROJECT_CHARTER.md:
-1. vacinacao/ (active — 50 RNs, 4 CRs, 1 stale)
-2. bloqueios/ (draft — escopo definido, sem RNs ainda)
-3. gta/ (draft — apenas PROJECT_CHARTER.md)
+Found 3 modules with PROJECT_CHARTER.md:
+1. vaccination/ (active — 50 RNs, 4 CRs, 1 stale)
+2. blockers/ (draft — scope defined, no RNs yet)
+3. gta/ (draft — only PROJECT_CHARTER.md)
 
-Qual módulo devo inspecionar?
+Which module should I inspect?
 ```
 
-## Complemento determinístico — MCP `gm_next`
+## Deterministic complement — MCP `gm_next`
 
-Esta skill é o **contrato de uso** da tool MCP determinística `gm_next`
-(servida pelo `golmet mcp`): a tool cobre a leitura determinística do
-estado e a recomendação pontuada; esta skill orienta o agente no
-raciocínio sobre o estado e complementa nos casos que exigem julgamento
-(drift ambíguo, artefatos fora da DAG, pendência de decisão do cliente).
-Prefira a tool para a resposta rápida e determinística.
+This skill is the **usage contract** of the deterministic MCP tool `gm_next`
+(served by `golmet mcp`): the tool covers the deterministic reading of the
+state and the scored recommendation; this skill guides the agent in
+reasoning about the state and complements the cases that require judgment
+(ambiguous drift, artifacts outside the DAG, pending client decisions).
+Prefer the tool for the fast, deterministic answer.

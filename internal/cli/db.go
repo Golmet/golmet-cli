@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/Golmet/golmet-cli/internal/core/db"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 	"github.com/spf13/cobra"
 )
 
@@ -14,7 +15,7 @@ import (
 func newDBCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "db",
-		Short: "Serviços de banco de dados (camada do gm-dba)",
+		Short: i18n.T("cli.db.short"),
 	}
 	cmd.AddCommand(newDBDriftCmd())
 	return cmd
@@ -29,21 +30,16 @@ func newDBDriftCmd() *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "drift [workspace]",
-		Short: "Compara DATA_MODEL ↔ migrations/snapshot e reporta divergências",
-		Long: `Compara o DATA_MODEL.md documentado com o schema efetivo das migrations
-(ModelSnapshot EF para dotnet) e reporta as divergências em três direções:
-documentado sem schema · schema sem documentação · naming entidade↔tabela.
-
-A interpretação e a correção são papel do gm-dba (regra 9: drift é
-reportado, nunca auto-corrigido). Schema vivo: conecte via MCP postgres/sqlite.`,
-		Args: cobra.MaximumNArgs(1),
+		Short: i18n.T("cli.db.drift_short"),
+		Long:  i18n.T("cli.db.drift_long"),
+		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ws := "."
 			if len(args) > 0 {
 				ws = args[0]
 			}
 			if dialect != "dotnet" {
-				fmt.Fprintf(cmd.ErrOrStderr(), "golmet: dialect %q ainda não suportado — disponível: dotnet\n", dialect)
+				fmt.Fprintf(cmd.ErrOrStderr(), i18n.T("cli.db.err_dialect")+"\n", dialect)
 				return exitError(2)
 			}
 			rep, err := db.Drift(ws, repo)
@@ -61,18 +57,18 @@ reportado, nunca auto-corrigido). Schema vivo: conecte via MCP postgres/sqlite.`
 			if write {
 				path := filepath.Join(ws, "specs", "DB_DRIFT.md")
 				if err := os.WriteFile(path, []byte(rep.RenderMarkdown()), 0o644); err != nil {
-					fmt.Fprintln(cmd.ErrOrStderr(), "golmet: erro escrevendo DB_DRIFT.md: "+err.Error())
+					fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.db.err_write")+err.Error())
 					return exitError(2)
 				}
-				fmt.Fprintf(out, "\nDB_DRIFT.md escrito em %s\n", path)
+				fmt.Fprintf(out, i18n.T("cli.db.written"), path)
 			}
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&repo, "repo", "", "caminho do repo com as migrations (obrigatório)")
-	cmd.Flags().StringVar(&dialect, "dialect", "dotnet", "dialect das migrations: dotnet")
-	cmd.Flags().BoolVar(&asJSON, "json", false, "saída estruturada")
-	cmd.Flags().BoolVar(&write, "write", false, "escreve o relatório em specs/DB_DRIFT.md do workspace")
+	cmd.Flags().StringVar(&repo, "repo", "", i18n.T("cli.db.flag_repo"))
+	cmd.Flags().StringVar(&dialect, "dialect", "dotnet", i18n.T("cli.db.flag_dialect"))
+	cmd.Flags().BoolVar(&asJSON, "json", false, i18n.T("cli.db.flag_json"))
+	cmd.Flags().BoolVar(&write, "write", false, i18n.T("cli.db.flag_write"))
 	if err := cmd.MarkFlagRequired("repo"); err != nil {
 		panic(err)
 	}

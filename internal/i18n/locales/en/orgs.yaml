@@ -1,0 +1,4 @@
+# orgs domain catalog - populated by the orgs i18n batch (G2e2)
+orgs.catalog_unreadable: "unreadable catalog (%s)"
+orgs.name_conflict: "an Organization with this name is already registered at %s — use another name or remove the catalog entry (%s)"
+orgs.invalid_path: "invalid organization path"

@@ -1,4 +1,4 @@
-// Checklist do CONTAINER de organização (FORMAT §2): hierarquia
+// Checklist do CONTAINER de organização (METHODOLOGY §2): hierarquia
 // products ↔ disco, base canônica e artefatos org-level soltos. Substitui
 // os checks de workspace-produto na raiz de um container (índice, scan de
 // entidades, zona .golmet e capacidades vendored não se aplicam — o
@@ -8,19 +8,22 @@ package doctor
 
 import (
 	"context"
-	"fmt"
 	"os"
 	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core/container"
 	"github.com/Golmet/golmet-cli/internal/core/jev"
 	"github.com/Golmet/golmet-cli/internal/core/rules"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // addMachineChecks — checks 6-9: ambiente de MÁQUINA (kit.jev, kit.graph,
 // git, engine-config) — comum a workspace-produto e container (o container
-// chama com skills nil: não há skills vendored na raiz dele).
-func (r *Report) addMachineChecks(opt Options, gitOK bool, skills []rules.SkillInfo) {
+// chama com skills nil: não há skills vendored na raiz dele). workspaceRoot
+// é o workspace sendo diagnosticado (alimenta o soft-check D3 do
+// i18n.locale declarado); vazio = contexto engine-config (não há workspace
+// — o soft-check é pulado, os demais checks de máquina rodam).
+func (r *Report) addMachineChecks(opt Options, gitOK bool, skills []rules.SkillInfo, workspaceRoot string) {
 	// kit.jev — TYPESAFE_API_KEY: key presente → smoke POR DEFAULT (1
 	// POST pequeno — o aprendizado REAL da sessão: "key presente" enganou
 	// o operador por semanas com o endpoint errado; o doctor checa se o Jev
@@ -36,19 +39,19 @@ func (r *Report) addMachineChecks(opt Options, gitOK bool, skills []rules.SkillI
 	key := os.Getenv("TYPESAFE_API_KEY")
 	switch {
 	case key == "" && jevRequired:
-		r.add("kit.jev", Warn, "TYPESAFE_API_KEY ausente — skill requer kit.jev", "configure o runtime Typesafe/Jev (DR-015)")
+		r.add("kit.jev", Warn, i18n.T("doctor.kit_jev.missing_required"), i18n.T("doctor.kit_jev.missing_fix"))
 	case key == "":
-		r.add("kit.jev", OK, "offline (não requerido por nenhuma skill)", "")
+		r.add("kit.jev", OK, i18n.T("doctor.kit_jev.offline"), "")
 	case opt.NoNetwork:
-		r.add("kit.jev", OK, "TYPESAFE_API_KEY presente (smoke não executado — --no-network)", "verifique a key em console.typesafe.ai/keys")
+		r.add("kit.jev", OK, i18n.T("doctor.kit_jev.no_network"), i18n.T("doctor.kit_jev.check_key_fix"))
 	default:
 		switch s, smoke := jev.SmokeHealth(context.Background()); s {
 		case jev.SmokeOK:
-			r.add("kit.jev", OK, smoke+" — key presente e runtime operacional", "")
+			r.add("kit.jev", OK, i18n.T("doctor.kit_jev.smoke_ok", smoke), "")
 		case jev.SmokeRejected:
-			r.add("kit.jev", Warn, "key presente mas REJEITADA pelo runtime — "+smoke, "verifique a key em console.typesafe.ai/keys e o endpoint")
+			r.add("kit.jev", Warn, i18n.T("doctor.kit_jev.smoke_rejected", smoke), i18n.T("doctor.kit_jev.rejected_fix"))
 		default:
-			r.add("kit.jev", Warn, "key presente mas o runtime não respondeu — verifique o endpoint ("+smoke+")", "verifique a key em console.typesafe.ai/keys")
+			r.add("kit.jev", Warn, i18n.T("doctor.kit_jev.smoke_unavailable", smoke), i18n.T("doctor.kit_jev.check_key_fix"))
 		}
 	}
 
@@ -62,19 +65,26 @@ func (r *Report) addMachineChecks(opt Options, gitOK bool, skills []rules.SkillI
 	graphInstalled := detectCodeGraph()
 	switch {
 	case !graphInstalled && graphRequired:
-		r.add("kit.graph", Warn, "binário DeusData ausente em ~/.golmet/tools/codegraph/ — skill requer kit.graph", "instale o grafo de código do kit (DR-016)")
+		r.add("kit.graph", Warn, i18n.T("doctor.kit_graph.missing_required"), i18n.T("doctor.kit_graph.missing_fix"))
 	case !graphInstalled:
-		r.add("kit.graph", OK, "não instalado (não requerido por nenhuma skill)", "")
+		r.add("kit.graph", OK, i18n.T("doctor.kit_graph.not_installed"), "")
 	default:
-		r.add("kit.graph", OK, "binário detectado em ~/.golmet/tools/codegraph/", "")
+		r.add("kit.graph", OK, i18n.T("doctor.kit_graph.ok"), "")
 	}
 
 	// git disponível
 	if gitOK {
-		r.add("git", OK, "git disponível", "")
+		r.add("git", OK, i18n.T("doctor.git.ok"), "")
 	} else {
-		r.add("git", Warn, "git indisponível — H7/S2 degradam", "instale o git no PATH")
+		r.add("git", Warn, i18n.T("doctor.git.missing"), i18n.T("doctor.git.missing_fix"))
 	}
+
+	// seção i18n — dirs de locales descobertos (env + packs/*/i18n/cli do
+	// engine): cobertura/staleness/keys/manifest por locale via o engine
+	// `golmet i18n status` (mesmo binário). SOFT (§11): OK/Warn, nunca Fail —
+	// o gate duro mora no `golmet i18n lint`. Sem dir descoberto, o check
+	// não roda (máquina sem locales extras não ganha ruído).
+	r.addI18nCheck(workspaceRoot, opt.EngineConfigRoot)
 
 	// estado do engine-config — cache reconstrutível vs dado do usuário
 	// (customização em gerido, sem proveniência, layer local removida).
@@ -92,25 +102,25 @@ func (r *Report) runContainerChecks(root string, products []string) {
 	// presente ou ausente, é ok (criada on demand pelo kit)
 	if st.HasWorkZone {
 		r.add("container-workzone", OK,
-			"zona de trabalho .golmet/ reconhecida (meetings/, migrations/ — gitignored na org)", "")
+			i18n.T("doctor.container.workzone_ok"), "")
 	} else {
 		r.add("container-workzone", OK,
-			"zona de trabalho .golmet/ ainda não criada — criada on demand (checkpoints → .golmet/meetings/, históricos → .golmet/migrations/)", "")
+			i18n.T("doctor.container.workzone_missing"), "")
 	}
 
 	// products declarados vs disco — declarado ausente = fail (stale)
 	switch {
 	case len(st.MissingProducts) > 0:
 		r.add("container-products", Fail,
-			"produto(s) declarado(s) no products: ausente(s) no disco — "+strings.Join(st.MissingProducts, ", "),
-			"remova do products: do golmet.yaml (o produto não existe mais) ou restaure o diretório")
+			i18n.T("doctor.container.products_missing", strings.Join(st.MissingProducts, ", ")),
+			i18n.T("doctor.container.products_missing_fix"))
 	case len(products) == 0:
 		r.add("container-products", OK,
-			"nenhum produto declarado ainda no products:",
-			"crie o primeiro com 'golmet init <produto> --into <container>'")
+			i18n.T("doctor.container.no_products"),
+			i18n.T("doctor.container.no_products_fix"))
 	default:
 		r.add("container-products", OK,
-			fmt.Sprintf("%d produto(s) declarado(s) e presentes no disco", len(st.DeclaredPresent)), "")
+			i18n.TPlural("doctor.container.products_ok", len(st.DeclaredPresent)), "")
 	}
 
 	// dirs legados na raiz (docs/, meetings/, migrations/ — não-canônicos
@@ -121,33 +131,33 @@ func (r *Report) runContainerChecks(root string, products []string) {
 		switch d {
 		case "docs":
 			r.add("container-estrutura", Warn,
-				"docs/ não é estrutura canônica do container",
-				"docs de produto vão no produto; docs do kit vão no repo do kit; históricos em .golmet/migrations/")
+				i18n.T("doctor.container.docs_legacy"),
+				i18n.T("doctor.container.docs_legacy_fix"))
 		case "meetings", "migrations":
 			r.add("container-workzone", Warn,
-				d+"/ na raiz do container — migrou para a zona de trabalho do kit (M19)",
-				"mova para .golmet/"+d+"/ (a zona é gitignored — trabalho do kit, não conteúdo da org)")
+				i18n.T("doctor.container.legacy_dir", d),
+				i18n.T("doctor.container.legacy_dir_fix", d))
 		default:
 			otherDirs = append(otherDirs, d)
 		}
 	}
 	if len(otherDirs) > 0 {
 		r.add("container-products", Warn,
-			"dir(s) de produto na raiz fora do products: declarado — "+strings.Join(otherDirs, ", "),
-			"declare no golmet.yaml do container ('golmet init <produto> --into <container>') ou mova para .golmet/ (trabalho/histórico) se não for produto")
+			i18n.T("doctor.container.undeclared_dirs", strings.Join(otherDirs, ", ")),
+			i18n.T("doctor.container.undeclared_dirs_fix"))
 	}
 
 	// base canônica ausente (INDEX.md é a navegação do container — IMP-012)
 	if len(st.MissingCanonical) > 0 {
 		r.add("container-estrutura", Warn,
-			"arquivo(s) canônico(s) do container ausente(s) — "+strings.Join(st.MissingCanonical, ", "),
-			"crie o arquivo (o stub vem do 'golmet init --org' — idempotente, nada existente é sobrescrito)")
+			i18n.T("doctor.container.canonical_missing", strings.Join(st.MissingCanonical, ", ")),
+			i18n.T("doctor.container.canonical_missing_fix"))
 	}
 
 	// artefatos org-level soltos na raiz
 	if len(st.LooseMDs) > 0 {
 		r.add("container-raiz", Warn,
-			"artefato(s) org-level na raiz do container — "+strings.Join(st.LooseMDs, ", "),
-			"mova para .golmet/ (zona de trabalho do kit — gitignored na org) ou declare allowlist")
+			i18n.T("doctor.container.loose_md", strings.Join(st.LooseMDs, ", ")),
+			i18n.T("doctor.container.loose_md_fix"))
 	}
 }
