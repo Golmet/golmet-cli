@@ -1,4 +1,4 @@
-<p align="center"><a href="METHODOLOGY.md">English</a> | <a href="../../README.pt-br.md">Português (Brasil)</a></p>
+<p align="center"><a href="METHODOLOGY.md">English</a> | <a href="../README.pt-br.md">Português (Brasil)</a></p>
 
 # METHODOLOGY v1 — Especificação Normativa do Workspace GOLMET
 

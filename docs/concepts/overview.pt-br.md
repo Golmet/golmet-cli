@@ -64,14 +64,14 @@ produto herda. Veja [organization.md](organization.pt-br.md).
 
 Três validadores com contratos declarados: **`golmet validate`** (H1-H10 —
 o workspace contra o METHODOLOGY), **`golmet doctor`** (S1-S5 + o estado do
-engine-config: gerido / pessoal / pack) e **`golmet lint`** (L1-L12 —
+engine-config: gerido / pessoal / pack) e **`golmet lint`** (L1-L15 —
 referências mortas, órfãos, manifest stale, nomes, componentes fantasma,
 estrutura canônica, conformidade definitivo↔template, schema de registry,
 estado de pack, diagramas Mermaid, encoding). Roda em CI, CLI e MCP. O lint
 carrega o estado todo; o agent corrige o que ele aponta. Veja
 [self-governing.md](self-governing.pt-br.md).
 
-## 8. Servidor MCP — 14 tools na sessão do agent
+## 8. Servidor MCP — 20 tools na sessão do agent
 
 O kit serve a si mesmo via MCP: `gm_validate`, `gm_doctor`, `gm_next`,
 `gm_status`, `gm_index`, `gm_eval`, `gm_eval_reports`, `gm_jev_classify`,

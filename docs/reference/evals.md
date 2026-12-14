@@ -63,4 +63,4 @@ Severity is `error` (blocks) or `warning` (records).
 `evals/golden-human/` holds **human-maintained** cases collected from real
 incidents — the protection against circularity (agents grading their own
 homework). Agents never write there; see its
-[README](../golden-human/README.md).
+[README](../../evals/golden-human/README.md).

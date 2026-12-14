@@ -9,11 +9,11 @@
 | `gm_status` | workspace | The entity-state dashboard. Param: `workspace`. Read-only. Container → clear error (product-scoped, exit 2) |
 | `gm_next` | workspace | The recommended next action (p1..p9). Param: `workspace`. Read-only. Container → clear error (product-scoped, exit 2) |
 | `gm_index` | workspace | Rebuilds the `golmet.index.json`. Param: `workspace`. WRITE (the index is kit-managed). Container → clear error (product-scoped — the index is product-workspace grammar) |
-| `gm_eval` | skill/fixture | Deterministic eval of a fixture (`criteria.yaml`). Params: `skill`, `fixture`, `workspace`. Read-only |
+| `gm_eval` | skill/fixture | Deterministic eval of a fixture (`criteria.yaml`). Params: `fixture_dir`, `workspace`, `home`. Read-only |
 | `gm_eval_reports` | evals | Lists the most recent eval reports (`~/.golmet/eval-reports`). Read-only |
 | `gm_jev_classify` | text | The Jev classifier (TypeSafe System One) - typed responses with calibrated probabilities. Params: `text`, `questions` (JSON). Degradable: without key/endpoint, clear error |
-| `gm_update` | engine/config | Materializes the kit content (minimum/full + packs; **skips the minimum subset when a FULL profile is active** — `--base` forces it). Params: `engine`, `confirm`, `dry_run`, `full`, `base`, `force`. **Mutation - requires `confirm=true`** |
-| `gm_pack_update` | pack | Pack sync + overlay (never discards accumulation). Params: `repo`, `engine`, `confirm`. **Mutation - requires `confirm=true`** |
+| `gm_update` | engine/config | Materializes the kit content (minimum/full + packs; **skips the minimum subset when a FULL profile is active** — `--base` forces it). Params: `home`, `workspace`, `engine`, `force`, `dry_run`, `confirm`. **Mutation - requires `confirm=true`** |
+| `gm_pack_update` | pack | Pack sync + overlay (never discards accumulation). Params: `source`, `engine`, `confirm`, `dry_run`, `force`, `home`. **Mutation - requires `confirm=true`** |
 | `gm_pack_list` | packs | Inventory of installed packs (id, kind overlay/state). Read-only |
 | `gm_pack_publish` | pack | Pushes the state pack accumulated maturity to the organization repo (the WIP commit + the push - manual by design, YOUR confirm applies). Params: `message`, `confirm`, `pack`, `home`. **Mutation - requires `confirm=true`** (without confirm: the PREVIEW of the proposed push) |
 | `gm_upgrade` | binary | The kit binary self-update: `check=true` read-only → `confirm=true` applies. **Mutation - requires `confirm=true`** (an npm-managed binary → it guides `npm update -g golmet-cli`) |

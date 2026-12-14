@@ -65,14 +65,14 @@ norms once; every product inherits. See
 
 Three validators with declared contracts: **`golmet validate`** (H1-H10 —
 the workspace against the METHODOLOGY), **`golmet doctor`** (S1-S5 + engine-config
-state: managed / personal / pack) and **`golmet lint`** (L1-L12 — dead
+state: managed / personal / pack) and **`golmet lint`** (L1-L15 — dead
 references, orphans, stale manifest, canonical names, ghost components,
 canonical structure, definitive↔template conformance, registry schema, pack
 state, Mermaid diagrams, encoding). Runs in CI, CLI and MCP. The lint loads
 the whole state; the agent fixes what it points. See
 [self-governing.md](self-governing.md).
 
-## 8. MCP server — 14 tools in the agent session
+## 8. MCP server — 20 tools in the agent session
 
 The kit serves itself via MCP: `gm_validate`, `gm_doctor`, `gm_next`,
 `gm_status`, `gm_index`, `gm_eval`, `gm_eval_reports`, `gm_jev_classify`,

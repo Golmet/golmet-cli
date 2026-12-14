@@ -16,7 +16,7 @@ opencode
 ```
 
 What the AI sees when opening is not the bare workspace. The `golmet
-install --engine opencode` (tutorial 00) materialized the **complete
+install --engine opencode` ([Getting started](../../README.md#getting-started-5-minutes) in the README) materialized the **complete
 workflow** into the engine config — and the engine, opening in the
 workspace, loads:
 
