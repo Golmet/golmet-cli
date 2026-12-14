@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Golmet/golmet-cli/internal/core/install"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // spinnerFrames — ciclo braille (~80-100ms por frame).
@@ -107,7 +108,7 @@ func (p *installProgress) stopActive() {
 // disputar a linha com o spinner).
 func (p *installProgress) abort() {
 	if p.active != nil {
-		p.active.finish(p.colors.yellow + "  ✱ interrompido — " + p.colors.reset + truncateLine(p.active.label, terminalWidth()-22))
+		p.active.finish(p.colors.yellow + i18n.T("cli.progress.interrupted") + p.colors.reset + truncateLine(p.active.label, terminalWidth()-22))
 		p.active = nil
 	}
 }

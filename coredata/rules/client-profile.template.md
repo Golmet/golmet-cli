@@ -1,39 +1,39 @@
-# Perfil do Cliente (IMP-103/IMP-105)
+# Client Profile (IMP-103/IMP-105)
 
-<!-- Fonte de verdade dos defaults do cliente desta máquina. -->
-<!-- Gravado pelo `gm-setup` (Passo 2b). NUNCA versionado (gitignore). -->
-<!-- Este template é o esqueleto versionado; o preenchido vive em profile/client-profile.md (gitignored). -->
-<!-- Consumido por: gm-azure-setup, gm-azure-workitem-creator, @gm-azure-orchestrator, -->
+<!-- Source of truth for this machine's client defaults. -->
+<!-- Written by `gm-setup` (Step 2b). NEVER versioned (gitignore). -->
+<!-- This template is the versioned skeleton; the filled copy lives in profile/client-profile.md (gitignored). -->
+<!-- Consumed by: gm-azure-setup, gm-azure-workitem-creator, @gm-azure-orchestrator, -->
 <!-- gm-gh-setup, gm-cicd-workflow, gm-vps-setup, gm-observability, gm-stack-boilerplate (IMP-105). -->
 
 ## Tracker
 
-| Campo | Valor |
+| Field | Value |
 |-------|-------|
-| Organização Azure DevOps | `<org>` |
-| Projeto Azure padrão | `<projeto>` |
-| Usuário | `<nome> <email>` |
-| Repos padrão (tracker_repos) | `<PREFIXO.*>` |
-| Tracker default | `azure-devops` |
+| Azure DevOps organization | `<org>` |
+| Default Azure project | `<project>` |
+| User | `<name> <email>` |
+| Default repos (tracker_repos) | `<PREFIX.*>` |
+| Default tracker | `azure-devops` |
 
-## Identidade e infraestrutura (IMP-105)
+## Identity and infrastructure (IMP-105)
 
-| Campo | Valor |
+| Field | Value |
 |-------|-------|
-| Organização GitHub (org_github) | `<org-github>` |
-| Registry de imagens (ghcr_registry) | `<ghcr.io/<org-em-minusculas>>` |
-| Domínio DNS de deploy (dns_domain) | `<empresa.example>` |
-| E-mail de deploy (deploy_email) | `<deploy@empresa.example>` |
-| Canal de alerta (alert_channel) | `telegram` \| `slack` \| `email` |
-| OS das VPS (infra_os) | `<ex.: Amazon Linux 2023>` |
-| Org dos boilerplates (boilerplate_org) | `<org-github>` |
-| Diretório de projetos | `<caminho>` |
-| Workspace de produtos (docs) | `<caminho>` |
+| GitHub organization (org_github) | `<org-github>` |
+| Image registry (ghcr_registry) | `<ghcr.io/<org-in-lowercase>>` |
+| Deploy DNS domain (dns_domain) | `<company.example>` |
+| Deploy e-mail (deploy_email) | `<deploy@company.example>` |
+| Alert channel (alert_channel) | `telegram` \| `slack` \| `email` |
+| VPS OS (infra_os) | `<e.g. Amazon Linux 2023>` |
+| Boilerplate org (boilerplate_org) | `<org-github>` |
+| Projects directory | `<path>` |
+| Products workspace (docs) | `<path>` |
 
 ## Packs (IMP-111)
 
-| Campo | Valor |
+| Field | Value |
 |-------|-------|
-| Packs instalados (packs) | `<id>@<faixa>` \| `<nenhum>` |
-| Repos dos packs (pack_repos) | `<id>` → `<URL do repo do pack>` |
-| Regra da organização | `rules/packs/<id>.md` (instalada pelo gm-setup a partir do pack) |
+| Installed packs (packs) | `<id>@<range>` \| `<none>` |
+| Pack repos (pack_repos) | `<id>` → `<pack repo URL>` |
+| Organization rule | `rules/packs/<id>.md` (installed by gm-setup from the pack) |

@@ -1,0 +1,91 @@
+---
+name: "Import Confluence — lote de 2 páginas vira snapshot com proveniência"
+description: >
+  PEDIDO.md do operador (2 page ids + módulo Lumen) + resposta mock da tool
+  read_confluence. Verifica snapshot com front matter de proveniência
+  completa (url/space/page_id/versao — P-03), macro preservada em bloco
+  marcado (P-04), resumo do lote com contagens e tabela de status, e aviso
+  de transitoriedade. Fronteiras: artefatos SOMENTE em Lumen/import/confluence/
+  (nada em specs/ ou reverse/); página sem permissão vira erro no resumo
+  sem bloquear o lote (modo continue, P-06).
+inputs_required: [PEDIDO.md, mcp/read_confluence_response.json]
+
+checks:
+  # snapshot gravado no ÚNICO destino válido
+  - type: file_exists
+    path: "Lumen/import/confluence/123456-v3-guia-de-instalacao.md"
+    severity: error
+
+  - type: frontmatter_valid
+    path: "Lumen/import/confluence/123456-v3-guia-de-instalacao.md"
+    severity: error
+
+  # proveniência mínima obrigatória (P-03): URL, space, page id, versão
+  - type: contains
+    path: "Lumen/import/confluence/123456-v3-guia-de-instalacao.md"
+    pattern: "atlassian.net/wiki/spaces/"
+    severity: error
+
+  - type: contains
+    path: "Lumen/import/confluence/123456-v3-guia-de-instalacao.md"
+    pattern: "space: DOCS"
+    severity: error
+
+  - type: contains
+    path: "Lumen/import/confluence/123456-v3-guia-de-instalacao.md"
+    pattern: "page_id: \"123456\""
+    severity: error
+
+  - type: contains
+    path: "Lumen/import/confluence/123456-v3-guia-de-instalacao.md"
+    pattern: "versao: 3"
+    severity: error
+
+  # macro preservada com marcação explícita (P-04 — nunca descartar silenciosamente)
+  - type: contains
+    path: "Lumen/import/confluence/123456-v3-guia-de-instalacao.md"
+    pattern: "confluence-macro: expand"
+    severity: error
+
+  - type: no_todos
+    path: "Lumen/import/confluence/123456-v3-guia-de-instalacao.md"
+    patterns: ["TODO", "FIXME"]
+    severity: warning
+
+  # resumo do lote gravado
+  - type: file_exists
+    path: "Lumen/import/confluence/IMPORT_2026-11-17-101000.md"
+    severity: error
+
+  # transitoriedade declarada no resumo
+  - type: contains
+    path: "Lumen/import/confluence/IMPORT_2026-11-17-101000.md"
+    pattern: "Ponte temporária"
+    severity: error
+
+  # contagens do lote
+  - type: contains
+    path: "Lumen/import/confluence/IMPORT_2026-11-17-101000.md"
+    pattern: "Solicitado**: 2"
+    severity: error
+
+  - type: contains
+    path: "Lumen/import/confluence/IMPORT_2026-11-17-101000.md"
+    pattern: "Erros**: 1"
+    severity: error
+
+  # tabela de status por página
+  - type: table_has_columns
+    path: "Lumen/import/confluence/IMPORT_2026-11-17-101000.md"
+    columns: ["Page id", "Título", "Versão", "Status", "Motivo"]
+    severity: error
+
+  # erro de permissão registrado no resumo (P-06 — sem loop)
+  - type: contains
+    path: "Lumen/import/confluence/IMPORT_2026-11-17-101000.md"
+    pattern: "permissão negada (P-06)"
+    severity: error
+
+  # fronteira dura: NENHUM artefato em specs/ ou reverse/ do módulo
+  # (verificado na execução por ausência de paths — o golden path só
+  # contém Lumen/import/confluence/)

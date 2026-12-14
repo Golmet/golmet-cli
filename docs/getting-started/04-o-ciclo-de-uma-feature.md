@@ -30,7 +30,7 @@ And it creates the folder `analysis/RN-001 — Booking with slot
 confirmation/` with both documents, plus the Feature file in `delivery/`.
 The feature is born with `anchor: RN-001` — the formal bond: this feature
 exists FOR this rule. (A feature anchored to a PEND is a blocking error —
-the FORMAT's H1: you never implement what was not confirmed.)
+the METHODOLOGY's H1: you never implement what was not confirmed.)
 
 ## 3. The tasks enter the delivery
 
@@ -58,11 +58,11 @@ feature ready and the RN active (H3)? Does the state index match the prose
 (H8)? Do the cross-references resolve (H10)? All green:
 
 ```
-ok — workspace conforme (FORMAT v1) — contexto: workspace-produto
+ok — workspace conforme (METHODOLOGY v1) — contexto: workspace-produto
 0 erro(s), 0 aviso(s) — 57 arquivo(s), RN 14, PEND 1, CR 2, ADR 5, CAND 0, Feature 6, Task 21, Spec 12
 ```
 
-All green. `golmet lint` (the L1-L14 structural sweep) passes clean — the
+All green. `golmet lint` (the L1-L15 structural sweep) passes clean — the
 doc references resolve, the names are in the standard, nothing is orphan.
 
 If something were diverging — a stale evidence, a spec without a change

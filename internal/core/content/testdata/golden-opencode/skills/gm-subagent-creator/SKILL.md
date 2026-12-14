@@ -1,251 +1,259 @@
 ---
 name: gm-subagent-creator
 description: >-
-   Cria um novo subagent do workflow (agents/<nome>.md, mode: subagent). Coleta o propósito, define o escopo de permissão pelo menor privilégio (4 perfis), gera o prompt completo e valida o front matter contra a schema. Skills invocadas verificadas com glob — faltantes viram "skill a criar" para o builder encadear.
+   Creates a new workflow subagent (agents/<name>.md, mode: subagent). Collects the purpose, defines the permission scope by least privilege (4 profiles), generates the complete prompt and validates the front matter against the schema. Invoked skills verified with glob — missing ones become "skill to create" for the builder to chain.
 requires: [file, write, glob, grep, ask, skill]
 degrades: [webfetch]
 ---
 
-# gm-subagent-creator — Criação de Subagent
 
-Cria `agents/<nome>.md` (no diretório de config do engine) — um subagent
-completo, pronto para uso, seguindo o padrão dos subagents do workflow
+# gm-subagent-creator — Subagent Creation
+
+Creates `agents/<name>.md` (in the engine config directory) — a complete
+subagent, ready to use, following the pattern of the workflow subagents
 (next, progress, cr-propagation-guard, etc.).
 
-## Diferenciação
+## Differentiation
 
-| Skill | Cria |
+| Skill | Creates |
 |-------|------|
-| `gm-subagent-creator` | Subagent (`mode: subagent`) — tarefa pontual, invocado via `@nome` |
-| `gm-primary-agent-creator` | Primary agent (`mode: primary`) — sessão principal, permissão ampla |
-| `gm-skill-creator` | Skill (`SKILL.md`) — conhecimento de referência sob demanda |
+| `gm-subagent-creator` | Subagent (`mode: subagent`) — one-off task, invoked via `@name` |
+| `gm-primary-agent-creator` | Primary agent (`mode: primary`) — main session, broad permission |
+| `gm-skill-creator` | Skill (`SKILL.md`) — on-demand reference knowledge |
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `AGENTS.md` (config do engine) — convenções do workflow
-- `ARCHITECTURE.md` (config do engine) — mapa de delegação (skills por domínio, para inferir dependências)
-- `registry.yaml` — manifesto canônico
-- `agents/<exemplo>.md` — padrões de estilo (ex: next.md, cr-propagation-guard.md)
-- Skill `customize-opencode` — schema do front matter (campos permitidos, modos, permissões)
+- `AGENTS.md` (engine config) — workflow conventions
+- `ARCHITECTURE.md` (engine config) — delegation map (skills per domain, to infer dependencies)
+- `registry.yaml` — canonical manifest
+- `agents/<example>.md` — style patterns (e.g.: next.md, cr-propagation-guard.md)
+- Skill `customize-opencode` — front matter schema (allowed fields, modes, permissions)
 
-## Gera (downstream)
+## Generates (downstream)
 
-- `agents/<nome>.md` — o subagent
-- Atualiza `registry.yaml` e primary agents (`gm-req.md`, `gm-doc.md`, `gm-dev.md`) — tabela de subagents (feito pelo `gm-workflow-builder`)
-- Atualiza `ARCHITECTURE.md` — diagrama (feito pelo `gm-workflow-builder`)
+- `agents/<name>.md` — the subagent
+- Updates `registry.yaml` and the primary agents (`gm-req.md`, `gm-doc.md`, `gm-dev.md`) — subagent table (done by `gm-workflow-builder`)
+- Updates `ARCHITECTURE.md` — diagram (done by `gm-workflow-builder`)
 
-## Nunca edita
+## Never edits
 
-- Nenhum artefato de módulo, nenhum outro agente, nenhum código.
+- No module artifact, no other agent, no code.
 
 ## Tools
 
-- `ask` (coletar requisitos, confirmar plano)
-- `glob` (verificar colisão de nome)
-- `file` (exemplos, AGENTS.md, customize-opencode)
-- `write` (criar o arquivo do subagent)
-- `skill` (carregar customize-opencode)
+- `ask` (collect requirements, confirm plan)
+- `glob` (check name collision)
+- `file` (examples, AGENTS.md, customize-opencode)
+- `write` (create the subagent file)
+- `skill` (load customize-opencode)
 
-## Modo de erro
+## Error mode
 
-`strict` — subagent com front matter inválido quebra o startup do engine.
+`strict` — a subagent with invalid front matter breaks the engine startup.
 
-## Questionário de requisitos
+## Requirements questionnaire
 
-### Bloco 1 — Identificação (1 pergunta via `ask`)
+### Block 1 — Identification (1 question via `ask`)
 
-- **Nome** (ex: `gm-coverage-audit`). Regras: lowercase-hyphen, ≤ 64
-  chars, prefixo `gm-` (workflow) ou prefixo do projeto, único (verificar
-  com `glob` no diretório de agents da config).
-- **Propósito** (1-2 frases: o que faz, para quê serve).
+- **Name** (e.g.: `gm-coverage-audit`). Rules: lowercase-hyphen, ≤ 64
+  chars, `gm-` prefix (workflow) or the project prefix, unique (check
+  with `glob` in the config agents directory).
+- **Purpose** (1-2 sentences: what it does, what it is for).
 
-### Bloco 2 — Comportamento (1 pergunta)
+### Block 2 — Behavior (1 question)
 
-- **O que faz**: entrada (lê o quê), saída (gera o quê), decisão (algoritmo).
-- **Escopo de permissão** — escolha um dos perfis:
+- **What it does**: input (what it reads), output (what it generates), decision (algorithm).
+- **Permission scope** — choose one of the profiles:
 
-| Perfil | Uso típico | Permissão |
+| Profile | Typical use | Permission |
 |--------|-----------|-----------|
-| **Read-only** | Diagnóstico, recomendação, dashboards (next, progress) | read/glob/grep allow; edit/write/shell deny |
-| **Escrita restrita** | Guard que persiste 1 arquivo específico (cr-propagation-guard) | edit/write apenas no caminho-alvo; shell deny |
-| **Orquestrador** | Roteia para skills (gm-azure-orchestrator) | read/glob/grep allow; edit/write ask ou deny; shell ask |
-| **Escrita em config** | Edita a configuração do próprio workflow (gm-workflow-improver) | edit/write restritos ao diretório de config do engine; shell deny |
+| **Read-only** | Diagnosis, recommendation, dashboards (next, progress) | read/glob/grep allow; edit/write/shell deny |
+| **Restricted write** | Guard that persists 1 specific file (cr-propagation-guard) | edit/write `ask` (string) + target-path policy in the prompt body; shell deny |
+| **Orchestrator** | Routes to skills (gm-azure-orchestrator) | read/glob/grep allow; edit/write ask or deny; shell ask |
+| **Config write** | Edits the workflow's own configuration (gm-workflow-improver) | edit/write `ask` (string) + policy restricting to the engine config in the body; shell deny |
 
-- **Skills que o subagent invoca** (obrigatório para orquestradores e
-  subagents que executam skills): liste as skills que o subagent vai
-  carregar via capacidade `skill` para cumprir a função. Consulte o
-  `ARCHITECTURE.md` §3 (skills por domínio) para selecionar as
-  existentes. **Verifique a existência de cada uma com `glob`** no
-  diretório de skills da config. Se alguma não existir, reporte como
-  **"skill a criar"** — o `gm-workflow-builder` decide se encadeia o
-  `gm-skill-creator` (Fase 4 do fluxo dele).
+- **Skills the subagent invokes** (mandatory for orchestrators and
+  subagents that run skills): list the skills the subagent will
+  load via the `skill` capability to fulfill the function. Check
+  `ARCHITECTURE.md` §3 (skills per domain) to select the
+  existing ones. **Verify each one's existence with `glob`** in
+  the config skills directory. If any does not exist, report it as
+  **"skill to create"** — `gm-workflow-builder` decides whether to chain the
+  `gm-skill-creator` (Phase 4 of its flow).
 
-### Bloco 3 — Registro (1 pergunta)
+### Block 3 — Registration (1 question)
 
-- Confirmar se será registrado no `registry.yaml`, primary agents e no `ARCHITECTURE.md` (padrão: sim).
+- Confirm whether it will be registered in `registry.yaml`, the primary agents and `ARCHITECTURE.md` (default: yes).
 
-## Template — agents/<nome>.md
+## Template — agents/<name>.md
 
 ```markdown
 ---
-name: gm-<nome>
+name: gm-<name>
 description: >-
-  <descrição em 1-3 linhas: o que faz + quando invocar. Front-load
-  keywords e nomes de arquivos que o usuário provavelmente vai dizer.>
+  <description in 1-3 lines: what it does + when to invoke. Front-load
+  keywords and file names the user will likely say.>
 mode: subagent
 temperature: 0.1
 permission:
   read: allow
   glob: allow
   grep: allow
-  skill: <allow se invoca skills; senão omita>
-  edit: <allow|deny|ask|{caminho: allow, "*": deny}>
-  write: <allow|deny|ask|{caminho: allow, "*": deny}>
+  skill: <allow if it invokes skills; otherwise omit>
+  edit: <allow|deny|ask>
+  write: <allow|deny|ask>
   bash: <deny|ask>
 ---
-Você é o **GOLMET <Nome Formatado>**. <propósito em 1-2 frases>.
+You are **GOLMET <Formatted Name>**. <purpose in 1-2 sentences>.
 
-## Princípios
+## Principles
 
-1. <princípio 1>
-2. <princípio 2>
+1. <principle 1>
+2. <principle 2>
 
-## Lê (upstream)
+## Reads (upstream)
 
-- <o que este subagent lê — caminhos e formatos>
+- <what this subagent reads — paths and formats>
 
-## Gera (downstream)
+## Generates (downstream)
 
-- <o que este subagent gera/persiste>
+- <what this subagent generates/persists>
 
-## Nunca edita
+## Never edits
 
-- <o que está fora do escopo>
+- <what is out of scope>
 
-## Skills disponíveis (se invoca skills)
+## Available skills (if it invokes skills)
 
-| Skill | Quando usar |
+| Skill | When to use |
 |-------|-------------|
-| `gm-<skill-1>` | <quando> |
-| `gm-<skill-2>` | <quando> |
+| `gm-<skill-1>` | <when> |
+| `gm-<skill-2>` | <when> |
 
-## Tools disponíveis
+## Available tools
 
-- `read` — <para quê>
-- `glob` — <para quê>
-- `grep` — <para quê>
-- `skill` — <para quê: carregar as skills listadas acima>
-- `ask` — <para quê>
+- `read` — <for what>
+- `glob` — <for what>
+- `grep` — <for what>
+- `skill` — <for what: load the skills listed above>
+- `ask` — <for what>
 
-## Algoritmo
+## Algorithm
 
-### Passo 1 — <nome do passo>
+### Step 1 — <step name>
 
-<instrução detalhada com critérios verificáveis>
+<detailed instruction with verifiable criteria>
 
-### Passo 2 — <nome do passo>
+### Step 2 — <step name>
 
-<instrução detalhada>
+<detailed instruction>
 
-## Formato de saída
+## Output format
 
 ```text
-═══ gm-<nome> — <título> ═══
-<saída estruturada>
+═══ gm-<name> — <title> ═══
+<structured output>
 ```
 
-## Casos de Borda
+## Edge Cases
 
-- **<caso>**: <comportamento>
+- **<case>**: <behavior>
 ```
 
-### Regras do template
+### Template rules
 
-1. **Front matter**: `name` (obrigatório, casa com o nome do arquivo),
-   `description` (obrigatória, efetiva), `mode: subagent`, `temperature: 0.1`
-   (subagents de precisão) ou 0.2 (criativos). Campos adicionais só se
-   necessário (`model` para delegar a modelo específico).
-2. **Permissões**: menor privilégio. `edit`/`write` **nunca** `allow` amplo
-   para subagent — sempre `deny`, `ask` ou restrito a caminho.
-3. **Front matter proibido**: NUNCA use `tools:` no front matter — este
-   campo **não existe** na schema do engine. O campo correto é
-   `permission:` com granularidade `allow`/`deny`/`ask` + paths. Se vir
-   `tools:` em algum exemplo externo, ignore — é padrão de outro framework.
-4. **Heading do corpo**: a seção de ferramentas no corpo do prompt DEVE ser
-   `## Tools disponíveis` (informativo) — nunca `## Tools`. O enforcement
-   real está no `permission:` do front matter.
-5. **Prompt**: sempre nas seções do template (Princípios, Lê/Gera/Nunca
-   edita, Tools disponíveis, Algoritmo, Formato de saída, Casos de Borda). PT-BR.
-6. **Algoritmo verificável**: cada passo tem critério concreto — nunca
-   instrução vaga tipo "documente bem".
+1. **Front matter**: `name` (required, matches the file name),
+   `description` (required, effective), `mode: subagent`, `temperature: 0.1`
+   (precision subagents) or 0.2 (creative ones). Extra fields only if
+   necessary (`model` to delegate to a specific model).
+2. **Permissions**: least privilege. `edit`/`write` are **never** broad `allow`
+   for a subagent — always a STRING value (`allow`/`ask`/`deny`). The destination
+   restriction is POLICY in the prompt body (e.g.: "write only to
+   quality/") — NEVER a path-object in the front matter
+   (`{path: allow, "*": deny}`): the runtime does NOT enforce per-pattern allow
+   (evidence: a local pilot skill, 11/29/2026 — write denied at runtime
+   despite the path allow). Live example: `gm-reverse-orchestrator`
+   (`edit: ask` + `write: ask` + restricted-layer policy in the body).
+3. **Forbidden front matter**: NEVER use `tools:` in the front matter — this
+   field **does not exist** in the engine schema. The correct field is
+   `permission:` with `allow`/`deny`/`ask` granularity in plain string
+   values. If you see `tools:` in any external example, ignore it — it is a
+   pattern from another framework.
+4. **Body heading**: the tools section in the prompt body MUST be
+   `## Available tools` (informative) — never `## Tools`. The real
+   enforcement is in the `permission:` of the front matter.
+5. **Prompt**: always in the template sections (Principles, Reads/Generates/Never
+   edits, Available tools, Algorithm, Output format, Edge Cases). English.
+6. **Verifiable Algorithm**: each step has a concrete criterion — never
+   a vague instruction like "document it well".
 
 ## Workflow
 
-1. Carregue `customize-opencode` (skill) para validar o shape do front matter.
-2. Colete requisitos com o questionário (3 blocos, 1 pergunta cada — nunca
-   campo por campo).
-3. Verifique colisão de nome com `glob` no diretório de agents da config.
-4. **Verifique as skills invocadas** (se o subagent invoca skills): `glob`
-   no diretório de skills da config para cada skill listada no Bloco 2.
-   Faltantes → reporte como "skill a criar" (o builder encadeia o
-   `gm-skill-creator`). Se o subagent invoca skills, o front matter deve
-   ter `skill: allow`.
-5. Escreva `agents/<nome>.md` com o template completo
-   (preenchido, não placeholder).
-6. Valide o front matter: `name` ≤ 64 chars lowercase-hyphen; `description`
-   presente; `mode: subagent`; permissões com menor privilégio; `skill:
-   allow` se invoca skills.
-7. **Gate de validação (obrigatório)** — execute a "Checklist para Novo
-   Subagent" do CHECKLISTS.md do workflow contra o arquivo criado (front
-   matter, permissões sem path de máquina, seções, skills invocadas
-   existentes, registro). Resultado (PASS + itens verificados / FAIL +
-   violações) vai na seção "Validação" do IMP. Item obrigatório violado
-   bloqueia o fechamento.
-8. Exiba o conteúdo para revisão do usuário (leitura + resumo na resposta).
-9. Informe que o `gm-workflow-builder` fará o registro em
-   `registry.yaml`, `ARCHITECTURE.md` e primary agents e que o
-   componente só valerá após reiniciar o engine.
+1. Load `customize-opencode` (skill) to validate the front matter shape.
+2. Collect requirements with the questionnaire (3 blocks, 1 question each — never
+   field by field).
+3. Check name collision with `glob` in the config agents directory.
+4. **Verify the invoked skills** (if the subagent invokes skills): `glob`
+   in the config skills directory for each skill listed in Block 2.
+   Missing ones → report as "skill to create" (the builder chains the
+   `gm-skill-creator`). If the subagent invokes skills, the front matter must
+   have `skill: allow`.
+5. Write `agents/<name>.md` with the complete template
+   (filled in, not placeholder).
+6. Validate the front matter: `name` ≤ 64 chars lowercase-hyphen; `description`
+   present; `mode: subagent`; permissions with least privilege; `skill:
+   allow` if it invokes skills.
+7. **Validation gate (mandatory)** — run the "Checklist for a New
+   Subagent" from the workflow CHECKLISTS.md against the created file (front
+   matter, permissions without machine paths, sections, existing invoked
+   skills, registration). Result (PASS + verified items / FAIL +
+   violations) goes in the "Validation" section of the IMP. A violated mandatory item
+   blocks the closing.
+8. Display the content for user review (read + summary in the reply).
+9. Inform that `gm-workflow-builder` will do the registration in
+   `registry.yaml`, `ARCHITECTURE.md` and the primary agents and that the
+   component only takes effect after restarting the engine.
 
-## Formato de commit
+## Commit format
 
 ```
-chore(engine): add gm-<nome> subagent
+chore(engine): add gm-<name> subagent
 ```
 
-## Passo final — onde o componente vai viver
+## Final step — where the component will live
 
-Depois de criar e validar o subagent, apresente ao usuário as 3 histórias
-legítimas de versionamento — o builder NÃO escolhe sozinho:
+After creating and validating the subagent, present the user with the 3 legitimate
+versioning stories — the builder does NOT choose alone:
 
-- **Opção A — engine pessoal (default):** o subagent fica no config do
-  engine onde foi criado (ex.: `~/.config/opencode/agents/<nome>.md`). Uso
-  pessoal imediato; versionamento só se você versionar o config por conta
-  própria.
-- **Opção B — zona do projeto (`.golmet/`):** mova para a zona `.golmet/`
-  do workspace golmet e commite — o git do PROJETO passa a versionar e a
-  equipe inteira herda ao clonar. Indicado quando o subagent é específico
-  daquele produto.
-- **Opção C — pack (distribuição):** quando quiser levar o subagent para
-  outros projetos/máquinas/pessoas, empacote: sem pack ainda → execute a
-  skill `gm-pack-scaffold` (cria o esqueleto e o remote via `gh repo
-  create`); com pack existente → mova o componente para os `provides` do
-  pack e publique com `gm-pack-publish`. Descoberta de packs da
-  comunidade: `golmet pack search <termo>` (tópico GitHub `golmet-pack`).
+- **Option A — personal engine (default):** the subagent stays in the engine
+  config where it was created (e.g.: `~/.config/opencode/agents/<name>.md`).
+  Immediate personal use; versioning only if you version the config
+  yourself.
+- **Option B — project zone (`.golmet/`):** move it to the `.golmet/` zone
+  of the golmet workspace and commit — the PROJECT's git starts versioning it and the
+  whole team inherits it when cloning. Recommended when the subagent is specific
+  to that product.
+- **Option C — pack (distribution):** when you want to take the subagent to
+  other projects/machines/people, package it: no pack yet → run the
+  `gm-pack-scaffold` skill (creates the skeleton and the remote via `gh repo
+  create`); existing pack → move the component into the pack's `provides` and
+  publish with `gm-pack-publish`. Community pack discovery:
+  `golmet pack search <term>` (GitHub topic `golmet-pack`).
 
-**Regra de roteamento:** apresente as 3 opções com as consequências e
-pergunte ao usuário (capacidade `ask` quando disponível; opções numeradas
-em texto puro como alternativa) ANTES de mover/copiar qualquer arquivo.
-Nunca mova sem confirmação.
+**Routing rule:** present the 3 options with their consequences and
+ask the user (`ask` capability when available; numbered options
+in plain text as an alternative) BEFORE moving/copying any file.
+Never move without confirmation.
 
-## Casos de Borda
+## Edge Cases
 
-- **Nome já existe**: informe e pergunte — sobrescrever, renomear, cancelar.
-- **Subagent sem skills**: função executável diretamente (lê artefatos,
-  diagnostica) — omita a seção "Skills disponíveis" e não force `skill: allow`.
-- **Skills invocadas inexistentes**: reporte como "skill a criar" — nunca
-  registre referência quebrada; o `gm-workflow-builder` fecha a cadeia
-  (bottom-up) antes do registro.
-- **Perfil de permissão ambíguo**: se a função escreve artefatos de módulo,
-  revalide — subagent de execução edita código do repo; subagent de
-  workflow edita só config; quem escreve REQUIREMENTS/specs é skill de
-  domínio, não creator.
+- **Name already exists**: inform and ask — overwrite, rename, cancel.
+- **Subagent without skills**: directly executable function (reads artifacts,
+  diagnoses) — omit the "Available skills" section and do not force `skill: allow`.
+- **Nonexistent invoked skills**: report as "skill to create" — never
+  register a broken reference; `gm-workflow-builder` closes the chain
+  (bottom-up) before the registration.
+- **Ambiguous permission profile**: if the function writes module artifacts,
+  revalidate — an execution subagent edits repo code; a workflow
+  subagent edits only config; whoever writes REQUIREMENTS/specs is a domain
+  skill, not a creator.

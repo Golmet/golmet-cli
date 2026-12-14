@@ -1,0 +1,23 @@
+# SYNTHETIC 20-key EN catalog — fixture scenario only (NOT the kit's
+# embedded catalog). Reference seed for the es translation: keys are
+# machine identifiers and never translate; values are the EN seed.
+app.hello: "Hello, %s!"
+app.bye: "Goodbye!"
+app.progress.pct: "%d%%"
+app.ready: "workspace gm-x ready"
+app.changes.count: "{count, plural, one {# change} other {# changes}}"
+app.ask.continue: "Do you want to continue?"
+app.pkg.import_failed: "Failed to import the package: %s"
+app.pkg.export_done: "Package exported to %s"
+app.err.permission: "Permission denied: %w"
+app.err.unknown: "Unknown error (%d)"
+app.conf.saved: "Configuration saved"
+app.conf.dirty: "Unsaved changes"
+app.registry.read: "Reading the registry..."
+app.engine.detect: "Detected engine: %s"
+app.init.done: "workspace gm-x initialized in %s"
+app.doctor.ok: "All checks passed (%d ok)"
+app.update.avail: "New version available: %s"
+app.pack.added: "Pack added: %s (pin %s)"
+app.locale.fallback: "Key missing in this locale — using the fallback"
+app.validate.clean: "workspace validated (0 findings)"

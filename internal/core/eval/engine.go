@@ -8,13 +8,14 @@
 package eval
 
 import (
-	"fmt"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // targetInfo resolve o path do check contra o workspace.
@@ -169,15 +170,15 @@ func runCheck(workspace, fixtureDir string, chk *Check) (status, detail, fix str
 		skipped = true
 	}
 	if skipped {
-		return StatusSkipped, "tipo desconhecido: " + chk.Type, ""
+		return StatusSkipped, i18n.T("eval.unknown_type", chk.Type), ""
 	}
 	if chk.Expect == "fail" {
 		// IMP-100 — eval negativo: o check DEVE falhar; PASS = runner não
 		// discriminou = FAIL do eval
 		if oc.ok {
-			return StatusFail, "runner não discriminou (esperado fail, obteve PASS)", ""
+			return StatusFail, i18n.T("eval.expect_fail_not_discriminated"), ""
 		}
-		return StatusPass, "prato pego: " + oc.detail, ""
+		return StatusPass, i18n.T("eval.expect_fail_caught", oc.detail), ""
 	}
 	if oc.ok {
 		return StatusPass, oc.detail, ""
@@ -198,26 +199,26 @@ func allowGaps(chk *Check) bool {
 func checkFileExists(tg targetInfo) checkOutcome {
 	_, err := os.Stat(tg.abs)
 	if err != nil {
-		return checkOutcome{ok: false, detail: "arquivo ausente: " + tg.rel,
-			fix: "gere o artefato em " + tg.rel}
+		return checkOutcome{ok: false, detail: i18n.T("eval.file_missing", tg.rel),
+			fix: i18n.T("eval.file_missing_fix", tg.rel)}
 	}
-	return checkOutcome{ok: true, detail: "arquivo presente: " + tg.rel}
+	return checkOutcome{ok: true, detail: i18n.T("eval.file_present", tg.rel)}
 }
 
 func checkNotFileExists(tg targetInfo) checkOutcome {
 	_, err := os.Stat(tg.abs)
 	if os.IsNotExist(err) {
-		return checkOutcome{ok: true, detail: "arquivo não existe (correto): " + tg.rel}
+		return checkOutcome{ok: true, detail: i18n.T("eval.file_absent_correct", tg.rel)}
 	}
-	return checkOutcome{ok: false, detail: "arquivo existe e não deveria: " + tg.rel,
-		fix: "remova " + tg.rel + " (contrato de abort/não-invenção)"}
+	return checkOutcome{ok: false, detail: i18n.T("eval.file_unexpected", tg.rel),
+		fix: i18n.T("eval.file_unexpected_fix", tg.rel)}
 }
 
 func checkDirHasFiles(tg targetInfo) checkOutcome {
 	entries, err := os.ReadDir(tg.abs)
 	if err != nil {
-		return checkOutcome{ok: false, detail: "diretório ausente: " + tg.rel,
-			fix: "gere o diretório " + tg.rel + " com ao menos 1 arquivo"}
+		return checkOutcome{ok: false, detail: i18n.T("eval.dir_missing", tg.rel),
+			fix: i18n.T("eval.dir_missing_fix", tg.rel)}
 	}
 	n := 0
 	for _, e := range entries {
@@ -225,22 +226,22 @@ func checkDirHasFiles(tg targetInfo) checkOutcome {
 			n++
 		}
 	}
-	return checkOutcome{ok: n >= 1, detail: fmt.Sprintf("arquivos=%d", n),
-		fix: "gere ao menos 1 arquivo em " + tg.rel}
+	return checkOutcome{ok: n >= 1, detail: i18n.T("eval.dir_files_count", n),
+		fix: i18n.T("eval.dir_has_files_fix", tg.rel)}
 }
 
 func checkFrontmatterValid(tg targetInfo) checkOutcome {
 	doc, ok := readDoc(tg.abs)
 	if !ok {
-		return checkOutcome{ok: false, detail: "arquivo ausente: " + tg.rel,
-			fix: "gere " + tg.rel + " com front matter --- … ---"}
+		return checkOutcome{ok: false, detail: i18n.T("eval.file_missing", tg.rel),
+			fix: i18n.T("eval.frontmatter_missing_fix", tg.rel)}
 	}
 	valid := strings.HasPrefix(doc, "---\n") || strings.HasPrefix(doc, "---\r\n")
 	if valid {
-		return checkOutcome{ok: true, detail: "front matter presente"}
+		return checkOutcome{ok: true, detail: i18n.T("eval.frontmatter_present")}
 	}
-	return checkOutcome{ok: false, detail: "front matter ausente (esperado --- inicial)",
-		fix: "prefixe o front matter --- … --- em " + tg.rel}
+	return checkOutcome{ok: false, detail: i18n.T("eval.frontmatter_missing"),
+		fix: i18n.T("eval.frontmatter_prefix_fix", tg.rel)}
 }
 
 func checkContains(tg targetInfo, pattern string) checkOutcome {
@@ -254,10 +255,10 @@ func checkContains(tg targetInfo, pattern string) checkOutcome {
 	}
 	found := ok && strings.Contains(doc, pattern)
 	if found {
-		return checkOutcome{ok: true, detail: fmt.Sprintf("pattern %q encontrado em %s", pattern, tg.rel)}
+		return checkOutcome{ok: true, detail: i18n.T("eval.pattern_found", pattern, tg.rel)}
 	}
-	return checkOutcome{ok: false, detail: fmt.Sprintf("pattern %q não encontrado em %s", pattern, tg.rel),
-		fix: "gere o conteúdo esperado (" + pattern + ") em " + tg.rel}
+	return checkOutcome{ok: false, detail: i18n.T("eval.pattern_not_found", pattern, tg.rel),
+		fix: i18n.T("eval.pattern_not_found_fix", pattern, tg.rel)}
 }
 
 func checkNotContains(tg targetInfo, pattern string) checkOutcome {
@@ -271,10 +272,10 @@ func checkNotContains(tg targetInfo, pattern string) checkOutcome {
 	}
 	found := ok && strings.Contains(doc, pattern)
 	if !found {
-		return checkOutcome{ok: true, detail: fmt.Sprintf("pattern proibido não encontrado em %s", tg.rel)}
+		return checkOutcome{ok: true, detail: i18n.T("eval.pattern_forbidden_not_found", tg.rel)}
 	}
-	return checkOutcome{ok: false, detail: fmt.Sprintf("pattern proibido %q encontrado em %s", pattern, tg.rel),
-		fix: "remova o conteúdo proibido (" + pattern + ") de " + tg.rel}
+	return checkOutcome{ok: false, detail: i18n.T("eval.pattern_forbidden_found", pattern, tg.rel),
+		fix: i18n.T("eval.pattern_forbidden_found_fix", pattern, tg.rel)}
 }
 
 func checkNoTodos(tg targetInfo, patterns []string) checkOutcome {
@@ -286,26 +287,26 @@ func checkNoTodos(tg targetInfo, patterns []string) checkOutcome {
 		}
 	}
 	if len(hits) == 0 {
-		return checkOutcome{ok: true, detail: fmt.Sprintf("nenhum marcador dos %d monitorados", len(patterns))}
+		return checkOutcome{ok: true, detail: i18n.T("eval.no_markers_monitored", len(patterns))}
 	}
-	return checkOutcome{ok: false, detail: "marcadores encontrados: " + strings.Join(hits, ","),
-		fix: "remova os marcadores (" + strings.Join(hits, ", ") + ") de " + tg.rel}
+	return checkOutcome{ok: false, detail: i18n.T("eval.todo_markers_found", strings.Join(hits, ",")),
+		fix: i18n.T("eval.todo_markers_found_fix", strings.Join(hits, ", "))}
 }
 
 func checkSectionExists(tg targetInfo, section string) checkOutcome {
 	doc, ok := readDoc(tg.abs)
 	found := ok && strings.Contains(doc, section)
 	if found {
-		return checkOutcome{ok: true, detail: fmt.Sprintf("seção %q presente em %s", section, tg.rel)}
+		return checkOutcome{ok: true, detail: i18n.T("eval.section_present", section, tg.rel)}
 	}
-	return checkOutcome{ok: false, detail: fmt.Sprintf("seção %q ausente em %s", section, tg.rel),
-		fix: "gere a seção " + section + " em " + tg.rel}
+	return checkOutcome{ok: false, detail: i18n.T("eval.section_missing", section, tg.rel),
+		fix: i18n.T("eval.section_missing_fix", section, tg.rel)}
 }
 
 func checkSectionOrder(tg targetInfo, sections []string) checkOutcome {
 	doc, ok := readDoc(tg.abs)
 	if !ok {
-		return checkOutcome{ok: false, detail: "arquivo ausente: " + tg.rel, fix: "gere " + tg.rel}
+		return checkOutcome{ok: false, detail: i18n.T("eval.file_missing", tg.rel), fix: i18n.T("eval.generate_file", tg.rel)}
 	}
 	var idxs []int
 	var missing []string
@@ -324,14 +325,14 @@ func checkSectionOrder(tg targetInfo, sections []string) checkOutcome {
 		}
 	}
 	if len(missing) > 0 {
-		return checkOutcome{ok: false, detail: "seções ausentes: " + strings.Join(missing, "; "),
-			fix: "gere as seções ausentes em " + tg.rel}
+		return checkOutcome{ok: false, detail: i18n.T("eval.sections_missing", strings.Join(missing, "; ")),
+			fix: i18n.T("eval.sections_missing_fix", tg.rel)}
 	}
 	if ordered {
-		return checkOutcome{ok: true, detail: fmt.Sprintf("seções na ordem esperada (%d)", len(sections))}
+		return checkOutcome{ok: true, detail: i18n.T("eval.sections_in_order", len(sections))}
 	}
-	return checkOutcome{ok: false, detail: "ordem incorreta das seções (primeira aparição deve ser crescente)",
-		fix: "reordene as seções conforme o criteria em " + tg.rel}
+	return checkOutcome{ok: false, detail: i18n.T("eval.sections_out_of_order"),
+		fix: i18n.T("eval.sections_out_of_order_fix", tg.rel)}
 }
 
 func checkLineCountRange(tg targetInfo, min, max int) checkOutcome {
@@ -344,15 +345,15 @@ func checkLineCountRange(tg targetInfo, min, max int) checkOutcome {
 		total = countLines(tg.abs)
 	}
 	ok := total >= min && total <= max
-	return checkOutcome{ok: ok, detail: fmt.Sprintf("linhas=%d (faixa %d-%d)", total, min, max),
-		fix: mapBool(!ok && total < min, "conteúdo truncado — gere o documento completo em "+tg.rel,
-			"conteúdo inflado — revise "+tg.rel)}
+	return checkOutcome{ok: ok, detail: i18n.T("eval.line_count_detail", total, min, max),
+		fix: mapBool(!ok && total < min, i18n.T("eval.content_truncated_fix", tg.rel),
+			i18n.T("eval.content_inflated_fix", tg.rel))}
 }
 
 func checkIDSequence(tg targetInfo, pattern string, gaps bool) checkOutcome {
 	doc, ok := readDoc(tg.abs)
 	if !ok {
-		return checkOutcome{ok: false, detail: "arquivo ausente: " + tg.rel, fix: "gere " + tg.rel}
+		return checkOutcome{ok: false, detail: i18n.T("eval.file_missing", tg.rel), fix: i18n.T("eval.generate_file", tg.rel)}
 	}
 	ids := numList(doc, pattern)
 	asc := true
@@ -372,8 +373,8 @@ func checkIDSequence(tg targetInfo, pattern string, gaps bool) checkOutcome {
 	for _, v := range ids {
 		ss = append(ss, strconv.Itoa(v))
 	}
-	return checkOutcome{ok: asc, detail: "primeira aparição: " + strings.Join(ss, "->"),
-		fix: "numeração fora de sequência em " + tg.rel}
+	return checkOutcome{ok: asc, detail: i18n.T("eval.id_first_appearance", strings.Join(ss, "->")),
+		fix: i18n.T("eval.id_sequence_fix", tg.rel)}
 }
 
 func checkCrossRef(workspace string, tg targetInfo, pattern string, sources []string) checkOutcome {
@@ -406,8 +407,8 @@ func checkCrossRef(workspace string, tg targetInfo, pattern string, sources []st
 		for _, v := range hallucinated {
 			ss = append(ss, strconv.Itoa(v))
 		}
-		return checkOutcome{ok: false, detail: "IDs alucinados (não existem nas fontes): " + strings.Join(ss, ","),
-			fix: "remova ou corrija os IDs citados em " + tg.rel}
+		return checkOutcome{ok: false, detail: i18n.T("eval.hallucinated_ids", strings.Join(ss, ",")),
+			fix: i18n.T("eval.hallucinated_ids_fix", tg.rel)}
 	}
 	return checkOutcome{ok: true}
 }
@@ -424,18 +425,18 @@ var mermaidTypes = []string{
 func checkMermaidValid(tg targetInfo) checkOutcome {
 	doc, ok := readDoc(tg.abs)
 	if !ok {
-		return checkOutcome{ok: false, detail: "arquivo ausente: " + tg.rel, fix: "gere " + tg.rel}
+		return checkOutcome{ok: false, detail: i18n.T("eval.file_missing", tg.rel), fix: i18n.T("eval.generate_file", tg.rel)}
 	}
 	blocks := mermaidBlockRe.FindAllStringSubmatch(doc, -1)
 	if len(blocks) == 0 {
-		return checkOutcome{ok: false, detail: "nenhum bloco ```mermaid encontrado em " + tg.rel,
-			fix: "inclua o diagrama mermaid em " + tg.rel}
+		return checkOutcome{ok: false, detail: i18n.T("eval.mermaid_no_block", tg.rel),
+			fix: i18n.T("eval.mermaid_no_block_fix", tg.rel)}
 	}
 	for _, b := range blocks {
 		body := strings.TrimLeft(b[1], " \t")
 		if body == "" {
-			return checkOutcome{ok: false, detail: "bloco mermaid vazio em " + tg.rel,
-				fix: "gere o diagrama em " + tg.rel}
+			return checkOutcome{ok: false, detail: i18n.T("eval.mermaid_empty_block", tg.rel),
+				fix: i18n.T("eval.mermaid_empty_block_fix", tg.rel)}
 		}
 		first := strings.Split(body, "\n")[0]
 		first = strings.TrimSpace(first)
@@ -447,8 +448,8 @@ func checkMermaidValid(tg targetInfo) checkOutcome {
 			}
 		}
 		if !validType {
-			return checkOutcome{ok: false, detail: "bloco mermaid sem tipo válido na 1ª linha: " + first,
-				fix: "declare o tipo do diagrama (erDiagram, flowchart, …) em " + tg.rel}
+			return checkOutcome{ok: false, detail: i18n.T("eval.mermaid_invalid_type", first),
+				fix: i18n.T("eval.mermaid_invalid_type_fix", tg.rel)}
 		}
 		var code []string
 		for _, line := range strings.Split(body, "\n") {
@@ -459,8 +460,8 @@ func checkMermaidValid(tg targetInfo) checkOutcome {
 		codeStr := strings.Join(code, "\n")
 		if strings.Count(codeStr, "{") != strings.Count(codeStr, "}") ||
 			strings.Count(codeStr, "[") != strings.Count(codeStr, "]") {
-			return checkOutcome{ok: false, detail: "chaves/colchetes desbalanceados no bloco mermaid",
-				fix: "feche as chaves/colchetes do diagrama em " + tg.rel}
+			return checkOutcome{ok: false, detail: i18n.T("eval.mermaid_unbalanced"),
+				fix: i18n.T("eval.mermaid_unbalanced_fix", tg.rel)}
 		}
 	}
 	return checkOutcome{ok: true}
@@ -471,7 +472,7 @@ var mermaidBlockRe = regexp.MustCompile(`(?s)` + "```mermaid\\s*\\r?\\n(.*?)```"
 func checkTableHasColumns(tg targetInfo, columns []string) checkOutcome {
 	doc, ok := readDoc(tg.abs)
 	if !ok {
-		return checkOutcome{ok: false, detail: "arquivo ausente: " + tg.rel, fix: "gere " + tg.rel}
+		return checkOutcome{ok: false, detail: i18n.T("eval.file_missing", tg.rel), fix: i18n.T("eval.generate_file", tg.rel)}
 	}
 	for _, line := range strings.Split(doc, "\n") {
 		trimmed := strings.TrimLeft(line, " \t")
@@ -489,8 +490,8 @@ func checkTableHasColumns(tg targetInfo, columns []string) checkOutcome {
 			return checkOutcome{ok: true}
 		}
 	}
-	return checkOutcome{ok: false, detail: fmt.Sprintf("nenhuma tabela com as colunas %v em %s", columns, tg.rel),
-		fix: "gere a tabela com as colunas esperadas em " + tg.rel}
+	return checkOutcome{ok: false, detail: i18n.T("eval.table_columns_missing", columns, tg.rel),
+		fix: i18n.T("eval.table_columns_missing_fix", tg.rel)}
 }
 
 // checkReferenceMatch — comparação linha a linha após normalização
@@ -503,8 +504,8 @@ func checkReferenceMatch(workspace, fixtureDir string, chk *Check) checkOutcome 
 	if _, err := os.Stat(expPath); err != nil {
 		expPath = filepath.Join(workspace, filepath.FromSlash(chk.Path))
 		if _, err := os.Stat(expPath); err != nil {
-			return checkOutcome{ok: false, detail: "baseline ausente: " + chk.Expected,
-				fix: "congele o output de referência em " + chk.Expected + " na fixture"}
+			return checkOutcome{ok: false, detail: i18n.T("eval.baseline_missing", chk.Expected),
+				fix: i18n.T("eval.baseline_missing_fix", chk.Expected)}
 		}
 	}
 	expDoc, ok := readDoc(expPath)
@@ -513,8 +514,8 @@ func checkReferenceMatch(workspace, fixtureDir string, chk *Check) checkOutcome 
 	}
 	doc, _ := readDoc(filepath.Join(workspace, filepath.FromSlash(chk.Path)))
 	return checkOutcome{ok: normalizeDoc(doc) == normalizeDoc(expDoc),
-		detail: "output diverge do baseline além das tolerâncias (datas/horas, espaços à direita, blank lines)",
-		fix:    "compare com " + path.Join("output-expected", filepath.Base(chk.Expected))}
+		detail: i18n.T("eval.output_diverges"),
+		fix:    i18n.T("eval.output_diverges_fix", path.Join("output-expected", filepath.Base(chk.Expected)))}
 }
 
 var (

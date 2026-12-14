@@ -165,7 +165,7 @@ func TestSyncStateConflictFailsWithRemediationAndPreservesData(t *testing.T) {
 	w.write("skills/gm-state/SKILL.md", "versão local\n")
 
 	_, err := SyncState(work)
-	if err == nil || !strings.Contains(err.Error(), "resolva no git") || !strings.Contains(err.Error(), "nunca descarta") {
+	if err == nil || !strings.Contains(err.Error(), "resolve it in git") || !strings.Contains(err.Error(), "never discards") {
 		t.Fatalf("conflito de rebase deveria falhar com remediação clara: %v", err)
 	}
 	// rebase parado no working copy (a remediação sugerida é aplicável)
@@ -208,7 +208,7 @@ func TestSyncStateWithoutRemoteIsLocalOnly(t *testing.T) {
 
 func TestSyncStateRequiresGitRepo(t *testing.T) {
 	dir := t.TempDir() // sem .git
-	if _, err := SyncState(dir); err == nil || !strings.Contains(err.Error(), "working copy Git") {
+	if _, err := SyncState(dir); err == nil || !strings.Contains(err.Error(), "Git working copy") {
 		t.Fatalf("sync em diretório sem .git deveria falhar claro: %v", err)
 	}
 }
@@ -289,7 +289,7 @@ func TestPublishWithoutWIPStillPushes(t *testing.T) {
 }
 
 func TestPublishRequiresGitRepo(t *testing.T) {
-	if _, err := Publish(t.TempDir(), "x"); err == nil || !strings.Contains(err.Error(), "working copy Git") {
+	if _, err := Publish(t.TempDir(), "x"); err == nil || !strings.Contains(err.Error(), "Git working copy") {
 		t.Fatalf("publish em diretório sem .git deveria falhar claro: %v", err)
 	}
 }

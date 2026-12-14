@@ -20,17 +20,17 @@ import (
 func TestInitChoiceFrameVisual(t *testing.T) {
 	var b strings.Builder
 	w := &rawWriter{alt: &b, c: newTTYColors(false)} // sem cor — colunas visíveis
-	drawPick(w, "O que inicializar?", "↑/↓ move · enter confirma · esc cancela", initChoiceOptions, 0, w.c, 100, "")
+	drawPick(w, "O que inicializar?", "↑/↓ move · enter confirma · esc cancela", initChoiceOptions(), 0, w.c, 100, "")
 	frame := b.String()
 	for _, want := range []string{
 		"◆ O que inicializar?",
 		"(↑/↓ move · enter confirma · esc cancela)",
-		">   Organização a raiz que agrupa os workspaces",
-		"    Workspace-produto dentro de uma Organização existente",
-		"    Workspace-produto raiz livre",
+		">   Organization the root that groups the workspaces",
+		"    Product workspace inside an existing Organization",
+		"    Free-root product workspace",
 		// a linha contextual do item ATIVO (opção 1), embaixo do frame —
 		// truncada na largura do terminal (o comportamento do install)
-		"Organização é a raiz da empresa que agrupa os workspaces.",
+		"An Organization is the company root that groups the workspaces.",
 	} {
 		if !strings.Contains(frame, want) {
 			t.Errorf("frame visual sem %q:\n%s", want, frame)
@@ -38,14 +38,14 @@ func TestInitChoiceFrameVisual(t *testing.T) {
 	}
 	// largura generosa → descrição INTEIRA no rodapé (TruncateWidth)
 	var wide strings.Builder
-	drawPick(&rawWriter{alt: &wide, c: newTTYColors(false)}, "O que inicializar?", "↑/↓ move · enter confirma · esc cancela", initChoiceOptions, 0, newTTYColors(false), 200, "")
-	if !strings.Contains(wide.String(), "os produtos nascem dentro dela.") {
+	drawPick(&rawWriter{alt: &wide, c: newTTYColors(false)}, "O que inicializar?", "↑/↓ move · enter confirma · esc cancela", initChoiceOptions(), 0, newTTYColors(false), 200, "")
+	if !strings.Contains(wide.String(), "products are born inside it.") {
 		t.Errorf("descrição completa esperada com largura 200:\n%s", wide.String())
 	}
 	// largura estreita → truncada com "…" (a marca conta na largura — o
 	// rodapé nunca passa de width)
 	var narrow strings.Builder
-	drawPick(&rawWriter{alt: &narrow, c: newTTYColors(false)}, "O que inicializar?", "↑/↓ move · enter confirma · esc cancela", initChoiceOptions, 0, newTTYColors(false), 40, "")
+	drawPick(&rawWriter{alt: &narrow, c: newTTYColors(false)}, "O que inicializar?", "↑/↓ move · enter confirma · esc cancela", initChoiceOptions(), 0, newTTYColors(false), 40, "")
 	if !strings.Contains(narrow.String(), "…") {
 		t.Errorf("rodapé deveria truncar com … na largura 40:\n%s", narrow.String())
 	}
@@ -65,25 +65,25 @@ func TestInitChoiceFrameVisual(t *testing.T) {
 func TestInitChoiceFrameCursorMoves(t *testing.T) {
 	var b strings.Builder
 	w := &rawWriter{alt: &b, c: newTTYColors(false)}
-	drawPick(w, "O que inicializar?", "↑/↓ move · enter confirma · esc cancela", initChoiceOptions, 1, w.c, 200, "")
+	drawPick(w, "O que inicializar?", "↑/↓ move · enter confirma · esc cancela", initChoiceOptions(), 1, w.c, 200, "")
 	frame := b.String()
-	if !strings.Contains(frame, ">   Workspace-produto dentro de uma Organização existente") {
+	if !strings.Contains(frame, ">   Product workspace inside an existing Organization") {
 		t.Errorf("cursor não está na opção 2:\n%s", frame)
 	}
-	if strings.Contains(frame, ">   Organização") {
+	if strings.Contains(frame, ">   Organization") {
 		t.Errorf("opção 1 não deveria estar ativa:\n%s", frame)
 	}
 	// descrição da opção 2 no rodapé (a da opção 1 fora)
-	if !strings.Contains(frame, "registrado na lista de produtos dela.") {
+	if !strings.Contains(frame, "registered in its product list.") {
 		t.Errorf("descrição contextual da opção 2 ausente:\n%s", frame)
 	}
-	if strings.Contains(frame, "os produtos nascem dentro dela.") {
+	if strings.Contains(frame, "products are born inside it.") {
 		t.Errorf("descrição da opção 1 não deveria aparecer com o cursor na 2:\n%s", frame)
 	}
 	// opção 3 — desmancha a dúvida do cursor (o footer troca de linha)
 	b.Reset()
-	drawPick(w, "O que inicializar?", "↑/↓ move · enter confirma · esc cancela", initChoiceOptions, 2, w.c, 200, "")
-	if !strings.Contains(b.String(), "para trabalho isolado ou repositório próprio.") {
+	drawPick(w, "O que inicializar?", "↑/↓ move · enter confirma · esc cancela", initChoiceOptions(), 2, w.c, 200, "")
+	if !strings.Contains(b.String(), "for isolated work or its own repository.") {
 		t.Errorf("descrição contextual da opção 3 ausente:\n%s", b.String())
 	}
 }
@@ -149,8 +149,8 @@ func TestInitWizardOrgFlow(t *testing.T) {
 	if baseDir != cwd || name != "MinhaOrg" {
 		t.Errorf("base/name = %s/%s, want %s/MinhaOrg", baseDir, name, cwd)
 	}
-	if !strings.Contains(out.String(), "Organização") {
-		t.Errorf("wizard não fala 'Organização':\n%s", out)
+	if !strings.Contains(out.String(), "Organization") {
+		t.Errorf("wizard não fala 'Organization':\n%s", out)
 	}
 	// o wizard NÃO cria — quem cria é o scaffold depois da confirmação
 	if _, serr := os.Stat(filepath.Join(cwd, "golmet.yaml")); serr == nil {
@@ -266,7 +266,7 @@ func TestInitWizardYesSkipsConfirm(t *testing.T) {
 	if opt == nil || name != "Livre" {
 		t.Errorf("opções = %+v, name = %s", opt, name)
 	}
-	if !strings.Contains(out.String(), "confirmação pulada") {
+	if !strings.Contains(out.String(), "confirmation skipped") {
 		t.Errorf("--yes deveria pular a confirmação:\n%s", out)
 	}
 }
@@ -275,7 +275,7 @@ func TestInitWizardYesSkipsConfirm(t *testing.T) {
 func TestInitWizardEOF(t *testing.T) {
 	w, _ := newTestWizard(t.TempDir(), "")
 	_, _, _, err := runInitWizard(w, false, false)
-	if err == nil || !strings.Contains(err.Error(), "--org ou --into <container> e --yes") {
+	if err == nil || !strings.Contains(err.Error(), "--org or --into <container> and --yes") {
 		t.Fatalf("EOF deveria falhar com a remediação scriptável: %v", err)
 	}
 }

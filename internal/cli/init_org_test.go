@@ -60,12 +60,12 @@ func TestPickOrgListsRegisteredAliveSkipsDead(t *testing.T) {
 	if strings.Contains(s, "OrgMorta —") {
 		t.Errorf("org morta não deveria ser listada:\n%s", s)
 	}
-	if !strings.Contains(s, "1 organização(ões) do catálogo com caminho ausente") {
+	if !strings.Contains(s, "1 organization(s) from the catalog with missing path") {
 		t.Errorf("aviso discreto de path morto ausente:\n%s", s)
 	}
 	// a opção de fallback manual está por último
-	if !strings.Contains(s, "Outra — caminho manual") {
-		t.Errorf("'Outra — caminho manual' ausente:\n%s", s)
+	if !strings.Contains(s, "Other — manual path") {
+		t.Errorf("'Other — manual path' ausente:\n%s", s)
 	}
 }
 
@@ -93,17 +93,17 @@ func TestPickOrgEmptyCatalogManualPath(t *testing.T) {
 		t.Errorf("org = %s, want %s", org, valid)
 	}
 	s := out.String()
-	if !strings.Contains(s, "nenhuma Organização no catálogo — crie com 'golmet init --org'") {
+	if !strings.Contains(s, "no Organization in the catalog — create one with 'golmet init --org'") {
 		t.Errorf("aviso de catálogo vazio ausente:\n%s", s)
 	}
-	if strings.Contains(s, "Outra — caminho manual") {
+	if strings.Contains(s, "Other — manual path") {
 		t.Errorf("com catálogo vazio não há lista de seleção:\n%s", s)
 	}
-	if !strings.Contains(s, "a pasta não existe — verifique o caminho") {
+	if !strings.Contains(s, "the folder does not exist — check the path") {
 		t.Errorf("validação de caminho inexistente ausente:\n%s", s)
 	}
 	// exemplo GENÉRICO (nenhuma registrada no catálogo)
-	if !strings.Contains(s, "(ex.: C:\\Projetos\\MinhaOrganizacao") {
+	if !strings.Contains(s, "(e.g.: C:\\Projetos\\MinhaOrganizacao") {
 		t.Errorf("exemplo genérico esperado sem catálogo:\n%s", s)
 	}
 }
@@ -140,10 +140,10 @@ func TestPickOrgOtherManualFallback(t *testing.T) {
 	// (o path do catálogo NUNCA entra no prompt — privacidade M24; ele é
 	// funcional apenas na lista de seleção acima)
 	s := out.String()
-	if !strings.Contains(s, "Caminho completo da pasta que contém o golmet.yaml da Organização") {
+	if !strings.Contains(s, "Full path of the folder that contains the Organization's golmet.yaml") {
 		t.Errorf("instrução do caminho manual ausente:\n%s", s)
 	}
-	if !strings.Contains(s, "(ex.: C:\\Projetos\\MinhaOrganizacao") {
+	if !strings.Contains(s, "(e.g.: C:\\Projetos\\MinhaOrganizacao") {
 		t.Errorf("placeholder genérico esperado no prompt:\n%s", s)
 	}
 	// a lista de seleção (acima) segue com o path funcional da registrada
@@ -199,13 +199,13 @@ func TestInitOrgAdoptionRegisters(t *testing.T) {
 		t.Fatalf("init --org adoção: %v\n%s", err, out)
 	}
 	// idempotência do scaffold intacta: nada sobrescrito
-	if !strings.Contains(out, "pulou (já existe): golmet.yaml") {
+	if !strings.Contains(out, "skipped (already exists): golmet.yaml") {
 		t.Errorf("golmet.yaml existente deveria ser pulado:\n%s", out)
 	}
 	if got, _ := os.ReadFile(sentinel); !strings.Contains(string(got), "conteúdo do operador") {
 		t.Errorf("arquivo existente foi alterado")
 	}
-	if !strings.Contains(out, "registrada no catálogo global (adoção") {
+	if !strings.Contains(out, "registered in the global catalog (adoption") {
 		t.Errorf("mensagem de adoção ausente:\n%s", out)
 	}
 	c, _ := orgs.Load(home)
@@ -239,7 +239,9 @@ func TestInitOrgDuplicateNameFailClosed(t *testing.T) {
 	if err == nil {
 		t.Fatalf("nome duplicado com path diferente deveria falhar:\n%s", out)
 	}
-	if !strings.Contains(out, "já existe uma Organização") {
+	// asserção locale-neutra (o output é catálogo i18n — EN/pt-BR conforme o
+	// LANG da máquina): a mensagem clara cita o path registrado e o catálogo
+	if !strings.Contains(out, filepath.Join(home, "original")) || !strings.Contains(out, orgs.FileName) {
 		t.Errorf("erro sem a mensagem clara:\n%s", out)
 	}
 	if _, serr := os.Stat(filepath.Join(base, "Colisao")); serr == nil {
@@ -262,10 +264,10 @@ func TestAskOrgPathNonexistentReasks(t *testing.T) {
 	if org != valid {
 		t.Errorf("org = %s, want %s", org, valid)
 	}
-	if !strings.Contains(out.String(), "a pasta não existe — verifique o caminho") {
+	if !strings.Contains(out.String(), "the folder does not exist — check the path") {
 		t.Errorf("mensagem de pasta inexistente ausente:\n%s", out)
 	}
-	if strings.Count(out.String(), "Caminho da Organização:") != 2 {
+	if strings.Count(out.String(), "Organization path:") != 2 {
 		t.Errorf("o input deveria ser re-perguntado (2 prompts):\n%s", out)
 	}
 }
@@ -282,7 +284,7 @@ func TestAskOrgPathWithoutGolmetYamlReasks(t *testing.T) {
 	if err != nil || cancelled {
 		t.Fatalf("askOrgPathManual = %s/%v/%v\n%s", org, cancelled, err, out)
 	}
-	if !strings.Contains(out.String(), "a pasta não é uma Organização declarada — rode golmet init --org nela, ou informe outra") {
+	if !strings.Contains(out.String(), "the folder is not a declared Organization — run golmet init --org on it, or point to another") {
 		t.Errorf("mensagem de pasta sem golmet.yaml ausente:\n%s", out)
 	}
 }
@@ -301,7 +303,7 @@ func TestAskOrgPathWorkspaceProductReasks(t *testing.T) {
 	if err != nil || cancelled {
 		t.Fatalf("askOrgPathManual = %s/%v/%v\n%s", org, cancelled, err, out)
 	}
-	if !strings.Contains(out.String(), "essa pasta é um workspace-produto, não uma Organização") {
+	if !strings.Contains(out.String(), "this folder is a product workspace, not an Organization") {
 		t.Errorf("mensagem de workspace-produto ausente:\n%s", out)
 	}
 }
@@ -319,7 +321,7 @@ func TestAskOrgPathValidSinglePrompt(t *testing.T) {
 	if org != valid {
 		t.Errorf("org = %s, want %s (aspas/trailing removidos, clean)", org, valid)
 	}
-	if strings.Count(out.String(), "Caminho da Organização:") != 1 {
+	if strings.Count(out.String(), "Organization path:") != 1 {
 		t.Errorf("caminho válido não deveria re-perguntar:\n%s", out)
 	}
 }
@@ -346,7 +348,7 @@ func TestAskOrgPathRelativeAndSuggestion(t *testing.T) {
 	if err2 != nil || cancelled2 || org2 != valid {
 		t.Fatalf("sugestão = %s/%v/%v\n%s", org2, cancelled2, err2, out)
 	}
-	if !strings.Contains(out.String(), "a pasta não existe — verifique o caminho") {
+	if !strings.Contains(out.String(), "the folder does not exist — check the path") {
 		t.Errorf("sugestão inválida deveria ser validada:\n%s", out)
 	}
 }
@@ -387,7 +389,7 @@ func TestAskOrgPathPromptNeverLeaksCatalogPaths(t *testing.T) {
 			t.Errorf("PRIVACIDADE: o prompt do caminho manual contém fragmento do catálogo %q:\n%s", fragment, s)
 		}
 	}
-	if !strings.Contains(s, "(ex.: C:\\Projetos\\MinhaOrganizacao") {
+	if !strings.Contains(s, "(e.g.: C:\\Projetos\\MinhaOrganizacao") {
 		t.Errorf("exemplo deveria ser o placeholder genérico:\n%s", s)
 	}
 } // O wizard opção 1 também pré-checa (nome duplicado = erro antes do

@@ -197,13 +197,13 @@ func TestDoctorEngineConfigCategorized(t *testing.T) {
 	}
 	// render textual: paths e resumo por diretório visíveis; core ausente NÃO vira achado
 	human := rep.Human()
-	if !strings.Contains(human, "customização local: agents/gm-x.md") {
+	if !strings.Contains(human, "local customization: agents/gm-x.md") {
 		t.Errorf("human sem a customização:\n%s", human)
 	}
-	if !strings.Contains(human, "knowledge/bd/: 12 arquivo(s)") || !strings.Contains(human, "plugins/: 3 arquivo(s)") {
+	if !strings.Contains(human, "knowledge/bd/: 12 file(s)") || !strings.Contains(human, "plugins/: 3 file(s)") {
 		t.Errorf("human sem o resumo por diretório:\n%s", human)
 	}
-	if !strings.Contains(human, "local removido (dado perdido): rules/velho.md") {
+	if !strings.Contains(human, "removed local (lost data): rules/velho.md") {
 		t.Errorf("human sem o local removido:\n%s", human)
 	}
 	if strings.Contains(human, "gm-gone") {
@@ -242,7 +242,7 @@ func TestDoctorEngineConfigCleanGitRepo(t *testing.T) {
 	if sec.AtRisk() != 0 || sec.ManagedOK != 2 {
 		t.Errorf("AtRisk = %d ManagedOK = %d, want 0/2", sec.AtRisk(), sec.ManagedOK)
 	}
-	if !strings.Contains(c.Detail, "cache reconstrutível") {
+	if !strings.Contains(c.Detail, "rebuildable cache") {
 		t.Errorf("detail sem 'cache reconstrutível': %s", c.Detail)
 	}
 }
@@ -360,7 +360,7 @@ func TestDoctorEngineConfigRootMissing(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 	c := checkOf(t, rep, "engine-config")
-	if c.Status != OK || !strings.Contains(c.Detail, "raiz do config inexistente") {
+	if c.Status != OK || !strings.Contains(c.Detail, "config root non-existent") {
 		t.Errorf("engine-config = %s (%s), want ok 'raiz inexistente'", c.Status, c.Detail)
 	}
 }
@@ -376,7 +376,7 @@ func TestDoctorEngineConfigManifestIlegivel(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 	c := checkOf(t, rep, "engine-config")
-	if c.Status != Warn || !strings.Contains(c.Detail, "manifest de conteúdo ilegível") {
+	if c.Status != Warn || !strings.Contains(c.Detail, "content manifest unreadable") {
 		t.Errorf("engine-config = %s (%s), want warn manifest ilegível", c.Status, c.Detail)
 	}
 }
@@ -392,10 +392,10 @@ func TestDoctorEngineConfigUntrackedRootFiles(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 	sec := rep.EngineConfig
-	if len(sec.UntrackedDirs) != 1 || sec.UntrackedDirs[0].Dir != dirRootLabel || sec.UntrackedDirs[0].Count != 2 {
+	if len(sec.UntrackedDirs) != 1 || sec.UntrackedDirs[0].Dir != dirRootLabel() || sec.UntrackedDirs[0].Count != 2 {
 		t.Fatalf("UntrackedDirs = %+v, want (raiz): 2", sec.UntrackedDirs)
 	}
-	if !strings.Contains(rep.Human(), "(raiz): 2 arquivo(s)") {
+	if !strings.Contains(rep.Human(), "(root): 2 file(s)") {
 		t.Errorf("human sem o grupo (raiz):\n%s", rep.Human())
 	}
 }
@@ -449,19 +449,19 @@ func TestDoctorEngineConfigPersonalDesignated(t *testing.T) {
 		t.Errorf("AtRisk = %d, want 1 (pessoal-por-design NÃO conta)", sec.AtRisk())
 	}
 	// remediação: só o AtRisk entra na contagem — pessoal-por-design não
-	if !strings.Contains(c.Fix, "1 arquivo(s) não-reconstrutíveis") {
+	if !strings.Contains(c.Fix, "1 unrecoverable file(s)") {
 		t.Errorf("fix deveria contar só o AtRisk (1), não o pessoal: %s", c.Fix)
 	}
 	// summary e render carregam a parte isenta
-	if !strings.Contains(c.Detail, "5 pessoal-por-design (isento)") {
+	if !strings.Contains(c.Detail, "5 personal-by-design (exempt)") {
 		t.Errorf("detail sem a parte isenta: %s", c.Detail)
 	}
 	human := rep.Human()
-	if !strings.Contains(human, "pessoal-por-design (isento): evals/reports/r1.md") ||
-		!strings.Contains(human, "pessoal-por-design (isento): AGENTS.md") {
+	if !strings.Contains(human, "personal-by-design (exempt): evals/reports/r1.md") ||
+		!strings.Contains(human, "personal-by-design (exempt): AGENTS.md") {
 		t.Errorf("human sem os itens isentos:\n%s", human)
 	}
-	if strings.Contains(human, "AGENTS.md\n") && !strings.Contains(human, "pessoal-por-design (isento): AGENTS.md") {
+	if strings.Contains(human, "AGENTS.md\n") && !strings.Contains(human, "personal-by-design (exempt): AGENTS.md") {
 		t.Errorf("AGENTS.md vazou de outra categoria:\n%s", human)
 	}
 }
@@ -561,13 +561,13 @@ func TestDoctorEngineConfigPersonalOnly(t *testing.T) {
 	if c.Status != OK {
 		t.Errorf("engine-config = %s (%s), want ok (pessoal é isento)", c.Status, c.Detail)
 	}
-	if !strings.Contains(c.Detail, "2 pessoal-por-design (isento)") {
+	if !strings.Contains(c.Detail, "2 personal-by-design (exempt)") {
 		t.Errorf("detail sem a parte isenta: %s", c.Detail)
 	}
 	if rep.EngineConfig.AtRisk() != 0 {
 		t.Errorf("AtRisk = %d, want 0", rep.EngineConfig.AtRisk())
 	}
-	if !strings.Contains(rep.Human(), "pessoal-por-design (isento): rules/client-profile.md") {
+	if !strings.Contains(rep.Human(), "personal-by-design (exempt): rules/client-profile.md") {
 		t.Errorf("human sem o item isento:\n%s", rep.Human())
 	}
 }
@@ -619,10 +619,10 @@ func TestDoctorEngineConfigStatePackWorkingCopy(t *testing.T) {
 		t.Errorf("fix sem a remediação do publish: %s", c.Fix)
 	}
 	human := rep.Human()
-	if !strings.Contains(human, "versionado no repo do pack (working copy): 3 arquivo(s)") {
+	if !strings.Contains(human, "versioned in the pack repo (working copy): 3 file(s)") {
 		t.Errorf("human sem o working copy seguro:\n%s", human)
 	}
-	if !strings.Contains(human, "state pack com mudanças não-commitadas: packs/techminds") {
+	if !strings.Contains(human, "state pack with uncommitted changes: packs/techminds") {
 		t.Errorf("human sem o WIP do state pack:\n%s", human)
 	}
 }
@@ -648,7 +648,7 @@ func TestDoctorEngineConfigStatePackClean(t *testing.T) {
 	if rep.EngineConfig.AtRisk() != 0 {
 		t.Errorf("AtRisk = %d, want 0", rep.EngineConfig.AtRisk())
 	}
-	if !strings.Contains(c.Detail, "state pack (seguro)") {
+	if !strings.Contains(c.Detail, "state pack working copy (safe)") {
 		t.Errorf("detail sem o working copy seguro: %s", c.Detail)
 	}
 }

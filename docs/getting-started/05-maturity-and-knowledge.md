@@ -32,7 +32,7 @@ organization's maturity**: everything the projects reveal goes up here.
 ## 2. Create the pack (the first time)
 
 With the repo created, the **`gm-pack-scaffold`** skill assembles the full
-pack skeleton from the FORMAT §3.1 contract — the initial commit and the
+pack skeleton from the METHODOLOGY §3.1 contract — the initial commit and the
 canonical structure:
 
 ```

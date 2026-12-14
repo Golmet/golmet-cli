@@ -1,194 +1,194 @@
 ---
 name: gm-stack-angular
 description: >-
-   Playbook de stack Angular para os executors de dev (gm-dev-frontend). Comandos de build/verify (ng test builder-aware, ng lint), estrutura de MFE com Webpack Module Federation, padrões (módulos federados, componentes compartilhados, services HTTP, guards), validações reativas e convenções de spec Karma/Jasmine. Stack angular.json.
+   Angular stack playbook for the dev executors (gm-dev-frontend). Build/verify commands (ng test builder-aware, ng lint), MFE structure with Webpack Module Federation, patterns (federated modules, shared components, HTTP services, guards), reactive validations and Karma/Jasmine spec conventions. Stack angular.json.
 requires: [file, glob, grep, shell]
 degrades: [edit, write, webfetch]
 ---
 
-# gm-stack-angular — Playbook de Stack Angular/MFE
+# gm-stack-angular — Angular/MFE Stack Playbook
 
-Playbook de conhecimento para executors de dev do workflow que implementam
-código em repos Angular MFE e derivados. Contém o **como** da stack — comandos, estrutura e padrões.
-O **o quê** (tela, fluxo, validações, RNs) vem de TASKS.md/UI_SPEC.md/
-ACCEPTANCE_CRITERIA.md/REQUIREMENTS.md; as convenções específicas do
-repo vêm do `AGENTS.md` do repo (precedência sobre este playbook); as
-convenções de **teste** do projeto vêm de skill específica (camada acima deste playbook).
+Knowledge playbook for the workflow dev executors that implement code
+in Angular MFE repos and derivatives. It contains the **how** of the stack — commands, structure and patterns.
+The **what** (screen, flow, validations, RNs) comes from TASKS.md/UI_SPEC.md/
+ACCEPTANCE_CRITERIA.md/REQUIREMENTS.md; repo-specific
+conventions come from the repo's `AGENTS.md` (precedence over this playbook); the
+project's **testing** conventions come from a dedicated skill (layer above this playbook).
 
-## Escopo
+## Scope
 
-- **Aplica-se a:** repos frontend Angular e MFEs do ecossistema
-  (Micro Frontends com Webpack Module Federation)
-- **Fonte de verdade de versões:** `package.json` do repo (Angular,
-  devDependencies) — não este playbook.
+- **Applies to:** Angular frontend repos and MFEs of the ecosystem
+  (Micro Frontends with Webpack Module Federation)
+- **Source of truth for versions:** the repo's `package.json` (Angular,
+  devDependencies) — not this playbook.
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `AGENTS.md` do repo alvo — convenções específicas do repo (precedência sobre este playbook)
-- Código-fonte do repo (read-only) — `angular.json`, `package.json`, `webpack.config.js`, componentes/services/guards existentes
-- Artefatos de spec do módulo referenciados pela task: TASKS.md, UI_SPEC.md, API_CONTRACTS.md, ACCEPTANCE_CRITERIA.md, REQUIREMENTS.md
-- Skill `<projeto>-test-generator` — convenções de spec Karma/Jasmine (camada acima deste playbook). **Project-local:** só existe em projetos que a fornecem — se ausente no projeto, siga as convenções de spec do próprio repo (specs existentes + AGENTS.md)
-- Docs correntes das libs do playbook (sintaxe/API/config) — MCP context7 (`resolve-library-id` + `query-docs`) quando disponível; este playbook define o padrão da casa, não a sintaxe corrente
+- The target repo's `AGENTS.md` — repo-specific conventions (precedence over this playbook)
+- Repo source code (read-only) — `angular.json`, `package.json`, `webpack.config.js`, existing components/services/guards
+- Module spec artifacts referenced by the task: TASKS.md, UI_SPEC.md, API_CONTRACTS.md, ACCEPTANCE_CRITERIA.md, REQUIREMENTS.md
+- Skill `<project>-test-generator` — Karma/Jasmine spec conventions (layer above this playbook). **Project-local:** only exists in projects that provide it — if absent from the project, follow the repo's own spec conventions (existing specs + AGENTS.md)
+- Current docs for the playbook's libs (syntax/API/config) — MCP context7 (`resolve-library-id` + `query-docs`) when available; this playbook defines the house pattern, not current syntax
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Nenhum artefato de módulo — este playbook só orienta a implementação aplicada pelos executors de dev (`gm-dev-frontend`): código Angular, specs Karma/Jasmine e relatório da task
+- No module artifacts — this playbook only guides the implementation applied by the dev executors (`gm-dev-frontend`): Angular code, Karma/Jasmine specs and the task report
 
-## Nunca edita
+## Never edits
 
-- Artefatos de spec do módulo (REQUIREMENTS.md, DATA_MODEL.md, API_CONTRACTS.md, UI_SPEC.md, ACCEPTANCE_CRITERIA.md, TASKS.md) — read-only
-- `AGENTS.md` do repo alvo
-- Config de Module Federation (`webpack.config.js`) sem sinalizar em `decisões:` (ver Pitfalls)
+- Module spec artifacts (REQUIREMENTS.md, DATA_MODEL.md, API_CONTRACTS.md, UI_SPEC.md, ACCEPTANCE_CRITERIA.md, TASKS.md) — read-only
+- The target repo's `AGENTS.md`
+- Module Federation config (`webpack.config.js`) without flagging it in `decisions:` (see Pitfalls)
 
 ## Tools
 
-- Capacidade `kit.graph` (política graph-first — FORMAT §10/DR-020): com o grafo disponível e índice fresco, mapeie o repo por navegação estruturada (`get_architecture`, `search_graph`, `trace_path`) ANTES de grep/glob; grep/glob ficam para literais e para o que o grafo não resolve. Índice stale → re-indexar antes de usar. Sem grafo → degradação `grep-fallback` declarada no relatório.
+- `kit.graph` capability (graph-first policy — METHODOLOGY §10/DR-020): with the graph available and the index fresh, map the repo through structured navigation (`get_architecture`, `search_graph`, `trace_path`) BEFORE grep/glob; grep/glob are reserved for literals and for what the graph cannot resolve. Stale index → re-index before use. No graph → `grep-fallback` degradation declared in the report.
 
-- `file`/`glob`/`grep` — inspecionar código-fonte e configs do repo (read-only)
-- `shell` — executar `ng test`, `ng lint` e `npm install` (com ask)
-- Capacidade `skill` — carregar `<projeto>-test-generator` quando o passo envolver specs (se existir no projeto; ausente → convenções do repo)
+- `file`/`glob`/`grep` — inspect the repo's source code and configs (read-only)
+- `shell` — run `ng test`, `ng lint` and `npm install` (with ask)
+- `skill` capability — load `<project>-test-generator` when the step involves specs (if it exists in the project; absent → repo conventions)
 
-## Modo de erro
+## Error mode
 
-`warn` — repo sem `angular.json`/`package.json` com Angular (ex: repo React): sinalizar `needs-stack-playbook.` (stack desconhecida para este playbook), seguir as convenções do `AGENTS.md` do repo e encerrar com orientação — não aplicar padrões Angular por inferência.
+`warn` — repo without `angular.json`/`package.json` with Angular (e.g. a React repo): flag `needs-stack-playbook.` (stack unknown to this playbook), follow the repo's `AGENTS.md` conventions and end with guidance — do not apply Angular patterns by inference.
 
-## Comandos de build e verificação
+## Build and verification commands
 
-**Testes — builder-aware (regra anti-hang):** antes de rodar testes, confira o
-builder de teste do project em `angular.json`
-(`projects.<projeto>.architect.test.builder`):
+**Tests — builder-aware (anti-hang rule):** before running tests, check the
+project's test builder in `angular.json`
+(`projects.<project>.architect.test.builder`):
 
-| Builder em `angular.json` | Comando de teste |
-|---------------------------|------------------|
-| `@angular-devkit/build-angular:karma` (Karma/Jasmine) | `ng test --watch=false --browsers=ChromeHeadless` — single-run, exita |
-| `@angular/build:unit-test` (Vitest) | `ng test` — single-run e exita **por padrão**; flags do Karma (`--watch=false`, `--browsers=ChromeHeadless`) **não se aplicam** |
+| Builder in `angular.json` | Test command |
+|---------------------------|--------------|
+| `@angular-devkit/build-angular:karma` (Karma/Jasmine) | `ng test --watch=false --browsers=ChromeHeadless` — single-run, exits |
+| `@angular/build:unit-test` (Vitest) | `ng test` — single-run and exits **by default**; Karma flags (`--watch=false`, `--browsers=ChromeHeadless`) **do not apply** |
 
-Rodar flags inaplicáveis ao builder faz o comando falhar ou ficar preso
-em watch — ver regra anti-hang no Passo 7 do `gm-dev-frontend`.
+Running flags that do not apply to the builder makes the command fail or hang
+in watch — see the anti-hang rule in Step 7 of `gm-dev-frontend`.
 
-| Ação | Comando |
-|------|---------|
-| Teste único | `ng test --include='**/<arquivo>.spec.ts'` |
-| Lint | `ng lint` (quando o repo tiver config ESLint) |
-| Build de produção | `ng build` (via CI — raro localmente) |
-| Dev server | `ng serve` (porta por projeto — ver `package.json`/`angular.json`) |
+| Action | Command |
+|--------|---------|
+| Single test | `ng test --include='**/<file>.spec.ts'` |
+| Lint | `ng lint` (when the repo has ESLint config) |
+| Production build | `ng build` (via CI — rare locally) |
+| Dev server | `ng serve` (port per project — see `package.json`/`angular.json`) |
 
-**Pré-verificação de ambiente:** Node instalado e `npm install` executado
-(`node_modules` presente). Sem ambiente, reportar `not-verified.` com
-motivo — não pular testes silenciosamente.
+**Environment pre-check:** Node installed and `npm install` executed
+(`node_modules` present). Without the environment, report `not-verified.` with
+the reason — never skip tests silently.
 
-## Verificação visual (browser-in-the-loop)
+## Visual verification (browser-in-the-loop)
 
-O "como" Angular do Passo 7.5 do `gm-dev-frontend`:
+The Angular "how" of Step 7.5 of `gm-dev-frontend`:
 
-| Ação | Como |
-|------|------|
-| Dev server | Preferir server já rodando; para subir, `ng serve` em background via `Start-Process` (shell, ask) e aguardar a porta responder — **teto de ~60s**: não subiu no teto, mate o processo (`Stop-Process`) e reporte `visual: not-verified (dev-server timeout)` (regra anti-hang) |
-| Porta | De `angular.json`/`package.json` (serve options) — portas por MFE são fixas; não reutilizar a de outro MFE |
-| Shell vs remote | Em MFE, subir o **shell** que compõe o remote alterado — remote sozinho não renderiza a tela composta |
-| Navegar/interagir | `playwright_browser_navigate`, `_click`, `_type`, `_fill_form`, `_select_option` |
-| Aguardar render | `playwright_browser_wait_for` (texto-chave da tela) antes do screenshot |
-| Capturar | `playwright_browser_take_screenshot` por estado relevante; `playwright_browser_console_messages` para erros de runtime |
+| Action | How |
+|--------|-----|
+| Dev server | Prefer an already-running server; to start one, `ng serve` in the background via `Start-Process` (shell, ask) and wait for the port to respond — **~60s ceiling**: if it has not come up by then, kill the process (`Stop-Process`) and report `visual: not-verified (dev-server timeout)` (anti-hang rule) |
+| Port | From `angular.json`/`package.json` (serve options) — MFE ports are fixed; never reuse another MFE's port |
+| Shell vs remote | In an MFE, start the **shell** that composes the changed remote — the remote alone does not render the composed screen |
+| Navigate/interact | `playwright_browser_navigate`, `_click`, `_type`, `_fill_form`, `_select_option` |
+| Wait for render | `playwright_browser_wait_for` (the screen's key text) before the screenshot |
+| Capture | `playwright_browser_take_screenshot` for each relevant state; `playwright_browser_console_messages` for runtime errors |
 
-Sem dev server ou MCP Playwright no projeto → `visual: not-verified (motivo)`
-no relatório da task — degradação explícita, não silenciosa.
+Without a dev server or MCP Playwright in the project → `visual: not-verified (reason)`
+in the task report — explicit, not silent, degradation.
 
-## Estrutura de projeto típica (MFE Angular)
+## Typical project structure (Angular MFE)
 
 ```
 <repo>/
-├── projects/ (ou src/)               # um workspace por MFE ou multi
-│   ├── <mfe-shell>/                  # host (shell de composição)
-│   ├── <mfe-feature>/                # MFE de domínio (rastreabilidade, pnib...)
-│   └── <shared-lib>/                 # biblioteca compartilhada
-├── webpack.config.js / webpack.*.js  # config de Module Federation
-└── angular.json                      # projetos, builders, budgets
+├── projects/ (or src/)               # one workspace per MFE or multi
+│   ├── <mfe-shell>/                  # host (composition shell)
+│   ├── <mfe-feature>/                # domain MFE (traceability, inventory...)
+│   └── <shared-lib>/                 # shared library
+├── webpack.config.js / webpack.*.js  # Module Federation config
+└── angular.json                      # projects, builders, budgets
 ```
 
-Dentro de um MFE:
+Inside an MFE:
 ```
 <mfe-feature>/src/app/
-├── modules/<modulo>/                # feature module
-│   ├── components/                  # componentes da tela
-│   ├── services/                    # serviços HTTP (um por recurso)
-│   ├── guards/                      # guards de rota quando aplicável
-│   ├── models/                      # interfaces/DTOs (espelham contrato da API)
-│   └── <modulo>.routing.module.ts
-└── shared/ (ou shared-lib)          # componentes/pipes reutilizáveis
+├── modules/<module>/                # feature module
+│   ├── components/                  # screen components
+│   ├── services/                    # HTTP services (one per resource)
+│   ├── guards/                      # route guards when applicable
+│   ├── models/                      # interfaces/DTOs (mirror the API contract)
+│   └── <module>.routing.module.ts
+└── shared/ (or shared-lib)          # reusable components/pipes
 ```
 
-## Padrões dominantes Angular (ex.: skill project-local `<projeto>-test-generator` quando presente)
+## Dominant Angular patterns (e.g. project-local skill `<project>-test-generator` when present)
 
-### Composição de MFE (Module Federation)
-- Webpack Module Federation: shell carrega remote por config; alterações
-  de **config federation** (exposes/shared) são excepcionais — sinalizar
-  em `decisões:` quando a task exigir
-- Portas por MFE fixadas nos configs — não reutilizar porta de outro MFE
+### MFE composition (Module Federation)
+- Webpack Module Federation: the shell loads remotes by config; changes
+  to the **federation config** (exposes/shared) are exceptional — flag
+  in `decisions:` when the task requires it
+- Ports per MFE are fixed in the configs — never reuse another MFE's port
 
-### Integração HTTP
-- Services com `HttpClient`, um por recurso do API_CONTRACTS.md
-- Models TypeScript espelham os DTOs do contrato (nomes de campos
-  idênticos — não "traduzir" payload)
-- Interceptors existentes (auth, erro) — usar os do repo, não criar novo
+### HTTP integration
+- Services with `HttpClient`, one per API_CONTRACTS.md resource
+- TypeScript models mirror the contract's DTOs (identical field
+  names — do not "translate" the payload)
+- Existing interceptors (auth, error) — use the repo's, do not create new ones
 
-### Formulários e validações
-- Reactive Forms; validações **exatamente como em UI_SPEC.md** (campos
-  obrigatórios, máscaras, limites)
-- Regras de exibição condicional da UI_SPEC → bindings no template,
-  nunca lógica hardcoded no component
+### Forms and validations
+- Reactive Forms; validations **exactly as in UI_SPEC.md** (required
+  fields, masks, limits)
+- UI_SPEC conditional display rules → bindings in the template,
+  never hardcoded logic in the component
 
-### Estilo
-- SCSS por componente + estilos compartilhados / design tokens do repo
-- Reuse componente de `shared/` antes de criar novo (verificar usages
-  com grep antes de alterar componente compartilhado)
+### Styling
+- SCSS per component + shared styles / repo design tokens
+- Reuse components from `shared/` before creating new ones (grep usages
+  before changing a shared component)
 
-## Testes
+## Tests
 
-- **Convenções de spec:** seguir a skill `<projeto>-test-generator`
+- **Spec conventions:** follow the `<project>-test-generator` skill
   (TestBed, `jasmine.createSpyObj`, `HttpClientTestingController`,
-  `ComponentFixture`) quando existir no projeto — este playbook não substitui; é camada genérica. Sem a skill project-local, espelhe as convenções dos specs existentes do repo
-- Cobrir: render inicial, interações da UI_SPEC, validações de formulário,
-  cenários de erro do contrato
-- `ng test` com a suíte inteira verde — não apenas os specs novos
+  `ComponentFixture`) when it exists in the project — this playbook does not replace it; it is the generic layer. Without the project-local skill, mirror the conventions of the repo's existing specs
+- Cover: initial render, UI_SPEC interactions, form validations,
+  contract error scenarios
+- `ng test` with the entire suite green — not just the new specs
 
 ## Pitfalls
 
-1. **Alterar componente compartilhado** — impacta outros MFEs federados;
-   grep de usages antes e registrar impacto no relatório
-2. **Node/dependências desatualizadas** — `ng test` falhando por
-   `node_modules` stale; `npm install` (via shell, ask) antes de concluir
-   que é bug
-3. **Module Federation shared deps** — versões duplicadas de libs no
-   `shared` config quebram em runtime, não em build; sinalizar mudanças
-4. **Validação inventada** — máscara/validação fora da UI_SPEC é
-   `needs-spec.`, não iniciativa própria
-5. **Porta em conflito** — cada MFE tem porta própria; conferir antes de
+1. **Changing a shared component** — impacts other federated MFEs;
+   grep usages first and record the impact in the report
+2. **Outdated Node/dependencies** — `ng test` failing due to a
+   stale `node_modules`; `npm install` (via shell, ask) before concluding
+   it is a bug
+3. **Module Federation shared deps** — duplicated lib versions in the
+   `shared` config break at runtime, not at build; flag changes
+4. **Invented validation** — a mask/validation outside the UI_SPEC is
+   `needs-spec.`, not self-initiated work
+5. **Port conflict** — each MFE has its own port; check before
    `ng serve`
-6. **`ng test` preso em watch** — flags do Karma não valem para o builder
-   Vitest (`@angular/build:unit-test`); checar o builder em `angular.json`
-   antes (regra anti-hang); comando que não termina → `not-verified (hang)`
+6. **`ng test` stuck in watch** — Karma flags do not apply to the
+   Vitest builder (`@angular/build:unit-test`); check the builder in `angular.json`
+   first (anti-hang rule); a command that never finishes → `not-verified (hang)`
 
-## Algoritmo
+## Algorithm
 
-1. **Detectar stack:** confirme `angular.json` + `package.json` com Angular no repo alvo. Sem eles → `warn` (ver Modo de erro).
-2. **Carregar convenções:** leia o `AGENTS.md` do repo (precedência sobre este playbook) e, para specs, carregue `<projeto>-test-generator` (se existir no projeto; ausente → convenções de spec do próprio repo).
-3. **Contextualizar a task:** leia os artefatos de spec referenciados (TASKS.md, UI_SPEC.md, API_CONTRACTS.md) para saber o **o quê**.
-4. **Aplicar na implementação:** use os comandos, estrutura e padrões deste playbook (MFE, services HTTP, Reactive Forms, SCSS) ao codar.
-5. **Verificar:** rode `ng test` builder-aware (tabela em "Comandos de build e verificação") com a suíte inteira verde e `ng lint`; comando que não termina → abortar e reportar `not-verified (hang)` (regra anti-hang); reporte `not-verified.`/`regressed.` conforme o caso.
+1. **Detect the stack:** confirm `angular.json` + `package.json` with Angular in the target repo. Without them → `warn` (see Error mode).
+2. **Load conventions:** read the repo's `AGENTS.md` (precedence over this playbook) and, for specs, load `<project>-test-generator` (if it exists in the project; absent → the repo's own spec conventions).
+3. **Contextualize the task:** read the referenced spec artifacts (TASKS.md, UI_SPEC.md, API_CONTRACTS.md) to know the **what**.
+4. **Apply to the implementation:** use this playbook's commands, structure and patterns (MFE, HTTP services, Reactive Forms, SCSS) when coding.
+5. **Verify:** run `ng test` builder-aware (table in "Build and verification commands") with the entire suite green and `ng lint`; a command that never finishes → abort and report `not-verified (hang)` (anti-hang rule); report `not-verified.`/`regressed.` as applicable.
 
-## Casos de Borda
+## Edge cases
 
-- **Repo React (package.json com react, sem angular.json):** este
-  playbook NÃO se aplica — sinalizar `needs-stack-playbook.` e seguir
-  convenções do AGENTS.md do repo
-- **MFE sem shell local (integração só em ambiente):** validar componente
-  isoladamente via testes; integração visual fica para homologação
-- **AngularJS legado no workspace:** não misturar; sinalizar no relatório
-- **Teste falhando por causa pré-existente:** reportar `regressed.` com o
-  spec quebrado; corrigir apenas se for do escopo da task
+- **React repo (package.json with react, no angular.json):** this
+  playbook does NOT apply — flag `needs-stack-playbook.` and follow
+  the repo's AGENTS.md conventions
+- **MFE without a local shell (integration only in an environment):** validate the
+  component in isolation via tests; visual integration is left for acceptance
+- **Legacy AngularJS in the workspace:** do not mix; flag in the report
+- **Test failing due to a pre-existing cause:** report `regressed.` with the
+  broken spec; fix it only if it is within the task's scope
 
-## Formato de commit
+## Commit format
 
 ```
-feat(<modulo>): <descricao-curta> — refs RN-XXX
+feat(<module>): <short-description> — refs RN-XXX
 ```

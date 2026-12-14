@@ -63,19 +63,19 @@ produto herda. Veja [organization.md](organization.pt-br.md).
 ## 7. Autogovernança determinística
 
 Três validadores com contratos declarados: **`golmet validate`** (H1-H10 —
-o workspace contra o FORMAT), **`golmet doctor`** (S1-S5 + o estado do
-engine-config: gerido / pessoal / pack) e **`golmet lint`** (L1-L14 —
+o workspace contra o METHODOLOGY), **`golmet doctor`** (S1-S5 + o estado do
+engine-config: gerido / pessoal / pack) e **`golmet lint`** (L1-L15 —
 referências mortas, órfãos, manifest stale, nomes, componentes fantasma,
 estrutura canônica, conformidade definitivo↔template, schema de registry,
 estado de pack, diagramas Mermaid, encoding). Roda em CI, CLI e MCP. O lint
 carrega o estado todo; o agent corrige o que ele aponta. Veja
 [self-governing.md](self-governing.pt-br.md).
 
-## 8. Servidor MCP — 15 tools na sessão do agent
+## 8. Servidor MCP — 20 tools na sessão do agent
 
 O kit serve a si mesmo via MCP: `gm_validate`, `gm_doctor`, `gm_next`,
 `gm_status`, `gm_index`, `gm_eval`, `gm_eval_reports`, `gm_jev_classify`,
-`gm_lint`, `gm_graph`, `gm_upgrade`, `gm_update`, `gm_pack_update`, `gm_pack_list`,
+`gm_lint`, `gm_upgrade`, `gm_update`, `gm_pack_update`, `gm_pack_list`,
 `gm_pack_publish`. A sessão do agent valida, roteia e corrige sem sair do
 chat. Referência: [../reference/tools.pt-br.md](../reference/tools.pt-br.md).
 
@@ -113,7 +113,7 @@ canal de distribuição próprios — não por tier de cliente):
 
 ```
 ┌─────────────────────────────────────────────┐
-│ 1. FORMAT — spec versionada                 │
+│ 1. METHODOLOGY — spec versionada           │
 │    layout do workspace · schemas dos        │
 │    artefatos · transições de estado ·       │
 │    gramática de evidência                   │
@@ -129,5 +129,5 @@ canal de distribuição próprios — não por tier de cliente):
 └─────────────────────────────────────────────┘
 ```
 
-O contrato normativo vive em [docs/FORMAT.md](../FORMAT.pt-br.md); tudo que esta
+O contrato normativo vive em [docs/METHODOLOGY.pt-br.md](../METHODOLOGY.pt-br.md); tudo que esta
 página lista é enforcementado pelos validadores do item 6.

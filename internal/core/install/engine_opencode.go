@@ -22,6 +22,8 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 type engineOpenCode struct{}
@@ -37,7 +39,7 @@ func (engineOpenCode) SkillsDir(home string) string {
 }
 
 func (engineOpenCode) Description() string {
-	return "Skills em ~/.config/opencode/skills + MCP via CLI do engine (stdio e remote); primeira classe"
+	return i18n.T("install.engine_opencode_desc")
 }
 
 func (engineOpenCode) RegisterMCP(home string, entry map[string]any, def MCPDef, force bool) (string, string, error) {
@@ -53,12 +55,12 @@ func (engineOpenCode) RegisterMCP(home string, entry map[string]any, def MCPDef,
 		if entries, lerr := listOpencode(); lerr == nil {
 			for _, e := range entries {
 				if e.name == def.Name {
-					return OutcomeUnchanged, "já registrado no engine (status: " + e.status + ")", nil
+					return OutcomeUnchanged, i18n.T("install.oc_already_engine", e.status), nil
 				}
 			}
 		}
 		if opencodeConfigHasMCP(home, def.Name) {
-			return OutcomeUnchanged, "já registrado no config do engine (opencode.jsonc)", nil
+			return OutcomeUnchanged, i18n.T("install.oc_already_config"), nil
 		}
 	}
 
@@ -73,7 +75,7 @@ func (engineOpenCode) RegisterMCP(home string, entry map[string]any, def MCPDef,
 		args = append(args, def.Args...)
 	}
 	if _, err := runEngineCmd("opencode", args); err != nil {
-		return OutcomeError, "", fmt.Errorf("opencode mcp add falhou: %w", err)
+		return OutcomeError, "", fmt.Errorf(i18n.T("install.oc_add_failed"), err)
 	}
 
 	// 3. pós-verify em cascata: list (fonte 1, não-determinística) →
@@ -85,28 +87,28 @@ func (engineOpenCode) RegisterMCP(home string, entry map[string]any, def MCPDef,
 		status := opencodeStatusOf(entries2, def.Name)
 		if status != "" {
 			if note := opencodeHealthNote(status); note != "" {
-				return OutcomeRegistered, "registrado via CLI do engine — " + note, nil
+				return OutcomeRegistered, i18n.T("install.oc_registered_note", note), nil
 			}
-			return OutcomeRegistered, "registrado via CLI do engine (status: " + status + ")", nil
+			return OutcomeRegistered, i18n.T("install.oc_registered_status", status), nil
 		}
 	}
 	if opencodeConfigHasMCP(home, def.Name) {
-		return OutcomeRegistered, "registrado via CLI do engine — confirmado no config do engine (opencode.jsonc); health via 'opencode mcp list'", nil
+		return OutcomeRegistered, i18n.T("install.oc_registered_config"), nil
 	}
 	if lerr2 != nil {
 		// nenhuma fonte confirmou, mas a indisponibilidade do list não é
 		// prova de falha — registered com aviso declarado
-		return OutcomeRegistered, "registrado via CLI do engine — aviso: não foi possível confirmar via 'opencode mcp list' (indisponível)", nil
+		return OutcomeRegistered, i18n.T("install.oc_registered_unverified"), nil
 	}
 	return OutcomeError, "", fmt.Errorf(
-		"opencode mcp add saiu 0 mas o MCP não aparece em 'opencode mcp list' nem no config do engine (opencode.jsonc) — confirme com 'opencode mcp list' ou registre manualmente (mcpServers.%s)", def.Name)
+		i18n.T("install.oc_postverify_missing"), def.Name)
 }
 
 func manualOpenCode(def MCPDef) string {
 	if def.Type == MCPTypeRemote {
-		return fmt.Sprintf("rode manualmente: opencode mcp add %s --global --url %s (opencode CLI não encontrada no PATH — o jsonc tem comentários, o kit não faz patch nele)", def.Name, def.URL)
+		return i18n.T("install.oc_manual_remote", def.Name, def.URL)
 	}
-	return fmt.Sprintf("rode manualmente: opencode mcp add %s --global -- %s %s (opencode CLI não encontrada no PATH — o jsonc tem comentários, o kit não faz patch nele)", def.Name, def.Command, strings.Join(def.Args, " "))
+	return i18n.T("install.oc_manual_stdio", def.Name, def.Command, strings.Join(def.Args, " "))
 }
 
 // listOpencode roda `opencode mcp list` e parseia as entradas. Err != nil
@@ -205,13 +207,13 @@ func opencodeHealthNote(status string) string {
 	case status == "connected":
 		return ""
 	case status == "pending":
-		return "registrado — sondagem em curso no engine (status: pending)"
+		return i18n.T("install.health_note_pending", i18n.T("install.health_probe"))
 	case status == "needs authentication":
-		return "registrado — autentique no engine (status: needs authentication)"
+		return i18n.T("install.health_note_auth", i18n.T("install.health_auth"))
 	case strings.HasPrefix(status, "failed"):
-		return "registrado, mas o engine não conseguiu conectar — verifique o binário ou reinicie o engine (status: " + status + ")"
+		return i18n.T("install.health_note_failed", i18n.T("install.health_connect_marker"), status)
 	case status == "disabled":
-		return "registrado, mas desabilitado no engine — habilite no config do engine (status: disabled)"
+		return i18n.T("install.health_note_disabled", i18n.T("install.health_disabled"))
 	}
 	return ""
 }

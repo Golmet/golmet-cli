@@ -5,7 +5,17 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 // ---- helpers ----
 
@@ -161,7 +171,7 @@ func TestSectionExistsAndOrder(t *testing.T) {
 	}
 	// seção faltante na ordem → fail com detail citando
 	if r := runOne(t, ws, Check{Type: "section_order", Path: "specs/DATA_MODEL.md",
-		Sections: []string{"## 2. Tabelas", "## 4. Falta"}}); r.Status != StatusFail || !strings.Contains(r.Detail, "ausentes") {
+		Sections: []string{"## 2. Tabelas", "## 4. Falta"}}); r.Status != StatusFail || !strings.Contains(r.Detail, "missing") {
 		t.Errorf("section_order faltante = %s (%s)", r.Status, r.Detail)
 	}
 }
@@ -287,10 +297,10 @@ func TestReferenceMatch(t *testing.T) {
 	if r := runOneAt(t, ws, fx, Check{Type: "reference_match", Path: "specs/DOC.md", Expected: "output-expected/DOC.md"}); r.Status != StatusFail {
 		t.Errorf("reference_match divergente = %s", r.Status)
 	}
-	// baseline ausente na fixture E no workspace → fail "baseline ausente"
+	// baseline ausente na fixture E no workspace → fail "baseline missing"
 	ws2 := t.TempDir()
 	if r := runOne(t, ws2, Check{Type: "reference_match", Path: "specs/DOC.md", Expected: "output-expected/NOPE.md"}); r.Status != StatusFail ||
-		!strings.Contains(r.Detail, "baseline ausente") {
+		!strings.Contains(r.Detail, "baseline missing") {
 		t.Errorf("baseline ausente = %s (%s)", r.Status, r.Detail)
 	}
 	// fallback baseline-mode do runner: expected ausente na fixture, mas o
@@ -399,12 +409,12 @@ func TestParseCriteriaErrors(t *testing.T) {
 	cases := []struct {
 		name, y, wantSub string
 	}{
-		{"yaml quebrado", "checks: [a:\n  - {b", "ilegível"},
-		{"sem checks", "name: x\n", "sem checks"},
-		{"check sem type", "checks:\n  - path: a.md\n", "sem type"},
+		{"yaml quebrado", "checks: [a:\n  - {b", "unreadable"},
+		{"sem checks", "name: x\n", "no checks"},
+		{"check sem type", "checks:\n  - path: a.md\n", "missing type"},
 		{"contains sem pattern", "checks:\n  - type: contains\n    path: a.md\n", "pattern"},
 		{"no_todos sem patterns", "checks:\n  - type: no_todos\n    path: a.md\n", "patterns"},
-		{"line_range sem min", "checks:\n  - type: line_count_range\n    path: a.md\n    max: 5\n", "min e max"},
+		{"line_range sem min", "checks:\n  - type: line_count_range\n    path: a.md\n    max: 5\n", "min and max"},
 		{"reference_match sem expected", "checks:\n  - type: reference_match\n    path: a.md\n", "expected"},
 		{"section_order sem sections", "checks:\n  - type: section_order\n    path: a.md\n", "sections"},
 	}

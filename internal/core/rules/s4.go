@@ -3,9 +3,10 @@ package rules
 import (
 	"github.com/Golmet/golmet-cli/internal/core"
 	"github.com/Golmet/golmet-cli/internal/core/evidence"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
-// S4 — Evidência legada sem hash (FORMAT §5/§9) — AVISO permanente
+// S4 — Evidência legada sem hash (METHODOLOGY §5/§9) — AVISO permanente
 // até o refresh para a forma canônica [caminho:linha @hash].
 func S4(ctx *Context) []core.GolmetError {
 	var out []core.GolmetError
@@ -14,8 +15,8 @@ func S4(ctx *Context) []core.GolmetError {
 			continue
 		}
 		out = append(out, warn("S4", "Evidence", "", f.File, f.Line,
-			"evidência legada sem hash: ["+f.Ev.Path+":"+itoa(f.Ev.Line)+"]",
-			"refresh para [caminho:linha @hash]"))
+			i18n.T("rules.s4_msg", f.Ev.Path, f.Ev.Line),
+			i18n.T("rules.s4_fix")))
 	}
 	return out
 }

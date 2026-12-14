@@ -87,13 +87,13 @@ func TestRunEmitsStepsInOrder(t *testing.T) {
 		t.Errorf("ordem dos passos = %v, want %v", steps, want)
 	}
 	// skills escreve 16 → done ok; doctor 8 ok 1 aviso → done warn
-	if got := cap.events[1].Detail; !strings.Contains(got, "16 escrita(s)") {
+	if got := cap.events[1].Detail; !strings.Contains(got, "16 written") {
 		t.Errorf("detail do skills = %q", got)
 	}
 	if cap.events[1].Outcome != "ok" {
 		t.Errorf("outcome do skills = %q, want ok", cap.events[1].Outcome)
 	}
-	if got := cap.events[5].Detail; !strings.Contains(got, "8 ok") || !strings.Contains(got, "1 aviso") {
+	if got := cap.events[5].Detail; !strings.Contains(got, "8 ok") || !strings.Contains(got, "1 warning") {
 		t.Errorf("detail do doctor = %q", got)
 	}
 	if cap.events[5].Outcome != "warn" {
@@ -173,7 +173,7 @@ func TestRunCodegraphDownloadFailEvent(t *testing.T) {
 	var doneFail bool
 	for _, ev := range cap.events {
 		if ev.Step == "codegraph-download" && ev.Kind == "done" {
-			doneFail = ev.Outcome == "fail" && strings.Contains(ev.Detail, "falhou")
+			doneFail = ev.Outcome == "fail" && strings.Contains(ev.Detail, "failed")
 		}
 	}
 	if !doneFail {
@@ -188,28 +188,28 @@ func TestRunCodegraphDownloadFailEvent(t *testing.T) {
 // TestRunProfileAndEngineValidation/ParseMCPSelection)
 
 // health note inline: MCP registrado com nota de autenticação vira linha
-// "nome — registrado · ⚠ autentique no engine" com outcome ok (o install
-// registra; a saúde é do doctor).
+// "nome — registered · ⚠ authenticate in the engine" com outcome ok (o
+// install registra; a saúde é do doctor).
 func TestMCPStepDetailHealthNoteInline(t *testing.T) {
 	detail, outcome := mcpStepDetail(MCPResult{
 		Name:   "supabase",
 		Status: OutcomeRegistered,
-		Detail: "registrado via CLI do engine — registrado — autentique no engine (status: needs authentication)",
+		Detail: "registered via the engine CLI — registered — authenticate in the engine (status: needs authentication)",
 	})
 	if outcome != "ok" {
 		t.Errorf("outcome = %q, want ok", outcome)
 	}
-	if !strings.Contains(detail, "registrado · ⚠ autentique no engine") {
-		t.Errorf("detail = %q, want contendo 'registrado · ⚠ autentique no engine'", detail)
+	if !strings.Contains(detail, "registered · ⚠ authenticate in the engine") {
+		t.Errorf("detail = %q, want contendo 'registered · ⚠ authenticate in the engine'", detail)
 	}
 	// registered limpo → resumo curto sem nota
-	detail2, _ := mcpStepDetail(MCPResult{Name: "golmet", Status: OutcomeRegistered, Detail: "registrado via CLI do engine (status: connected)"})
-	if detail2 != "golmet — registrado" {
+	detail2, _ := mcpStepDetail(MCPResult{Name: "golmet", Status: OutcomeRegistered, Detail: "registered via the engine CLI (status: connected)"})
+	if detail2 != "golmet — registered" {
 		t.Errorf("detail limpo = %q", detail2)
 	}
 	// erro → fail
 	detail3, outcome3 := mcpStepDetail(MCPResult{Name: "x", Status: OutcomeError})
-	if outcome3 != "fail" || !strings.Contains(detail3, "falhou") {
+	if outcome3 != "fail" || !strings.Contains(detail3, "failed") {
 		t.Errorf("erro = %q %q", detail3, outcome3)
 	}
 }

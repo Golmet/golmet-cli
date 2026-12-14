@@ -1,0 +1,5 @@
+# catálogo do domínio orgs - populado pelo batch i18n do orgs (G2e2)
+# valores = strings pt-BR ORIGINAIS do código (pré-migração), byte-a-byte
+orgs.catalog_unreadable: "catálogo ilegível (%s)"
+orgs.name_conflict: "já existe uma Organização com este nome registrada em %s — use outro nome ou remova a entrada do catálogo (%s)"
+orgs.invalid_path: "caminho da organização inválido"

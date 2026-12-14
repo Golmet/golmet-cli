@@ -1,186 +1,190 @@
 ---
 name: gm-skill-evolution
 description: >-
-   Evolui skills do workflow baseado em aprendizados acumulados de múltiplos projetos: analisa retrospectivas, identifica padrões recorrentes (3+ ocorrências), propõe mudanças, valida com eval de regressão (kit golmet skill-eval) antes de aplicar e registra IMPs. Inclui revisão periódica de calibração Jev.
+   Evolves workflow skills based on learnings accumulated from multiple projects: analyzes retrospectives, identifies recurring patterns (3+ occurrences), proposes changes, validates with a regression eval (golmet kit skill-eval) before applying and records IMPs. Includes periodic Jev calibration review.
 requires: [file, edit, glob, grep, ask, skill]
 degrades: [webfetch]
 ---
 
-# gm-skill-evolution — Evolução de Skills por Experiência
 
-Evolui skills do workflow baseado em aprendizados acumulados de
-múltiplos projetos. Identifica padrões recorrentes nas retrospectivas
-e aplica melhorias validadas.
+# gm-skill-evolution — Skill Evolution by Experience
 
-## Lê (upstream)
+Evolves workflow skills based on learnings accumulated across
+multiple projects. Identifies recurring patterns in retrospectives
+and applies validated improvements.
 
-- Retrospectivas de projetos concluídos (`RETROSPECTIVE.md` de cada projeto) — ações de melhoria
-- `packs/<pack-ativo>/accumulation/patterns/INDEX.md` — padrões acumulados
-  (bloco de acúmulo do AGENTS.md)
-- `packs/<pack-ativo>/accumulation/metrics/METRICS.md` — tendências de
-  qualidade (destino do `gm-metrics-collector`)
-- Skills existentes (read-only) — para propor mudanças
+## Reads (upstream)
 
-## Gera (downstream)
+- Retrospectives of completed projects (`RETROSPECTIVE.md` of each project) — improvement actions
+- `packs/<active-pack>/accumulation/patterns/INDEX.md` — accumulated
+  patterns (the AGENTS.md accumulation block)
+- `packs/<active-pack>/accumulation/metrics/METRICS.md` — quality
+  trends (destination of `gm-metrics-collector`)
+- Existing skills (read-only) — to propose changes
 
-- Skills editadas (com mudanças aplicadas)
-- `WORKFLOW_IMPROVEMENTS.md` — IMPs registrados para cada mudança
-- Relatório de evolução
+## Generates (downstream)
 
-## Nunca edita
+- Edited skills (with changes applied)
+- `WORKFLOW_IMPROVEMENTS.md` — IMPs recorded for each change
+- Evolution report
 
-- Retrospectivas (read-only)
-- `DECISIONS.md` (APENAS se a mudança requer novo ADR)
-- Código-fonte de projetos
+## Never edits
+
+- Retrospectives (read-only)
+- `DECISIONS.md` (ONLY if the change requires a new ADR)
+- Project source code
 
 ## Tools
 
-- `file`/`glob`/`grep` — analisar retrospectivas e skills
-- `edit` — aplicar mudanças em skills
-- `skill` — rodar eval de regressão (absorvida pelo kit golmet `skill-eval`)
-- `ask` — confirmar mudanças com usuário
+- `file`/`glob`/`grep` — analyze retrospectives and skills
+- `edit` — apply changes to skills
+- `skill` — run the regression eval (absorbed by the golmet kit `skill-eval`)
+- `ask` — confirm changes with the user
 
-## Modo de erro
+## Error mode
 
-`interativo` — todas as mudanças requerem confirmação do usuário
-antes de serem aplicadas. Nunca aplique mudanças automaticamente.
+`interactive` — all changes require user confirmation
+before being applied. Never apply changes automatically.
 
 ## Workflow
 
-### Passo 1 — Agregar ações de melhoria
+### Step 1 — Aggregate improvement actions
 
-Leia todas as retrospectivas (`RETROSPECTIVE.md` de cada projeto
-documentado) e extraia a seção "Ações para o workflow" de cada uma.
+Read all the retrospectives (`RETROSPECTIVE.md` of each documented
+project) and extract the "Actions for the workflow" section from each.
+(Legacy retrospectives use the PT heading `## Ações para o workflow` — kept verbatim, recognize both.)
 
-### Passo 2 — Identificar padrões recorrentes
+### Step 2 — Identify recurring patterns
 
-Agrupe as ações por tipo:
-- **Skills a melhorar** — mesma skill mencionada em 2+ retrospectivas
-- **Novos patterns** — padrões que surgiram em 2+ projetos
-- **Checklists a ajustar** — verificações que faltaram
-- **Novas skills necessárias** — funcionalidades não atendidas
+Group the actions by type:
+- **Skills to improve** — the same skill mentioned in 2+ retrospectives
+- **New patterns** — patterns that emerged in 2+ projects
+- **Checklists to adjust** — checks that were missing
+- **New skills needed** — unmet functionalities
 
-### Passo 3 — Priorizar
+### Step 3 — Prioritize
 
-| Ocorrências | Prioridade | Ação |
+| Occurrences | Priority | Action |
 |-------------|------------|------|
-| 1 | baixa | Registrar, observar |
-| 2 | média | Priorizar para próxima melhoria |
-| 3+ | alta | Aplicar imediatamente |
+| 1 | low | Record, observe |
+| 2 | medium | Prioritize for the next improvement |
+| 3+ | high | Apply immediately |
 
-### Passo 4 — Propor mudanças
+### Step 4 — Propose changes
 
-Para cada ação prioritária, proponha mudança específica:
+For each priority action, propose a specific change:
 
 ```
-══ Evolução de Skills ═══
+══ Skill Evolution ═══
 
-Padrão detectado: <descrição>
-Ocorrências: N projetos (<lista>)
-Skill afetada: gm-<skill>
-Mudança proposta: <o que mudar>
-Impacto: <baixo|médio|alto>
+Detected pattern: <description>
+Occurrences: N projects (<list>)
+Affected skill: gm-<skill>
+Proposed change: <what to change>
+Impact: <low|medium|high>
 
-Aplicar esta mudança? [sim/não/adiar]
+Apply this change? [yes/no/later]
 ```
 
-### Passo 5 — Aplicar (com validação)
+### Step 5 — Apply (with validation)
 
-Se o usuário aprovar:
+If the user approves:
 
-1. **Ler a skill atual** — entender o contexto
-2. **Aplicar a mudança** — via `edit`
-3. **Rodar evals** — eval de regressão da skill (absorvida pelo kit golmet
-   `skill-eval`) para validar que a mudança não quebrou fixtures existentes
-4. **Se FAIL:** reverter e reportar
-5. **Se PASS/WARN:** manter mudança
+1. **Read the current skill** — understand the context
+2. **Apply the change** — via `edit`
+3. **Run the evals** — the skill's regression eval (absorbed by the golmet kit
+   `skill-eval`) to validate that the change did not break existing fixtures
+4. **If FAIL:** revert and report
+5. **If PASS/WARN:** keep the change
 
-### Passo 6 — Registrar IMP
+### Step 6 — Record the IMP
 
-Para cada mudança aplicada, registre em `WORKFLOW_IMPROVEMENTS.md`:
+For each applied change, record in `WORKFLOW_IMPROVEMENTS.md`:
 
 ```markdown
-## IMP-XXX — <título curto>
+## IMP-XXX — <short title>
 
-- **Data:** DD/MM/AAAA
-- **Alvo:** `gm-<skill>`
-- **Problema:** <o que faltava na skill>
-- **Causa raiz:** <categoria>
-- **Correção:** <o que foi alterado>
-- **Projetos que motivaram:** <lista>
-- **Arquivos:** <caminhos editados>
-- **Status:** aplicada
+- **Date:** DD/MM/YYYY
+- **Target:** `gm-<skill>`
+- **Problem:** <what was missing in the skill>
+- **Root cause:** <category>
+- **Fix:** <what was changed>
+- **Motivating projects:** <list>
+- **Files:** <edited paths>
+- **Status:** applied
 ```
 
-### Passo 7 — Reportar
+(Legacy IMP entries in WORKFLOW_IMPROVEMENTS.md use the PT field labels `**Data:**`, `**Alvo:**`, `**Problema:**`, `**Causa raiz:**`, `**Correção:**`, `**Projetos que motivaram:**`, `**Arquivos:**`, `**Status:**` — kept verbatim for reading the existing ledger; new entries use the EN labels above.)
+
+### Step 7 — Report
 
 ```text
-══ gm-skill-evolution — relatório ═══
+══ gm-skill-evolution — report ═══
 
-projetos analisados: N
-padrões recorrentes: N
-skills evoluídas: N
-IMPs registrados: N
-avaliadas (3+ ocorrências): N
+projects analyzed: N
+recurring patterns: N
+skills evolved: N
+IMPs recorded: N
+evaluated (3+ occurrences): N
 ```
 
 
-### Revisão de calibração Jev (periódico)
+### Jev calibration review (periodic)
 
-A cada ciclo de evolução (ou sob demanda: "revisar calibração Jev"):
+Each evolution cycle (or on demand: "review Jev calibration"):
 
-1. Leia `evals/jev-calibration.md` (append-only).
-2. Calcule a **taxa de concordância** = Y / total (entradas `N→Y` contam
-   como Y quando a correção foi de causa — o julgamento apontava problema
-   real).
-3. Calcule a **tendência** de over/under-confidence por faixa de p
-   (p médio dos Y vs p médio dos N).
-4. Inclua o resultado no relatório da evolução:
+1. Read `evals/jev-calibration.md` (append-only).
+2. Compute the **agreement rate** = Y / total (`N→Y` entries count
+   as Y when the correction was cause-worthy — the judgment pointed at a real
+   problem).
+3. Compute the **trend** of over/under-confidence per p band
+   (mean p of the Y vs mean p of the N).
+4. Include the result in the evolution report:
 
    ```text
-   Calibração Jev: N julgamentos, concordância 0.XX (faixa p: ...)
-   Tendência: calibrado | over-confidence | under-confidence
+   Jev calibration: N judgments, agreement 0.XX (p range: ...)
+   Trend: calibrated | over-confidence | under-confidence
    ```
 
-5. **Se concordância < 0.7:** recomende reavaliar os prompts/criteria que
-   usam Jev (como as skills consomem o veredito), NUNCA ajustar o modelo.
+5. **If agreement < 0.7:** recommend re-evaluating the prompts/criteria that
+   use Jev (how the skills consume the verdict), NEVER tuning the model.
 
-## Lógica de Decisão
+## Decision Logic
 
-### Quando EVOLUIR uma skill
+### When to EVOLVE a skill
 
-- 3+ projetos reportaram o mesmo problema
-- 3+ projetos pediram a mesma funcionalidade
-- Métricas mostram tendência de queda na mesma área
-- Pattern library documenta padrão que a skill não cobre
+- 3+ projects reported the same problem
+- 3+ projects requested the same functionality
+- Metrics show a downward trend in the same area
+- The pattern library documents a pattern the skill does not cover
 
-### Quando NÃO evoluir
+### When NOT to evolve
 
-- Apenas 1 projeto reportou (pode ser caso isolado)
-- Mudança contradiz decisão ADR existente
-- Mudança quebraria compatibilidade com projetos anteriores
-- Mudança muito específica para um projeto (não reutilizável)
+- Only 1 project reported (may be an isolated case)
+- The change contradicts an existing ADR decision
+- The change would break compatibility with previous projects
+- The change is too specific to one project (not reusable)
 
-### Quando criar NOVA skill
+### When to create a NEW skill
 
-- Nenhuma skill existente atende a necessidade
-- A necessidade é transversal (não específica de uma stack)
-- 3+ projetos reportaram a mesma lacuna
+- No existing skill meets the need
+- The need is cross-cutting (not specific to one stack)
+- 3+ projects reported the same gap
 
-## Casos de Borda
+## Edge Cases
 
-- **Mudança que contradiz ADR:** não aplique — registre como
-  "proposta de novo ADR" e encaminhe para decisão
-- **Mudança que quebra evals:** não aplique — reporte qual eval
-  quebrou e sugira ajuste
-- **Múltiplas mudanças na mesma skill:** aplique uma vez,
-  agrupando todas as mudanças
-- **Projeto muito antigo:** descarte retrospectivas com > 1 ano
-- **Sem retrospectivas disponíveis:** reporte
-  `needs-retrospective.` — execute `gm-project-retrospective` primeiro
+- **Change contradicting an ADR:** do not apply — record it as
+  a "new ADR proposal" and forward for decision
+- **Change breaking evals:** do not apply — report which eval
+  broke and suggest an adjustment
+- **Multiple changes in the same skill:** apply once,
+  grouping all the changes
+- **Very old project:** discard retrospectives older than 1 year
+- **No retrospectives available:** report
+  `needs-retrospective.` — run `gm-project-retrospective` first
 
-## Formato de commit
+## Commit format
 
 ```
-feat(quality): evolve <skill-name> — baseado em N projetos de experiência
+feat(quality): evolve <skill-name> — based on N projects of experience
 ```

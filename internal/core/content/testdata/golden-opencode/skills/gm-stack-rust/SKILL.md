@@ -1,247 +1,247 @@
 ---
 name: gm-stack-rust
 description: >-
-   Playbook de stack Rust para os executors de dev (gm-dev-backend em repos CORE). Comandos de build/verify (cargo build/test/clippy/fmt), estrutura de projeto, padrões dominantes (actix-web, tokio, serde, sqlx, clap), convenções de teste (unit, integration, bench, doc-tests) e pitfalls (borrow checker, async, lifetimes, FFI). Stack Cargo.toml.
+   Rust stack playbook for the dev executors (gm-dev-backend in CORE repos). Build/verify commands (cargo build/test/clippy/fmt), project structure, dominant patterns (actix-web, tokio, serde, sqlx, clap), test conventions (unit, integration, bench, doc-tests) and pitfalls (borrow checker, async, lifetimes, FFI). Stack Cargo.toml.
 requires: [file, glob, grep, shell]
 degrades: [edit, write, webfetch]
 ---
 
-# gm-stack-rust — Playbook de Stack Rust
+# gm-stack-rust — Rust Stack Playbook
 
-Playbook de conhecimento para executors de dev do workflow que implementam
-código em repos Rust (projetos CORE). Contém o **como** da stack —
-comandos, estrutura e padrões. O **o quê** (task, contrato, RNs) vem de
-TASKS.md/API_CONTRACTS.md/REQUIREMENTS.md; as convenções específicas do
-repo vêm do `AGENTS.md` do repo (precedência sobre este playbook).
+Knowledge playbook for the workflow dev executors that implement
+code in Rust repos (CORE projects). It contains the **how** of the stack —
+commands, structure and patterns. The **what** (task, contract, RNs) comes from
+TASKS.md/API_CONTRACTS.md/REQUIREMENTS.md; repo-specific
+conventions come from the repo's `AGENTS.md` (precedence over this playbook).
 
-## Escopo
+## Scope
 
-- **Aplica-se a:** repos CORE Rust (Cargo.toml)
-- **Não se aplica a:** repos que misturam Rust com outra stack principal (ex: Rust FFI em projeto C#)
-- **Camada sobre:** `gm-dev-backend` — carrega este playbook quando detecta `Cargo.toml` no repo alvo
+- **Applies to:** Rust CORE repos (Cargo.toml)
+- **Does not apply to:** repos that mix Rust with another primary stack (e.g. Rust FFI in a C# project)
+- **Layer above:** `gm-dev-backend` — loads this playbook when it detects `Cargo.toml` in the target repo
 
-## Lê (upstream)
+## Reads (upstream)
 
-- `AGENTS.md` do repo alvo — convenções específicas do repo (precedência sobre este playbook)
-- `Cargo.toml` (e `[workspace]`, quando houver) — edition, `rust-version`, dependências e features
-- Código-fonte do repo (read-only) — `src/`, `tests/`, `benches/`, `migrations/`
-- Artefatos de spec do módulo referenciados pela task: TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, REQUIREMENTS.md
-- Docs correntes das libs do playbook (sintaxe/API/config) — MCP context7 (`resolve-library-id` + `query-docs`) quando disponível; este playbook define o padrão da casa, não a sintaxe corrente
+- The target repo's `AGENTS.md` — repo-specific conventions (precedence over this playbook)
+- `Cargo.toml` (and `[workspace]`, when present) — edition, `rust-version`, dependencies and features
+- Repo source code (read-only) — `src/`, `tests/`, `benches/`, `migrations/`
+- Module spec artifacts referenced by the task: TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, REQUIREMENTS.md
+- Current docs for the playbook's libs (syntax/API/config) — MCP context7 (`resolve-library-id` + `query-docs`) when available; this playbook defines the house pattern, not current syntax
 
-## Gera (downstream)
+## Generates (downstream)
 
-- Nenhum artefato de módulo — este playbook só orienta a implementação aplicada pelos executors de dev (`gm-dev-backend`): código Rust, testes (unit/integração/doc-tests) e relatório da task
+- No module artifacts — this playbook only guides the implementation applied by the dev executors (`gm-dev-backend`): Rust code, tests (unit/integration/doc-tests) and the task report
 
-## Nunca edita
+## Never edits
 
-- Artefatos de spec do módulo (REQUIREMENTS.md, DECISIONS.md, DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, COMPLIANCE.md, TASKS.md) — read-only (exceto o que as docs vivas autorizarem explicitamente)
-- `AGENTS.md` do repo alvo
-- Scripts/ pipelines de CI alheios (`.github/workflows` e similares de outros repos ou não relacionados à task)
+- Module spec artifacts (REQUIREMENTS.md, DECISIONS.md, DATA_MODEL.md, API_CONTRACTS.md, ERROR_CATALOG.md, ACCEPTANCE_CRITERIA.md, COMPLIANCE.md, TASKS.md) — read-only (except what the living docs explicitly authorize)
+- The target repo's `AGENTS.md`
+- Third-party CI scripts/pipelines (`.github/workflows` and similar from other repos or unrelated to the task)
 
-## Comandos
+## Commands
 
-| Objetivo | Comando |
-|----------|---------|
+| Goal | Command |
+|------|---------|
 | Build | `cargo build` |
-| Build release | `cargo build --release` |
-| Testar tudo | `cargo test` |
-| Testar unitários | `cargo test --lib` |
-| Testar integração | `cargo test --test <nome>` |
+| Release build | `cargo build --release` |
+| Test everything | `cargo test` |
+| Run unit tests | `cargo test --lib` |
+| Run integration tests | `cargo test --test <name>` |
 | Lint | `cargo clippy -- -D warnings` |
-| Formatação | `cargo fmt --check` |
-| Formatar | `cargo fmt` |
+| Formatting check | `cargo fmt --check` |
+| Format | `cargo fmt` |
 | Benchmarks | `cargo bench` |
-| Documentação | `cargo doc --open` |
-| Verificar (build+test+lint) | `cargo clippy -- -D warnings && cargo test && cargo fmt --check` |
-| Check sem gerar binário | `cargo check` |
-| Atualizar dependências | `cargo update` |
-| Auditar segurança | `cargo audit` (se tool instalado) |
+| Documentation | `cargo doc --open` |
+| Verify (build+test+lint) | `cargo clippy -- -D warnings && cargo test && cargo fmt --check` |
+| Check without producing a binary | `cargo check` |
+| Update dependencies | `cargo update` |
+| Security audit | `cargo audit` (if the tool is installed) |
 
-**Pré-verificação de ambiente:** confirme `rustc --version` ≥ versão do
-`rust-version` em Cargo.toml (ou `edition`). Toolchain incorreta é pitfall
-comum — ajuste com `rustup override set <toolchain>`.
+**Environment pre-check:** confirm `rustc --version` ≥ the `rust-version` in
+Cargo.toml (or the `edition`). A wrong toolchain is a common
+pitfall — fix it with `rustup override set <toolchain>`.
 
-## Estrutura de projeto típica
+## Typical project structure
 
 ```
 <repo>
 ├── Cargo.toml
 ├── Cargo.lock
 ├── src/
-│   ├── main.rs              # binário principal (ou lib.rs para library)
-│   ├── lib.rs               # library root (quando o crate é lib)
-│   ├── config.rs            # configuração (env, args, arquivos)
-│   ├── domain/              # modelos de domínio, structs, enums
+│   ├── main.rs              # main binary (or lib.rs for a library)
+│   ├── lib.rs               # library root (when the crate is a lib)
+│   ├── config.rs            # configuration (env, args, files)
+│   ├── domain/              # domain models, structs, enums
 │   │   ├── mod.rs
-│   │   ├── <entidade>.rs
+│   │   ├── <entity>.rs
 │   │   └── value_objects.rs
-│   ├── infra/               # adaptadores de infraestrutura (DB, HTTP, fila)
+│   ├── infra/               # infrastructure adapters (DB, HTTP, queue)
 │   │   ├── mod.rs
 │   │   ├── db/              # sqlx queries, migrations, repos
-│   │   ├── http/            # actix-web handlers, client externo
+│   │   ├── http/            # actix-web handlers, external client
 │   │   └── queue/           # message broker
-│   ├── application/         # casos de uso, serviços, orquestração
+│   ├── application/         # use cases, services, orchestration
 │   │   ├── mod.rs
 │   │   └── <use_case>.rs
-│   └── error.rs             # tipos de erro globais (thiserror)
-├── tests/                   # testes de integração
+│   └── error.rs             # global error types (thiserror)
+├── tests/                   # integration tests
 │   └── <mod>_test.rs
 ├── benches/                 # benchmarks (criterion)
 │   └── <mod>_bench.rs
-└── migrations/              # sqlx migrations (se aplicável)
+└── migrations/              # sqlx migrations (if applicable)
     └── <YYYYMMDD>_<desc>.sql
 ```
 
-> **Alternativa legítima — layout por features:** CLIs e engines Rust
-> frequentemente organizam `src/` por feature (ex: `src/ingest/`,
-> `src/extract/`, `src/graph/`, `src/rag/`) em vez das camadas
-> domain/infra/application — que fazem sentido para serviços web
-> (actix). Siga o layout existente do repo; o `AGENTS.md` do repo tem
-> precedência sobre este playbook.
+> **Legitimate alternative — feature-based layout:** Rust CLIs and engines
+> often organize `src/` by feature (e.g. `src/ingest/`,
+> `src/extract/`, `src/graph/`, `src/rag/`) instead of the
+> domain/infra/application layers — which make sense for web
+> services (actix). Follow the repo's existing layout; the repo's `AGENTS.md` has
+> precedence over this playbook.
 
-## Padrões dominantes
+## Dominant patterns
 
 ### Web framework (actix-web)
-- Servidor HTTP com `HttpServer`, `App`, `scope` para versionamento
-- Handlers como funções async que retornam `HttpResponse` ou `impl Responder`
+- HTTP server with `HttpServer`, `App`, `scope` for versioning
+- Handlers as async functions that return `HttpResponse` or `impl Responder`
 - Extractors: `Json<T>`, `Path<T>`, `Query<T>`, `State<AppState>`
-- Error handling: implementar `ResponseError` do actix-web nos erros de domínio
+- Error handling: implement actix-web's `ResponseError` on domain errors
 - Middleware: `Logger`, `Compress`, CORS via `actix-cors`
 
 ### Async runtime (tokio)
-- `#[tokio::main]` no entry point, `tokio::spawn` para tarefas concorrentes
-- `tokio::sync` para canais (`mpsc`, `oneshot`, `watch`) e locks (`Mutex`, `RwLock`)
-- Evitar `std::sync::Mutex` em contexto async — preferir `tokio::sync::Mutex`
-- Streams: `tokio_stream`, `futures::StreamExt` para processamento reativo
+- `#[tokio::main]` on the entry point, `tokio::spawn` for concurrent tasks
+- `tokio::sync` for channels (`mpsc`, `oneshot`, `watch`) and locks (`Mutex`, `RwLock`)
+- Avoid `std::sync::Mutex` in an async context — prefer `tokio::sync::Mutex`
+- Streams: `tokio_stream`, `futures::StreamExt` for reactive processing
 
-### Serialização (serde)
-- `#[derive(Serialize, Deserialize)]` em todos os DTOs
-- `#[serde(rename_all = "camelCase")]` para API JSON
-- `#[serde(skip_serializing_if = "Option::is_none")]` em campos opcionais
-- `#[serde(default)]` para campos com valor padrão
-- Validar DTOs de entrada com `validator` crate ou `#[serde(deserialize_with)]`
+### Serialization (serde)
+- `#[derive(Serialize, Deserialize)]` on all DTOs
+- `#[serde(rename_all = "camelCase")]` for a JSON API
+- `#[serde(skip_serializing_if = "Option::is_none")]` on optional fields
+- `#[serde(default)]` for fields with a default value
+- Validate input DTOs with the `validator` crate or `#[serde(deserialize_with)]`
 
-### Banco de dados (sqlx)
-- `sqlx::query_as!` para queries compile-time checks (exige migration runtime)
-- `sqlx::FromRow` para mapear resultados em structs
-- Pool de conexões: `PgPool` ou `SqlitePool` configurado no startup
-- Migrations: SQL versionado em `migrations/`, executado via `sqlx migrate run`
-- Transações: `pool.begin().await` + `tx.commit()` / `tx.rollback()`
+### Database (sqlx)
+- `sqlx::query_as!` for queries with compile-time checks (requires the migration at runtime)
+- `sqlx::FromRow` to map results into structs
+- Connection pool: `PgPool` or `SqlitePool` configured at startup
+- Migrations: versioned SQL in `migrations/`, run via `sqlx migrate run`
+- Transactions: `pool.begin().await` + `tx.commit()` / `tx.rollback()`
 
-### Banco de grafos (neo4rs)
-- `Graph::new(uri, user, password).await` no startup — o driver gerencia o pool
-- Schema versionado: função própria que aplica Cypher versionado (ex: `apply_migrations(graph, dir, repo)`) — é o análogo das migrations sqlx
-- Queries: params via `query().param()` — **nunca** interpolar strings no Cypher (injection)
-- Testes de integração exigem Neo4j real (docker) — a suíte unitária (`cargo test --lib`) é a green mínima
+### Graph database (neo4rs)
+- `Graph::new(uri, user, password).await` at startup — the driver manages the pool
+- Versioned schema: a dedicated function that applies versioned Cypher (e.g. `apply_migrations(graph, dir, repo)`) — the analog of sqlx migrations
+- Queries: params via `query().param()` — **never** interpolate strings into Cypher (injection)
+- Integration tests require a real Neo4j (docker) — the unit suite (`cargo test --lib`) is the minimum green
 
 ### CLI (clap)
-- `#[derive(Parser)]` para struct de argumentos
-- Subcomandos com `#[derive(Subcommand)]`
-- `--help` automático, `--version` do Cargo.toml
-- Variáveis de ambiente como fallback para args não fornecidos
+- `#[derive(Parser)]` for the args struct
+- Subcommands with `#[derive(Subcommand)]`
+- Automatic `--help`, `--version` from Cargo.toml
+- Environment variables as fallback for args not provided
 
 ### Error handling (thiserror + anyhow)
-- Erros de domínio: enum com `#[derive(thiserror::Error)]`
-- Erros de infraestrutura: `anyhow::Result<T>` com `.context()` para wrapping
-- Conversão `From<infra_error> for domain_error` nas fronteiras
+- Domain errors: enum with `#[derive(thiserror::Error)]`
+- Infrastructure errors: `anyhow::Result<T>` with `.context()` for wrapping
+- `From<infra_error> for domain_error` conversion at the boundaries
 
-## Testes
+## Tests
 
-- **Unitários:** `#[cfg(test)] mod tests { ... }` no mesmo arquivo ou em `tests/`
-- **Integração:** arquivos em `tests/` (cada um é um crate separado)
-- **Doc-tests:** ```rust no doc comments (executados com `cargo test`)
-- **Mocks:** `mockall` crate para traits, ou structs mock manuais
-- **Banco:** sqlx `query!` macro exige DB real; usar `sqlx::test` ou container Docker
-- **Benchmarks:** `criterion` crate em `benches/`
-- **Cobertura:** `tarpaulin` (`cargo tarpaulin`) para relatório de cobertura
+- **Unit:** `#[cfg(test)] mod tests { ... }` in the same file or in `tests/`
+- **Integration:** files in `tests/` (each one is a separate crate)
+- **Doc-tests:** ```rust in doc comments (run with `cargo test`)
+- **Mocks:** the `mockall` crate for traits, or manual mock structs
+- **Database:** the sqlx `query!` macro requires a real DB; use `sqlx::test` or a Docker container
+- **Benchmarks:** the `criterion` crate in `benches/`
+- **Coverage:** `tarpaulin` (`cargo tarpaulin`) for the coverage report
 
-**Verificação completa:** `cargo clippy -- -D warnings && cargo test && cargo fmt --check` — a suíte inteira precisa passar, não só os testes novos.
+**Full verification:** `cargo clippy -- -D warnings && cargo test && cargo fmt --check` — the entire suite must pass, not just the new tests.
 
-**Com integração dependente de DB externo:** `cargo test --lib` é a
-suíte mínima green (unitários); os testes de integração viram gate
-separado, executado com o DB no ar (docker compose). Nunca use o gate
-de integração quebrado como desculpa para pular a verificação.
+**With integration dependent on an external DB:** `cargo test --lib` is the
+minimum green suite (unit); integration tests become a separate gate, run
+with the DB up (docker compose). Never use a broken integration gate as an
+excuse to skip verification.
 
 ## Pitfalls
 
-1. **Toolchain errada** — `rustc --version` diferente do `edition` no Cargo.toml
-2. **async trait sem `#[async_trait]`** — traits com métodos async precisam do crate `async-trait` (ou `impl Trait` notação noturna)
-3. **`Mutex` síncrono em contexto async** — `std::sync::Mutex` segura thread; usar `tokio::sync::Mutex`
-4. **Lifetime mal resolvido** — retornar referências de funções que criam dados? retornar `String` ou `Arc<T>` em vez de `&str`
-5. **`cargo test` compila tudo** — diferentemente de `mvn test` que só compila testes, `cargo test` compila o crate inteiro de novo
-6. **sqlx `query!` exige DB em build time** — `DATABASE_URL` precisa estar setada mesmo para `cargo build` se houver macros sqlx
-7. **Overflow em release** — debug tem overflow checks, release não; usar `.checked_add()`, `.saturating_sub()`
-8. **FFI com C** — `#[no_mangle]`, `extern "C"`, `unsafe`, CString sem vazamento de memória
-9. **WASM target** — `wasm-pack build`, sem std IO, `wasm-bindgen` para interop JS
-10. **Testes de integração stale quebram tudo** — `cargo test` compila TODOS os binários de teste; se testes de integração exigem DB real e ficaram stale após mudança de assinatura, a suíte inteira falha em compilação. Leia o AGENTS.md do repo: testes com erros conhecidos têm regra própria (ex: "não consertar às cegas") — use `cargo test --lib` como suíte mínima e trate integração como gate separado.
+1. **Wrong toolchain** — `rustc --version` differs from the `edition` in Cargo.toml
+2. **async trait without `#[async_trait]`** — traits with async methods need the `async-trait` crate (or nightly `impl Trait` notation)
+3. **Synchronous `Mutex` in an async context** — `std::sync::Mutex` blocks the thread; use `tokio::sync::Mutex`
+4. **Poorly resolved lifetime** — returning references from functions that create data? return `String` or `Arc<T>` instead of `&str`
+5. **`cargo test` compiles everything** — unlike `mvn test`, which only compiles tests, `cargo test` recompiles the whole crate
+6. **sqlx `query!` requires the DB at build time** — `DATABASE_URL` must be set even for `cargo build` if sqlx macros are present
+7. **Overflow in release** — debug has overflow checks, release does not; use `.checked_add()`, `.saturating_sub()`
+8. **FFI with C** — `#[no_mangle]`, `extern "C"`, `unsafe`, CString without memory leaks
+9. **WASM target** — `wasm-pack build`, no std IO, `wasm-bindgen` for JS interop
+10. **Stale integration tests break everything** — `cargo test` compiles ALL test binaries; if integration tests require a real DB and went stale after a signature change, the entire suite fails at compilation. Read the repo's AGENTS.md: tests with known errors have their own rule (e.g. "do not fix blindly") — use `cargo test --lib` as the minimum suite and treat integration as a separate gate.
 
 ## Quality Checks
 
-### Automação
+### Automation
 
-| Check | Comando | O que verifica |
-|-------|---------|----------------|
+| Check | Command | What it verifies |
+|-------|---------|------------------|
 | Lint | `cargo clippy -- -D warnings` | Lint, common mistakes, idiomatic code |
-| Formatação | `cargo fmt --check` | Estilo de código (rustfmt) |
-| Build | `cargo build` | Compilação sem erros |
-| Testes | `cargo test` | Suíte completa verde |
-| Auditoria segurança | `cargo audit` | Vulnerabilidades em dependências |
+| Formatting | `cargo fmt --check` | Code style (rustfmt) |
+| Build | `cargo build` | Compiles without errors |
+| Tests | `cargo test` | Entire suite green |
+| Security audit | `cargo audit` | Vulnerabilities in dependencies |
 
-### Padrões da stack
+### Stack standards
 
-- **Naming:** `snake_case` para funções/variáveis, `PascalCase` para types/traits, `SCREAMING_SNAKE_CASE` para constants
-- **Testes:** `#[cfg(test)] mod tests` no mesmo arquivo, ou `tests/` para integração
-- **Testes naming:** `fn test_<scenario>_<expected>` ou `fn <function_name>_<scenario>()`
-- **Estrutura:** `src/domain/`, `src/infra/`, `src/application/`, `src/error.rs`
-- **Error handling:** `Result<T, E>` com `thiserror` para domínio, `anyhow` para infra
+- **Naming:** `snake_case` for functions/variables, `PascalCase` for types/traits, `SCREAMING_SNAKE_CASE` for constants
+- **Tests:** `#[cfg(test)] mod tests` in the same file, or `tests/` for integration
+- **Test naming:** `fn test_<scenario>_<expected>` or `fn <function_name>_<scenario>()`
+- **Structure:** `src/domain/`, `src/infra/`, `src/application/`, `src/error.rs`
+- **Error handling:** `Result<T, E>` with `thiserror` for domain, `anyhow` for infra
 
-### Limites
+### Limits
 
-| Check | Limite | Severidade |
-|-------|--------|------------|
-| Função | ≤ 30 linhas | error |
-| Struct | ≤ 50 campos | warning |
-| Complexidade ciclomática | ≤ 10 | warning |
-| `unsafe` blocks | 0 sem justificativa | error |
+| Check | Limit | Severity |
+|-------|-------|----------|
+| Function | ≤ 30 lines | error |
+| Struct | ≤ 50 fields | warning |
+| Cyclomatic complexity | ≤ 10 | warning |
+| `unsafe` blocks | 0 without justification | error |
 | Clippy warnings | 0 | error |
 
-## Algoritmo
+## Algorithm
 
-1. **Detectar stack:** confirme `Cargo.toml` na raiz do repo alvo. Sem ele → `warn`.
-2. **Carregar convenções:** leia o `AGENTS.md` do repo (precedência sobre este playbook) e confira edition/rust-version no `Cargo.toml`.
-3. **Contextualizar a task:** leia os artefatos de spec referenciados (TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md, COMPLIANCE.md).
-4. **Aplicar na implementação:** use os padrões deste playbook ao codar.
-5. **Verificar:** rode `cargo clippy -- -D warnings && cargo test && cargo fmt --check` com a suíte inteira verde.
-6. **Relatar:** arquivos tocados, testes verdes, decisões tomadas, RNs cobertas.
+1. **Detect the stack:** confirm `Cargo.toml` at the target repo's root. Without it → `warn`.
+2. **Load conventions:** read the repo's `AGENTS.md` (precedence over this playbook) and check edition/rust-version in `Cargo.toml`.
+3. **Contextualize the task:** read the referenced spec artifacts (TASKS.md, API_CONTRACTS.md, ERROR_CATALOG.md, COMPLIANCE.md).
+4. **Apply to the implementation:** use this playbook's patterns when coding.
+5. **Verify:** run `cargo clippy -- -D warnings && cargo test && cargo fmt --check` with the entire suite green.
+6. **Report:** files touched, tests green, decisions made, RNs covered.
 
-## Modo de erro
+## Error mode
 
-`warn` — divergências entre o playbook e o AGENTS.md do repo resolvem a
-favor do repo (registre a decisão no relatório). Só é `strict` na
-verificação: sem `Cargo.toml` (Passo 1) ou com `cargo clippy/test/fmt`
-falhando no Passo 5, a task não é reportada como concluída.
+`warn` — divergences between the playbook and the repo's AGENTS.md resolve in
+favor of the repo (record the decision in the report). It is `strict` only on
+verification: without `Cargo.toml` (Step 1) or with `cargo clippy/test/fmt`
+failing at Step 5, the task is not reported as completed.
 
 ## Tools
 
-- Capacidade `kit.graph` (política graph-first — FORMAT §10/DR-020): com o grafo disponível e índice fresco, mapeie o repo por navegação estruturada (`get_architecture`, `search_graph`, `trace_path`) ANTES de grep/glob; grep/glob ficam para literais e para o que o grafo não resolve. Índice stale → re-indexar antes de usar. Sem grafo → degradação `grep-fallback` declarada no relatório.
+- `kit.graph` capability (graph-first policy — METHODOLOGY §10/DR-020): with the graph available and the index fresh, map the repo through structured navigation (`get_architecture`, `search_graph`, `trace_path`) BEFORE grep/glob; grep/glob are reserved for literals and for what the graph cannot resolve. Stale index → re-index before use. No graph → `grep-fallback` degradation declared in the report.
 
-- `file`/`glob`/`grep` — inspecionar código-fonte, `Cargo.toml` e configs (read-only)
-- `shell` — executar `cargo build`, `cargo test`, `cargo clippy` e `cargo fmt` (verificação)
+- `file`/`glob`/`grep` — inspect source code, `Cargo.toml` and configs (read-only)
+- `shell` — run `cargo build`, `cargo test`, `cargo clippy` and `cargo fmt` (verification)
 
-## Casos de Borda
+## Edge cases
 
-- **Repo sem testes (tests/ vazio ou sem #[cfg(test)]):** sinalizar `not-verified.` com motivo
-- **Dependência de nightly:** se o projeto usa feature noturna (`#![feature(...)]`), usar `rustup run nightly cargo test`
-- **sqlx sem DATABASE_URL:** abortar e pedir config — não inventar URL
-- **Benchmarks quebrados:** não bloquear o PR, reportar como warning
-- **Testes de integração com erros conhecidos (documentados no AGENTS.md do repo):** NÃO consertar às cegas — usar a suíte canônica do repo (`cargo test --lib`) e registrar no relatório
-- **Workspace (Cargo.toml com [workspace]):** `cargo test --workspace`, `cargo build -p <crate>`
+- **Repo without tests (empty tests/ or no #[cfg(test)]):** flag `not-verified.` with the reason
+- **Nightly dependency:** if the project uses a nightly feature (`#![feature(...)]`), use `rustup run nightly cargo test`
+- **sqlx without DATABASE_URL:** abort and ask for the config — never invent a URL
+- **Broken benchmarks:** do not block the PR, report as a warning
+- **Integration tests with known errors (documented in the repo's AGENTS.md):** do NOT fix blindly — use the repo's canonical suite (`cargo test --lib`) and record it in the report
+- **Workspace (Cargo.toml with [workspace]):** `cargo test --workspace`, `cargo build -p <crate>`
 
-## Formato de commit
+## Commit format
 
 ```
-feat(<modulo>): <descricao-curta> — refs RN-XXX
+feat(<module>): <short-description> — refs RN-XXX
 ```
 
-(Convenção final pertence ao AGENTS.md do repo — este playbook só
-sugere o estilo dominante.)
+(The final convention belongs to the repo's AGENTS.md — this playbook only
+suggests the dominant style.)

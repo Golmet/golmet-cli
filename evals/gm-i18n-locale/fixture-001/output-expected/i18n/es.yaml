@@ -1,0 +1,25 @@
+# SYNTHETIC es catalog — corrected final state: the %s placeholder is
+# restored, the pt leak is rewritten in es, the ICU one/other grammar is
+# kept with localized branch text, the machine value stays byte-identical
+# and the kit vocabulary stays untranslated. The glossary is created
+# separately (mandatory before the gate passes).
+app.hello: "¡Hola, %s!"
+app.bye: "¡Hasta luego!"
+app.progress.pct: "%d%%"
+app.ready: "workspace gm-x listo"
+app.changes.count: "{count, plural, one {# cambio} other {# cambios}}"
+app.ask.continue: "¿Desea continuar?"
+app.pkg.import_failed: "No se pudo importar el paquete: %s"
+app.pkg.export_done: "Paquete exportado a %s"
+app.err.permission: "Permiso denegado: %w"
+app.err.unknown: "Error desconocido (%d)"
+app.conf.saved: "Configuración guardada"
+app.conf.dirty: "Cambios sin guardar"
+app.registry.read: "Leyendo el registro..."
+app.engine.detect: "Motor detectado: %s"
+app.init.done: "workspace gm-x inicializado en %s"
+app.doctor.ok: "Todas las verificaciones pasaron (%d ok)"
+app.update.avail: "Nueva versión disponible: %s"
+app.pack.added: "Pack añadido: %s (pin %s)"
+app.locale.fallback: "Clave ausente en este locale — usando el fallback"
+app.validate.clean: "workspace validado (0 hallazgos)"

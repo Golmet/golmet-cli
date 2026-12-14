@@ -1,4 +1,4 @@
-// writer.go — persistência do golmet.index.json (FORMAT §8, D2).
+// writer.go — persistência do golmet.index.json (METHODOLOGY §8, D2).
 // O kit é o ÚNICO escritor do índice: uma validate sem erros hard
 // reescreve (última validação boa = estado do índice); com erro hard
 // NÃO escreve (história preservada para H6/H8); --fix força a
@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// KitVersion é a versão do subset BASE gravada no .golmet/manifest.json
+// KitVersion é a versão do subset minimum gravada no .golmet/manifest.json
 // pelo update (bloco 3) e usada como versão do servidor MCP.
 const KitVersion = "1.0.0"
 
@@ -107,7 +107,7 @@ func Build(workspace string, s Snapshot) *Index {
 
 // Recount recalcula counts (§8) a partir de Entities: total por namespace,
 // por estado (`<ns>_<estado>`), tasks agregadas da feature e os aliases
-// nominais do FORMAT (pend_open, cr_pending, features_done).
+// nominais do METHODOLOGY (pend_open, cr_pending, features_done).
 func (i *Index) Recount() {
 	c := map[string]int{}
 	for ns, m := range i.Entities {
@@ -153,7 +153,7 @@ func (i *Index) SecaoHashOf(ns, id string) string {
 }
 
 // WriteIfChanged grava o índice quando o estado semântico diverge do
-// arquivo existente (format/workspace/entities/counts — generated_at não
+// arquivo existente (METHODOLOGY/workspace/entities/counts — generated_at não
 // conta como divergência: evita churn de commit a cada validate).
 // Retorna true quando o arquivo foi (re)escrito. Índice ilegível no
 // disco = reescreve (o kit é o único escritor e ele está são).

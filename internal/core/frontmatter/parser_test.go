@@ -1,9 +1,20 @@
 package frontmatter
 
 import (
+	"os"
 	"strings"
 	"testing"
+
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
+
+// TestMain pinna o locale EN para o binário de teste: as asserções ancoram
+// os outputs EN do catálogo (independente do LANG/GOLMET_LOCALE da máquina).
+// O comportamento de produção segue a cadeia de resolução normal (env/OS).
+func TestMain(m *testing.M) {
+	i18n.SetLocale("en")
+	os.Exit(m.Run())
+}
 
 func TestExtractValid(t *testing.T) {
 	in := "---\nstatus: confirmed\nanchor: RN-001\nrequires: [file, ask, kit]\nquoted: \"draft 1\"\ncomments: draft # nota\n---\n# Corpo\n"
@@ -60,17 +71,17 @@ func TestExtractErrors(t *testing.T) {
 		in   string
 		want string
 	}{
-		{"sem fechamento", "---\nstatus: draft\n", "fechamento"},
+		{"sem fechamento", "---\nstatus: draft\n", "closing delimiter"},
 		{"multiline |", "---\nstatus: |\n  draft\n---\n", "multiline"},
 		{"multiline >", "---\ndescription: >\n  texto\n---\n", "multiline"},
 		{"anchor &", "---\nstatus: &x draft\n---\n", "anchor"},
 		{"alias *", "---\nstatus: *x\n---\n", "alias"},
 		{"tag !!", "---\nstatus: !!str draft\n---\n", "tag"},
-		{"aspas abertas", "---\nstatus: \"draft\n---\n", "aspas"},
-		{"array aberto", "---\ntags: [a, b\n---\n", "não fechado"},
-		{"aninhamento 2 níveis", "---\na:\n  b:\n    c: 1\n---\n", "1 nível"},
-		{"chave duplicada", "---\nstatus: draft\nstatus: done\n---\n", "duplicada"},
-		{"linha sem chave", "---\nsó texto\n---\n", "chave: valor"},
+		{"aspas abertas", "---\nstatus: \"draft\n---\n", "unclosed quotes"},
+		{"array aberto", "---\ntags: [a, b\n---\n", "not closed"},
+		{"aninhamento 2 níveis", "---\na:\n  b:\n    c: 1\n---\n", "1 level"},
+		{"chave duplicada", "---\nstatus: draft\nstatus: done\n---\n", "duplicate key"},
+		{"linha sem chave", "---\nsó texto\n---\n", "key: value"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -98,5 +109,51 @@ func TestParseBlock(t *testing.T) {
 	}
 	if !fields["products"].IsArr || len(fields["products"].Arr) != 2 {
 		t.Errorf("products = %+v", fields["products"])
+	}
+}
+
+// TestParseBlockI18nSectionAdditive — a seção i18n: (DESIGN-GO-I18N-CONFIG
+// §1) é aditiva ao subset §6.1 e parseia nos 3 contextos reais de
+// golmet.yaml (container de org, produto na org, standalone) como mapa de
+// 1 nível em Value.Map — sem tocar nos campos existentes. golmet.yaml SEM
+// i18n mantém o field set byte-idêntico (comportamento atual).
+func TestParseBlockI18nSectionAdditive(t *testing.T) {
+	// container de org com i18n
+	fields, err := ParseBlock("format: 1\ncontainer: true\nproducts: [FasTo, Groom]\n" +
+		"i18n:\n  locale: es\n  artifact_locale: es\n")
+	if err != nil {
+		t.Fatalf("container com i18n: %v", err)
+	}
+	if fields["container"].Str != "true" || len(fields["products"].Arr) != 2 {
+		t.Errorf("campos existentes alterados: container=%q products=%+v",
+			fields["container"].Str, fields["products"])
+	}
+	i18n, ok := fields["i18n"]
+	if !ok || !i18n.IsMap {
+		t.Fatalf("i18n = %+v, want mapa", fields["i18n"])
+	}
+	if i18n.Map["locale"] != "es" || i18n.Map["artifact_locale"] != "es" {
+		t.Errorf("i18n.Map = %+v, want locale/artifact_locale es", i18n.Map)
+	}
+
+	// standalone com source opcional
+	fields, err = ParseBlock("format: 1\ni18n:\n  locale: it\n  source: packs/org/i18n/cli\n")
+	if err != nil {
+		t.Fatalf("standalone com i18n: %v", err)
+	}
+	if got := fields["i18n"].Map; got["locale"] != "it" || got["source"] != "packs/org/i18n/cli" {
+		t.Errorf("standalone i18n.Map = %+v", got)
+	}
+
+	// sem i18n: field set byte-idêntico ao de hoje
+	fields, err = ParseBlock("format: 1\ncontainer: true\nproducts: [A]\n")
+	if err != nil {
+		t.Fatalf("sem i18n: %v", err)
+	}
+	if _, ok := fields["i18n"]; ok {
+		t.Errorf("field i18n fantasma num yaml sem i18n")
+	}
+	if fields["format"].Str != "1" || fields["container"].Str != "true" {
+		t.Errorf("campos base alterados: %+v", fields)
 	}
 }

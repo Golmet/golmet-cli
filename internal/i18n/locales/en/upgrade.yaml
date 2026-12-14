@@ -1,0 +1,34 @@
+# upgrade domain catalog — self-update of the golmet binary (check
+# progress + errors). KEPT STATIC EN BY DESIGN: ErrNotSemver is a sentinel
+# error (errors.Is identity) — locale-invariant, not routed via the catalog.
+
+upgrade.err_api_failed: "GitHub API query failed (check network/HTTP(S)_PROXY proxy): %s"
+upgrade.err_no_release: "no release published yet at github.com/%s/%s"
+upgrade.err_api_status: "GitHub API responded %d — try again or configure GITHUB_TOKEN for the rate limit"
+upgrade.err_bad_response: "unreadable API response: %s"
+upgrade.err_no_tag: "release without tag_name in the API response"
+upgrade.err_download_failed: "download of %s failed (check network/proxy): %s"
+upgrade.err_download_status: "download of %s responded %d"
+upgrade.err_download_interrupted: "download of %s interrupted: %s"
+
+upgrade.progress_checking: "checking the latest release of github.com/%s/%s...\n"
+upgrade.progress_update_available: "update available: %s (local: %s)\n"
+upgrade.progress_up_to_date: "already up to date (%s)\n"
+upgrade.progress_up_to_date_noop: "already up to date (%s >= %s) — nothing to do\n"
+upgrade.progress_npm_detected: "npm-managed installation detected (%s)\n"
+upgrade.progress_npm_howto: "update with: npm update -g golmet-cli (or reinstall: npm install -g golmet-cli)\n"
+upgrade.progress_downloading: "downloading %s...\n"
+upgrade.progress_updated: "updated to %s — binary: %s\n"
+upgrade.progress_rollback: "rollback: the previous binary is at %s (restore it by renaming back)\n"
+
+upgrade.err_bin_lookup: "could not determine the current binary — run inside an installed golmet: %s"
+upgrade.err_bin_abs: "could not resolve the current binary path: %s"
+upgrade.err_asset_missing: "asset %s missing from release %s — available: %s"
+upgrade.err_checksums_missing: "checksums.txt missing from release %s — SHA-256 verification impossible; ABORTING without touching the current binary (red line)"
+upgrade.err_checksum_entry_missing: "checksum for %s missing from the release checksums.txt — ABORTING without touching the current binary (red line)"
+upgrade.err_tmp_create: "failed to create the temporary download on the binary's volume: %s"
+upgrade.err_checksum_mismatch: "SHA-256 checksum mismatch (expected %s) — the download was discarded and the current binary was NOT changed"
+upgrade.err_rename_current: "failed to rename the current binary to %s: %s"
+upgrade.err_move_and_restore: "failed to move the new binary to %s AND failed to restore the old one (%s still exists — restore it manually): %s"
+upgrade.err_move_restored: "failed to move the new binary to %s — the previous binary was restored: %s"
+upgrade.err_chmod: "failed to chmod 755 the new binary: %s"

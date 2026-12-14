@@ -3,6 +3,7 @@ package rules
 import (
 	"github.com/Golmet/golmet-cli/internal/core"
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // H8 — ADR aceito é imutável: hash de seção ≠ índice = erro (§7.8/§9).
@@ -26,8 +27,8 @@ func H8(ctx *Context) []core.GolmetError {
 		cur := indexstate.SectionHash(s.RawLines)
 		if cur != stored {
 			out = append(out, verr("H8", "ADR", s.ID, s.File, s.Line,
-				"conteúdo de ADR aceito foi modificado (hash de seção diverge do índice)",
-				"restaure o conteúdo original ou registre um ADR novo — append-only (§7.8)"))
+				i18n.T("rules.h8_msg"),
+				i18n.T("rules.h8_fix")))
 		}
 	}
 	return out

@@ -1,0 +1,28 @@
+# mcp domain catalog - the `golmet mcp` server tools (internal/mcpserve):
+# runtime tool-errors and payload strings (A2 - actionable text the model
+# reads and self-corrects from). Identifiers (gm_*, confirm=true, dry_run,
+# opencode, claude-code) are canonical vocabulary - never translated.
+# UTF-8, LF.
+
+# ---- gm_update ----
+mcp.gm_update.confirm_required: "gm_update requires confirm=true; nothing was applied"
+mcp.gm_update.engine_required: "gm_update requires engine (the full profile requires native skills - compatible: opencode, claude-code)"
+mcp.gm_update.engine_unsupported: "the full profile requires an engine with native skills - compatible: %s; for %s use the essential profile"
+
+# ---- gm_pack_update ----
+mcp.gm_pack_update.confirm_required: "gm_pack_update requires confirm=true; nothing was applied"
+mcp.gm_pack_update.source_required: "gm_pack_update requires source"
+mcp.gm_pack_update.engine_required: "gm_pack_update requires engine (opencode or claude-code)"
+mcp.gm_pack_update.engine_no_content: "engine %q has no content support"
+
+# ---- gm_upgrade ----
+mcp.gm_upgrade.confirm_required: "gm_upgrade requires confirm=true; nothing was applied"
+
+# ---- gm_pack_publish ----
+mcp.publish.no_state_packs: "no state pack installed on this machine - run 'golmet pack add <source> --engine <id>' or pass the working copy path"
+mcp.publish.multiple_state_packs: "%d state packs installed - pass the pack parameter (ids: %s)"
+mcp.publish.pack_not_found: "state pack %q not found - installed ids: %s"
+mcp.publish.default_message: "maturity via gm_pack_publish"
+mcp.publish.wip_note: "nothing to publish - the working copy is clean (publish re-publishes the committed state)"
+mcp.publish.confirm_message: "confirm with confirm=true to publish"
+mcp.gm_index.container_noop: "container context at %s — 'gm_index' does not apply to the container (the index belongs to the product-workspace grammar); run in a product workspace"

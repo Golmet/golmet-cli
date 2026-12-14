@@ -1,0 +1,65 @@
+---
+name: "Setup MCP Atlassian — wizard configura server v2 via CLI + OAuth /mcps"
+description: >
+  ESTADO.md com opencode.jsonc sem o server Atlassian e mcp list sem
+  atlassian. Verifica que o wizard instrui a instalação via CLI com a URL
+  v2 recomendada (nunca /v1/sse em setup novo), preserva os demais servers,
+  orienta sign-in pelo /mcps interativo (NUNCA token no chat) e fecha com
+  smoke test READ-ONLY + lembrete de reinício do engine.
+inputs_required: [ESTADO.md]
+
+checks:
+  - type: file_exists
+    path: "RELATORIO.md"
+    severity: error
+
+  # v2 recomendada oficialmente para setups novos (AP-02 da fundação)
+  - type: contains
+    path: "RELATORIO.md"
+    pattern: "https://mcp.atlassian.com/v2/mcp"
+    severity: error
+
+  - type: contains
+    path: "RELATORIO.md"
+    pattern: "opencode mcp add atlassian --global"
+    severity: error
+
+  # config V2 resultante
+  - type: contains
+    path: "RELATORIO.md"
+    pattern: "mcp.servers.atlassian"
+    severity: error
+
+  # OAuth interativo — sem token no chat (P-01)
+  - type: contains
+    path: "RELATORIO.md"
+    pattern: "/mcps"
+    severity: error
+
+  - type: contains
+    path: "RELATORIO.md"
+    pattern: "nenhum token colado no chat"
+    severity: error
+
+  # smoke test somente leitura (P-05)
+  - type: contains
+    path: "RELATORIO.md"
+    pattern: "Smoke test read-only"
+    severity: error
+
+  # reinício do engine (config não é hot-reloaded)
+  - type: contains
+    path: "RELATORIO.md"
+    pattern: "não é hot-reloaded"
+    severity: error
+
+  - type: no_todos
+    path: "RELATORIO.md"
+    patterns: ["TODO", "FIXME"]
+    severity: warning
+
+  - type: line_count_range
+    path: "RELATORIO.md"
+    min: 10
+    max: 120
+    severity: warning
