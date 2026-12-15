@@ -18,7 +18,9 @@ contract in METHODOLOGY §3.1; compatibility in `BREAKING-CHANGES.md`.
 ## Generates (downstream)
 
 - Commit + push of the pack repo (origin main) — never force pushes
-- Version bump in `pack.yaml` when the content changes (SemVer)
+- Version bump in `pack.yaml` **only as a fallback** (pack WITHOUT
+  `.github/workflows/version.yml`, SemVer). With the workflow, the CI owns
+  `version`, `CHANGELOG.md` and tags — see *Versioning owner*
 - Overlay reapplied in the engine — `golmet pack update <repo> --engine
   <id>` (or MCP `gm_pack_update` with `confirm=true`)
 - Pin moved in `golmet.yaml` to the new SHA
@@ -38,12 +40,13 @@ contract in METHODOLOGY §3.1; compatibility in `BREAKING-CHANGES.md`.
 
 - `file`/`glob`/`grep`: **allow** — `pack.yaml`, `golmet.yaml`, manifest,
   compat
-- `ask`: **allow** — grouped confirmations (commit message, push, version
-  bump, pin move)
+- `ask`: **allow** — grouped confirmations (commit message, push, expected
+  bump (informative, computed by the CI), pin move)
 - `shell`: **ask** — `git status/diff/add/commit/push` on the pack clone,
   `golmet pack update`, `golmet eval`
-- `edit`/`write`: **only** `pack.yaml` (version bump) and `golmet.yaml`
-  (`pin` field)
+- `edit`/`write`: **only** `golmet.yaml` (`pin` field); `pack.yaml` (the
+  `version` line only) solely in the fallback (no `version.yml`). **NEVER**
+  edit the `version` line when `.github/workflows/version.yml` exists
 
 ## Error mode
 
@@ -58,6 +61,16 @@ contract in METHODOLOGY §3.1; compatibility in `BREAKING-CHANGES.md`.
 - **Pack regression eval failed** → do NOT publish; fix first
   (`golmet eval <fixture> --workspace <ws> --json`).
 
+## Versioning owner
+
+Detection (before the commit): if `.github/workflows/version.yml` exists in
+the clone, versioning belongs to the CI — do NOT touch `version` in
+`pack.yaml`, do NOT write `CHANGELOG.md`, do NOT create tags. The version is a
+function of the Conventional Commit type: `feat` → minor, `fix` → patch,
+`!`/`BREAKING CHANGE` → major, anything else (docs, chore, ci, style, build,
+refactor, test) → none. Without `version.yml`: fallback to the manual bump
+in `pack.yaml` (SemVer).
+
 ## Workflow
 
 1. **Validate the id:** check the pack `<id>` in `golmet.yaml`; absent →
@@ -68,10 +81,14 @@ contract in METHODOLOGY §3.1; compatibility in `BREAKING-CHANGES.md`.
    <fixture> --workspace <ws> --json` — all with PASS status before
    publishing.
 4. **Confirm (a single round):** present the complete package — files,
-   suggested commit message (Conventional Commits), version bump, push
-   and pin move — options approve / adjust / cancel.
+   suggested commit message (Conventional Commits) / PR title, expected
+   bump (informative, computed by the CI from the commit type), push and
+   pin move — options approve / adjust / cancel.
 5. **Commit:** `git add` by explicit path (never `git add -A`/`git add .`)
-   + commit; bump `version` in `pack.yaml` when content changes.
+   + commit with a Conventional Commits subject (`feat: …`, `fix: …`,
+   `docs: …`); bump `version` in `pack.yaml` only in the fallback (no
+   `version.yml`). With a squash PR, the PR title follows Conventional
+   Commits (it becomes the subject on main).
 6. **Push:** `git push origin main` without hanging on a credential prompt
    (fail fast); missing credential → local commit kept + push
    pending item in the report.
@@ -82,10 +99,15 @@ contract in METHODOLOGY §3.1; compatibility in `BREAKING-CHANGES.md`.
    `source`, `engine` and `confirm=true` (`dry_run=true` to rehearse without
    writing).
 8. **Move the pin:** update the `pin` in `golmet.yaml` to the new SHA.
-9. **Report:** file delta (±), new version and SHA, apply result
-   (written/preserved/conflicts).
+9. **Report:** file delta (±), version expected by the CI (or the new
+   version in the fallback) and SHA, apply result
+   (written/preserved/conflicts). Guide the operator to check after the
+   merge: `chore(release)` commit + tag created by the CI.
 
 ## Commit format
+
+A real Conventional Commits subject (e.g. `feat(skills): add resumo skill`).
+Only in the fallback (no `version.yml`):
 
 ```
 release(pack): v<new-version> of pack <id>
@@ -93,6 +115,9 @@ release(pack): v<new-version> of pack <id>
 
 ## Edge cases
 
+- **Merge conflict in `pack.yaml`:** keep the `version` line from the base
+  side (main); NEVER "resolve" it by writing the computed version (the CI
+  guard aborts with "bump não aplicado").
 - **First publish post-scaffold:** pack repo without the `origin` remote →
   publishes locally only (commit ok, push pending) and records the
   `git remote add origin` pending item in the report.

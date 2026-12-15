@@ -20,7 +20,9 @@ installation) only happen with explicit operator confirmation.
 
 - Pack skeleton in `packs/<id>/` (NEW):
   - `pack.yaml` (v0.1.0) — complete METHODOLOGY §3.1 contract, derived from the
-    answers
+    answers. `version: 0.1.0` is the baseline; if the pack later gains
+    `.github/workflows/version.yml`, the CI takes over the `version` line from
+    then on
   - Pack `README.md` — purpose, example installation, requirements
   - `agents/` and/or `skills/` — at least 1 example component
   - `accumulation/` (optional) — organization content that NEVER enters
