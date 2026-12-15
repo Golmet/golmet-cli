@@ -58,7 +58,7 @@ Primary Agent → Subagent → Skill. Never contradict the pack contract
 | Skill | When to invoke |
 |-------|----------------|
 | `gm-pack-scaffold` | Create a new pack: skeleton from the contract (METHODOLOGY §3.1), first commit, `gh repo create <org>/<name> --private`, topic `golmet-pack` when public, registration in `golmet.yaml` and first installation |
-| `gm-pack-publish` | Publish changes: commit + push + version bump + reapply overlay + move the pin |
+| `gm-pack-publish` | Publish changes: commit + push (version/tag/CHANGELOG by the CI when `version.yml` exists; manual bump only as a fallback) + reapply overlay + move the pin |
 | `gm-pack-update` | Consume: reinstall from the pin, sync the cache, `golmet pack list`/`gm_pack_list` |
 
 ## Detailed invocation
