@@ -111,3 +111,49 @@ func TestParseBlock(t *testing.T) {
 		t.Errorf("products = %+v", fields["products"])
 	}
 }
+
+// TestParseBlockI18nSectionAdditive — a seção i18n: (DESIGN-GO-I18N-CONFIG
+// §1) é aditiva ao subset §6.1 e parseia nos 3 contextos reais de
+// golmet.yaml (container de org, produto na org, standalone) como mapa de
+// 1 nível em Value.Map — sem tocar nos campos existentes. golmet.yaml SEM
+// i18n mantém o field set byte-idêntico (comportamento atual).
+func TestParseBlockI18nSectionAdditive(t *testing.T) {
+	// container de org com i18n
+	fields, err := ParseBlock("format: 1\ncontainer: true\nproducts: [FasTo, Groom]\n" +
+		"i18n:\n  locale: es\n  artifact_locale: es\n")
+	if err != nil {
+		t.Fatalf("container com i18n: %v", err)
+	}
+	if fields["container"].Str != "true" || len(fields["products"].Arr) != 2 {
+		t.Errorf("campos existentes alterados: container=%q products=%+v",
+			fields["container"].Str, fields["products"])
+	}
+	i18n, ok := fields["i18n"]
+	if !ok || !i18n.IsMap {
+		t.Fatalf("i18n = %+v, want mapa", fields["i18n"])
+	}
+	if i18n.Map["locale"] != "es" || i18n.Map["artifact_locale"] != "es" {
+		t.Errorf("i18n.Map = %+v, want locale/artifact_locale es", i18n.Map)
+	}
+
+	// standalone com source opcional
+	fields, err = ParseBlock("format: 1\ni18n:\n  locale: it\n  source: packs/org/i18n/cli\n")
+	if err != nil {
+		t.Fatalf("standalone com i18n: %v", err)
+	}
+	if got := fields["i18n"].Map; got["locale"] != "it" || got["source"] != "packs/org/i18n/cli" {
+		t.Errorf("standalone i18n.Map = %+v", got)
+	}
+
+	// sem i18n: field set byte-idêntico ao de hoje
+	fields, err = ParseBlock("format: 1\ncontainer: true\nproducts: [A]\n")
+	if err != nil {
+		t.Fatalf("sem i18n: %v", err)
+	}
+	if _, ok := fields["i18n"]; ok {
+		t.Errorf("field i18n fantasma num yaml sem i18n")
+	}
+	if fields["format"].Str != "1" || fields["container"].Str != "true" {
+		t.Errorf("campos base alterados: %+v", fields)
+	}
+}

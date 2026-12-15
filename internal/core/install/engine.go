@@ -139,10 +139,10 @@ func EngineConfigRootFor(home, engineID string) (string, bool) {
 // tem manifest de conteúdo com Version — a MESMA fonte que o materialize
 // escreve (content.ReadContentManifest; absent → nil, nil = sem FULL).
 // REGRA CRÍTICA: lê SOMENTE os config roots de engine — NUNCA o
-// .golmet/manifest.json do WORKSPACE (a zona do BASE: o scaffold já grava
-// manifest com version lá, e o update.Install essencial não prova FULL
-// nenhum; ler o workspace seria auto-detecção falsa). Manifest ilegível →
-// erro (fail-closed: o caller não adivinha o estado do perfil).
+// .golmet/manifest.json do WORKSPACE (a zona do subset minimum: o scaffold
+// já grava manifest com version lá, e o update.Install essencial não prova
+// FULL nenhum; ler o workspace seria auto-detecção falsa). Manifest
+// ilegível → erro (fail-closed: o caller não adivinha o estado do perfil).
 func DetectFullProfiles(home string) ([]update.FullProfileInfo, error) {
 	var out []update.FullProfileInfo
 	for _, id := range CompatibleEngineIDs(home) {
@@ -152,7 +152,7 @@ func DetectFullProfiles(home string) ([]update.FullProfileInfo, error) {
 		}
 		m, err := content.ReadContentManifest(root)
 		if err != nil {
-			return nil, fmt.Errorf("manifest de conteúdo do engine %s ilegível (%s): %w", id, root, err)
+			return nil, fmt.Errorf("%s: %w", i18n.T("install.fullmanifest_unreadable", id, root), err)
 		}
 		if m != nil && m.Version != "" {
 			out = append(out, update.FullProfileInfo{Engine: id, KitVersion: m.Version, ConfigRoot: root})

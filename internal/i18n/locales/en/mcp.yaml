@@ -55,3 +55,4 @@ mcp.upgrade.custom_requires_force: "mcp/server.js of pack %q has no skeleton mar
 mcp.upgrade.downgrade_refused: "current skeleton %s is newer than the embedded version %s — downgrade is not supported (risk of losing the pack's improvements); if the rollback is intentional, rename or remove the marker manually and run again"
 mcp.upgrade.no_tools: "no tools in mcp/tools/ — the upgrade would leave the registry empty; create at least one tool before upgrading, or use gm_pack_mcp_scaffold for a fresh server"
 mcp.upgrade.reverted: "new skeleton failed validation and was REVERTED to the previous state (no changes persisted) — finding: %s"
+mcp.gm_index.container_noop: "container context at %s — 'gm_index' does not apply to the container (the index belongs to the product-workspace grammar); run in a product workspace"

@@ -19,8 +19,11 @@ import (
 
 // addMachineChecks — checks 6-9: ambiente de MÁQUINA (kit.jev, kit.graph,
 // git, engine-config) — comum a workspace-produto e container (o container
-// chama com skills nil: não há skills vendored na raiz dele).
-func (r *Report) addMachineChecks(opt Options, gitOK bool, skills []rules.SkillInfo) {
+// chama com skills nil: não há skills vendored na raiz dele). workspaceRoot
+// é o workspace sendo diagnosticado (alimenta o soft-check D3 do
+// i18n.locale declarado); vazio = contexto engine-config (não há workspace
+// — o soft-check é pulado, os demais checks de máquina rodam).
+func (r *Report) addMachineChecks(opt Options, gitOK bool, skills []rules.SkillInfo, workspaceRoot string) {
 	// kit.jev — TYPESAFE_API_KEY: key presente → smoke POR DEFAULT (1
 	// POST pequeno — o aprendizado REAL da sessão: "key presente" enganou
 	// o operador por semanas com o endpoint errado; o doctor checa se o Jev
@@ -81,7 +84,7 @@ func (r *Report) addMachineChecks(opt Options, gitOK bool, skills []rules.SkillI
 	// `golmet i18n status` (mesmo binário). SOFT (§11): OK/Warn, nunca Fail —
 	// o gate duro mora no `golmet i18n lint`. Sem dir descoberto, o check
 	// não roda (máquina sem locales extras não ganha ruído).
-	r.addI18nCheck(opt.EngineConfigRoot)
+	r.addI18nCheck(workspaceRoot, opt.EngineConfigRoot)
 
 	// estado do engine-config — cache reconstrutível vs dado do usuário
 	// (customização em gerido, sem proveniência, layer local removida).

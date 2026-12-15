@@ -30,7 +30,7 @@ Na prática: o `init --into` lê o modelo declarado e entrega o produto do
 jeito certo, reportando qual aplicou — "modelo de versionamento da
 organização: org-repo". A zona `.golmet/` muda de papel conforme o contexto
 (workspace versionada · config do engine estado · container zona de
-trabalho) — o detalhe em [layers.md]((layers).pt-br.md).
+trabalho) — o detalhe em [layers.md](layers.pt-br.md).
 
 ## O catálogo e a verdade
 

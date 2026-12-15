@@ -199,7 +199,7 @@ func TestNextContainerCleanError(t *testing.T) {
 	if rep != nil {
 		t.Errorf("report deveria ser nil no erro: %+v", rep)
 	}
-	if !contains(err.Error(), "contexto container") || !contains(err.Error(), "product-scoped") {
+	if !contains(err.Error(), "container context") || !contains(err.Error(), "product-scoped") {
 		t.Errorf("mensagem sem o contexto acionável: %v", err)
 	}
 }

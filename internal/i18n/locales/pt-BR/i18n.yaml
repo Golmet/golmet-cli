@@ -41,9 +41,21 @@ i18n.err.embedded_refused: "%s é um locale embarcado: en é a base canônica e 
 i18n.err.empty_base: "o catálogo EN está vazio - nada para scaffoldar"
 i18n.err.exists_confirm: "o locale %s já existe neste diretório - passe --force-confirm para sobrescrever (glossário e overrides são preservados)"
 
+# ---- erros do config (gravar o locale do workspace é recusa, não EN silencioso) ----
+i18n.err.config_nothing: "nada a gravar: passe --locale, --artifact-locale, --source ou --clear"
+i18n.err.config_no_yaml: "nenhum golmet.yaml encontrado subindo a partir de %s - rode `golmet init` no workspace (ou cd em um) antes de gravar o locale"
+i18n.err.config_yaml_unusable: "%s não é um mapeamento YAML utilizável (%v) - corrija ou remova o arquivo antes de gravar a seção i18n"
+i18n.err.config_exists_confirm: "a seção i18n já existe em %s - passe --confirm para sobrescrever (campos que não estão sendo gravados são preservados)"
+i18n.err.config_clear_confirm: "remover a seção i18n existente de %s é destrutivo - passe --confirm junto com --clear"
+i18n.err.config_catalog_missing: "o locale %s não tem catálogo disponível (embarcados: en, pt-BR; verificados: %s) - recusando um locale que a interface renderizaria em EN silencioso: faça o scaffold (golmet i18n scaffold %s) ou aponte GOLMET_EXTRA_LOCALES_DIR para um diretório com %s.yaml"
+i18n.err.config_catalog_empty: "o catálogo de %s está vazio (0 keys) - recusando um locale que o runtime serve só pelo fallback EN"
+i18n.err.config_write_failed: "a seção i18n gravada em %s não sobreviveu a uma leitura fresca - o arquivo pode ter mudado concurrentemente"
+
 # ---- erros das tools MCP (gm_i18n_*; a redação de flag acima fica só do CLI) ----
 i18n.err.mcp.locale_required: "%s exige o parâmetro locale"
 i18n.err.mcp.exists_confirm: "o locale %s já existe em %s - chame a tool novamente com confirm=true para sobrescrever (glossário e overrides são preservados)"
+i18n.err.mcp.config_required: "%s exige pelo menos um dos parâmetros locale, artifact_locale ou source"
+i18n.err.mcp.config_exists_confirm: "a seção i18n já existe no golmet.yaml mais próximo - chame a tool novamente com confirm=true para sobrescrever (campos que não estão sendo gravados são preservados)"
 
 # ---- findings do lint ----
 i18n.find.catalog_unreadable: "catálogo de %s ilegível: %s"
@@ -96,3 +108,21 @@ i18n.diff.human_stale: "stale (valor EN mudou pós-scaffold): %d (staleness: %s)
 i18n.scaffold.done: "locale %s scaffoldado (%d keys semeadas do EN)\n"
 i18n.scaffold.file: "  escreveu %s\n"
 i18n.scaffold.skipped: "  preservou %s\n"
+
+# ---- config ----
+i18n.config.short: "Grava o locale do workspace (seção i18n do golmet.yaml) com validação"
+i18n.config.long: "Grava a seção i18n do golmet.yaml mais próximo (walk-up: o yaml do produto quando existe, senão o container - a mesma regra de âncora da resolução). Valida ANTES de gravar: o locale precisa ter catálogo disponível (embarcados en/pt-BR, um diretório i18n.source, ou o dir de locales resolvido de env/packs) com pelo menos uma key - locale sem catálogo é recusado com remediação (D3 é fallback EN silencioso na LEITURA, mas recusa na ESCRITA). Seção existente recusa sem --confirm (com confirm, os campos que não estão sendo gravados são preservados); --clear remove a seção (volta ao comportamento por env/OS) e também exige --confirm quando existe seção. A edição é cirúrgica: as demais keys, comentários e estilo do yaml são preservados (UTF-8 sem BOM, LF)."
+
+i18n.config.flag_locale: "locale de interface a gravar (i18n.locale - validado contra os catálogos disponíveis)"
+i18n.config.flag_artifact: "idioma de artefato default (i18n.artifact_locale - o R2 semeia quando o delegador não especifica)"
+i18n.config.flag_source: "diretório de catálogos além dos packs auto-descobertos (i18n.source, relativo ao workspace)"
+i18n.config.flag_clear: "remove a seção i18n (o locale volta a resolver por env/OS)"
+i18n.config.flag_confirm: "confirma a sobrescrita de uma seção i18n existente (campos que não estão sendo gravados são preservados)"
+
+# ---- render human do config ----
+i18n.config.human_done: "locale do workspace gravado em %s\n"
+i18n.config.human_field: "  %s: %s\n"
+i18n.config.human_kept: "  preservou %s\n"
+i18n.config.human_catalog: "  catálogo: %s (%s, %d keys, cobertura %.1f%% vs EN)\n"
+i18n.config.human_cleared: "seção i18n removida de %s (o locale volta a resolver por env/OS)\n"
+i18n.config.human_cleared_absent: "nenhuma seção i18n em %s - nada a remover\n"

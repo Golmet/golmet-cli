@@ -159,7 +159,7 @@ func Run(dir string, opt Options) (*Report, error) {
 	if isContainer {
 		rep.Context = ContextContainer
 		rep.runContainerChecks(root, container.Products(fields))
-		rep.addMachineChecks(opt, gitOK, nil)
+		rep.addMachineChecks(opt, gitOK, nil, root)
 		return rep, nil
 	}
 	rep.Context = ContextWorkspaceProduct
@@ -395,8 +395,9 @@ func Run(dir string, opt Options) (*Report, error) {
 	}
 
 	// 6-9. ambiente de máquina (kit.jev, kit.graph, git, engine-config) —
-	// comum a workspace-produto e container.
-	rep.addMachineChecks(opt, gitOK, skills)
+	// comum a workspace-produto e container, com o soft-check D3 do
+	// i18n.locale declarado no golmet.yaml do workspace (walk-up).
+	rep.addMachineChecks(opt, gitOK, skills, root)
 
 	return rep, nil
 }

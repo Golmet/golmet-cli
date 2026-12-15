@@ -176,7 +176,7 @@ func TestStatusContainerCleanError(t *testing.T) {
 	if rep != nil {
 		t.Errorf("report deveria ser nil no erro: %+v", rep)
 	}
-	if !strings.Contains(err.Error(), "contexto container") {
+	if !strings.Contains(err.Error(), "container context") {
 		t.Errorf("mensagem sem o contexto acionável: %v", err)
 	}
 }

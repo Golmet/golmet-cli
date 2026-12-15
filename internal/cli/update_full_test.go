@@ -1,11 +1,16 @@
-// update_full_test.go — o golmet update BASE é FULL-aware: com perfil
-// completo ativo num engine com skills nativas, o subset BASE é SKIPADO
-// (redundante; zona e manifest intocados, exit 0) e o --check declara os
-// perfis FULL detectados (full_profiles no JSON — backward compatible).
-// --base força a instalação mesmo com FULL ativo; --base + --full = erro
-// de uso. A detecção lê SOMENTE os config roots de engine — o manifest da
-// zona .golmet/ do workspace é do BASE (scaffold grava version lá) e
-// NUNCA prova FULL.
+// update_full_test.go — o golmet update (subset minimum) é FULL-aware: com
+// perfil completo ativo num engine com skills nativas, o subset minimum é
+// SKIPADO (redundante; zona e manifest intocados, exit 0) e o --check
+// declara os perfis FULL detectados (full_profiles no JSON — backward
+// compatible). --base força a instalação mesmo com FULL ativo; --base +
+// --full = erro de uso. A detecção lê SOMENTE os config roots de engine —
+// o manifest da zona .golmet/ do workspace é do subset minimum (scaffold
+// grava version lá) e NUNCA prova FULL.
+//
+// Integração (merge origin/main → feat/i18n): asserções ancoradas nas
+// strings EN do catálogo i18n (TestMain pina locale EN — precedente do
+// lint); as strings PT-BR originais do PR #38 viram keys cli.update.*
+// espelhadas en+pt-BR.
 package cli
 
 import (
@@ -16,7 +21,6 @@ import (
 	"testing"
 
 	coreinstall "github.com/Golmet/golmet-cli/internal/core/install"
-	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // writeFullManifest grava um manifest de conteúdo FULL no config root do
@@ -40,18 +44,7 @@ func writeFullManifest(t *testing.T, home, engineID, version string) {
 
 // FULL ativo sem --base → skip honesto: exit 0, zona intocada, mensagem
 // com os caminhos de ação (--base / update --full --engine).
-// pinPT — os testes deste arquivo ancoram as mensagens do catálogo PT-BR
-// (os textos originais do código pré-migração i18n); o SetLocale é global e
-// o pacote roda sequencial (sem t.Parallel) — seguro. Restore via cleanup
-// para não vazar para testes que assumem outro locale.
-func pinPT(t *testing.T) {
-	t.Helper()
-	i18n.SetLocale("pt-BR")
-	t.Cleanup(func() { i18n.SetLocale(i18n.BaseLocale) })
-}
-
 func TestUpdateCmdFullActiveSkipsBaseInstall(t *testing.T) {
-	pinPT(t)
 	home := isolatedHome(t)
 	ws := scaffoldWs(t)
 	writeFullManifest(t, home, "opencode", "1.2.3")
@@ -60,7 +53,7 @@ func TestUpdateCmdFullActiveSkipsBaseInstall(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update com FULL ativo deveria sair 0, veio err=%v\n%s", err, out)
 	}
-	if !strings.Contains(out, "perfil FULL ativo no engine opencode (kit 1.2.3)") {
+	if !strings.Contains(out, "active FULL profile on engine opencode (kit 1.2.3)") {
 		t.Errorf("mensagem do skip ausente:\n%s", out)
 	}
 	if !strings.Contains(out, "--base") || !strings.Contains(out, "golmet update --full --engine <id>") {
@@ -90,11 +83,10 @@ func TestUpdateCmdFullActiveSkipsBaseInstall(t *testing.T) {
 	}
 }
 
-// FULL ausente → BASE instala como hoje (regressão) — e um manifest de
-// conteúdo no WORKSPACE não prova FULL (a zona .golmet/ do workspace é do
-// BASE: o scaffold já grava manifest com version lá).
+// FULL ausente → subset minimum instala como hoje (regressão) — e um
+// manifest de conteúdo no WORKSPACE não prova FULL (a zona .golmet/ do
+// workspace é do subset minimum: o scaffold já grava manifest com version lá).
 func TestUpdateCmdWithoutFullInstallsAsToday(t *testing.T) {
-	pinPT(t)
 	_ = isolatedHome(t) // home isolado: a detecção nunca vê o config do operador
 	ws := scaffoldWs(t)
 	// o scaffold já cria .golmet/manifest.json com version — explicitamente
@@ -108,10 +100,10 @@ func TestUpdateCmdWithoutFullInstallsAsToday(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update sem FULL: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "16 skill(es) instalada(s)") {
-		t.Errorf("update sem FULL deveria instalar o subset BASE:\n%s", out)
+	if !strings.Contains(out, "16 skill(s) installed") {
+		t.Errorf("update sem FULL deveria instalar o subset minimum:\n%s", out)
 	}
-	if strings.Contains(out, "perfil FULL ativo") {
+	if strings.Contains(out, "active FULL profile") {
 		t.Errorf("manifest do workspace não deveria provar FULL:\n%s", out)
 	}
 	if _, err := os.Stat(filepath.Join(ws, ".golmet", "skills", "gm-charter", "SKILL.md")); err != nil {
@@ -131,7 +123,6 @@ func TestUpdateCmdWithoutFullInstallsAsToday(t *testing.T) {
 // FULL ativo + --base → instala mesmo assim (coexistência/herança em
 // org-repo), com nota da override na saída.
 func TestUpdateCmdBaseFlagOverridesFull(t *testing.T) {
-	pinPT(t)
 	home := isolatedHome(t)
 	ws := scaffoldWs(t)
 	writeFullManifest(t, home, "opencode", "1.2.3")
@@ -140,10 +131,10 @@ func TestUpdateCmdBaseFlagOverridesFull(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update --base com FULL ativo deveria instalar: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "16 skill(es) instalada(s)") {
-		t.Errorf("--base deveria instalar o subset BASE:\n%s", out)
+	if !strings.Contains(out, "16 skill(s) installed") {
+		t.Errorf("--base deveria instalar o subset minimum:\n%s", out)
 	}
-	if !strings.Contains(out, "nota: --base") || !strings.Contains(out, "engine opencode") {
+	if !strings.Contains(out, "note: --base") || !strings.Contains(out, "engine opencode") {
 		t.Errorf("nota da override --base ausente:\n%s", out)
 	}
 	if _, err := os.Stat(filepath.Join(ws, ".golmet", "skills", "gm-charter", "SKILL.md")); err != nil {
@@ -152,9 +143,9 @@ func TestUpdateCmdBaseFlagOverridesFull(t *testing.T) {
 }
 
 // --check com FULL ativo → full_profiles populado (engine/versão/config
-// root) e o report da zona permanece; no texto, linha "perfil FULL ativo:".
+// root) e o report da zona permanece; no texto, linha "active FULL
+// profile:" (catálogo EN — TestMain pina locale).
 func TestUpdateCmdCheckReportsFullProfiles(t *testing.T) {
-	pinPT(t)
 	home := isolatedHome(t)
 	ws := scaffoldWs(t)
 	writeFullManifest(t, home, "claude-code", "2.0.0")
@@ -190,10 +181,10 @@ func TestUpdateCmdCheckReportsFullProfiles(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update --check: %v\n%s", err, out2)
 	}
-	if !strings.Contains(out2, "perfil FULL ativo: engine claude-code (kit 2.0.0)") {
+	if !strings.Contains(out2, "active FULL profile: engine claude-code (kit 2.0.0)") {
 		t.Errorf("linha do perfil FULL ausente do texto:\n%s", out2)
 	}
-	if !strings.Contains(out2, "zona .golmet/ sem skills instaladas") {
+	if !strings.Contains(out2, ".golmet/ zone without installed skills") {
 		t.Errorf("report da zona não deveria mudar:\n%s", out2)
 	}
 }
@@ -201,7 +192,6 @@ func TestUpdateCmdCheckReportsFullProfiles(t *testing.T) {
 // --base + --full → erro de uso (mutuamente exclusivas; mensagem no
 // stderr, exit 2).
 func TestUpdateCmdBaseAndFullAreExclusive(t *testing.T) {
-	pinPT(t)
 	_ = isolatedHome(t)
 	ws := scaffoldWs(t)
 	out, err := runCmd(t, "update", ws, "--base", "--full", "--engine", "opencode")
@@ -211,7 +201,7 @@ func TestUpdateCmdBaseAndFullAreExclusive(t *testing.T) {
 	if code, ok := ExitCodeOf(err); !ok || code != 2 {
 		t.Errorf("--base --full deveria sair 2, veio %d (ok=%v)", code, ok)
 	}
-	if !strings.Contains(out, "mutuamente exclusivas") {
+	if !strings.Contains(out, "mutually exclusive") {
 		t.Errorf("mensagem de uso ausente:\n%s", out)
 	}
 }
@@ -219,7 +209,6 @@ func TestUpdateCmdBaseAndFullAreExclusive(t *testing.T) {
 // --base + --check → erro de uso: --base não se aplica ao modo consulta
 // (mesmo estilo das exclusões — mensagem no stderr, exit 2).
 func TestUpdateCmdBaseAndCheckAreExclusive(t *testing.T) {
-	pinPT(t)
 	out, err := runCmd(t, "update", "--base", "--check")
 	if err == nil {
 		t.Fatal("--base --check deveria falhar")
@@ -227,7 +216,7 @@ func TestUpdateCmdBaseAndCheckAreExclusive(t *testing.T) {
 	if code, ok := ExitCodeOf(err); !ok || code != 2 {
 		t.Errorf("--base --check deveria sair 2, veio %d (ok=%v)", code, ok)
 	}
-	if !strings.Contains(out, "--base não se aplica ao modo --check") {
+	if !strings.Contains(out, "--base does not apply to --check mode") {
 		t.Errorf("mensagem de uso ausente:\n%s", out)
 	}
 }
@@ -235,7 +224,6 @@ func TestUpdateCmdBaseAndCheckAreExclusive(t *testing.T) {
 // 2+ perfis FULL detectados → engines listados um por linha (com versão)
 // e o hint de ação UMA única vez ao final (não repete por engine).
 func TestUpdateCmdFullMultiEngineSingleHint(t *testing.T) {
-	pinPT(t)
 	home := isolatedHome(t)
 	ws := scaffoldWs(t)
 	writeFullManifest(t, home, "opencode", "1.0.0")
@@ -245,8 +233,8 @@ func TestUpdateCmdFullMultiEngineSingleHint(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update com 2 FULL ativos deveria sair 0, veio err=%v\n%s", err, out)
 	}
-	if !strings.Contains(out, "perfil FULL ativo no engine opencode (kit 1.0.0)") ||
-		!strings.Contains(out, "perfil FULL ativo no engine claude-code (kit 2.0.0)") {
+	if !strings.Contains(out, "active FULL profile on engine opencode (kit 1.0.0)") ||
+		!strings.Contains(out, "active FULL profile on engine claude-code (kit 2.0.0)") {
 		t.Errorf("engines não listados um por linha:\n%s", out)
 	}
 	if got := strings.Count(out, "use --base"); got != 1 {

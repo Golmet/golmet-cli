@@ -66,7 +66,7 @@ func Run(dir string) (*Report, error) {
 	// gramática de workspace-produto não roda no container) — sem este
 	// guarda o acesso a inv.PENDs abaixo panica (nil dereference).
 	if res.Context == scan.ContextContainer {
-		return nil, fmt.Errorf("contexto container em %s — 'golmet next' é product-scoped: rode em um workspace de produto (o retrato da org fica no 'golmet doctor')", root)
+		return nil, errors.New(i18n.T("next.err_container", root))
 	}
 	rep := &Report{Workspace: filepath.Base(root)}
 

@@ -15,7 +15,7 @@ Dois tipos de conteúdo, donos diferentes. Os **recursos kit-canônicos** —
 escritos pelo kit, geridos pelo manifest de conteúdo: o registry de
 boilerplates por stack (`profile/stack-templates.yaml`, que o
 `gm-stack-boilerplate` usa para scaffaldar projetos novos) e as integrações
-(a referência do Context7, por exemplo — [context7.md]((context7).pt-br.md)). E os
+(a referência do Context7, por exemplo — [context7.md](context7.pt-br.md)). E os
 **definitivos pessoais-por-design**: o `profile/client-profile.md` (a org,
 os produtos, as preferências do cliente) e o
 `profile/operator-profile.md` (quem você é, papel, e-mail) — versionados
@@ -45,4 +45,4 @@ documentação para reler: é documentação que chega na hora certa.
 O ciclo: edita o working copy do pack → `golmet pack publish` (commit +
 push) → a equipe roda `golmet pack update` e herda. O kit nunca descarta
 acumulação local — o aprendizado de quem opera é ativo da organização (o
-ecossistema completo em [knowledge.md]((knowledge).pt-br.md)).
+ecossistema completo em [knowledge.md](knowledge.pt-br.md)).

@@ -30,7 +30,7 @@ func newIndexCmd() *cobra.Command {
 			// res.Index.Counts abaixo panica e a mensagem "índice já
 			// conforme" saía enganosa. No-op limpo é o semântica certa.
 			if res.Context == scan.ContextContainer {
-				fmt.Fprintln(cmd.OutOrStdout(), "contexto container — golmet.index.json não se aplica ao container (a gramática de workspace-produto não roda nele); rode em um workspace de produto")
+				fmt.Fprintln(cmd.OutOrStdout(), i18n.T("cli.index.container_noop"))
 				return nil
 			}
 			if res.IndexWritten {

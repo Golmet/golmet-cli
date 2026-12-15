@@ -220,3 +220,79 @@ func TestResolveI18nDirMCP(t *testing.T) {
 		t.Fatalf("sem param/env/packs deveria ser vazio: got %q", got)
 	}
 }
+
+// configWS escreve um golmet.yaml no ws e fixa a âncora de walk-up do
+// engine nele (a tool passa dir base vazio — o sticky resolve). Cleanup
+// devolve o default.
+func configWS(t *testing.T, content string) string {
+	t.Helper()
+	ws := t.TempDir()
+	if err := os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	i18n.SetBaseDir(ws)
+	t.Cleanup(func() { i18n.SetBaseDir("") })
+	return ws
+}
+
+// TestGmI18nConfigViaMCP — a tool grava a seção i18n validada: happy path
+// (payload com catálogo reportado + yaml no disco), recusa de overwrite
+// sem confirm (confirm=true na mensagem), recusa de locale sem catálogo
+// (remediação) e recusa de chamada vazia. clear é CLI-only — a tool não
+// tem param de remoção.
+func TestGmI18nConfigViaMCP(t *testing.T) {
+	clearI18nDirEnv(t)
+	dir := i18nFixtureDir(t) // es.yaml (1 key, legacy-flat)
+	t.Setenv(i18n.EnvExtraLocalesDir, dir)
+	cs := session(t, context.Background())
+
+	// happy path: produto sem seção → grava sem confirm
+	ws := configWS(t, "format: 1\n")
+	_, out := callTool(t, cs, "gm_i18n_config", map[string]any{"locale": "es", "home": t.TempDir()})
+	var rep struct {
+		Tool      string  `json:"tool"`
+		Confirmed bool    `json:"confirmed"`
+		Path      string  `json:"path"`
+		Locale    string  `json:"locale"`
+		Format    string  `json:"format"`
+		Keys      int     `json:"keys"`
+		Coverage  float64 `json:"coverage"`
+	}
+	if err := extractJSON(out, &rep); err != nil {
+		t.Fatalf("payload gm_i18n_config ilegível: %v — %s", err, out)
+	}
+	if rep.Tool != "gm_i18n_config" || rep.Locale != "es" || rep.Format != "legacy-flat" || rep.Keys != 1 {
+		t.Fatalf("config inesperado: %+v — %s", rep, out)
+	}
+	data, rerr := os.ReadFile(filepath.Join(ws, "golmet.yaml"))
+	if rerr != nil || !strings.Contains(string(data), "locale: es") {
+		t.Fatalf("yaml não gravado: %v — %s", rerr, data)
+	}
+
+	// overwrite sem confirm → tool-error com confirm=true (a validação de
+	// catálogo vem ANTES do gate: es tem catálogo, então o que recusa é a
+	// seção existente)
+	configWS(t, "format: 1\ni18n:\n  locale: es\n")
+	res, text := callTool(t, cs, "gm_i18n_config", map[string]any{"locale": "es", "home": t.TempDir()})
+	if !res.IsError || !strings.Contains(text, "confirm=true") {
+		t.Fatalf("recusa de overwrite deveria citar confirm=true: isError=%v texto=%s", res.IsError, text)
+	}
+
+	// locale sem catálogo → tool-error com remediação
+	res, text = callTool(t, cs, "gm_i18n_config", map[string]any{"locale": "it", "home": t.TempDir()})
+	if !res.IsError || !strings.Contains(text, "scaffold") {
+		t.Fatalf("it sem catálogo deveria recusar com remediação: isError=%v texto=%s", res.IsError, text)
+	}
+
+	// chamada vazia → tool-error canônico da tool
+	res, text = callTool(t, cs, "gm_i18n_config", map[string]any{"home": t.TempDir()})
+	if !res.IsError || !strings.Contains(text, "gm_i18n_config requires") {
+		t.Fatalf("chamada vazia deveria recusar: isError=%v texto=%s", res.IsError, text)
+	}
+
+	// campo inválido passa pelo choke point do engine
+	res, _ = callTool(t, cs, "gm_i18n_config", map[string]any{"locale": "es!", "home": t.TempDir()})
+	if !res.IsError {
+		t.Errorf("locale inválido deveria virar tool-error")
+	}
+}

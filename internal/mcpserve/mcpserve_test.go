@@ -87,7 +87,7 @@ func TestHandshakeAndServerInfo(t *testing.T) {
 	for _, tl := range lt.Tools {
 		names[tl.Name] = true
 	}
-	for _, want := range []string{"gm_validate", "gm_doctor", "gm_next", "gm_jev_classify", "gm_update", "gm_pack_update", "gm_pack_list", "gm_eval_reports", "gm_upgrade", "gm_i18n_status", "gm_i18n_lint", "gm_i18n_diff", "gm_i18n_scaffold", "gm_pack_mcp_scaffold", "gm_pack_mcp_check", "gm_pack_mcp_upgrade"} {
+	for _, want := range []string{"gm_validate", "gm_doctor", "gm_next", "gm_jev_classify", "gm_update", "gm_pack_update", "gm_pack_list", "gm_eval_reports", "gm_upgrade", "gm_i18n_status", "gm_i18n_lint", "gm_i18n_diff", "gm_i18n_scaffold", "gm_pack_mcp_scaffold", "gm_pack_mcp_check", "gm_pack_mcp_upgrade", "gm_i18n_config"} {
 		if !names[want] {
 			t.Errorf("tool %s não anunciada (%v)", want, names)
 		}
@@ -463,6 +463,7 @@ func TestToolsHaveAnnotations(t *testing.T) {
 		"gm_pack_mcp_scaffold": {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(false)},
 		"gm_pack_mcp_check":    {ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 		"gm_pack_mcp_upgrade":  {ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(false)},
+		"gm_i18n_config":   {ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}
 	if len(lt.Tools) != len(expect) {
 		t.Errorf("tools anunciadas = %d, want %d — tool nova exige annotations aqui", len(lt.Tools), len(expect))
@@ -604,7 +605,7 @@ func TestGmIndexContainerToolError(t *testing.T) {
 	if !res.IsError {
 		t.Fatalf("gm_index em container deveria virar tool-error (payload silencioso enganava): out=%s", out)
 	}
-	if !strings.Contains(out, "contexto container") || !strings.Contains(out, "não se aplica ao container") {
+	if !strings.Contains(out, "container context") || !strings.Contains(out, "does not apply to the container") {
 		t.Errorf("mensagem sem o contexto acionável: %s", out)
 	}
 }

@@ -102,7 +102,7 @@ func Run(dir string, _ Options) (*Report, error) {
 	// Container (M21): o scan devolve Index/Inventory nil por design — sem
 	// este guarda res.Index.Counts abaixo panica (nil dereference).
 	if res.Context == scan.ContextContainer {
-		return nil, fmt.Errorf("contexto container em %s — 'golmet status' é product-scoped: rode em um workspace de produto (o retrato da org fica no 'golmet doctor')", root)
+		return nil, errors.New(i18n.T("status.err_container", root))
 	}
 	inv := res.Inventory
 
