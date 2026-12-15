@@ -1,0 +1,387 @@
+// gm-mcp-skeleton: v1 (padrao estrutural MCP Golmet — regenerar via gm_pack_mcp_upgrade)
+// Server MCP stdio ÚNICO do pack (convenção do kit: <pack>/mcp/server.js com
+// registry dinâmico em <pack>/mcp/tools/*.js). O registro no engine segue
+// SEMPRE o pipeline nativo (`golmet pack mcp sync` — o nome no engine é
+// pack-<id>, derivado do pack.yaml).
+// Registry DINÂMICO: cada módulo em tools/*.js exporta { name, description,
+// inputSchema, handler(args), annotations? }. O Map do registry é CACHEADO com
+// fast-path por FINGERPRINT dos arquivos (size+mtimeMs de cada .js — detecta
+// edição in-place, QW5); o rebuild re-requer os módulos FRESH (delete
+// require.cache — QW6: tools novas E editadas aparecem no tools/list).
+// tools/list ordena por name (ordem determinística = prefixo estável do cache
+// de prompt — norma rules/prompt-prefix-stability.md), emite annotations do
+// módulo quando declarada (honestidade — sem default inventado) e o fs.watch
+// dispara notifications/tools/list_changed SOMENTE quando o hash das
+// definições muda (QW4: erro do watch não derruba o server). Zero dependências
+// npm: a validação de argumentos é um JSON Schema SUBSET à mão (type, required,
+// enum, pattern, properties, additionalProperties:false, items).
+// Domínio do pack: <pack>/domains/<domínio>/KNOWLEDGE.md (T1) — critérios de
+// cada tool vivem na base de domínio da organização.
+
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const readline = require('readline');
+
+// B1: versões do protocolo EFETIVAMENTE implementadas — não declarar
+// 2026-07-28 (o server não implementa _meta por request nem server/discover;
+// um client 2026-07-28 não envia initialize). Negociação honesta: ecoa a
+// versão pedida quando suportada; senão responde com a mais recente suportada.
+const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18'];
+const TOOLS_DIR = path.join(__dirname, 'tools');
+
+// ---------- B8: versão do server = campo version do pack.yaml ----------
+function packVersion() {
+  try {
+    const yaml = fs.readFileSync(path.join(__dirname, '..', 'pack.yaml'), 'utf8');
+    const m = yaml.match(/^version:\s*["']?([^"'\s]+)/m);
+    if (m) return m[1];
+  } catch (_) {}
+  return '0.0.0';
+}
+
+const SERVER_INFO = { name: 'pack-__PACK_ID__', version: packVersion() };
+
+// ---------- Registry dinâmico com cache (B4/B5 + QW5/QW6) ----------
+let registryCache = null; // Map name -> def
+let registryKey = null;   // fingerprint size+mtimeMs dos .js no load anterior
+let registrySig = null;   // hash das definições — base do list_changed real
+
+// QW5: fingerprint POR ARQUIVO — o mtime do DIRETÓRIO não detecta edição
+// in-place de um .js; size+mtimeMs de cada arquivo (ordenado) muda quando
+// qualquer tool é criada, removida OU editada.
+function toolsFingerprint() {
+  let files = [];
+  try {
+    files = fs.readdirSync(TOOLS_DIR).filter(f => f.endsWith('.js')).sort();
+  } catch (_) {
+    return null;
+  }
+  const parts = [];
+  for (const f of files) {
+    try {
+      const st = fs.statSync(path.join(TOOLS_DIR, f));
+      parts.push(`${f}:${st.size}:${st.mtimeMs}`);
+    } catch (_) {
+      parts.push(`${f}:missing`);
+    }
+  }
+  return parts.join('|');
+}
+
+function loadTools() {
+  const key = toolsFingerprint();
+  if (registryCache && key !== null && key === registryKey) return registryCache;
+  const tools = new Map();
+  let files = [];
+  try { files = fs.readdirSync(TOOLS_DIR).filter(f => f.endsWith('.js')); } catch (_) {}
+  for (const f of files) {
+    const full = path.join(TOOLS_DIR, f);
+    try {
+      // QW6: sem isto, o require devolve o módulo CACHED e o "registry
+      // dinâmico" só enxerga arquivos NOVOS — nunca uma tool editada.
+      delete require.cache[require.resolve(full)];
+    } catch (_) {}
+    try {
+      const mod = require(full);
+      const defs = Array.isArray(mod) ? mod : [mod];
+      for (const def of defs) {
+        if (def && def.name && typeof def.handler === 'function' && def.inputSchema) {
+          tools.set(def.name, { ...def, sourceFile: f });
+        }
+      }
+    } catch (e) {
+      process.stderr.write(`[pack-__PACK_ID__] tool com erro em ${f}: ${e.message}\n`);
+    }
+  }
+  registryCache = tools;
+  registryKey = key;
+  return tools;
+}
+
+// Assinatura das definições — [name, description, inputSchema, annotations] de
+// cada tool, ordenado por name. Mudou o hash => notifica list_changed; hash
+// igual => silêncio (não invalida o cache de prompt do engine à toa — norma
+// rules/prompt-prefix-stability.md: mudança de tool invalida cache downstream,
+// então só notificar quando a definição REALMENTE mudou). A ordem dos arquivos
+// no diretório não afeta o hash (sort por name).
+function registrySignature(tools) {
+  const rows = [...tools.values()]
+    .map(t => [
+      t.name,
+      `[${t.domain || 'pack'}] ${t.description}`,
+      t.inputSchema,
+      t.annotations, // undefined quando o módulo não declara — honestidade
+    ])
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return JSON.stringify(rows);
+}
+
+// Recarrega o registry e devolve true quando o hash das definições mudou.
+function refreshRegistrySignature() {
+  const sig = registrySignature(loadTools());
+  const changed = registrySig !== null && sig !== registrySig;
+  registrySig = sig;
+  return changed;
+}
+
+// ---------- B2 + QW1: validador JSON Schema SUBSET (zero deps) ----------
+// Keywords: type (string/number/integer/boolean/object/array), required, enum,
+// pattern (strings), properties, additionalProperties:false (enforce SOMENTE
+// quando declarado false), items (aplicado a cada elemento do array). Todo
+// argumento de tool é untrusted — vem de LLM (P-15).
+function describeType(v) {
+  if (v === null) return 'null';
+  if (Array.isArray(v)) return 'array';
+  return typeof v;
+}
+
+function isObj(v) {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function typeMatches(v, type) {
+  switch (type) {
+    case 'string': return typeof v === 'string';
+    case 'number': return typeof v === 'number' && Number.isFinite(v);
+    case 'integer': return typeof v === 'number' && Number.isInteger(v);
+    case 'boolean': return typeof v === 'boolean';
+    case 'object': return isObj(v);
+    case 'array': return Array.isArray(v);
+    default: return true; // keyword fora do subset não rejeita
+  }
+}
+
+function exampleFor(schema) {
+  if (!isObj(schema)) return 'valor compatível com o schema';
+  if (Array.isArray(schema.enum) && schema.enum.length) return JSON.stringify(schema.enum[0]);
+  switch (schema.type) {
+    case 'string': return '"texto"';
+    case 'number':
+    case 'integer': return '123';
+    case 'boolean': return 'true';
+    case 'object': return '{}';
+    case 'array': return '[]';
+    default: return 'valor compatível com o schema';
+  }
+}
+
+const patternCache = new Map();
+function matchesPattern(value, pattern) {
+  let re = patternCache.get(pattern);
+  if (re === undefined) {
+    try { re = new RegExp(pattern); } catch (_) { re = null; }
+    patternCache.set(pattern, re);
+  }
+  return re ? re.test(value) : true; // pattern inválido no schema não rejeita
+}
+
+// Válido => null; inválido => { field, reason, fix } — payload acionável (P-05).
+function validateNode(value, schema, fieldPath) {
+  if (!isObj(schema)) return null;
+  const where = fieldPath || '(raiz)';
+  if (schema.type && !typeMatches(value, schema.type)) {
+    return {
+      field: where,
+      reason: `esperado ${schema.type}, recebido ${describeType(value)}`,
+      fix: `envie ${exampleFor(schema)} em "${where}"`,
+    };
+  }
+  if (Array.isArray(schema.enum) && !schema.enum.includes(value)) {
+    const opts = schema.enum.map(v => JSON.stringify(v)).join(' | ');
+    return {
+      field: where,
+      reason: `valor ${JSON.stringify(value)} fora do enum`,
+      fix: `use um de: ${opts}`,
+    };
+  }
+  if (typeof schema.pattern === 'string' && typeof value === 'string' && !matchesPattern(value, schema.pattern)) {
+    return {
+      field: where,
+      reason: `valor ${JSON.stringify(value)} não casa com o padrão ${schema.pattern}`,
+      fix: `envie em "${where}" uma string que case com ${schema.pattern}`,
+    };
+  }
+  if (isObj(value)) {
+    const required = Array.isArray(schema.required) ? schema.required : [];
+    for (const req of required) {
+      if (value[req] === undefined) {
+        return {
+          field: req,
+          reason: 'campo obrigatório ausente',
+          fix: `exemplo: "${req}": ${exampleFor(schema.properties && schema.properties[req])}`,
+        };
+      }
+    }
+    if (schema.additionalProperties === false) {
+      const declared = new Set(Object.keys(schema.properties || {}));
+      const extra = Object.keys(value).filter(k => !declared.has(k));
+      if (extra.length) {
+        const known = [...declared].join(', ') || '(nenhum)';
+        return {
+          field: extra.join(', '),
+          reason: 'campo(s) não declarado(s) no inputSchema (additionalProperties: false)',
+          fix: `remova "${extra[0]}" — campos aceitos: ${known}`,
+        };
+      }
+    }
+    for (const [key, prop] of Object.entries(schema.properties || {})) {
+      if (value[key] === undefined) continue;
+      const found = validateNode(value[key], prop, fieldPath ? `${fieldPath}.${key}` : key);
+      if (found) return found;
+    }
+  }
+  if (Array.isArray(value) && isObj(schema.items)) {
+    for (let i = 0; i < value.length; i++) {
+      const found = validateNode(value[i], schema.items, `${where}[${i}]`);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+// Falha de validação vira RESULT isError (não erro de protocolo) com payload
+// acionável para o model se auto-corrigir na próxima tentativa (P-05/P-15).
+function invalidArgsResult(problem) {
+  return {
+    content: [{
+      type: 'text',
+      text: JSON.stringify({
+        isError: true,
+        error: 'invalid_arguments',
+        detail: `${problem.field}: ${problem.reason}`,
+        fix: problem.fix,
+      }),
+    }],
+    isError: true,
+  };
+}
+
+function send(obj) {
+  process.stdout.write(JSON.stringify(obj) + '\n');
+}
+
+function handleToolCall(name, args) {
+  const tool = loadTools().get(name);
+  if (!tool) {
+    return { content: [{ type: 'text', text: `tool desconhecida: ${name}` }], isError: true };
+  }
+  // B2: valida os argumentos contra o inputSchema ANTES do handler
+  const problem = validateNode(args || {}, tool.inputSchema, '');
+  if (problem) return invalidArgsResult(problem);
+  try {
+    const result = tool.handler(args || {});
+    return {
+      content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+      isError: !!result.isError,
+    };
+  } catch (e) {
+    return { content: [{ type: 'text', text: `erro na tool ${name}: ${e.message}` }], isError: true };
+  }
+}
+
+// ---------- MCP stdio (JSON-RPC 2.0 NDJSON) ----------
+function handleLine(line) {
+  const raw = line.trim();
+  if (!raw) return;
+  let msg;
+  try { msg = JSON.parse(raw); } catch (_) {
+    // B6: linha não-JSON responde parse error — nunca ignorada em silêncio
+    send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } });
+    return;
+  }
+
+  const { id, method, params } = msg;
+
+  switch (method) {
+    case 'initialize': {
+      // B1: negociação honesta de versão — ecoa a pedida se suportada;
+      // senão responde com a MAIS RECENTE suportada.
+      const requested = params && params.protocolVersion;
+      const protocolVersion = SUPPORTED_PROTOCOL_VERSIONS.includes(requested)
+        ? requested
+        : SUPPORTED_PROTOCOL_VERSIONS[0];
+      send({
+        jsonrpc: '2.0', id,
+        result: {
+          protocolVersion,
+          capabilities: { tools: { listChanged: true } },
+          serverInfo: SERVER_INFO,
+        },
+      });
+      break;
+    }
+    case 'notifications/initialized':
+    case 'notifications/cancelled':
+      break;
+    case 'ping':
+      send({ jsonrpc: '2.0', id, result: {} });
+      break;
+    case 'tools/list': {
+      // Ordem determinística por name — readdirSync é instável entre
+      // filesystems; lista estável = prefixo estável do cache de prompt.
+      const tools = [...loadTools().values()]
+        .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      send({
+        jsonrpc: '2.0', id,
+        result: {
+          tools: tools.map(t => ({
+            name: t.name,
+            description: `[${t.domain || 'pack'}] ${t.description}`,
+            inputSchema: t.inputSchema,
+            // B3: annotations do módulo quando presentes — sem default inventado
+            ...(t.annotations ? { annotations: t.annotations } : {}),
+          })),
+        },
+      });
+      break;
+    }
+    case 'tools/call': {
+      const { name, arguments: toolArgs } = params || {};
+      send({ jsonrpc: '2.0', id, result: handleToolCall(name, toolArgs) });
+      break;
+    }
+    default:
+      if (id !== undefined) {
+        send({ jsonrpc: '2.0', id, error: { code: -32601, message: `método não suportado: ${method}` } });
+      }
+  }
+}
+
+function startServer() {
+  const rl = readline.createInterface({ input: process.stdin, terminal: false });
+  rl.on('line', handleLine);
+  rl.on('close', () => process.exit(0));
+  process.on('SIGINT', () => process.exit(0));
+
+  // B5: a assinatura inicial é computada ANTES do watch — o primeiro evento
+  // compara contra o estado inicial (sem notificação espúria no arranque).
+  refreshRegistrySignature();
+
+  try {
+    const watcher = fs.watch(TOOLS_DIR, () => {
+      // B4: invalida o cache; o próximo load revalida por fingerprint.
+      registryCache = null;
+      registryKey = null;
+      // B5: notifica list_changed SOMENTE se o hash das definições mudou
+      // (fs.watch pode disparar várias vezes para a mesma mudança — o hash deduplica).
+      if (refreshRegistrySignature()) {
+        send({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' });
+      }
+    });
+    // QW4: watch resiliente — erro (ex.: dir removido/EMFILE) não derruba o
+    // server; o registry segue consistente pelo fast-path por fingerprint.
+    watcher.on('error', (err) => {
+      const msg = err && err.message ? err.message : String(err);
+      process.stderr.write(`[pack-__PACK_ID__] fs.watch tools/ falhou (${msg}) — seguindo sem watch; cache valida por fingerprint\n`);
+    });
+  } catch (_) {}
+}
+
+// QW7: entrypoint guard — como processo (stdio live) roda tudo; como módulo
+// (require de outro arquivo/teste) exporta a API SEM side effects.
+if (require.main === module) {
+  startServer();
+} else {
+  module.exports = { loadTools, registrySignature, SUPPORTED_PROTOCOL_VERSIONS };
+}

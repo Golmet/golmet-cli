@@ -2,6 +2,7 @@
 # Valores = strings PT-BR ORIGINAIS do código (pré-migração i18n),
 # preservadas byte-a-byte.
 pack.missing_id: "pack.yaml sem id"
+pack.id_outside_pattern: "id %q fora do padrão permitido %s (letras minúsculas, dígitos, hífen/underscore - começa com alfanumérico)"
 pack.missing_version: "pack %s sem version"
 pack.missing_name: "pack %s sem name"
 pack.unknown_kind: "pack %s com kind desconhecido: %q — valores aceitos: overlay (padrão) | state"

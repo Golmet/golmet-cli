@@ -164,6 +164,30 @@ func NewServer() *mcp.Server {
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(false), IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmGraph)
 
+	// ---- skeleton versionado do MCP de state pack (ciclo criar/checar/
+	// atualizar — MULTI-PACK de primeira classe: com N>1 e pack omitido, as
+	// tools de escrita devolvem a lista {id: path} e o agente PERGUNTA ao
+	// operador; com 1 pack, flui direto) ----
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "gm_pack_mcp_scaffold",
+		Description: "Cria o esqueleto versionado do server MCP do state pack (mcp/server.js + server.test.mjs + 1 tool read-only de exemplo em mcp/tools/). Multi-pack: com N>1 state packs e pack omitido, devolve a lista {id: path} — PERGUNTE ao operador qual pack usar antes de escrever; com 1 pack, flui direto. Guardas: Node >= 20 no PATH; server existente ou tool de exemplo já existente exigem gm_pack_mcp_upgrade ou force=true; exige confirm=true (dry_run=true devolve o preview sem escrever). Roda node --check + node --test + smoke wire e inclui o resultado; falha de validação → rollback para o estado anterior (REVERTED). Id de pack hostil é recusado (allowlist) antes de qualquer render",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(false)},
+	}, gmPackMCPScaffold)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "gm_pack_mcp_check",
+		Description: "Drift do server MCP de cada state pack contra o skeleton embutido do kit (read-only): ok | desatualizado (upgrade proponível) | mais-novo-que-embedded (NUNCA sugerir downgrade) | sem-marker (custom — upgrade só com force) | server-ausente (sugere gm_pack_mcp_scaffold). Default: TODOS os state packs; param pack filtra um",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
+	}, gmPackMCPCheck)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "gm_pack_mcp_upgrade",
+		Description: "Propaga o skeleton embutido para o server MCP do state pack: regenera SOMENTE mcp/server.js + mcp/server.test.mjs — mcp/tools/** é intocado (tools do operador preservadas). Recusas: server mais novo que a versão embutida NUNCA é rebaixado (downgrade recusado incondicionalmente — force não bypassa); server sem marker (custom) exige force=true (decisão humana); sem nenhuma tool em mcp/tools/ recusa (registry ficaria vazio); server-ausente aponta gm_pack_mcp_scaffold. Validação pós-troca falhou → rollback para o estado anterior. Multi-pack: com N>1 e pack omitido, devolve a lista {id: path} — PERGUNTE ao operador. Exige confirm=true (dry_run=true devolve o preview); roda node --check + node --test + smoke wire pós-troca",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: false, DestructiveHint: boolPtr(true), IdempotentHint: false, OpenWorldHint: boolPtr(false)},
+	}, gmPackMCPUpgrade)
+
+	// ---- i18n (sistema rico da feat/i18n — canônico): status/lint/diff
+	// read-only; scaffold com confirm gate e rollback de sobrescrita ----
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_i18n_status",
 		Description: "Read-only status of the locale catalogs: the embedded locales (en, pt-BR) plus every locale package discovered in the locales directory - format, key count, coverage vs EN, keys served by the EN fallback, staleness and manifest info. Optional locale filters the scope; optional dir overrides the default locales directory (env, then the installed packs).",
@@ -1083,7 +1107,9 @@ func gmI18nLint(ctx context.Context, req *mcp.CallToolRequest, in i18nReadParams
 
 func gmI18nDiff(ctx context.Context, req *mcp.CallToolRequest, in i18nDiffParams) (*mcp.CallToolResult, any, error) {
 	if strings.TrimSpace(in.Locale) == "" {
-		return nil, nil, fmt.Errorf("%s", i18n.T("i18n.err.mcp.locale_required", "gm_i18n_diff"))
+		// A2: gate de validação como tool-error (isError) — mecanismo
+		// EXPLÍCITO no contrato, não dependente do wrap do SDK
+		return toolError("%s", i18n.T("i18n.err.mcp.locale_required", "gm_i18n_diff")), nil, nil
 	}
 	home := ""
 	if in.Home != "" {
@@ -1113,7 +1139,8 @@ type i18nScaffoldOut struct {
 
 func gmI18nScaffold(ctx context.Context, req *mcp.CallToolRequest, in i18nScaffoldParams) (*mcp.CallToolResult, i18nScaffoldOut, error) {
 	if strings.TrimSpace(in.Locale) == "" {
-		return nil, i18nScaffoldOut{}, fmt.Errorf("%s", i18n.T("i18n.err.mcp.locale_required", "gm_i18n_scaffold"))
+		// A2: gate locale_required como tool-error (padrão toolError())
+		return toolError("%s", i18n.T("i18n.err.mcp.locale_required", "gm_i18n_scaffold")), i18nScaffoldOut{}, nil
 	}
 	home := ""
 	if in.Home != "" {
@@ -1125,10 +1152,10 @@ func gmI18nScaffold(ctx context.Context, req *mcp.CallToolRequest, in i18nScaffo
 	rep, err := i18n.Scaffold(i18n.ScaffoldOptions{Dir: dir, Locale: in.Locale, Force: in.Confirm, CoreVersion: indexstate.KitVersion})
 	if err != nil {
 		// a recusa de overwrite ganha mensagem PRÓPRIA da tool (confirm=true
-		// em vez do --force-confirm do CLI); erros do embedded/EN vazio
-		// seguem como vieram (o engine é a fonte da verdade).
+		// em vez do --force-confirm do CLI) como tool-error (A2); erros do
+		// embedded/EN vazio seguem como vieram (o engine é a fonte da verdade).
 		if errors.Is(err, i18n.ErrLocaleExists) {
-			return nil, i18nScaffoldOut{}, fmt.Errorf("%s", i18n.T("i18n.err.mcp.exists_confirm", canonicalLocale(in.Locale), dir))
+			return toolError("%s", i18n.T("i18n.err.mcp.exists_confirm", canonicalLocale(in.Locale), dir)), i18nScaffoldOut{}, nil
 		}
 		return nil, i18nScaffoldOut{}, err
 	}

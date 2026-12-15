@@ -10,14 +10,14 @@
 
 ## Duas interfaces, um kit
 
-Estas 20 tools são o **caminho da IA**: dentro do Opencode (com `golmet mcp`
+Estas 23 tools são o **caminho da IA**: dentro do Opencode (com `golmet mcp`
 registrado), os agentes atuam sobre o kit **por meio dessas tools** - os
 guardas (confirm, dry-run) são aplicados nesse caminho. O **caminho humano**
 é o CLI no terminal
 ([commands.pt-br.md](commands.pt-br.md)) - as mesmas operações, desenhadas
 para gestão direta.
 
-O servidor MCP (`golmet mcp`) expõe **20 tools** `gm_*` - o mesmo kit que as
+O servidor MCP (`golmet mcp`) expõe **23 tools** `gm_*` - o mesmo kit que as
 skills agentic usam, direto pelo protocolo. Regra transversal de mutação: as
 tools de MUTAÇÃO (`gm_update`, `gm_pack_update`, `gm_pack_publish`,
 `gm_upgrade`) exigem `confirm=true` - sem o confirm elas falham com a
@@ -46,6 +46,11 @@ o preview lista sem aplicar.
 | `gm_i18n_diff` | pacote de locale | O payload do `golmet i18n diff` - keys faltantes / stale / órfãs vs o catálogo EN atual. Parâmetros: `locale`, `dir`, `home`. Read-only |
 | `gm_i18n_scaffold` | pacote de locale | Escreve o pacote rich de locale (`<locale>.yaml` + manifest + glossário + overrides compartilhado). Parâmetros: `locale`, `dir`, `confirm`, `home`. **Mutação - exige `confirm=true` para sobrescrever pacote existente** |
 | `gm_i18n_config` | workspace | Grava a config de locale do workspace - a seção `i18n` no `golmet.yaml` mais próximo (âncora walk-up), validando o catálogo do locale antes de gravar (recusa com remediação). Parâmetros: `locale`, `artifact_locale`, `source`, `confirm`, `home`. **Mutação - exige `confirm=true` para sobrescrever seção existente** |
+| `gm_pack_mcp_scaffold` | pack (mcp/) | Cria o esqueleto versionado do server MCP do state pack (`mcp/server.js` + `mcp/server.test.mjs` + 1 tool read-only de exemplo em `mcp/tools/`); roda `node --check` + `node --test` + smoke wire e devolve o resultado. Guardas: server existente OU tool de exemplo já existente exigem `force=true` (as DEMAIS tools do operador ficam intocadas; validação falhou → rollback para o estado anterior); id de pack hostil é recusado (allowlist) antes de qualquer render. Multi-pack: com N>1 packs e `pack` omitido, devolve a lista `{id: path}` - PERGUNTE ao operador. Parâmetros: `pack`, `domain`, `tool_name`, `tool_description`, `force`, `dry_run`, `confirm`, `home`. **Mutação - exige `confirm=true`** (sem confirm com `dry_run=true`: o preview) |
+| `gm_pack_mcp_check` | pack (mcp/) | Drift do server MCP de cada state pack contra o skeleton embutido: `ok` \| `desatualizado` \| `mais-novo-que-embedded` (nunca sugerir downgrade) \| `sem-marker` (custom) \| `server-ausente` (sugere scaffold). Default: TODOS os state packs; `pack` filtra um. Parâmetros: `pack`, `home`. Read-only |
+| `gm_pack_mcp_upgrade` | pack (mcp/) | Propaga o skeleton embutido regenerando SOMENTE `mcp/server.js` + `mcp/server.test.mjs` - `mcp/tools/**` intocado (tools do operador preservadas). Recusas: server mais novo que a versão embutida NUNCA é rebaixado (downgrade recusado incondicionalmente - force não bypassa); server custom (sem marker) exige `force=true`; sem nenhuma tool em `mcp/tools/` recusa (registry ficaria vazio); validação pós-troca falhou → rollback para o estado anterior. Multi-pack: com N>1 e `pack` omitido, devolve a lista `{id: path}` - PERGUNTE ao operador. Parâmetros: `pack`, `dry_run`, `confirm`, `force`, `home`. **Mutação - exige `confirm=true`** |
+
+> **Nota de migração (allowlist de id)**: ids de pack devem casar `^[a-z0-9][a-z0-9_-]+$` (mín 2 chars) - packs legados com id fora do padrão deixam de carregar no ListState (corrija o pack.yaml ou re-id o pack).
 
 ## Convenções transversais
 

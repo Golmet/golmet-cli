@@ -71,7 +71,7 @@ estado de pack, diagramas Mermaid, encoding). Roda em CI, CLI e MCP. O lint
 carrega o estado todo; o agent corrige o que ele aponta. Veja
 [self-governing.md](self-governing.pt-br.md).
 
-## 8. Servidor MCP — 20 tools na sessão do agent
+## 8. Servidor MCP — 23 tools na sessão do agent
 
 O kit serve a si mesmo via MCP: `gm_validate`, `gm_doctor`, `gm_next`,
 `gm_status`, `gm_index`, `gm_eval`, `gm_eval_reports`, `gm_jev_classify`,

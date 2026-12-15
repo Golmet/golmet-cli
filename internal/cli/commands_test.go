@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
+	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
 // runCmd executa a árvore de comandos com os args dados e devolve a saída.
@@ -231,6 +232,10 @@ func TestStubCommandsStillStub(t *testing.T) {
 }
 
 func TestUpdateCmdInstallCheckAndDoctorGreen(t *testing.T) {
+	// asserts EN do catálogo (feat/i18n) — pin explícito; o pacote roda
+	// sequencial (sem t.Parallel), então o SetLocale não corre
+	i18n.SetLocale("en")
+	t.Cleanup(func() { i18n.SetLocale(i18n.BaseLocale) })
 	ws := scaffoldWs(t)
 
 	// --check antes do install: não instalado, sem escrita

@@ -2,6 +2,7 @@
 # Identifiers (pack.yaml, requires-core, provides, overlay, state, kind)
 # are canonical kit vocabulary - never translated.
 pack.missing_id: "pack.yaml without id"
+pack.id_outside_pattern: "id %q outside the allowed pattern %s (lowercase letters, digits, hyphen/underscore - starts with alphanumeric)"
 pack.missing_version: "pack %s without version"
 pack.missing_name: "pack %s without name"
 pack.unknown_kind: "pack %s with unknown kind: %q — accepted values: overlay (default) | state"

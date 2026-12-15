@@ -31,7 +31,7 @@ func TestMaterializeManifestPathOverride(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rep.Total != 132 || len(rep.Written) != 129 {
+	if rep.Total != 133 || len(rep.Written) != 130 {
 		t.Fatalf("materialize override: total=%d written=%d", rep.Total, len(rep.Written))
 	}
 	if _, err := os.Stat(override); err != nil {
