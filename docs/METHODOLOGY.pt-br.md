@@ -1,6 +1,6 @@
 <p align="center"><a href="METHODOLOGY.md">English</a> | <a href="../README.pt-br.md">Português (Brasil)</a></p>
 
-# METHODOLOGY v1 — Especificação Normativa do Workspace GOLMET
+# Metodologia v1 — Especificação Normativa do Workspace GOLMET
 
 > **Regra de alias:** `FORMAT §N` == `METHODOLOGY §N` (renomeado em
 > 2026-12). A chave de máquina `format: 1` no `golmet.yaml` é INALTERADA
@@ -18,7 +18,7 @@
 
 ## 1. Escopo (D1 — verdade declarada vs. inferida)
 
-O METHODOLOGY governa apenas o **estado normativo** do produto: o que foi decidido e formalizado em documento. Estado de **implementação** é inferido por análise de código — nunca afirmado pelo formato. O kit detecta **evidência stale** (hash ≠ HEAD atual); nunca declara "não implementada".
+A Metodologia governa apenas o **estado normativo** do produto: o que foi decidido e formalizado em documento. Estado de **implementação** é inferido por análise de código — nunca afirmado pelo formato. O kit detecta **evidência stale** (hash ≠ HEAD atual); nunca declara "não implementada".
 
 ## 2. Layout do workspace
 
@@ -334,7 +334,7 @@ O idioma base é **inglês** (o arquivo sem sufixo — o padrão internacional,
 consistente com o `README.md` EN); a tradução PT-BR usa o sufixo
 **`.pt-br.md`**. Cada doc público carrega o **badge de alternância no topo**
 (`English | Português (Brasil)`) com os links cruzados; o conteúdo PT é
-PT-BR natural (não tradução de robô). O METHODOLOGY tem tradução EN
+PT-BR natural (não tradução de robô). A Metodologia tem tradução EN
 integral (`docs/METHODOLOGY.md` — 1:1 deste texto, a mesma numeração de
 §); o `docs/ARQUITETURA_GOLMET_V2.md` permanece spec integral em PT (a
 tradução EN é onda própria; o `docs/reference/methodology.md` aponta o
@@ -480,7 +480,7 @@ Dois mecanismos, escolhidos por granularidade (D2 — sem YAML por seção, sem 
 
 ### 6.1 Subset YAML aceito (normativo — DR-018)
 
-O kit implementa **parser próprio** (zero deps). O METHODOLOGY aceita APENAS:
+O kit implementa **parser próprio** (zero deps). A Metodologia aceita APENAS:
 
 - **Chaves:** escalares simples (`status`, `anchor`, `name`) — sem aninhamento além de 1 nível
 - **Valores:** escalares (`draft`, `true`, `42`, `RN-109`) ou **array inline de escalares em chaves de topo** (`[file, ask, kit.jev]`)
@@ -667,7 +667,7 @@ Sem check de vocabulário legado (L2 fora do escopo por decisão do operador).
 | L6 | error/warning | Componente fantasma: `gm-*` citado que não existe no registry — **error** em `coredata/full`, `coredata/minimum`, `coredata/rules`, `coredata/registry.yaml` (descrições e `invokes`) e goldens de render (`internal/core/content/testdata/`), **warning** em docs/AGENTS.md (histórico) |
 | L6-allowlist | warning | Exceção da ghostAllowlist **em uso**: o nome silenciado ainda aparece no conteúdo varrido — 1 finding agregado por nome (1ª ocorrência + contagem) para revisão periódica. Allowlist não é silêncio perpétuo: a entrada sai quando o nome deixa de ser citado, ou é mantida com o motivo atualizado (referência de IMP) |
 | L7 | error | Estrutura fora do padrão canônico (declarado abaixo) |
-| L7-size | warning | Aviso de tamanho de agregado unitário do workspace: DATA_MODEL acima do limiar de quebra (gramática §7.7.1 declarada — split do gm-datamodel) e os 4 candidatos precoces (DECISIONS 800 · ERROR_CATALOG 600 · KNOWN_ERRORS 400 · GLOSSARY 300 linhas) acima do limiar de aviso — **detecção sem gramática**: o aviso só recomenda planejar a quebra com o gm-doc; a gramática quebrada de cada artefato será declarada no METHODOLOGY quando o volume justificar |
+| L7-size | warning | Aviso de tamanho de agregado unitário do workspace: DATA_MODEL acima do limiar de quebra (gramática §7.7.1 declarada — split do gm-datamodel) e os 4 candidatos precoces (DECISIONS 800 · ERROR_CATALOG 600 · KNOWN_ERRORS 400 · GLOSSARY 300 linhas) acima do limiar de aviso — **detecção sem gramática**: o aviso só recomenda planejar a quebra com o gm-doc; a gramática quebrada de cada artefato será declarada na Metodologia quando o volume justificar |
 | L8 | warning | Conformidade estrutural definitivo ↔ template: o definitivo (AGENTS.md, perfis) perdeu o MÍNIMO estrutural declarado (blocos marcadores/seções/campos). Conteúdo extra = OK (evolução); definitivo ausente = skip; template depositado no config = L7 warning |
 | L9 | error | Schema do registry de stack-templates — o materializado do kit (`profile/stack-templates.yaml`) E os registries da org in-place nos packs (`packs/*/rules/stack-templates.yaml` — M15 pack-first, mesma regra, contrato §2.2): YAML parseável, `boilerplate_org` presente (placeholder `<...>` aceito), cada template com `detect` não-vazio, chave `boilerplate` presente (`null` aceito) e `description` presente quando `boilerplate` é não-null. Arquivo ausente = skip silencioso (o install materializa o do kit; pack sem registry é estado legítimo). Check separado do L7 de propósito: L7 é estrutura de diretórios; L9 é schema de conteúdo — o by_check diagnostica com precisão |
 | L10 | error/warning | Estado interno dos state packs em `packs/<id>/` (M20 — o lint aponta, o escritor canônico corrige): `rules/*.md` sem gatilho explícito no topo (warning/arquivo — formato `gm-rule-keeper`: H1 + "> Gatilho: AO …", uma norma por arquivo); `accumulation/patterns/<tipo>/` fora da taxonomia EN `process\|architecture\|code\|ui\|test\|data` (warning/dir — `gm-pattern-extractor` define a taxonomia; era PT até a uniformização); `domains/` sem INDEX.md ou `domains/<domínio>/` sem KNOWLEDGE.md (warning — `gm-domain-research`); working copy com `.git` sem `pack.yaml` (**error** — a fonte da verdade do pack sumiu). Dir sem pack.yaml e sem `.git` não é working copy — fica para os checks existentes, sem duplicar |
@@ -739,7 +739,7 @@ obriga); só a PERDA/ausência do mínimo declarado flaga.
   (400, fallback raiz) e `GLOSSARY.md` (300) disparam o aviso ANTES de
   existir gramática quebrada para eles — o warning não aponta layout
   nenhum: recomenda PLANEJAR a quebra com o gm-doc, e a gramática de cada
-  artefato entra no METHODOLOGY quando o volume justificar (nenhum workspace é
+  artefato entra na Metodologia quando o volume justificar (nenhum workspace é
   obrigado a quebrar).
 
 **Heurísticas anti-falso-positivo (declaradas):** URLs/âncoras/`<placeholders>`/
