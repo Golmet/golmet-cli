@@ -109,7 +109,7 @@ func TestInitIntoLegacyContainerDefaultsToProductsRepo(t *testing.T) {
 	tmp := t.TempDir()
 	org := filepath.Join(tmp, "Org")
 	os.MkdirAll(org, 0o755)
-	os.WriteFile(filepath.Join(org, "golmet.yaml"), []byte("format: 1\ncontainer: true\nproducts: []\n"), 0o644)
+	os.WriteFile(filepath.Join(org, "golmet.yaml"), []byte("methodology: 1\ncontainer: true\nproducts: []\n"), 0o644)
 	rep, err := Run(org, "MeuApp", Options{Into: org})
 	if err != nil {
 		t.Fatalf("Run into: %v", err)

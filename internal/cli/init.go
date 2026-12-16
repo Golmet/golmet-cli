@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/Golmet/golmet-cli/internal/core/container"
+	"github.com/Golmet/golmet-cli/internal/core/methodology"
 	"github.com/Golmet/golmet-cli/internal/core/orgs"
 	"github.com/Golmet/golmet-cli/internal/core/scaffold"
 	"github.com/Golmet/golmet-cli/internal/i18n"
@@ -144,7 +145,7 @@ func registerOrgCatalog(rep *scaffold.Report) (string, error) {
 		return "", errors.New(i18n.T("cli.init.home_unavailable"))
 	}
 	fields, isContainer, cerr := container.Config(rep.Root)
-	if cerr != nil || !isContainer || fields["format"].Str != "1" {
+	if cerr != nil || !isContainer || !methodology.Read(fields).Accepted() {
 		return fmt.Sprintf(i18n.T("cli.init.catalog_not_updated"), rep.Root), nil
 	}
 	if err := orgs.Register(home, rep.Name, rep.Root); err != nil {

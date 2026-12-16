@@ -18,6 +18,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/container"
 	"github.com/Golmet/golmet-cli/internal/core/frontmatter"
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
+	"github.com/Golmet/golmet-cli/internal/core/methodology"
 	"github.com/Golmet/golmet-cli/internal/i18n"
 )
 
@@ -144,7 +145,7 @@ func Run(baseDir, name string, opt Options) (*Report, error) {
 		// caso de org com repo próprio); o .gitignore da organização nasce com o
 		// init (a zona de trabalho gitignored + SO/editor; a exceção da
 		// zona de kit entra quando o update essencial roda na raiz)
-		write("golmet.yaml", "format: 1\ncontainer: true\nversioning: org-repo\nproducts: []\n")
+		write("golmet.yaml", "methodology: 1\ncontainer: true\nversioning: org-repo\nproducts: []\n")
 		write("CONSTITUTION.md", "# Constituição — "+wsName+"\n\nPrincípios da organização (edite este stub).\n")
 		write("INDEX.md", "# Índice — "+wsName+"\n\nProjetos e documentos do container (edite este stub).\n")
 		write(".gitignore", container.OrgGitignore())
@@ -155,7 +156,7 @@ func Run(baseDir, name string, opt Options) (*Report, error) {
 	if charterStatus == "" {
 		charterStatus = "draft"
 	}
-	write("golmet.yaml", "format: 1\n")
+	write("golmet.yaml", "methodology: 1\n")
 	write("PROJECT_CHARTER.md", charterTemplate(wsName, charterStatus))
 	write("REQUIREMENTS.md", "# Requisitos — "+wsName+"\n")
 	write("CHANGE_REQUESTS.md", "# Change Requests — "+wsName+"\n")
@@ -221,12 +222,11 @@ func requireContainer(dir string) error {
 	if perr != nil {
 		return errors.New(i18n.T("scaffold.container_yaml_unreadable", cfgPath, perr))
 	}
-	fv, ok := fields["format"]
-	if !ok || fv.Str == "" {
+	switch mr := methodology.Read(fields); mr.State {
+	case methodology.Missing:
 		return errors.New(i18n.T("scaffold.container_no_format"))
-	}
-	if fv.Str != "1" {
-		return errors.New(i18n.T("scaffold.format_unsupported", fv.Str))
+	case methodology.Unsupported:
+		return errors.New(i18n.T("scaffold.format_unsupported", mr.Version))
 	}
 	if cv := fields["container"]; cv.Str != "true" {
 		return errors.New(i18n.T("scaffold.not_container", dir))

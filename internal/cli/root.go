@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/Golmet/golmet-cli/internal/core"
+	"github.com/Golmet/golmet-cli/internal/core/methodology"
 	"github.com/Golmet/golmet-cli/internal/core/scan"
 	"github.com/Golmet/golmet-cli/internal/i18n"
 	"github.com/spf13/cobra"
@@ -118,6 +120,13 @@ func newValidateCmd() *cobra.Command {
 			ws := "."
 			if len(args) == 1 {
 				ws = args[0]
+			}
+			if fix {
+				// --fix também renomeia a chave legada `format:` para
+				// `methodology:` (só essa linha) antes de validar.
+				if changed, merr := methodology.MigrateFile(filepath.Join(ws, "golmet.yaml")); merr == nil && changed {
+					fmt.Fprintln(cmd.OutOrStdout(), i18n.T("cli.validate.methodology_key_migrated"))
+				}
 			}
 			res, err := scan.Run(ws, scan.Options{Tolerant: tolerant, WriteIndex: true, ForceIndex: fix})
 			if err != nil {

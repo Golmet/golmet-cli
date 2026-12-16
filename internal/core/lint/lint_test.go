@@ -725,7 +725,7 @@ func TestL7SizeWarningsEarlyCandidates(t *testing.T) {
 
 func TestL7L1Container(t *testing.T) {
 	ws := t.TempDir()
-	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 1\ncontainer: true\nproducts: [ProdutoA]\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("methodology: 1\ncontainer: true\nproducts: [ProdutoA]\n"), 0o644)
 	// ref ancorada no legado docs/ (verificável): ok + morta → L1
 	os.WriteFile(filepath.Join(ws, "CONSTITUTION.md"), []byte("- `docs/guia.md` ok e `docs/morta.md` morta → L1\n"), 0o644)
 	os.MkdirAll(filepath.Join(ws, ".golmet", "meetings"), 0o755)
@@ -761,7 +761,7 @@ func TestL7L1Container(t *testing.T) {
 	// declarado ausente + produto não declarado + legados meetings/ e
 	// migrations/ na raiz (M19 → mensagens de migração para a zona)
 	os.Remove(filepath.Join(ws, "golmet.yaml"))
-	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 1\ncontainer: true\nproducts: [ProdutoA, ProdutoFantasma]\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("methodology: 1\ncontainer: true\nproducts: [ProdutoA, ProdutoFantasma]\n"), 0o644)
 	os.MkdirAll(filepath.Join(ws, "ProdutoSolto"), 0o755)
 	os.MkdirAll(filepath.Join(ws, "meetings"), 0o755)
 	os.MkdirAll(filepath.Join(ws, "migrations"), 0o755)
@@ -785,7 +785,7 @@ func TestL7L1Container(t *testing.T) {
 
 	// workspace-produto (golmet.yaml sem container) NÃO ganha checks de container
 	wsProd := t.TempDir()
-	os.WriteFile(filepath.Join(wsProd, "golmet.yaml"), []byte("format: 1\n"), 0o644)
+	os.WriteFile(filepath.Join(wsProd, "golmet.yaml"), []byte("methodology: 1\n"), 0o644)
 	rep3 := runLint(t, wsProd, t.TempDir())
 	if rep3.Container {
 		t.Errorf("workspace-produto detectado como container")
@@ -801,7 +801,7 @@ func TestL7L1Container(t *testing.T) {
 
 func TestL1ContainerResolvesEngineConfigRoot(t *testing.T) {
 	ws := t.TempDir()
-	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 1\ncontainer: true\nproducts: []\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("methodology: 1\ncontainer: true\nproducts: []\n"), 0o644)
 	// docs/ legado continua varrido pelo L1 (transição M18) — é onde a ref
 	// ao runtime do agente aparece
 	os.MkdirAll(filepath.Join(ws, "docs"), 0o755)

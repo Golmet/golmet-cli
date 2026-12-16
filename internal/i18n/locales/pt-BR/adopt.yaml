@@ -72,3 +72,7 @@ adopt.human_apply_summary: "\nadoção aplicada — %d escrito(s), %d preservado
 adopt.human_preserved_line: "  layout legado mantido por escolha: %s\n"
 adopt.human_validate_summary: "validate tolerant: %d erro(s), %d aviso(s) — worklist acima; strict entra no CI só no gate de conclusão (passo 7)\n"
 adopt.human_next_step: "\npróximo passo: revise os gates e rode 'golmet adopt --apply --charter-status %s'\n"
+adopt.item_migrate_methodology_key: "renomear a chave 'format' do golmet.yaml para 'methodology'"
+adopt.methodology_key_detail: "a chave da versão da Metodologia foi renomeada de 'format' para 'methodology'; o apply altera só essa linha"
+adopt.methodology_key_fix: "rode 'golmet adopt --apply' (ou 'golmet validate --fix')"
+adopt.methodology_key_migrated: "golmet.yaml (chave 'format' renomeada para 'methodology')"

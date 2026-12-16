@@ -59,8 +59,8 @@ func TestInitProductStructure(t *testing.T) {
 			t.Errorf("pasta ausente: %s", dir)
 		}
 	}
-	// §3 — golmet.yaml com format: 1
-	if got := readFile(t, filepath.Join(root, "golmet.yaml")); got != "format: 1\n" {
+	// §3 — golmet.yaml com methodology: 1
+	if got := readFile(t, filepath.Join(root, "golmet.yaml")); got != "methodology: 1\n" {
 		t.Errorf("golmet.yaml = %q", got)
 	}
 	// §7.1 — charter draft com §1 de repos vazia
@@ -102,7 +102,7 @@ func TestInitIdempotentNeverOverwrites(t *testing.T) {
 	charter := filepath.Join(root, "PROJECT_CHARTER.md")
 	os.WriteFile(charter, []byte("---\nstatus: confirmed\n---\n# Charter editado\n"), 0o644)
 	// e o validate reescreveu o índice — também preservado
-	os.WriteFile(filepath.Join(root, "golmet.index.json"), []byte("{\"format\":1,\"generated_at\":\"x\",\"workspace\":\"MeuApp\",\"entities\":{},\"counts\":{}}\n"), 0o644)
+	os.WriteFile(filepath.Join(root, "golmet.index.json"), []byte("{\"methodology\": 1,\"generated_at\":\"x\",\"workspace\":\"MeuApp\",\"entities\":{},\"counts\":{}}\n"), 0o644)
 
 	rep, err := Run(tmp, "MeuApp", Options{})
 	if err != nil {
@@ -184,7 +184,7 @@ func TestInitIntoNonContainerFails(t *testing.T) {
 	tmp := t.TempDir()
 	notContainer := filepath.Join(tmp, "ws")
 	os.MkdirAll(notContainer, 0o755)
-	os.WriteFile(filepath.Join(notContainer, "golmet.yaml"), []byte("format: 1\n"), 0o644)
+	os.WriteFile(filepath.Join(notContainer, "golmet.yaml"), []byte("methodology: 1\n"), 0o644)
 
 	if _, err := Run(notContainer, "MeuApp", Options{Into: notContainer}); err == nil {
 		t.Errorf("--into em não-container deveria falhar")

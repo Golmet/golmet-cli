@@ -173,11 +173,11 @@ func i18nLocaleCheck(rep *Report) *Check {
 }
 
 // declareWorkspaceLocale reescreve o golmet.yaml do workspace declarando
-// i18n.locale (format: 1 preservado — o Run valida o formato antes dos
+// i18n.locale (methodology: 1 preservado — o Run valida o formato antes dos
 // checks de máquina).
 func declareWorkspaceLocale(t *testing.T, ws, locale string) {
 	t.Helper()
-	data := "format: 1\ni18n:\n  locale: " + locale + "\n"
+	data := "methodology: 1\ni18n:\n  locale: " + locale + "\n"
 	if err := os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte(data), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +324,7 @@ func TestDoctorI18nLocaleDeclaredEmbeddedAndAlias(t *testing.T) {
 func TestDoctorI18nLocaleUndeclaredSilent(t *testing.T) {
 	tmp := t.TempDir()
 	ws := filepath.Join(tmp, "ws")
-	copyDir(t, filepath.Join(testdata, "valid-workspace"), ws) // format: 1, sem i18n
+	copyDir(t, filepath.Join(testdata, "valid-workspace"), ws) // methodology: 1, sem i18n
 
 	// sem dirs descobertos: nenhuma linha i18n* — byte-idêntico ao
 	// comportamento anterior ao soft-check
@@ -368,7 +368,7 @@ func TestDoctorI18nLocaleDeclaredInheritedFromOrg(t *testing.T) {
 	prod := filepath.Join(org, "prod")
 	copyDir(t, filepath.Join(testdata, "valid-workspace"), prod)
 	if err := os.WriteFile(filepath.Join(org, "golmet.yaml"),
-		[]byte("format: 1\ni18n:\n  locale: es\n"), 0o644); err != nil {
+		[]byte("methodology: 1\ni18n:\n  locale: es\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 

@@ -247,7 +247,7 @@ func TestGmI18nConfigViaMCP(t *testing.T) {
 	cs := session(t, context.Background())
 
 	// happy path: produto sem seção → grava sem confirm
-	ws := configWS(t, "format: 1\n")
+	ws := configWS(t, "methodology: 1\n")
 	_, out := callTool(t, cs, "gm_i18n_config", map[string]any{"locale": "es", "home": t.TempDir()})
 	var rep struct {
 		Tool      string  `json:"tool"`
@@ -272,7 +272,7 @@ func TestGmI18nConfigViaMCP(t *testing.T) {
 	// overwrite sem confirm → tool-error com confirm=true (a validação de
 	// catálogo vem ANTES do gate: es tem catálogo, então o que recusa é a
 	// seção existente)
-	configWS(t, "format: 1\ni18n:\n  locale: es\n")
+	configWS(t, "methodology: 1\ni18n:\n  locale: es\n")
 	res, text := callTool(t, cs, "gm_i18n_config", map[string]any{"locale": "es", "home": t.TempDir()})
 	if !res.IsError || !strings.Contains(text, "confirm=true") {
 		t.Fatalf("recusa de overwrite deveria citar confirm=true: isError=%v texto=%s", res.IsError, text)

@@ -20,6 +20,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/container"
 	"github.com/Golmet/golmet-cli/internal/core/frontmatter"
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
+	"github.com/Golmet/golmet-cli/internal/core/methodology"
 	"github.com/Golmet/golmet-cli/internal/core/rules"
 	"github.com/Golmet/golmet-cli/internal/core/scan"
 	"github.com/Golmet/golmet-cli/internal/core/tools"
@@ -137,16 +138,19 @@ func Run(dir string, opt Options) (*Report, error) {
 		rep.add("golmet.yaml", Fail, i18n.T("doctor.golmet_yaml.unreadable", perr.Error()), i18n.T("doctor.golmet_yaml.unreadable_fix"))
 		return rep, errors.New(i18n.T("doctor.error.yaml_unreadable", perr))
 	}
-	fv, ok := fields["format"]
-	if !ok || fv.Str == "" {
+	switch mr := methodology.Read(fields); mr.State {
+	case methodology.Missing:
 		rep.add("golmet.yaml", Fail, i18n.T("doctor.golmet_yaml.no_format"), i18n.T("doctor.golmet_yaml.no_format_fix"))
 		return rep, errors.New(i18n.T("doctor.error.no_format"))
+	case methodology.Unsupported:
+		rep.add("golmet.yaml", Fail, i18n.T("doctor.golmet_yaml.format_unsupported", mr.Version), i18n.T("doctor.golmet_yaml.format_unsupported_fix"))
+		return rep, errors.New(i18n.T("doctor.error.format_unsupported", mr.Version))
+	case methodology.Legacy:
+		// alias obsoleto: aceito, com aviso e a remediação
+		rep.add("golmet.yaml", Warn, i18n.T("doctor.golmet_yaml.legacy_format", mr.Version), i18n.T("doctor.golmet_yaml.legacy_format_fix"))
+	default:
+		rep.add("golmet.yaml", OK, "methodology: 1", "")
 	}
-	if fv.Str != "1" {
-		rep.add("golmet.yaml", Fail, i18n.T("doctor.golmet_yaml.format_unsupported", fv.Str), i18n.T("doctor.golmet_yaml.format_unsupported_fix"))
-		return rep, errors.New(i18n.T("doctor.error.format_unsupported", fv.Str))
-	}
-	rep.add("golmet.yaml", OK, "format: 1", "")
 
 	// 1b. container de organização (METHODOLOGY §2): o golmet.yaml declara
 	// container: true — a raiz é um CONTAINER, não um workspace-produto.

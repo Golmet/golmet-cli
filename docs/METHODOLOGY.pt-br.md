@@ -3,8 +3,8 @@
 # METHODOLOGY v1 — Especificação Normativa do Workspace GOLMET
 
 > **Regra de alias:** `FORMAT §N` == `METHODOLOGY §N` (renomeado em
-> 2026-12). A chave de máquina `format: 1` no `golmet.yaml` é INALTERADA
-> (nome histórico, parseado por todos os binários).
+> 2026-12). A chave de máquina no `golmet.yaml` agora é `methodology: 1`.
+> Antes era `format: 1`; a chave antiga ainda é aceita como alias obsoleto (veja §3).
 
 > **Versão:** 1 (draft F1) · **Consumidores:** kit GOLMET (valida) · engines agênticos (executam transições) · ingestores externos futuros.
 > Este documento é **o contrato** que terceiros implementam. Vive no repo público via snapshot.
@@ -163,7 +163,7 @@ do container). Estrutura canônica da raiz:
 
 ```
 <Container>/
-├── golmet.yaml            # format: 1 · container: true · versioning: org-repo | produtos-repo · products: [<Produto>, …]
+├── golmet.yaml            # methodology: 1 · container: true · versioning: org-repo | produtos-repo · products: [<Produto>, …]
 ├── CONSTITUTION.md        # princípios da organização
 ├── INDEX.md               # navegação do container (IMP-012) — índice dos produtos
 ├── .gitignore             # a ORG (M29): .golmet/* (zona de trabalho) + SO/editor
@@ -368,12 +368,15 @@ cooked + `rawEditLine` raw — fonte única dos wizards).
 ## 3. `golmet.yaml`
 
 ```yaml
-format: 1                # DEVE — versão da spec suportada (a chave de máquina `format` é inalterada)
+methodology: 1           # DEVE — versão da spec suportada
 container: false         # true na raiz de container de organização
 versioning: produtos-repo # só quando container: true — org-repo | produtos-repo (§2.3/M29; ausente = produtos-repo)
 products: [MeuApp]        # só quando container: true
 packs: []                # [{id, repo, pin}] — overlays da organização (§Pack)
 ```
+
+**Chave legada.** Antes da renomeação FORMAT → METHODOLOGY, a chave da versão era `format`. O kit ainda aceita `format: 1` como alias obsoleto até a próxima major. O `golmet validate` a reporta como aviso H5 e o `golmet doctor` como warning, ambos com um fix que manda o operador ou o agente renomear a chave. O `golmet validate --fix` (ou `golmet adopt --apply`) renomeia só essa linha. O mesmo vale para a chave `format` do `golmet.index.json`, que o `golmet validate --fix` recompõe com `methodology`. No mesmo período, o `golmet status --json` emite `methodology` e o `format` obsoleto.
+
 
 ### 3.1 Contrato de pack (L2) — arquétipos overlay e state
 
@@ -590,7 +593,7 @@ Cache **commitado**, com **único escritor = kit** (padrão registry-render: can
 
 ```jsonc
 {
-  "format": 1,
+  "methodology": 1,
   "generated_at": "2026-11-08T12:00:00Z",
   "workspace": "MeuApp",
   "entities": {
@@ -807,7 +810,7 @@ Skill e subagent com o mesmo id **coexistem por necessidade, não por simetria**
 
 ## 12. Versionamento
 
-`format: 1` no `golmet.yaml`. Kit versão X suporta formatos `1..X`. Mudança de formato = nova versão + `golmet update` migra (idempotente, preserva prosa). A spec do formato versiona por semântica: campo novo opcional = minor; quebra de parse = major.
+`methodology: 1` no `golmet.yaml`. Kit versão X suporta versões `1..X`. Mudança de formato = nova versão + `golmet update` migra (idempotente, preserva prosa). A spec do formato versiona por semântica: campo novo opcional = minor; quebra de parse = major.
 
 ## 13. Guarda de escopo — o que NÃO entra
 
@@ -817,7 +820,7 @@ Lifecycle de produto comercial · severidade como estado (fica label) · assigne
 
 ```markdown
 <!-- golmet.yaml -->
-format: 1
+methodology: 1
 
 <!-- PROJECT_CHARTER.md -->
 ---

@@ -3,8 +3,8 @@
 # METHODOLOGY v1 — Normative Specification of the GOLMET Workspace
 
 > **Alias rule:** `FORMAT §N` == `METHODOLOGY §N` (renamed 2026-12). The
-> machine key `format: 1` in `golmet.yaml` is UNCHANGED (historical name,
-> parsed by all binaries).
+> machine key in `golmet.yaml` is now `methodology: 1`. It was `format: 1`;
+> the old key is still accepted as a deprecated alias (see §3).
 
 > **Version:** 1 (draft F1) · **Consumers:** the GOLMET kit (validates) ·
 > agentic engines (execute transitions) · future external ingestors.
@@ -168,7 +168,7 @@ container's L7/L1). Canonical root structure:
 
 ```
 <Container>/
-├── golmet.yaml            # format: 1 · container: true · versioning: org-repo | products-repo · products: [<Product>, …]
+├── golmet.yaml            # methodology: 1 · container: true · versioning: org-repo | products-repo · products: [<Product>, …]
 ├── CONSTITUTION.md        # the organization's principles
 ├── INDEX.md               # container navigation (IMP-012) — the index of products
 ├── .gitignore             # the ORG's (M29): .golmet/* (working zone) + OS/editor
@@ -352,12 +352,14 @@ wizards).
 ## 3. `golmet.yaml`
 
 ```yaml
-format: 1                # MUST — supported spec version (the `format` machine key is unchanged)
+methodology: 1           # MUST — supported spec version
 container: false         # true at an organization container's root
 versioning: products-repo # only when container: true — org-repo | products-repo (§2.3/M29; absent = products-repo)
 products: [MyApp]         # only when container: true
 packs: []                # [{id, repo, pin}] — the organization's overlays (§Pack)
 ```
+
+**Legacy key.** Before the rename FORMAT → METHODOLOGY, the version key was `format`. The kit still accepts `format: 1` as a deprecated alias until the next major release. `golmet validate` reports it as an H5 warning and `golmet doctor` as a warning, both with a fix that tells the operator or the agent to rename the key. `golmet validate --fix` (or `golmet adopt --apply`) renames only that line. The same applies to the `format` key of `golmet.index.json`, which `golmet validate --fix` rebuilds with `methodology`. For the same period, `golmet status --json` emits both `methodology` and the deprecated `format`.
 
 ### 3.1 Pack contract (L2) — overlay and state archetypes
 
@@ -603,7 +605,7 @@ registry-render pattern: canonical = prose, cache = index):
 
 ```jsonc
 {
-  "format": 1,
+  "methodology": 1,
   "generated_at": "2026-11-08T12:00:00Z",
   "workspace": "MyApp",
   "entities": {
@@ -853,7 +855,7 @@ loop:
 
 ## 12. Versioning
 
-`format: 1` in `golmet.yaml`. A kit version X supports formats `1..X`. A
+`methodology: 1` in `golmet.yaml`. A kit version X supports Methodology versions `1..X`. A
 format change = a new version + `golmet update` migrates (idempotent,
 preserves the prose). The spec versions semantically: a new optional field
 = minor; a parse break = major.
@@ -870,7 +872,7 @@ transitions), the ingestors (to export).
 
 ```markdown
 <!-- golmet.yaml -->
-format: 1
+methodology: 1
 
 <!-- PROJECT_CHARTER.md -->
 ---

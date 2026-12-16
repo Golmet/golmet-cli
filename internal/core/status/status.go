@@ -14,6 +14,7 @@ import (
 
 	"github.com/Golmet/golmet-cli/internal/core/entities"
 	"github.com/Golmet/golmet-cli/internal/core/frontmatter"
+	"github.com/Golmet/golmet-cli/internal/core/methodology"
 	"github.com/Golmet/golmet-cli/internal/core/scan"
 	"github.com/Golmet/golmet-cli/internal/i18n"
 )
@@ -48,7 +49,8 @@ type SpecStale struct {
 	Reason string `json:"reason,omitempty"`
 }
 
-// FormatInfo compara o format do workspace com o suportado pelo kit (§12).
+// FormatInfo compara a versão da Metodologia do workspace com a suportada
+// pelo kit (§12).
 type FormatInfo struct {
 	Atual     int  `json:"atual"`
 	Suportado bool `json:"suportado"`
@@ -57,7 +59,8 @@ type FormatInfo struct {
 // Report é o dashboard completo.
 type Report struct {
 	Workspace           string             `json:"workspace"`
-	Format              FormatInfo         `json:"format"`
+	Methodology         FormatInfo         `json:"methodology"`
+	Format              FormatInfo         `json:"format"` // DEPRECATED: alias de `methodology` até a próxima major
 	Counts              map[string]int     `json:"counts"`
 	PendsAbertas        []PendAberta       `json:"pends_abertas"`
 	CRsAbertos          []CRAberto         `json:"crs_abertos"`
@@ -87,12 +90,14 @@ func Run(dir string, _ Options) (*Report, error) {
 	if perr != nil {
 		return nil, errors.New(i18n.T("status.yaml_unreadable", perr))
 	}
-	if fv, ok := fields["format"]; ok && fv.Str == "1" {
+	switch mr := methodology.Read(fields); mr.State {
+	case methodology.OK, methodology.Legacy:
+		// Legacy = alias obsoleto `format:`, aceito (o aviso sai no validate/doctor)
 		format = FormatInfo{Atual: 1, Suportado: true}
-	} else if !ok || fv.Str == "" {
+	case methodology.Missing:
 		return nil, errors.New(i18n.T("status.yaml_no_format"))
-	} else {
-		return nil, errors.New(i18n.T("status.format_unsupported", fv.Str))
+	default:
+		return nil, errors.New(i18n.T("status.format_unsupported", mr.Version))
 	}
 
 	res, err := scan.Run(dir, scan.Options{}) // WriteIndex=false — read-only
@@ -107,9 +112,10 @@ func Run(dir string, _ Options) (*Report, error) {
 	inv := res.Inventory
 
 	rep := &Report{
-		Workspace: filepath.Base(root),
-		Format:    format,
-		Counts:    res.Index.Counts,
+		Workspace:   filepath.Base(root),
+		Methodology: format,
+		Format:      format,
+		Counts:      res.Index.Counts,
 	}
 	for _, p := range inv.PENDs {
 		if entities.StateOf(p, entities.Default("PEND")) != "open" {
@@ -173,7 +179,7 @@ func sortSections(rep *Report) {
 // Human renderiza o dashboard em texto (CLI sem --json).
 func (r *Report) Human() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "workspace: %s — format: %d", r.Workspace, r.Format.Atual)
+	fmt.Fprintf(&b, "workspace: %s — methodology: %d", r.Workspace, r.Format.Atual)
 	if !r.Format.Suportado {
 		b.WriteString(i18n.T("status.format_unsupported_short"))
 	}

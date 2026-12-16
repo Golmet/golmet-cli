@@ -14,7 +14,7 @@ import (
 func makeContainer(t *testing.T, products string) string {
 	t.Helper()
 	root := t.TempDir()
-	cfg := "format: 1\ncontainer: true\nproducts: " + products + "\n"
+	cfg := "methodology: 1\ncontainer: true\nproducts: " + products + "\n"
 	if err := os.WriteFile(filepath.Join(root, "golmet.yaml"), []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +28,7 @@ func makeProduct(t *testing.T, root, name string, adopted bool) {
 		t.Fatal(err)
 	}
 	if adopted {
-		if err := os.WriteFile(filepath.Join(dir, "golmet.yaml"), []byte("format: 1\n"), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "golmet.yaml"), []byte("methodology: 1\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -118,7 +118,7 @@ func TestValidateContainerNoneContext(t *testing.T) {
 // integral, contexto workspace-produto e sem retrato de container.
 func TestValidateWorkspaceContextUnchanged(t *testing.T) {
 	ws := t.TempDir()
-	if err := os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 1\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("methodology: 1\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	res, err := Run(ws, Options{})

@@ -16,6 +16,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/evidence"
 	"github.com/Golmet/golmet-cli/internal/core/frontmatter"
 	"github.com/Golmet/golmet-cli/internal/core/indexstate"
+	"github.com/Golmet/golmet-cli/internal/core/methodology"
 	"github.com/Golmet/golmet-cli/internal/core/rules"
 	"github.com/Golmet/golmet-cli/internal/i18n"
 )
@@ -90,14 +91,20 @@ func Run(dir string, opt Options) (*Result, error) {
 			Message: i18n.T("scan.h5_yaml_unreadable", perr.Error()),
 			Fix:     i18n.T("scan.h5_yaml_unreadable_fix")})
 	} else {
-		fv, ok := cfgFields["format"]
-		if !ok || fv.Str == "" {
+		switch mr := methodology.Read(cfgFields); mr.State {
+		case methodology.Missing:
 			pre = append(pre, core.GolmetError{Rule: "H5", Entity: "Workspace", File: "golmet.yaml",
 				Line: 1, Severity: core.SeverityError,
 				Message: i18n.T("scan.h5_no_format"),
 				Fix:     i18n.T("scan.h5_no_format_fix")})
-		} else if fv.Str != "1" {
-			return nil, errors.New(i18n.T("scan.err_unsupported_format", fv.Str))
+		case methodology.Legacy:
+			// alias obsoleto: aceito como warning (não bloqueia), com a remediação
+			pre = append(pre, core.GolmetError{Rule: "H5", Entity: "Workspace", File: "golmet.yaml",
+				Line: 1, Severity: core.SeverityWarning,
+				Message: i18n.T("scan.h5_legacy_format", mr.Version),
+				Fix:     i18n.T("scan.h5_legacy_format_fix")})
+		case methodology.Unsupported:
+			return nil, errors.New(i18n.T("scan.err_unsupported_format", mr.Version))
 		}
 	}
 

@@ -12,18 +12,18 @@ import (
 // VersioningOf — org-repo declarado; ausente/outro = produtos-repo (o
 // default retroativo dos containers anteriores a M29).
 func TestVersioningOf(t *testing.T) {
-	fields, err := frontmatter.ParseBlock("format: 1\ncontainer: true\nversioning: org-repo\n")
+	fields, err := frontmatter.ParseBlock("methodology: 1\ncontainer: true\nversioning: org-repo\n")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := VersioningOf(fields); got != VersioningOrgRepo {
 		t.Errorf("org-repo declarado = %q, want org-repo", got)
 	}
-	fields2, _ := frontmatter.ParseBlock("format: 1\ncontainer: true\n")
+	fields2, _ := frontmatter.ParseBlock("methodology: 1\ncontainer: true\n")
 	if got := VersioningOf(fields2); got != VersioningProductsRepo {
 		t.Errorf("sem o campo = %q, want produtos-repo (default retroativo)", got)
 	}
-	fields3, _ := frontmatter.ParseBlock("format: 1\ncontainer: true\nversioning: produtos-repo\n")
+	fields3, _ := frontmatter.ParseBlock("methodology: 1\ncontainer: true\nversioning: produtos-repo\n")
 	if got := VersioningOf(fields3); got != VersioningProductsRepo {
 		t.Errorf("produtos-repo declarado = %q", got)
 	}

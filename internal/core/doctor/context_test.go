@@ -105,7 +105,7 @@ func TestDoctorNonWorkspaceWithoutMatch(t *testing.T) {
 
 func TestDoctorContainerContextLabel(t *testing.T) {
 	root := t.TempDir()
-	os.WriteFile(filepath.Join(root, "golmet.yaml"), []byte("format: 1\ncontainer: true\nproducts: [alfa]\n"), 0o644)
+	os.WriteFile(filepath.Join(root, "golmet.yaml"), []byte("methodology: 1\ncontainer: true\nproducts: [alfa]\n"), 0o644)
 	os.MkdirAll(filepath.Join(root, "alfa"), 0o755)
 
 	rep, err := Run(root, Options{NoNetwork: true})
@@ -124,7 +124,7 @@ func TestDoctorContainerContextLabel(t *testing.T) {
 func TestDoctorWorkspaceContextLabel(t *testing.T) {
 	ws := filepath.Join(t.TempDir(), "ws")
 	os.MkdirAll(ws, 0o755)
-	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 1\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("methodology: 1\n"), 0o644)
 
 	rep, err := Run(ws, Options{NoNetwork: true})
 	if err != nil {

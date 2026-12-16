@@ -306,14 +306,14 @@ func TestConfigRefusalsNothingNoYamlBroken(t *testing.T) {
 
 func TestConfigPreservesCommentsAndNeighbors(t *testing.T) {
 	ws, loc := configFixture(t)
-	head := "format: 1\ncontainer: true\n# a lista de products é canônica da org\nproducts: [FasTo, Groom]\n"
+	head := "methodology: 1\ncontainer: true\n# a lista de products é canônica da org\nproducts: [FasTo, Groom]\n"
 	writeYAML(t, ws, "golmet.yaml", head)
 	if _, err := Config(ConfigOptions{Dir: ws, Locale: "es", LocalesDir: loc}); err != nil {
 		t.Fatalf("Config: %v", err)
 	}
 	out := string(readBytes(t, filepath.Join(ws, "golmet.yaml")))
 	for _, want := range []string{
-		"format: 1", "container: true",
+		"methodology: 1", "container: true",
 		"# a lista de products é canônica da org", "products: [FasTo, Groom]",
 		"i18n:", "locale: es",
 	} {

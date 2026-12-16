@@ -108,7 +108,7 @@ func TestGmValidateViaMCP(t *testing.T) {
 	// workspace com violação → ok false + erro §11
 	bad := filepath.Join(t.TempDir(), "bad")
 	os.MkdirAll(bad, 0o755)
-	os.WriteFile(filepath.Join(bad, "golmet.yaml"), []byte("format: 1\n"), 0o644)
+	os.WriteFile(filepath.Join(bad, "golmet.yaml"), []byte("methodology: 1\n"), 0o644)
 	os.WriteFile(filepath.Join(bad, "REQUIREMENTS.md"),
 		[]byte("# R\n\n## RN-001 — X\n> estado: active\n"), 0o644)
 	_, out2 := callTool(t, cs, "gm_validate", map[string]any{"workspace": bad})
@@ -561,7 +561,7 @@ func TestGmValidatePayloadCaps(t *testing.T) {
 	cs := session(t, context.Background())
 	bad := filepath.Join(t.TempDir(), "bad")
 	os.MkdirAll(bad, 0o755)
-	os.WriteFile(filepath.Join(bad, "golmet.yaml"), []byte("format: 1\n"), 0o644)
+	os.WriteFile(filepath.Join(bad, "golmet.yaml"), []byte("methodology: 1\n"), 0o644)
 	var sb strings.Builder
 	sb.WriteString("# R\n")
 	for i := 1; i <= 120; i++ {
@@ -593,7 +593,7 @@ func TestGmValidatePayloadCaps(t *testing.T) {
 // mesma mensagem acionável do CLI.
 func TestGmIndexContainerToolError(t *testing.T) {
 	root := t.TempDir()
-	cfg := "format: 1\ncontainer: true\nproducts: [alfa]\n"
+	cfg := "methodology: 1\ncontainer: true\nproducts: [alfa]\n"
 	if err := os.WriteFile(filepath.Join(root, "golmet.yaml"), []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}

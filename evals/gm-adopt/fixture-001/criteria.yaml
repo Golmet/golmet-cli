@@ -23,7 +23,7 @@ checks:
 
   - type: contains
     path: "golmet.index.json"
-    pattern: "\"format\": 1"
+    pattern: "\"methodology\": 1"
     severity: error
 
   - type: file_exists
