@@ -100,12 +100,12 @@ func TestExtractErrors(t *testing.T) {
 }
 
 func TestParseBlock(t *testing.T) {
-	fields, err := ParseBlock("format: 1\ncontainer: false\nproducts: [A, B]\n# comentário solto\n")
+	fields, err := ParseBlock("methodology: 1\ncontainer: false\nproducts: [A, B]\n# comentário solto\n")
 	if err != nil {
 		t.Fatalf("ParseBlock: %v", err)
 	}
-	if fields["format"].Str != "1" {
-		t.Errorf("format = %q", fields["format"].Str)
+	if fields["methodology"].Str != "1" {
+		t.Errorf("methodology = %q", fields["methodology"].Str)
 	}
 	if !fields["products"].IsArr || len(fields["products"].Arr) != 2 {
 		t.Errorf("products = %+v", fields["products"])
@@ -119,7 +119,7 @@ func TestParseBlock(t *testing.T) {
 // i18n mantém o field set byte-idêntico (comportamento atual).
 func TestParseBlockI18nSectionAdditive(t *testing.T) {
 	// container de org com i18n
-	fields, err := ParseBlock("format: 1\ncontainer: true\nproducts: [FasTo, Groom]\n" +
+	fields, err := ParseBlock("methodology: 1\ncontainer: true\nproducts: [FasTo, Groom]\n" +
 		"i18n:\n  locale: es\n  artifact_locale: es\n")
 	if err != nil {
 		t.Fatalf("container com i18n: %v", err)
@@ -137,7 +137,7 @@ func TestParseBlockI18nSectionAdditive(t *testing.T) {
 	}
 
 	// standalone com source opcional
-	fields, err = ParseBlock("format: 1\ni18n:\n  locale: it\n  source: packs/org/i18n/cli\n")
+	fields, err = ParseBlock("methodology: 1\ni18n:\n  locale: it\n  source: packs/org/i18n/cli\n")
 	if err != nil {
 		t.Fatalf("standalone com i18n: %v", err)
 	}
@@ -146,14 +146,14 @@ func TestParseBlockI18nSectionAdditive(t *testing.T) {
 	}
 
 	// sem i18n: field set byte-idêntico ao de hoje
-	fields, err = ParseBlock("format: 1\ncontainer: true\nproducts: [A]\n")
+	fields, err = ParseBlock("methodology: 1\ncontainer: true\nproducts: [A]\n")
 	if err != nil {
 		t.Fatalf("sem i18n: %v", err)
 	}
 	if _, ok := fields["i18n"]; ok {
 		t.Errorf("field i18n fantasma num yaml sem i18n")
 	}
-	if fields["format"].Str != "1" || fields["container"].Str != "true" {
+	if fields["methodology"].Str != "1" || fields["container"].Str != "true" {
 		t.Errorf("campos base alterados: %+v", fields)
 	}
 }

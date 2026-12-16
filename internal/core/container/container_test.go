@@ -12,7 +12,7 @@ import (
 func mkContainer(t *testing.T) string {
 	t.Helper()
 	ws := t.TempDir()
-	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 1\ncontainer: true\nproducts: []\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("methodology: 1\ncontainer: true\nproducts: []\n"), 0o644)
 	os.WriteFile(filepath.Join(ws, "CONSTITUTION.md"), []byte("# Constituição\n"), 0o644)
 	os.WriteFile(filepath.Join(ws, "INDEX.md"), []byte("# Índice\n"), 0o644)
 	// zona de trabalho do kit (M19): meetings/ + migrations/ DENTRO de .golmet/
@@ -24,7 +24,7 @@ func mkContainer(t *testing.T) string {
 func TestInspectDeclaredAndPresent(t *testing.T) {
 	ws := mkContainer(t)
 	os.MkdirAll(filepath.Join(ws, "ProdutoA"), 0o755)
-	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 1\ncontainer: true\nproducts: [ProdutoA]\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("methodology: 1\ncontainer: true\nproducts: [ProdutoA]\n"), 0o644)
 	st := Inspect(ws, []string{"ProdutoA"})
 	if len(st.MissingProducts) != 0 || len(st.UndeclaredDirs) != 0 || len(st.LooseMDs) != 0 || len(st.MissingCanonical) != 0 {
 		t.Fatalf("container conforme deveria zerar o retrato: %+v", st)
@@ -104,7 +104,7 @@ func TestConfigDetectsContainer(t *testing.T) {
 		t.Fatalf("Config = container=%v err=%v, want container=true sem erro", isCont, err)
 	}
 	// workspace-produto (sem container:) NÃO é container
-	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 1\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("methodology: 1\n"), 0o644)
 	_, isCont, err = Config(ws)
 	if err != nil || isCont {
 		t.Fatalf("workspace-produto detectado como container: container=%v err=%v", isCont, err)

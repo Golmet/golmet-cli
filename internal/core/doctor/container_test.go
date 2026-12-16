@@ -14,7 +14,7 @@ import (
 func containerFixture(t *testing.T) string {
 	t.Helper()
 	ws := t.TempDir()
-	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 1\ncontainer: true\nproducts: [ProdutoA]\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("methodology: 1\ncontainer: true\nproducts: [ProdutoA]\n"), 0o644)
 	os.WriteFile(filepath.Join(ws, "CONSTITUTION.md"), []byte("# Constituição\n"), 0o644)
 	os.WriteFile(filepath.Join(ws, "INDEX.md"), []byte("# Índice\n"), 0o644)
 	os.MkdirAll(filepath.Join(ws, ".golmet", "meetings"), 0o755)
@@ -66,7 +66,7 @@ func TestDoctorContainerConformant(t *testing.T) {
 func TestDoctorContainerHierarchyFindings(t *testing.T) {
 	ws := containerFixture(t)
 	// declarado ausente no disco
-	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 1\ncontainer: true\nproducts: [ProdutoA, ProdutoFantasma]\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("methodology: 1\ncontainer: true\nproducts: [ProdutoA, ProdutoFantasma]\n"), 0o644)
 	// produto não declarado + artefato org-level solto + legados na raiz
 	os.MkdirAll(filepath.Join(ws, "ProdutoSolto"), 0o755)
 	os.MkdirAll(filepath.Join(ws, "meetings"), 0o755)
@@ -108,7 +108,7 @@ func TestDoctorContainerHierarchyFindings(t *testing.T) {
 func TestDoctorProductWorkspaceUnaffected(t *testing.T) {
 	// golmet.yaml SEM container: true → fluxo de workspace-produto intacto
 	ws := t.TempDir()
-	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 1\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("methodology: 1\n"), 0o644)
 	os.WriteFile(filepath.Join(ws, "PROJECT_CHARTER.md"), []byte("---\nstatus: draft\n---\n# Charter\n"), 0o644)
 	rep, err := Run(ws, Options{NoNetwork: true})
 	if err != nil {

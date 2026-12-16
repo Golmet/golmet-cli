@@ -70,3 +70,7 @@ adopt.human_apply_summary: "\nadoption applied — %d written, %d preserved (exi
 adopt.human_preserved_line: "  legacy layout kept by choice: %s\n"
 adopt.human_validate_summary: "tolerant validate: %d error(s), %d warning(s) — worklist above; strict enters CI only at the conclusion gate (step 7)\n"
 adopt.human_next_step: "\nnext step: review the gates and run 'golmet adopt --apply --charter-status %s'\n"
+adopt.item_migrate_methodology_key: "rename the golmet.yaml key 'format' to 'methodology'"
+adopt.methodology_key_detail: "the Methodology version key was renamed from 'format' to 'methodology'; the apply changes only that line"
+adopt.methodology_key_fix: "run 'golmet adopt --apply' (or 'golmet validate --fix')"
+adopt.methodology_key_migrated: "golmet.yaml (key 'format' renamed to 'methodology')"

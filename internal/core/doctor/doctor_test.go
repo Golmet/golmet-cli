@@ -302,7 +302,7 @@ func TestDoctorIndexAgeStale(t *testing.T) {
 	copyDir(t, filepath.Join(testdata, "valid-workspace"), ws)
 
 	// índice gerado "agora" mas prosa com mtime futuro → desatualizado
-	idx := "{\"format\":1,\"generated_at\":\"" + time.Now().UTC().Format(time.RFC3339) + "\",\"workspace\":\"ws\",\"entities\":{},\"counts\":{}}\n"
+	idx := "{\"methodology\": 1,\"generated_at\":\"" + time.Now().UTC().Format(time.RFC3339) + "\",\"workspace\":\"ws\",\"entities\":{},\"counts\":{}}\n"
 	os.WriteFile(filepath.Join(ws, "golmet.index.json"), []byte(idx), 0o644)
 	future := time.Now().Add(1 * time.Hour)
 	reqPath := filepath.Join(ws, "REQUIREMENTS.md")
@@ -411,7 +411,7 @@ func capacityChecks(t *testing.T, rep *Report) []Check {
 // agregado com contagem, degradação e nomes truncados.
 func TestDoctorCapabilitiesAggregatedByDegradation(t *testing.T) {
 	ws := t.TempDir()
-	cfg := "format: 1\n"
+	cfg := "methodology: 1\n"
 	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte(cfg), 0o644)
 	names := []string{}
 	for i := 1; i <= 12; i++ {
@@ -464,7 +464,7 @@ func TestDoctorCapabilitiesAggregatedByDegradation(t *testing.T) {
 // capacidades DIFERENTES ausentes → 1 Check por capacidade, nunca misturadas.
 func TestDoctorCapabilitiesDistinct(t *testing.T) {
 	ws := t.TempDir()
-	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 1\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("methodology: 1\n"), 0o644)
 	// grupo ask: 3 skills com degradação declarada
 	for _, n := range []string{"gm-a1", "gm-a2", "gm-a3"} {
 		writeDoctorSkill(t, ws, n, fmt.Sprintf(skillAskDegraded, n, n))
@@ -510,7 +510,7 @@ func TestDoctorCapabilitiesDistinct(t *testing.T) {
 // zero capacidades ausentes → nenhuma linha de aviso (como hoje).
 func TestDoctorCapabilitiesAllPresent(t *testing.T) {
 	ws := t.TempDir()
-	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 1\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("methodology: 1\n"), 0o644)
 	writeDoctorSkill(t, ws, "gm-ok",
 		"---\nname: gm-ok\nrequires: [file, shell, kit]\ndegrades:\n  ask: chat-stop\n---\n")
 	rep, err := Run(ws, Options{})

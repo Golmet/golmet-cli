@@ -107,7 +107,7 @@ func TestStatusCountsAndLists(t *testing.T) {
 	// saída human menciona os pontos-chave
 	h := rep.Human()
 	for _, want := range []string{
-		"format: 1", "PEND-001 — Política de frete", "CR-003", "RN-001-2",
+		"methodology: 1", "PEND-001 — Política de frete", "CR-003", "RN-001-2",
 		"debt propagation: YES",
 	} {
 		if !strings.Contains(h, want) {
@@ -122,7 +122,7 @@ func TestStatusReadOnlyNeverWrites(t *testing.T) {
 	copyDir(t, filepath.Join(testdata, "status-fixture"), ws)
 
 	// índice pré-existente com conteúdo sentinel — status não toca
-	sentinel := "{\"format\":1,\"generated_at\":\"sentinel\",\"workspace\":\"ws\",\"entities\":{},\"counts\":{}}\n"
+	sentinel := "{\"methodology\": 1,\"generated_at\":\"sentinel\",\"workspace\":\"ws\",\"entities\":{},\"counts\":{}}\n"
 	if err := os.WriteFile(filepath.Join(ws, "golmet.index.json"), []byte(sentinel), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func TestStatusInvalidWorkspace(t *testing.T) {
 	}
 	// format não suportado
 	ws := t.TempDir()
-	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("format: 2\n"), 0o644)
+	os.WriteFile(filepath.Join(ws, "golmet.yaml"), []byte("methodology: 2\n"), 0o644)
 	_, err := Run(ws, Options{})
 	if err == nil || !strings.Contains(err.Error(), "not supported") {
 		t.Errorf("format 2 deveria falhar com 'not supported', veio %v", err)
@@ -162,7 +162,7 @@ func TestStatusInvalidWorkspace(t *testing.T) {
 // limpo e acionável, nunca panic.
 func TestStatusContainerCleanError(t *testing.T) {
 	root := t.TempDir()
-	cfg := "format: 1\ncontainer: true\nproducts: [alfa]\n"
+	cfg := "methodology: 1\ncontainer: true\nproducts: [alfa]\n"
 	if err := os.WriteFile(filepath.Join(root, "golmet.yaml"), []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}

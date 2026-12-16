@@ -6,4 +6,4 @@
 # Nada mais no pacote é user-facing (writer.go não produz prosa).
 
 indexstate.json_invalid: "json inválido: %w"
-indexstate.format_unsupported: "format %d não suportado (esperado 1)"
+indexstate.format_unsupported: "methodology %d não suportado (esperado 1)"

@@ -36,10 +36,10 @@ func mkdir(t *testing.T, dir string) string {
 
 // As 3 formas reais de golmet.yaml verificadas (DESIGN §1): container de
 // org, produto dentro da org e standalone — a forma de arquivo é a mesma
-// (format: 1 + i18n opcional); o que muda é o CONTEXTO (ancestrais).
+// (methodology: 1 + i18n opcional); o que muda é o CONTEXTO (ancestrais).
 const (
-	containerHead = "format: 1\ncontainer: true\nproducts: [FasTo, Groom]\n"
-	productHead   = "format: 1\n"
+	containerHead = "methodology: 1\ncontainer: true\nproducts: [FasTo, Groom]\n"
+	productHead   = "methodology: 1\n"
 )
 
 // resetDefaultChain — estado para exercitar a cadeia default (explicit

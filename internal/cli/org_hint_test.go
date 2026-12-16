@@ -48,7 +48,7 @@ func TestInitOrgVersioningHintNotOnAdoption(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(existing, "golmet.yaml"),
-		[]byte("format: 1\ncontainer: true\nversioning: org-repo\nproducts: []\n"), 0o644); err != nil {
+		[]byte("methodology: 1\ncontainer: true\nversioning: org-repo\nproducts: []\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 

@@ -162,7 +162,7 @@ func TestInitWizardOrgFlow(t *testing.T) {
 // container vira a sugestão (ENTER aceita); o wizard não globa o disco.
 func TestInitWizardIntoFlowWithParentContainerSuggestion(t *testing.T) {
 	base := t.TempDir()
-	if err := os.WriteFile(filepath.Join(base, "golmet.yaml"), []byte("format: 1\ncontainer: true\nproducts: []\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(base, "golmet.yaml"), []byte("methodology: 1\ncontainer: true\nproducts: []\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	cwd := filepath.Join(base, "SubDir")
@@ -194,7 +194,7 @@ func TestInitWizardIntoFlowWithoutSuggestion(t *testing.T) {
 		t.Fatalf("pai não-container deveria dar sugestão vazia, got %q", got)
 	}
 	org := t.TempDir()
-	if err := os.WriteFile(filepath.Join(org, "golmet.yaml"), []byte("format: 1\ncontainer: true\nproducts: []\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(org, "golmet.yaml"), []byte("methodology: 1\ncontainer: true\nproducts: []\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	w, _ := newTestWizard(cwd, "2\n"+org+"\nProdutoY\ns\n")

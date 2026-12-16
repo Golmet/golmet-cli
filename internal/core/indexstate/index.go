@@ -31,19 +31,27 @@ type EntityState struct {
 
 // Index é a estrutura raiz do golmet.index.json (§8).
 type Index struct {
-	Format      int                               `json:"format"`
+	Format      int                               `json:"methodology"`
+	LegacyKey   int                               `json:"format,omitempty"` // alias obsoleto de `methodology` (índice de kit anterior)
 	GeneratedAt string                            `json:"generated_at"`
 	Workspace   string                            `json:"workspace"`
 	Entities    map[string]map[string]EntityState `json:"entities"`
 	Counts      map[string]int                    `json:"counts"`
 }
 
-// Parse decodifica e valida o índice (format: 1).
+// Parse decodifica e valida o índice (methodology: 1). Um índice escrito
+// por kit anterior usa a chave `format`: é aceito como alias obsoleto
+// (normalizado para Format) e reescrito com `methodology` na próxima
+// recomposição (`golmet validate --fix`).
 func Parse(data []byte) (*Index, error) {
 	var idx Index
 	if err := json.Unmarshal(data, &idx); err != nil {
 		return nil, fmt.Errorf(i18n.T("indexstate.json_invalid"), err)
 	}
+	if idx.Format == 0 && idx.LegacyKey != 0 {
+		idx.Format = idx.LegacyKey
+	}
+	idx.LegacyKey = 0
 	if idx.Format != 1 {
 		return nil, fmt.Errorf(i18n.T("indexstate.format_unsupported"), idx.Format)
 	}

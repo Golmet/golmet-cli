@@ -18,7 +18,7 @@ func makeOrgContainer(t *testing.T, path string) {
 	if err := os.MkdirAll(path, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(path, "golmet.yaml"), []byte("format: 1\ncontainer: true\nproducts: []\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(path, "golmet.yaml"), []byte("methodology: 1\ncontainer: true\nproducts: []\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -295,7 +295,7 @@ func TestAskOrgPathWorkspaceProductReasks(t *testing.T) {
 	cwd := t.TempDir()
 	produto := filepath.Join(t.TempDir(), "MeuApp")
 	os.MkdirAll(produto, 0o755)
-	os.WriteFile(filepath.Join(produto, "golmet.yaml"), []byte("format: 1\n"), 0o644)
+	os.WriteFile(filepath.Join(produto, "golmet.yaml"), []byte("methodology: 1\n"), 0o644)
 	valid := filepath.Join(t.TempDir(), "OrgOK")
 	makeOrgContainer(t, valid)
 	w, out := newTestWizard(cwd, produto+"\n"+valid+"\n")

@@ -26,6 +26,7 @@ import (
 	"github.com/Golmet/golmet-cli/internal/core/entities"
 	"github.com/Golmet/golmet-cli/internal/core/evidence"
 	"github.com/Golmet/golmet-cli/internal/core/frontmatter"
+	"github.com/Golmet/golmet-cli/internal/core/methodology"
 	"github.com/Golmet/golmet-cli/internal/core/scaffold"
 	"github.com/Golmet/golmet-cli/internal/core/scan"
 	"github.com/Golmet/golmet-cli/internal/i18n"
@@ -90,8 +91,8 @@ func (o *Options) Validate() error {
 	return nil
 }
 
-// inventário pré-METHODOLOGYo — espelha o parse do scan sem EXIGIR golmet.yaml
-// (o caso típico do adopt é um workspace que ainda não é METHODOLOGY).
+// inventário pré-Metodologia — espelha o parse do scan sem EXIGIR golmet.yaml
+// (o caso típico do adopt é um workspace que ainda não adotou a Metodologia).
 type inventory struct {
 	root     string
 	files    []fsutil.FileDoc
@@ -200,6 +201,11 @@ func Run(dir string, opt Options) (*Report, error) {
 	} else if action != "" {
 		rep.Applied = append(rep.Applied, action)
 	}
+	// 1b. chave legada `format:` → `methodology:` (renomeação só da chave;
+	//     o resto do golmet.yaml fica intacto — idempotente)
+	if changed, merr := methodology.MigrateFile(filepath.Join(root, "golmet.yaml")); merr == nil && changed {
+		rep.Applied = append(rep.Applied, i18n.T("adopt.methodology_key_migrated"))
+	}
 	// 2. scaffold mínimo / ensure idempotente do §2 (reuse integral do init)
 	srep, err := scaffold.Run(root, "", scaffold.Options{CharterStatus: opt.CharterStatus})
 	if err != nil {
@@ -293,6 +299,21 @@ func (rep *Report) classify(inv *inventory, opt Options) {
 				Fix:  i18n.T("adopt.charter_status_unknown_fix"),
 				Rule: "H6",
 			})
+		}
+	}
+
+	// golmet.yaml com a chave legada `format:` — o apply renomeia (kit resolve)
+	if inv.hasYaml {
+		if data, err := os.ReadFile(filepath.Join(inv.root, "golmet.yaml")); err == nil {
+			if fields, perr := frontmatter.ParseBlock(string(data)); perr == nil &&
+				methodology.Read(fields).State == methodology.Legacy {
+				rep.KitResolve = append(rep.KitResolve, Finding{
+					Item:   i18n.T("adopt.item_migrate_methodology_key"),
+					Detail: i18n.T("adopt.methodology_key_detail"),
+					Fix:    i18n.T("adopt.methodology_key_fix"),
+					Rule:   "H5",
+				})
+			}
 		}
 	}
 

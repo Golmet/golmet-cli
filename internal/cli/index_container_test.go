@@ -14,7 +14,7 @@ import (
 // pina locale EN).
 func TestIndexContainerNoOp(t *testing.T) {
 	tmp := inTempDir(t)
-	cfg := "format: 1\ncontainer: true\nproducts: [alfa]\n"
+	cfg := "methodology: 1\ncontainer: true\nproducts: [alfa]\n"
 	if err := os.WriteFile(filepath.Join(tmp, "golmet.yaml"), []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}

@@ -185,7 +185,7 @@ func TestNextInvalidWorkspace(t *testing.T) {
 // deve ser limpo e acionável, nunca panic.
 func TestNextContainerCleanError(t *testing.T) {
 	root := t.TempDir()
-	cfg := "format: 1\ncontainer: true\nproducts: [alfa]\n"
+	cfg := "methodology: 1\ncontainer: true\nproducts: [alfa]\n"
 	if err := os.WriteFile(filepath.Join(root, "golmet.yaml"), []byte(cfg), 0o644); err != nil {
 		t.Fatal(err)
 	}

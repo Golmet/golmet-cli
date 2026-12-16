@@ -64,7 +64,7 @@ func TestI18nConfigCmdWritesStandalone(t *testing.T) {
 	ws := t.TempDir()
 	configWsBase(t, ws)
 	configLocaleDir(t)
-	writeConfigYAML(t, filepath.Join(ws, "golmet.yaml"), "format: 1\nversioning: repo\n")
+	writeConfigYAML(t, filepath.Join(ws, "golmet.yaml"), "methodology: 1\nversioning: repo\n")
 
 	out, err := runCmd(t, "i18n", "config", "--locale", "es")
 	if err != nil {
@@ -74,7 +74,7 @@ func TestI18nConfigCmdWritesStandalone(t *testing.T) {
 		t.Errorf("saída sem o catálogo reportado: %s", out)
 	}
 	yml := readConfigYAML(t, filepath.Join(ws, "golmet.yaml"))
-	for _, want := range []string{"format: 1", "versioning: repo", "i18n:", "locale: es"} {
+	for _, want := range []string{"methodology: 1", "versioning: repo", "i18n:", "locale: es"} {
 		if !strings.Contains(yml, want) {
 			t.Errorf("yaml perdeu %q:\n%s", want, yml)
 		}
@@ -86,7 +86,7 @@ func TestI18nConfigCmdRefusesExistingWithoutConfirm(t *testing.T) {
 	configWsBase(t, ws)
 	configLocaleDir(t)
 	writeConfigYAML(t, filepath.Join(ws, "golmet.yaml"),
-		"format: 1\ni18n:\n  locale: es\n  source: packs/org/i18n/cli\n")
+		"methodology: 1\ni18n:\n  locale: es\n  source: packs/org/i18n/cli\n")
 	before := readConfigYAML(t, filepath.Join(ws, "golmet.yaml"))
 
 	out, err := runCmd(t, "i18n", "config", "--locale", "ja")
@@ -123,7 +123,7 @@ func TestI18nConfigCmdRefusesCatalogMissing(t *testing.T) {
 	// env aponta para dir VAZIO (a env vence o fallback de packs do home real)
 	t.Setenv(i18n.EnvExtraLocalesDir, t.TempDir())
 	t.Setenv(i18n.EnvLocalesDir, "")
-	writeConfigYAML(t, filepath.Join(ws, "golmet.yaml"), "format: 1\n")
+	writeConfigYAML(t, filepath.Join(ws, "golmet.yaml"), "methodology: 1\n")
 	before := readConfigYAML(t, filepath.Join(ws, "golmet.yaml"))
 
 	out, err := runCmd(t, "i18n", "config", "--locale", "it")
@@ -146,7 +146,7 @@ func TestI18nConfigCmdClear(t *testing.T) {
 	configWsBase(t, ws)
 	configLocaleDir(t)
 	writeConfigYAML(t, filepath.Join(ws, "golmet.yaml"),
-		"format: 1\nversioning: repo\ni18n:\n  locale: es\n")
+		"methodology: 1\nversioning: repo\ni18n:\n  locale: es\n")
 	before := readConfigYAML(t, filepath.Join(ws, "golmet.yaml"))
 
 	// existente sem confirm → recusa citando --clear
@@ -180,13 +180,13 @@ func TestI18nConfigCmdWritesProductOverrideContainerUntouched(t *testing.T) {
 	root := t.TempDir()
 	configLocaleDir(t)
 	writeConfigYAML(t, filepath.Join(root, "golmet.yaml"),
-		"format: 1\ncontainer: true\nproducts: [Groom]\ni18n:\n  locale: es\n")
+		"methodology: 1\ncontainer: true\nproducts: [Groom]\ni18n:\n  locale: es\n")
 	containerBefore := readConfigYAML(t, filepath.Join(root, "golmet.yaml"))
 	prod := filepath.Join(root, "Groom")
 	if err := os.MkdirAll(prod, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writeConfigYAML(t, filepath.Join(prod, "golmet.yaml"), "format: 1\n")
+	writeConfigYAML(t, filepath.Join(prod, "golmet.yaml"), "methodology: 1\n")
 	configWsBase(t, prod)
 
 	if out, err := runCmd(t, "i18n", "config", "--locale", "ja"); err != nil {
@@ -215,7 +215,7 @@ func TestI18nConfigCmdRefusals(t *testing.T) {
 	// sem flags → exit 2 (nada a fazer)
 	ws := t.TempDir()
 	configWsBase(t, ws)
-	writeConfigYAML(t, filepath.Join(ws, "golmet.yaml"), "format: 1\n")
+	writeConfigYAML(t, filepath.Join(ws, "golmet.yaml"), "methodology: 1\n")
 	if out, err = runCmd(t, "i18n", "config"); err == nil {
 		t.Fatalf("sem flags deveria recusar: %s", out)
 	}
@@ -233,7 +233,7 @@ func TestI18nConfigCmdArtifactLocale(t *testing.T) {
 	ws := t.TempDir()
 	configWsBase(t, ws)
 	configLocaleDir(t)
-	writeConfigYAML(t, filepath.Join(ws, "golmet.yaml"), "format: 1\n")
+	writeConfigYAML(t, filepath.Join(ws, "golmet.yaml"), "methodology: 1\n")
 
 	out, err := runCmd(t, "i18n", "config", "--artifact-locale", "pt-BR")
 	if err != nil {

@@ -91,7 +91,7 @@ func TestIndexCmdRecompose(t *testing.T) {
 func TestStatusCmdJSON(t *testing.T) {
 	ws := scaffoldWs(t)
 	// status é somente-leitura: sentinel no índice deve permanecer intacto
-	sentinel := "{\"format\":1,\"generated_at\":\"sentinel\",\"workspace\":\"MeuApp\",\"entities\":{},\"counts\":{}}\n"
+	sentinel := "{\"methodology\": 1,\"generated_at\":\"sentinel\",\"workspace\":\"MeuApp\",\"entities\":{},\"counts\":{}}\n"
 	os.WriteFile(filepath.Join(ws, "golmet.index.json"), []byte(sentinel), 0o644)
 
 	out, err := runCmd(t, "status", ws, "--json")
@@ -376,7 +376,7 @@ func TestAdoptCmdApplyEndToEnd(t *testing.T) {
 		t.Errorf("saída do apply incompleta:\n%s", out)
 	}
 	// golmet.yaml + charter confirmed + índice
-	if got := string(mustReadFile(t, filepath.Join(ws, "golmet.yaml"))); got != "format: 1\n" {
+	if got := string(mustReadFile(t, filepath.Join(ws, "golmet.yaml"))); got != "methodology: 1\n" {
 		t.Errorf("golmet.yaml = %q", got)
 	}
 	if got := string(mustReadFile(t, filepath.Join(ws, "PROJECT_CHARTER.md"))); !strings.HasPrefix(got, "---\nstatus: confirmed\n---\n") {

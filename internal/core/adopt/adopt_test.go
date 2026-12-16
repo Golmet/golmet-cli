@@ -224,7 +224,7 @@ func TestApplyCreatesFiles(t *testing.T) {
 	if rep.Mode != "apply" {
 		t.Errorf("mode = %q", rep.Mode)
 	}
-	if got := readFile(t, filepath.Join(ws, "golmet.yaml")); got != "format: 1\n" {
+	if got := readFile(t, filepath.Join(ws, "golmet.yaml")); got != "methodology: 1\n" {
 		t.Errorf("golmet.yaml = %q", got)
 	}
 	idx, perr := indexstate.Parse([]byte(readFile(t, filepath.Join(ws, "golmet.index.json"))))
