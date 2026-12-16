@@ -140,6 +140,7 @@ Start at the first step and let each page set up the next.
 | [docs/METHODOLOGY.md](docs/METHODOLOGY.md)                         | The normative spec (v1), the contract that every check enforces                                                                                           |
 | [docs/reference/compatibility.md](docs/reference/compatibility.md) | The real MCP x engine compatibility matrix, verified cell by cell and locked by tests, with honest "unverified" marks                                       |
 | [docs/reference/](docs/reference/)                                 | Reference for the 20 commands and the 23 MCP tools                                                                                                          |
+| [docs/guides/](docs/guides/) | Task guides: use and switch the CLI language, and create a new locale |
 | [docs/reference/lint.md](docs/reference/lint.md)                   | The lint layers in depth, with what each check (L1-L15) validates, why it exists, a finding example and the test that locks it                           |
 | [CHANGELOG.md](CHANGELOG.md)                                       | Wave by wave, with the real-world motivation for each change                                                                                          || [LICENSE](LICENSE)                                                 | MIT                                                                                                                                                   |
 
