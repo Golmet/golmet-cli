@@ -39,9 +39,6 @@ func newUpdateCmd() *cobra.Command {
 				return exitError(2)
 			}
 			if full {
-				if check {
-					return fmt.Errorf(i18n.T("cli.update.check_full_unsupported"), engineID)
-				}
 				if engineID == "" {
 					return errors.New(i18n.T("cli.update.full_needs_engine"))
 				}
@@ -58,6 +55,25 @@ func newUpdateCmd() *cobra.Command {
 				ws := workspace
 				if ws == "" {
 					ws = "."
+				}
+				if check {
+					// ensaio read-only (dryRun=true): mesmo caminho do
+					// gm_update dry_run do MCP — nada é escrito. Exit 0
+					// (convenção do --check: consulta não falha por drift).
+					drep, _, derr := coreinstall.MaterializeFullWithOptions(home, engineID, ws, false, true)
+					if derr != nil {
+						fmt.Fprintln(cmd.ErrOrStderr(), "golmet:", derr)
+						return exitError(2)
+					}
+					if drep == nil {
+						fmt.Fprintln(cmd.ErrOrStderr(), "golmet:", i18n.T("cli.update.check_full_nil_report"))
+						return exitError(2)
+					}
+					if jsonOut {
+						return encodeJSON(cmd, updateFullCheckReport{DryRun: true, Engine: engineID, MaterializeReport: drep})
+					}
+					printFullDryRun(out, engineID, drep)
+					return nil
 				}
 				var rep *content.MaterializeReport
 				// a zona (FullPlacement) é comportamento interno do
@@ -101,6 +117,14 @@ func newUpdateCmd() *cobra.Command {
 					return exitError(2)
 				}
 				rep.FullProfiles = fullProfiles
+				if !base && len(fullProfiles) > 0 {
+					// zona do subset minimum não é gerida com FULL ativo:
+					// faltantes/extras/modificados NÃO são drift (o update
+					// sem --base faria skip — o fix antigo era circular).
+					managed := false
+					rep.ZoneManaged = &managed
+					rep.Faltantes, rep.Extras, rep.Modificados = nil, nil, nil
+				}
 				if jsonOut {
 					return encodeJSON(cmd, rep)
 				}
@@ -164,8 +188,36 @@ type updateSkipReport struct {
 	FullProfiles []update.FullProfileInfo `json:"full_profiles,omitempty"`
 }
 
+// updateFullCheckReport é o payload do --check --full (ensaio): o report do
+// materialize (written = o que seria escrito) mais o marcador dry_run.
+type updateFullCheckReport struct {
+	DryRun bool   `json:"dry_run"`
+	Engine string `json:"engine"`
+	*content.MaterializeReport
+}
+
+// printFullDryRun imprime o plano do update --full sem escrever nada.
+func printFullDryRun(w io.Writer, engineID string, rep *content.MaterializeReport) {
+	fmt.Fprintf(w, i18n.T("cli.update.check_full_dry_run"), engineID, len(rep.Written), len(rep.Preserved), len(rep.Conflicts))
+	for _, p := range rep.Written {
+		fmt.Fprintf(w, i18n.T("cli.update.check_full_would_write"), p)
+	}
+	for _, p := range rep.Conflicts {
+		fmt.Fprintf(w, i18n.T("cli.update.check_full_conflict"), p)
+	}
+	fmt.Fprint(w, i18n.T("cli.update.check_full_nothing_written"))
+}
+
 func printUpdateCheck(w io.Writer, rep *update.CheckReport) {
 	fmt.Fprintf(w, i18n.T("cli.update.check_embedded"), rep.KitVersion)
+	if rep.ZoneManaged != nil && !*rep.ZoneManaged {
+		// FULL ativo: sem veredito de drift sobre a zona do subset minimum
+		fmt.Fprint(w, "\n")
+		printFullProfiles(w, rep.FullProfiles)
+		fmt.Fprint(w, i18n.T("cli.update.check_zone_not_managed"))
+		fmt.Fprint(w, i18n.T("cli.update.check_full_hint"))
+		return
+	}
 	if rep.NotInstalled {
 		fmt.Fprint(w, i18n.T("cli.update.check_not_installed"))
 		printFullProfiles(w, rep.FullProfiles)
