@@ -2,6 +2,19 @@
 
 # 00 — Por que o Golmet existe
 
+O Golmet confere a sua documentação contra o seu código. Cada regra de
+negócio carrega uma evidência (o arquivo, a linha e o hash do código que a
+implementa), e o `golmet validate` reprova o build quando uma regra se
+afasta do código.
+
+```bash
+golmet install    # engine, skills e catálogo MCP
+golmet init       # cria o seu workspace
+golmet validate   # confere a documentação contra o METHODOLOGY v1
+```
+
+O resto desta página explica por que o construímos.
+
 Todo projeto de software começa com boas intenções: alguém escreve os
 requisitos, alguém desenha a arquitetura, o time alinha o escopo. E então o
 prazo aperta. O requisito muda numa conversa de corredor e ninguém atualiza
