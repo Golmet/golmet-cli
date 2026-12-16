@@ -216,11 +216,11 @@ rodou no primeiro dia do L11: três falsos-positivos reais (delimitadores por
 linha vs. o padrão ER de attribute-blocks, os tokens de cardinalidade do
 erDiagram, os blocos `alt...end` do sequenceDiagram) foram pegos na primeira
 varredura e viraram correção de heurística **mais testes de regressão**.
-Allowlists declaradas e heurísticas por check vivem no METHODOLOGY §9.1 e no
+Allowlists declaradas e heurísticas por check vivem na Metodologia §9.1 e no
 código.
 
 ## O contrato normativo
 
-Os checks enforcementam o [METHODOLOGY §9.1](../METHODOLOGY.pt-br.md) — o lint é o
-executor, o METHODOLOGY é o contrato. Referência: [commands](commands.pt-br.md)
+Os checks enforcementam a [Metodologia §9.1](../METHODOLOGY.pt-br.md) — o lint é o
+executor, a Metodologia é o contrato. Referência: [commands](commands.pt-br.md)
 (`golmet lint`) e [tools](tools.pt-br.md) (`gm_lint`).
