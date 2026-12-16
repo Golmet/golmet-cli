@@ -12,7 +12,7 @@ import (
 // ---- M29 — os 2 modelos de versionamento de organização ----
 
 // init --org: golmet.yaml com versioning: org-repo (o default do init
-// --org — o caso da TechMinds) + o .gitignore da organização criado.
+// --org — o caso de org com repo próprio) + o .gitignore da organização criado.
 func TestInitOrgArtifacts(t *testing.T) {
 	base := t.TempDir()
 	org := filepath.Join(base, "Org")

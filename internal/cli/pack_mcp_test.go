@@ -38,12 +38,12 @@ func TestPackMCPStatusNoStatePacks(t *testing.T) {
 
 func TestPackMCPStatusServerAusente(t *testing.T) {
 	home := t.TempDir()
-	seedStatePackCLI(t, home, "techminds")
+	seedStatePackCLI(t, home, "orgpack")
 	out, err := runCmd(t, "pack", "mcp", "status", "--home", home)
 	if err != nil {
 		t.Fatalf("pack mcp status: %v\n%s", err, out)
 	}
-	for _, want := range []string{"techminds", "opencode", "pack-techminds", "server-ausente"} {
+	for _, want := range []string{"orgpack", "opencode", "pack-orgpack", "server-ausente"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("saída sem %q: %s", want, out)
 		}
@@ -52,7 +52,7 @@ func TestPackMCPStatusServerAusente(t *testing.T) {
 
 func TestPackMCPStatusJSON(t *testing.T) {
 	home := t.TempDir()
-	seedStatePackCLI(t, home, "techminds")
+	seedStatePackCLI(t, home, "orgpack")
 	out, err := runCmd(t, "pack", "mcp", "status", "--home", home, "--json")
 	if err != nil {
 		t.Fatalf("pack mcp status --json: %v\n%s", err, out)
@@ -89,7 +89,7 @@ func TestPackMCPSyncNoStatePacks(t *testing.T) {
 // resultados são impressos e o comando sai 1 (precedente Partial do install).
 func TestPackMCPSyncPartialExitsOne(t *testing.T) {
 	home := t.TempDir()
-	seedStatePackCLIWithServer(t, home, "techminds")
+	seedStatePackCLIWithServer(t, home, "orgpack")
 	t.Setenv("PATH", "")
 	out, err := runCmd(t, "pack", "mcp", "sync", "--home", home)
 	if err == nil {

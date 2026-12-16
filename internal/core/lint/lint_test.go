@@ -394,7 +394,7 @@ func TestL7CanonicalStructure(t *testing.T) {
 func TestL7PackRootEcosystemDirsCanonical(t *testing.T) {
 	// i18n/mcp/scripts/.github na raiz do state pack = infraestrutura do
 	// ecossistema de packs — canônicos (contrato declarado em
-	// packStateRootDirs; caso real: pack techminds v1.8).
+	// packStateRootDirs; caso real: pack orgpack v1.8).
 	home := t.TempDir()
 	cfg := filepath.Join(home, ".config", "opencode")
 	pack := filepath.Join(cfg, "packs", "org-pack")
@@ -936,11 +936,11 @@ func TestL9StackTemplatesSchema(t *testing.T) {
 // ---- L9 — registries de pack (M15: registry da org IN-PLACE no pack) ----
 
 // l9WritePack grava o registry no working copy do pack no config
-// (`<home>/.config/opencode/packs/techminds/rules/stack-templates.yaml`).
+// (`<home>/.config/opencode/packs/orgpack/rules/stack-templates.yaml`).
 func l9WritePack(t *testing.T, content string) (ws, home string) {
 	t.Helper()
 	home = t.TempDir()
-	pack := filepath.Join(home, ".config", "opencode", "packs", "techminds", "rules")
+	pack := filepath.Join(home, ".config", "opencode", "packs", "orgpack", "rules")
 	os.MkdirAll(pack, 0o755)
 	os.WriteFile(filepath.Join(pack, "stack-templates.yaml"), []byte(content), 0o644)
 	return t.TempDir(), home
@@ -970,8 +970,8 @@ func TestL9PackRegistrySchema(t *testing.T) {
 		t.Fatalf("pack registry violado: want 1 finding L9, got %d: %+v", len(l9), l9)
 	}
 	f := l9[0]
-	if f.File != "packs/techminds/rules/stack-templates.yaml" {
-		t.Errorf("file = %s, want packs/techminds/rules/stack-templates.yaml", f.File)
+	if f.File != "packs/orgpack/rules/stack-templates.yaml" {
+		t.Errorf("file = %s, want packs/orgpack/rules/stack-templates.yaml", f.File)
 	}
 	if f.Severity != "error" {
 		t.Errorf("L9 de pack é error, got %s", f.Severity)
@@ -991,7 +991,7 @@ func TestL9PackRegistrySchema(t *testing.T) {
 	if len(l9) != 1 {
 		t.Fatalf("pack yaml quebrado: want 1 finding L9, got %d: %+v", len(l9), l9)
 	}
-	if !strings.Contains(l9[0].Fix, "packs/techminds/") {
+	if !strings.Contains(l9[0].Fix, "packs/orgpack/") {
 		t.Errorf("fix %q deveria apontar o working copy do pack", l9[0].Fix)
 	}
 	ws, home = l9WritePack(t, "\n")
@@ -1000,7 +1000,7 @@ func TestL9PackRegistrySchema(t *testing.T) {
 	if len(l9) != 1 {
 		t.Fatalf("pack registry vazio: want 1 finding L9, got %d: %+v", len(l9), l9)
 	}
-	if !strings.Contains(l9[0].Fix, "packs/techminds/") || !strings.Contains(l9[0].Fix, "pack publish") {
+	if !strings.Contains(l9[0].Fix, "packs/orgpack/") || !strings.Contains(l9[0].Fix, "pack publish") {
 		t.Errorf("fix %q deveria apontar o working copy do pack + pack publish", l9[0].Fix)
 	}
 
@@ -1010,8 +1010,8 @@ func TestL9PackRegistrySchema(t *testing.T) {
 	prof := filepath.Join(home2, ".config", "opencode", "profile")
 	os.MkdirAll(prof, 0o755)
 	os.WriteFile(filepath.Join(prof, "stack-templates.yaml"), []byte("boilerplate_org: [unclosed\n"), 0o644)
-	os.MkdirAll(filepath.Join(home2, ".config", "opencode", "packs", "techminds", "rules"), 0o755)
-	os.WriteFile(filepath.Join(home2, ".config", "opencode", "packs", "techminds", "rules", "stack-templates.yaml"), []byte(broken), 0o644)
+	os.MkdirAll(filepath.Join(home2, ".config", "opencode", "packs", "orgpack", "rules"), 0o755)
+	os.WriteFile(filepath.Join(home2, ".config", "opencode", "packs", "orgpack", "rules", "stack-templates.yaml"), []byte(broken), 0o644)
 	rep2 := runLint(t, t.TempDir(), home2)
 	l9both := findingsOf(rep2, "L9")
 	if len(l9both) != 2 {
@@ -1019,8 +1019,8 @@ func TestL9PackRegistrySchema(t *testing.T) {
 	}
 	files := []string{l9both[0].File, l9both[1].File}
 	sort.Strings(files)
-	if files[0] != "packs/techminds/rules/stack-templates.yaml" || files[1] != "profile/stack-templates.yaml" {
-		t.Errorf("files = %v, want [packs/techminds/..., profile/...]", files)
+	if files[0] != "packs/orgpack/rules/stack-templates.yaml" || files[1] != "profile/stack-templates.yaml" {
+		t.Errorf("files = %v, want [packs/orgpack/..., profile/...]", files)
 	}
 }
 
@@ -1463,9 +1463,9 @@ func TestL15FrontMatter(t *testing.T) {
 	writeIn(kitWS, "README.md", "---\nname: kit\n---\n\ncorpo\n")
 	writeIn(kitWS, "evals/proposital.md", bad) // fora do walk kit-mode
 	writeIn(cfg, "AGENTS.md", bad)
-	writeIn(cfg, "packs/techminds/domains/dom.md", bad)
-	writeIn(cfg, "packs/techminds/evals/fixture-x.md", bad)     // fora: invariante de fixtures dentro do pack
-	writeIn(cfg, "packs/techminds/testdata/proposital.md", bad) // fora: idem
+	writeIn(cfg, "packs/orgpack/domains/dom.md", bad)
+	writeIn(cfg, "packs/orgpack/evals/fixture-x.md", bad)     // fora: invariante de fixtures dentro do pack
+	writeIn(cfg, "packs/orgpack/testdata/proposital.md", bad) // fora: idem
 	writeIn(cfg, "profile/operator.md", "---\nname: op\n---\n\ncorpo\n")
 	krep := &Report{Findings: []Finding{}, ByCheck: map[string]int{}}
 	lintL15FrontMatter(krep, kitWS, true, cfg)
@@ -1475,7 +1475,7 @@ func TestL15FrontMatter(t *testing.T) {
 	}
 	wantFiles := map[string]bool{
 		"coredata/full/quebrado.md": true, "AGENTS.md": true,
-		"techminds/domains/dom.md": true,
+		"orgpack/domains/dom.md": true,
 	}
 	for _, f := range kitL15 {
 		if !wantFiles[f.File] {
