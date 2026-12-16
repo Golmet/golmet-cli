@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -174,7 +175,10 @@ func TestUpdateCmdCheckReportsFullProfiles(t *testing.T) {
 		t.Errorf("config_root = %q, want %q", rep.FullProfiles[0].ConfigRoot, want)
 	}
 	if !rep.NotInstalled {
-		t.Errorf("o report da zona deveria permanecer como está: %+v", rep)
+		t.Errorf("not_installed continua refletindo a zona: %+v", rep)
+	}
+	if strings.Contains(out, "faltantes") || !strings.Contains(out, `"zone_managed": false`) {
+		t.Errorf("com FULL: sem faltantes e com zone_managed:false:\n%s", out)
 	}
 
 	out2, err := runCmd(t, "update", ws, "--check")
@@ -184,8 +188,147 @@ func TestUpdateCmdCheckReportsFullProfiles(t *testing.T) {
 	if !strings.Contains(out2, "active FULL profile: engine claude-code (kit 2.0.0)") {
 		t.Errorf("linha do perfil FULL ausente do texto:\n%s", out2)
 	}
-	if !strings.Contains(out2, ".golmet/ zone without installed skills") {
-		t.Errorf("report da zona não deveria mudar:\n%s", out2)
+	if !strings.Contains(out2, "minimum subset not managed: active FULL profile") {
+		t.Errorf("linha de contexto da zona não gerida ausente:\n%s", out2)
+	}
+	if !strings.Contains(out2, "golmet update --full --engine <id>") {
+		t.Errorf("hint do update --full ausente:\n%s", out2)
+	}
+	if strings.Contains(out2, "fix: run 'golmet update'") || strings.Contains(out2, "missing: ") {
+		t.Errorf("zona não gerida não deveria virar drift:\n%s", out2)
+	}
+}
+
+// --check sem FULL continua listando faltantes (regressão do caminho antigo)
+// e sem zone_managed no JSON.
+func TestUpdateCmdCheckWithoutFullListsMissing(t *testing.T) {
+	_ = isolatedHome(t)
+	ws := scaffoldWs(t)
+	// instala o subset, remove uma skill do disco → faltante
+	if _, err := runCmd(t, "update", ws); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(ws, ".golmet", "skills", "gm-charter")); err != nil {
+		t.Fatal(err)
+	}
+	out, err := runCmd(t, "update", ws, "--check")
+	if err != nil {
+		t.Fatalf("update --check: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "missing: gm-charter") || !strings.Contains(out, "fix: run 'golmet update'") {
+		t.Errorf("faltante deveria ser listado como drift:\n%s", out)
+	}
+	if strings.Contains(out, "not managed") {
+		t.Errorf("sem FULL a zona é gerida:\n%s", out)
+	}
+	j, err := runCmd(t, "update", ws, "--check", "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(j, "zone_managed") || !strings.Contains(j, "gm-charter") {
+		t.Errorf("json sem FULL deve manter o schema antigo:\n%s", j)
+	}
+}
+
+// snapshotTree devolve caminho→conteúdo de todos os arquivos sob root.
+func snapshotTree(t *testing.T, root string) map[string]string {
+	t.Helper()
+	m := map[string]string{}
+	_ = filepath.Walk(root, func(p string, info os.FileInfo, err error) error {
+		if err == nil && !info.IsDir() {
+			b, _ := os.ReadFile(p)
+			m[p] = string(b)
+		}
+		return nil
+	})
+	return m
+}
+
+// --check --full --engine: ensaio — NADA escrito (árvore idêntica), lista o
+// que seria escrito; após um update --full real, o ensaio mostra 0 a
+// escrever e preserva customização local como conflito (DR-008).
+func TestUpdateCmdCheckFullDryRunWritesNothing(t *testing.T) {
+	home := isolatedHome(t)
+	ws := scaffoldWs(t)
+	before := snapshotTree(t, home)
+	wsBefore := snapshotTree(t, ws)
+
+	out, err := runCmd(t, "update", ws, "--check", "--full", "--engine", "claude-code")
+	if err != nil {
+		t.Fatalf("--check --full: %v\n%s", err, out)
+	}
+	if !strings.Contains(out, "dry-run FULL claude-code") || !strings.Contains(out, "would write:") ||
+		!strings.Contains(out, "nothing was written") {
+		t.Errorf("plano do ensaio ausente:\n%s", out)
+	}
+	if after := snapshotTree(t, home); !reflect.DeepEqual(after, before) {
+		t.Errorf("ensaio alterou o home (conteúdo/arquivos): %d -> %d arquivos", len(before), len(after))
+	}
+	if after := snapshotTree(t, ws); !reflect.DeepEqual(after, wsBefore) {
+		t.Errorf("ensaio alterou o workspace (conteúdo/arquivos): %d -> %d arquivos", len(wsBefore), len(after))
+	}
+
+	j, err := runCmd(t, "update", ws, "--check", "--full", "--engine", "claude-code", "--json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rep struct {
+		DryRun  bool     `json:"dry_run"`
+		Engine  string   `json:"engine"`
+		Written []string `json:"written"`
+	}
+	if err := json.Unmarshal([]byte(j), &rep); err != nil {
+		t.Fatalf("json ilegível: %v\n%s", err, j)
+	}
+	if !rep.DryRun || rep.Engine != "claude-code" || len(rep.Written) == 0 {
+		t.Errorf("json do ensaio inesperado: %+v", rep)
+	}
+
+	// update --full real, depois customiza um arquivo → ensaio preserva
+	if _, err := runCmd(t, "update", ws, "--full", "--engine", "claude-code"); err != nil {
+		t.Fatal(err)
+	}
+	root, _ := coreinstall.EngineConfigRootFor(home, "claude-code")
+	custom := ""
+	for p := range snapshotTree(t, filepath.Join(root, "skills")) {
+		custom = p
+		break
+	}
+	if custom == "" {
+		t.Fatal("nenhuma skill materializada")
+	}
+	if err := os.WriteFile(custom, []byte("customizado localmente\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mid := snapshotTree(t, home)
+	out2, err := runCmd(t, "update", ws, "--check", "--full", "--engine", "claude-code")
+	if err != nil {
+		t.Fatalf("ensaio pós-materialize: %v\n%s", err, out2)
+	}
+	if !strings.Contains(out2, "0 file(s) would be written") || !strings.Contains(out2, "conflict preserved") {
+		t.Errorf("esperava 0 a escrever e conflito preservado:\n%s", out2)
+	}
+	after := snapshotTree(t, home)
+	for p, c := range mid {
+		if after[p] != c {
+			t.Errorf("ensaio alterou %s", p)
+		}
+	}
+	if len(after) != len(mid) {
+		t.Errorf("ensaio criou/removeu arquivos: %d -> %d", len(mid), len(after))
+	}
+}
+
+// --check --full sem --engine → erro full_needs_engine (mesma validação do --full).
+func TestUpdateCmdCheckFullNeedsEngine(t *testing.T) {
+	_ = isolatedHome(t)
+	ws := scaffoldWs(t)
+	out, err := runCmd(t, "update", ws, "--check", "--full")
+	if err == nil {
+		t.Fatalf("--check --full sem --engine deveria falhar:\n%s", out)
+	}
+	if !strings.Contains(err.Error()+out, "--full requires --engine") {
+		t.Errorf("erro full_needs_engine ausente: %v\n%s", err, out)
 	}
 }
 

@@ -191,7 +191,11 @@ type CheckReport struct {
 	// FullProfiles — perfis FULL ativos na máquina (opcional; json omitempty
 	// mantém o payload backward compatible com consumidores antigos).
 	FullProfiles []FullProfileInfo `json:"full_profiles,omitempty"`
-	VerConforme  bool              `json:"-"`
+	// ZoneManaged é false com perfil FULL ativo (sem --base): a zona do subset
+	// minimum não é gerida e faltantes/extras/modificados não são drift.
+	// Ponteiro+omitempty: ausente do payload quando não há FULL.
+	ZoneManaged *bool `json:"zone_managed,omitempty"`
+	VerConforme bool  `json:"-"`
 }
 
 // Install instala o subset minimum no workspace. Modified-skill preservation:
