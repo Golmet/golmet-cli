@@ -18,7 +18,7 @@ the toll.
 | `gm-kit-upgrade` | Standalone purpose: binary self-update (check -> ask -> confirm -> post) |
 | `gm-kit-sync` | Standalone purpose: content materialization into the engine (dry_run -> ask -> confirm) |
 | `gm-pack-update` (skill) | Pack domain purpose: syncs packs - reused without wrapping |
-| `gm-doctor` / `gm-lint` (tools) | One diagnosis slice each - consumed by F0/F3 |
+| `gm_doctor` / `gm_lint` (tools) | One diagnosis slice each - consumed by F0/F3 |
 | `gm-cli-orchestrator` | Router subagent: ISOLATED requests go straight to the purpose; the full cycle comes here |
 | `gm-next` | Recommends ONE next action (read-only) - never runs a mutation |
 | `gm-adopt` / `gm-setup` | Format adoption handshake / first-time configuration - not the update routine |

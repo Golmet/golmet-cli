@@ -22,7 +22,7 @@ is written to a file without an explicit request.
 | Skill/tool | Does |
 |------------|------|
 | `gm-kit-diagnose` (this) | Integral F0 in canonical order + integral doctor+lint baseline + chat report |
-| `gm-doctor` / `gm-lint` (tools) | One slice each (health / L1-L15) - this skill orchestrates the 6 slices in order |
+| `gm_doctor` / `gm_lint` (tools) | One slice each (health / L1-L15) - this skill orchestrates the 6 slices in order |
 | `gm-next` | Recommends ONE next action - here it is just one of the 6 report inputs |
 | `gm-maintain` | The full transactional cycle (diagnosis -> plan -> mutations -> re-verification) |
 | `gm-kit-upgrade` / `gm-kit-sync` | Mutation purposes (binary / materialization) - never called from here |
