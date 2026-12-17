@@ -137,7 +137,7 @@ seguinte.
 | [docs/METHODOLOGY.pt-br.md](docs/METHODOLOGY.pt-br.md)                                   | A spec normativa (v1), o contrato que todo check enforça                                                                                      |
 | [docs/reference/compatibility.md](docs/reference/compatibility.pt-br.md)                 | A matriz real MCP x engine, verificada célula a célula e travada por testes, com marcas honestas de "não verificado"                              |
 | [docs/reference/](docs/reference/)                                                       | Referência: os 20 commands e as 23 tools MCP                                                                                                    |
-| [docs/guides/](docs/guides/) | Guias práticos: usar e trocar o idioma do CLI, e criar um novo locale |
+| [docs/guides/](docs/guides/) | Guias práticos: usar e trocar o idioma do CLI, e criar um novo locale, e idioma na abordagem agêntica |
 | [docs/reference/lint.pt-br.md](docs/reference/lint.pt-br.md)                             | As camadas do lint em profundidade, com o que cada check (L1-L15) valida, por que existe, um exemplo de finding e o teste que trava                   |
 | [CHANGELOG.md](CHANGELOG.md)                                                             | Onda por onda, com a motivação real de cada mudança                                                                                                            || [LICENSE](LICENSE)                                                                       | MIT                                                                                                                                            |
 

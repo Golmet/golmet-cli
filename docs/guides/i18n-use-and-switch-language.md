@@ -79,3 +79,7 @@ Writes `i18n.locale` to the nearest `golmet.yaml` and **validates first**: it on
 | I changed the variable and nothing happened | `--locale` wins, or the terminal is old | open a new terminal; check aliases/scripts |
 | The CLI is in Portuguese and I never set it | the OS is in pt-BR (priority 4) | set `GOLMET_LOCALE=en` |
 | Some phrases show in English | partial translation | `golmet i18n diff <language>` |
+
+## See also
+
+- [Language in the agentic approach](i18n-agents-and-language.md): how language works for agents, subagents and generated documents.

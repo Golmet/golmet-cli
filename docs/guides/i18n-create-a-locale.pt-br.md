@@ -79,3 +79,7 @@ Após atualizar o Golmet, rode `golmet i18n diff fr`, traduza as frases faltante
 | Erro de `icu` | plural sem `other` ou chaves desbalanceadas | corrija o bloco `{count, plural, …}` |
 | `no-leak` com `não`, `você` | português colado na tradução | traduza essas frases |
 | Staleness `stale` após atualizar | o inglês mudou | `golmet i18n diff` e atualize as frases listadas |
+
+## Veja também
+
+- [Idioma na abordagem agêntica](i18n-agents-and-language.pt-br.md): criar um idioma com ajuda de IA (`gm-i18n-locale`) e regras de revisão.

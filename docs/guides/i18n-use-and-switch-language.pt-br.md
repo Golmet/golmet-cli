@@ -79,3 +79,7 @@ Grava `i18n.locale` no `golmet.yaml` mais próximo e **valida antes**: só aceit
 | Troquei a variável e nada mudou | `--locale` tem prioridade, ou o terminal é antigo | abra um novo terminal; confira aliases/scripts |
 | O CLI está em português sem eu configurar | o SO está em pt-BR (prioridade 4) | defina `GOLMET_LOCALE=en` |
 | Algumas frases saem em inglês | tradução parcial | `golmet i18n diff <idioma>` |
+
+## Veja também
+
+- [Idioma na abordagem agêntica](i18n-agents-and-language.pt-br.md): como o idioma funciona para agentes, subagentes e documentos gerados.

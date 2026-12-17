@@ -79,3 +79,7 @@ After updating Golmet, run `golmet i18n diff fr`, translate the missing or stale
 | `icu` error | plural without `other` or unbalanced braces | fix the `{count, plural, …}` block |
 | `no-leak` on words like `não`, `você` | Portuguese pasted into the translation | translate those phrases |
 | `stale` staleness after updating | English changed | `golmet i18n diff` and update the listed phrases |
+
+## See also
+
+- [Language in the agentic approach](i18n-agents-and-language.md): creating a language with AI help (`gm-i18n-locale`) and reviewer rules.
