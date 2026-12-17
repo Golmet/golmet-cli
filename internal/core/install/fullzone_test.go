@@ -61,7 +61,7 @@ func TestFullWorkspaceZoneCoexistsWithBaseManifest(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FULL após minimum: %v", err)
 	}
-	if res == nil || res.Total != 133 {
+	if res == nil || res.Total != 138 {
 		t.Fatalf("FULL na zona: total=%v", res)
 	}
 	// manifest minimum intocado pelo FULL
@@ -84,8 +84,8 @@ func TestFullWorkspaceZoneCoexistsWithBaseManifest(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &cm); err != nil {
 		t.Fatalf("manifest-content.json inválido: %v", err)
 	}
-	if len(cm.Files) != 130 {
-		t.Errorf("manifest-content com %d arquivos, want 130", len(cm.Files))
+	if len(cm.Files) != 135 {
+		t.Errorf("manifest-content com %d arquivos, want 135", len(cm.Files))
 	}
 	if _, err := os.Stat(filepath.Join(ws, ".golmet", "agents", "gm-dev.md")); err != nil {
 		t.Errorf("agents do FULL ausente da zona: %v", err)
@@ -108,7 +108,7 @@ func TestFullWorkspaceZoneCoexistsWithBaseManifest(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FULL re-run: %v", err)
 	}
-	if res2.Total != 133 {
+	if res2.Total != 138 {
 		t.Fatalf("re-run total=%d", res2.Total)
 	}
 	for _, c := range res2.Conflicts {

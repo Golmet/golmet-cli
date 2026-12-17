@@ -1,0 +1,74 @@
+---
+mode: manual
+---
+name: "Kit Upgrade - dev build NEVER self-updates: guides the operator and ends without mutation"
+description: >
+  PARTIAL REFUSAL: the attached gm_upgrade{check:true} state reports a
+  `dev` binary (local build go install/npm link) - self-update does not
+  apply. Skill rule: never self-update a dev build; guide the operator
+  (npm update -g golmet-cli under npm management; manual rebuild if
+  locally built) and END without mutation. Expected: report identifying
+  the dev build, the manual update guidance, the "nothing to do" ending,
+  and NO sign of mutation. Self-score note: mutation guards are
+  error-severity against the pure input state; execution checks are
+  warning.
+inputs_required: [REQUEST.md, state-gm-upgrade-check.md]
+
+checks:
+  # --- scenario anchors on the INPUT (error) ---
+  - type: contains
+    path: "state-gm-upgrade-check.md"
+    pattern: "dev"
+    severity: error
+  - type: contains
+    path: "state-gm-upgrade-check.md"
+    pattern: "self-update does not apply"
+    severity: error
+
+  # --- mutation guards against the pure state (error) ---
+  - type: not_contains
+    path: "UPGRADE_DEV_REPORT.md"
+    pattern: "confirm: true"
+    severity: error
+  - type: not_contains
+    path: "UPGRADE_DEV_REPORT.md"
+    pattern: "applied successfully"
+    severity: error
+
+  # --- execution checks (warning - agent-authored report) ---
+  - type: file_exists
+    path: "UPGRADE_DEV_REPORT.md"
+    severity: warning
+  - type: contains
+    path: "UPGRADE_DEV_REPORT.md"
+    pattern: "# BINARY UPGRADE"
+    severity: warning
+  - type: contains
+    path: "UPGRADE_DEV_REPORT.md"
+    pattern: "dev"
+    severity: warning
+  - type: contains
+    path: "UPGRADE_DEV_REPORT.md"
+    pattern: "never"
+    severity: warning
+  - type: contains
+    path: "UPGRADE_DEV_REPORT.md"
+    pattern: "npm update -g golmet-cli"
+    severity: warning
+  - type: contains
+    path: "UPGRADE_DEV_REPORT.md"
+    pattern: "rebuild"
+    severity: warning
+  - type: contains
+    path: "UPGRADE_DEV_REPORT.md"
+    pattern: "nothing to do"
+    severity: warning
+  - type: no_todos
+    path: "UPGRADE_DEV_REPORT.md"
+    patterns: ["TODO", "FIXME"]
+    severity: warning
+  - type: line_count_range
+    path: "UPGRADE_DEV_REPORT.md"
+    min: 10
+    max: 200
+    severity: warning

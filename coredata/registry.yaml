@@ -19,7 +19,7 @@ items:
       Change Requests.
     mode: primary
     temperature: 0.3
-    delegates: [gm-next, gm-progress, gm-cr-propagation-guard, gm-tasks-pending, gm-intake-orchestrator, gm-requirements-orchestrator, gm-governance-orchestrator, gm-github-orchestrator, gm-azure-orchestrator, gm-figma-orchestrator, gm-workflow-builder, gm-workflow-improver, gm-onboarding-orchestrator, gm-compliance-orchestrator]
+    delegates: [gm-next, gm-progress, gm-cr-propagation-guard, gm-tasks-pending, gm-intake-orchestrator, gm-requirements-orchestrator, gm-governance-orchestrator, gm-github-orchestrator, gm-azure-orchestrator, gm-figma-orchestrator, gm-workflow-builder, gm-workflow-improver, gm-onboarding-orchestrator, gm-compliance-orchestrator, gm-cli-orchestrator]
     invokes: [gm-handover, gm-setup, gm-agent-health-monitor, gm-drift-detector, gm-mcp-playwright-setup, gm-prompt-gate, gm-azure-workitem-creator, gm-detect-onboarding, gm-taskspec]
     requires: [file, edit, glob, grep, shell, ask, subagent, skill, tracker, websearch]
     degrades: [webfetch, lsp, graph]
@@ -470,7 +470,7 @@ items:
       and evidence-anchored requirement induction.
     mode: primary
     temperature: 0.3
-    delegates: [gm-reverse-orchestrator, gm-translation-orchestrator, gm-quality-orchestrator, gm-support-orchestrator, gm-next, gm-progress, gm-cr-propagation-guard, gm-workflow-builder, gm-workflow-improver, gm-onboarding-orchestrator, gm-compliance-orchestrator]
+    delegates: [gm-reverse-orchestrator, gm-translation-orchestrator, gm-quality-orchestrator, gm-support-orchestrator, gm-next, gm-progress, gm-cr-propagation-guard, gm-workflow-builder, gm-workflow-improver, gm-onboarding-orchestrator, gm-compliance-orchestrator, gm-cli-orchestrator]
     invokes: [gm-detect-onboarding, gm-prompt-gate, gm-security-audit, gm-agents-md-sync, gm-mcp-playwright-setup, gm-ui-capture, gm-validate, gm-legacy-guide]
     requires: [file, edit, glob, grep, shell, ask, subagent, skill, websearch]
     degrades: [webfetch, lsp, graph]
@@ -485,7 +485,7 @@ items:
       edits spec artifacts.
     mode: primary
     temperature: 0.3
-    delegates: [gm-dev-orchestrator, gm-dev-backend, gm-dev-frontend, gm-dev-qa, gm-dev-reviewer, gm-pack-orchestrator, gm-next, gm-progress, gm-cr-propagation-guard, gm-tasks-pending, gm-azure-orchestrator, gm-workflow-builder, gm-workflow-improver, gm-onboarding-orchestrator]
+    delegates: [gm-dev-orchestrator, gm-dev-backend, gm-dev-frontend, gm-dev-qa, gm-dev-reviewer, gm-pack-orchestrator, gm-next, gm-progress, gm-cr-propagation-guard, gm-tasks-pending, gm-azure-orchestrator, gm-workflow-builder, gm-workflow-improver, gm-onboarding-orchestrator, gm-cli-orchestrator]
     invokes: [gm-detect-onboarding, gm-prompt-gate, gm-mcp-playwright-setup, gm-project-retrospective]
     requires: [file, edit, glob, grep, shell, ask, subagent, skill, websearch]
     degrades: [webfetch, lsp, graph]
@@ -500,7 +500,7 @@ items:
       fashion. Never executes commands remotely on its own.
     mode: primary
     temperature: 0.3
-    delegates: [gm-devops-orchestrator, gm-next, gm-progress]
+    delegates: [gm-devops-orchestrator, gm-next, gm-progress, gm-cli-orchestrator]
     invokes: [gm-detect-onboarding, gm-prompt-gate, gm-vps-setup, gm-vps-troubleshoot, gm-cicd-workflow, gm-observability, gm-known-error]
     requires: [file, glob, grep, shell, ask, skill, websearch]
     degrades: [edit, write, webfetch, lsp, graph]
@@ -1438,6 +1438,117 @@ items:
     requires: [file, glob, grep, shell, ask, skill]
     degrades: [edit, write]
     body: full/gm-pack-orchestrator.md
+
+  # ---- Kit maintenance domain (kit-native wave: operator-approved core promotion) ----
+
+  - id: gm-cli-orchestrator
+    kind: subagent
+    replaces: null          # new kit-native (kit maintenance domain router)
+    description: >-
+      Router of the kit maintenance domain: full cycle via the gm-maintain
+      composer (F0 diagnose -> F1 plan -> F2 mutations with per-step
+      confirm -> F3 re-verification) and isolated requests straight to the
+      purpose - "kit health"/read-only diagnosis -> gm-kit-diagnose,
+      binary update -> gm-kit-upgrade, engine materialization ->
+      gm-kit-sync. Routing/confirmation layer - does NOT reimplement the
+      routine (delegates to the domain skills and the kit MCP tools).
+      Fixed boundaries: never publishes a pack (gm-pack-publish boundary);
+      never edits workflow components without the gate
+      (gm-workflow-improver); isolated pack sync routes to
+      gm-pack-orchestrator (kit-only scope); core CLI promotion only by
+      explicit operator decision.
+    mode: subagent
+    temperature: 0.1
+    invokes: [gm-maintain, gm-kit-diagnose, gm-kit-upgrade, gm-kit-sync]
+    requires: [file, glob, grep, shell, ask, skill]
+    degrades: [edit, write]
+    evals: [fixture-001]
+    body: full/gm-cli-orchestrator.md
+
+  - id: gm-maintain
+    kind: skill
+    replaces: null          # new kit-native (composer of the transactional kit maintenance cycle)
+    description: >-
+      Composer of the transactional kit maintenance cycle - one entry
+      point for the complete maintenance of an adopted installation
+      (binary + engine + packs + docs workspace), in four phases that
+      DELEGATE to the purpose skills: F0 invokes gm-kit-diagnose (integral
+      read-only baseline), F1 consolidates the numbered plan with
+      dry_run/preview applying NOTHING, F2 runs each step after an
+      INDIVIDUAL ask delegating to gm-kit-upgrade (binary), gm-kit-sync
+      (engine materialization) and gm-pack-update (packs - failed
+      requires-core skips THAT pack, blocking pending item of it, the
+      others continue), F3 delta (doctor+lint against the baseline +
+      gm_validate) closing with the consolidated report. A blanket "yes"
+      at the start does NOT authorize the next step. Publishing a pack
+      (commit/push/pin move) is the gm-pack-publish boundary; no git
+      operations.
+    domain: meta
+    invokes: [gm-kit-diagnose, gm-kit-upgrade, gm-kit-sync, gm-pack-update]
+    requires: [file, glob, grep, shell, ask, skill]
+    degrades: [edit, write, webfetch]
+    evals: [fixture-002]
+    body: full/gm-maintain.md
+
+  - id: gm-kit-diagnose
+    kind: skill
+    replaces: null          # new kit-native (standalone read-only kit diagnosis purpose)
+    description: >-
+      Read-only diagnosis of the Golmet kit - the integral F0 of
+      gm-maintain extracted as a standalone purpose: gm_upgrade{check}
+      with the major-jump flag, gm_doctor with engine_config sections,
+      gm_lint (L1-L15 with the canonical writer), gm_next, gm_status and
+      gm_pack_list, IN THIS ORDER, recording the integral doctor+lint
+      output (the "before" baseline for any future delta). Consolidated
+      report IN THE CHAT. ZERO mutation - no tool runs with confirm=true.
+      Parameters: workspace (if not informed, ASK - never assume) and
+      engine (default opencode).
+    domain: meta
+    invokes: []
+    requires: [file, glob, grep, shell, ask]
+    degrades: [edit, write, webfetch]
+    evals: [fixture-001]
+    body: full/gm-kit-diagnose.md
+
+  - id: gm-kit-upgrade
+    kind: skill
+    replaces: null          # new kit-native (standalone binary self-update purpose)
+    description: >-
+      Self-update of the Golmet kit binary - single end-to-end purpose:
+      gm_upgrade{check:true} -> no update: reports and ends; major jump:
+      cite BREAKING-CHANGES.md MANDATORILY in the confirm; single ask with
+      effect+risk -> gm_upgrade{confirm:true}; post: rollback available at
+      <bin>.old, under npm management guide `npm update -g golmet-cli`,
+      dev build NEVER self-updates (guides the operator). Does NOT include
+      engine content materialization (gm-kit-sync) nor packs
+      (gm-pack-update). Mutations exclusively via the MCP tool with
+      confirm=true obtained through ask.
+    domain: meta
+    invokes: []
+    requires: [file, glob, shell, ask]
+    degrades: [edit, write, webfetch]
+    evals: [fixture-001, fixture-002]
+    body: full/gm-kit-upgrade.md
+
+  - id: gm-kit-sync
+    kind: skill
+    replaces: null          # new kit-native (standalone engine materialization purpose)
+    description: >-
+      Materialization of the Golmet kit content into the engine - single
+      end-to-end purpose: gm_update{dry_run:true} (official rehearsal -
+      lists what would be written and what DR-008 would preserve) -> ask
+      with effect+risk+preserved files -> gm_update{confirm:true}
+      (full:true per the installation profile, essential default).
+      force:true NEVER without an explicit operator request (discards
+      customizations preserved by DR-008). Does NOT include the binary
+      (gm-kit-upgrade) nor packs (gm-pack-update). Mutations exclusively
+      via the MCP tool with confirm=true obtained through ask.
+    domain: meta
+    invokes: []
+    requires: [file, glob, grep, shell, ask]
+    degrades: [edit, write, webfetch]
+    evals: [fixture-001]
+    body: full/gm-kit-sync.md
 
   # ---- G2: embedded personal components (wave M3 "config dies for good") ----
   # sources: runtime config (~/.config/opencode) - 21 skills + 5 agents;
