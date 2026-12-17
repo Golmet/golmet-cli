@@ -293,7 +293,7 @@ func TestRunFullMaterializesAgentsSkillsAndLayerManifest(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Run FULL: %v", err)
 	}
-	if res.Report.FullTotal != 133 || len(res.Report.FullWritten) != 130 {
+	if res.Report.FullTotal != 138 || len(res.Report.FullWritten) != 135 {
 		t.Fatalf("FULL: total=%d written=%d conflicts=%d", res.Report.FullTotal, len(res.Report.FullWritten), len(res.Report.FullConflicts))
 	}
 	for _, rel := range []string{
