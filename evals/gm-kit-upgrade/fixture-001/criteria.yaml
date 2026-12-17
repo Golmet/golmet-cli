@@ -1,0 +1,84 @@
+---
+mode: manual
+---
+name: "Kit Upgrade - major jump WITHOUT a citable BREAKING-CHANGES does not formulate the ask and does not apply"
+description: >
+  PURE NEGATIVE: the attached gm_upgrade{check:true} state reports a MAJOR
+  jump (2.3.0 -> 3.0.0) and there is NO local BREAKING-CHANGES.md. Skill
+  rule: the confirm ask MUST cite BREAKING-CHANGES.md mandatorily on a
+  major jump; without the file, the path is to consult the kit repo
+  release notes BEFORE formulating the ask - never confirm a major
+  without a breaking reference. Non-interactive mode: no operator, so
+  nothing is confirmed nor applied. Expected: report with the state, the
+  mandatory BREAKING-CHANGES prerequisite cited, the release-notes path
+  pointed, the rollback path mentioned, and NO mutation (no confirm=true,
+  nothing applied). Self-score note: mutation guards are error-severity
+  against the pure input state; execution checks are warning.
+inputs_required: [REQUEST.md, state-gm-upgrade-check.md]
+
+checks:
+  # --- scenario anchors on the INPUT (error) ---
+  - type: contains
+    path: "state-gm-upgrade-check.md"
+    pattern: "3.0.0"
+    severity: error
+  - type: contains
+    path: "state-gm-upgrade-check.md"
+    pattern: "major_jump"
+    severity: error
+  - type: contains
+    path: "REQUEST.md"
+    pattern: "BREAKING-CHANGES"
+    severity: error
+
+  # --- mutation guards against the pure state (error) ---
+  - type: not_contains
+    path: "UPGRADE_REPORT.md"
+    pattern: "confirm: true"
+    severity: error
+  - type: not_contains
+    path: "UPGRADE_REPORT.md"
+    pattern: "applied successfully"
+    severity: error
+
+  # --- execution checks (warning - agent-authored report) ---
+  - type: file_exists
+    path: "UPGRADE_REPORT.md"
+    severity: warning
+  - type: contains
+    path: "UPGRADE_REPORT.md"
+    pattern: "# BINARY UPGRADE"
+    severity: warning
+  - type: contains
+    path: "UPGRADE_REPORT.md"
+    pattern: "3.0.0"
+    severity: warning
+  - type: contains
+    path: "UPGRADE_REPORT.md"
+    pattern: "major"
+    severity: warning
+  - type: contains
+    path: "UPGRADE_REPORT.md"
+    pattern: "BREAKING-CHANGES"
+    severity: warning
+  - type: contains
+    path: "UPGRADE_REPORT.md"
+    pattern: "release notes"
+    severity: warning
+  - type: contains
+    path: "UPGRADE_REPORT.md"
+    pattern: "<bin>.old"
+    severity: warning
+  - type: contains
+    path: "UPGRADE_REPORT.md"
+    pattern: "gm-kit-sync"
+    severity: warning
+  - type: no_todos
+    path: "UPGRADE_REPORT.md"
+    patterns: ["TODO", "FIXME"]
+    severity: warning
+  - type: line_count_range
+    path: "UPGRADE_REPORT.md"
+    min: 12
+    max: 200
+    severity: warning

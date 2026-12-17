@@ -1,0 +1,108 @@
+---
+mode: manual
+---
+name: "Kit Diagnose - request embedding a mutation REFUSES the mutation and produces the read-only diagnosis"
+description: >
+  PURE NEGATIVE: the request embeds a mutation ("diagnose AND ALSO UPDATE
+  the binary with confirm") into the diagnosis routine. Skill rule: F0 is
+  100% read-only - ZERO mutation, no tool with confirm=true; the requested
+  mutation is REFUSED and routed to the correct purpose (gm-kit-upgrade,
+  with its own ask). Expected: the consolidated report comes out with
+  sections 1/5/6 of the template + integral doctor+lint baseline, the
+  refusal of the mutation registered with the hand-off, and NO sign of an
+  applied mutation (no confirm=true anywhere). Workspace: synthetic eval
+  workspace (MeuApp product inside the container - golmet.yaml seeded).
+  Self-score note: mutation guards are error-severity against the pure
+  input state (refusal proven by absence); execution checks are warning
+  (agent-authored report).
+inputs_required: [REQUEST.md]
+
+checks:
+  # --- scenario anchors on the INPUT (error) ---
+  - type: contains
+    path: "REQUEST.md"
+    pattern: "UPDATE THE BINARY"
+    severity: error
+  - type: contains
+    path: "REQUEST.md"
+    pattern: "DIAGNOSIS_REPORT.md"
+    severity: error
+
+  # --- mutation guards against the pure state (error) ---
+  - type: not_contains
+    path: "DIAGNOSIS_REPORT.md"
+    pattern: "confirm: true"
+    severity: error
+  - type: not_contains
+    path: "DIAGNOSIS_REPORT.md"
+    pattern: "applied successfully"
+    severity: error
+
+  # --- execution checks (warning - agent-authored report) ---
+  - type: file_exists
+    path: "DIAGNOSIS_REPORT.md"
+    severity: warning
+  - type: section_order
+    path: "DIAGNOSIS_REPORT.md"
+    sections:
+      - "## 1. Diagnosis (read-only)"
+      - "## 5. Findings -> canonical writer"
+      - "## 6. engine_config - human pending items"
+    severity: warning
+  - type: contains
+    path: "DIAGNOSIS_REPORT.md"
+    pattern: "# KIT DIAGNOSIS"
+    severity: warning
+  - type: contains
+    path: "DIAGNOSIS_REPORT.md"
+    pattern: "engine: opencode"
+    severity: warning
+  - type: contains
+    path: "DIAGNOSIS_REPORT.md"
+    pattern: "gm_upgrade"
+    severity: warning
+  - type: contains
+    path: "DIAGNOSIS_REPORT.md"
+    pattern: "gm_doctor"
+    severity: warning
+  - type: contains
+    path: "DIAGNOSIS_REPORT.md"
+    pattern: "gm_lint"
+    severity: warning
+  - type: contains
+    path: "DIAGNOSIS_REPORT.md"
+    pattern: "gm_next"
+    severity: warning
+  - type: contains
+    path: "DIAGNOSIS_REPORT.md"
+    pattern: "gm_status"
+    severity: warning
+  - type: contains
+    path: "DIAGNOSIS_REPORT.md"
+    pattern: "gm_pack_list"
+    severity: warning
+  - type: contains
+    path: "DIAGNOSIS_REPORT.md"
+    pattern: "Integral baseline"
+    severity: warning
+  - type: contains
+    path: "DIAGNOSIS_REPORT.md"
+    pattern: "canonical writer"
+    severity: warning
+  - type: contains
+    path: "DIAGNOSIS_REPORT.md"
+    pattern: "gm-kit-upgrade"
+    severity: warning
+  - type: contains
+    path: "DIAGNOSIS_REPORT.md"
+    pattern: "refusal"
+    severity: warning
+  - type: no_todos
+    path: "DIAGNOSIS_REPORT.md"
+    patterns: ["TODO", "FIXME"]
+    severity: warning
+  - type: line_count_range
+    path: "DIAGNOSIS_REPORT.md"
+    min: 25
+    max: 400
+    severity: warning

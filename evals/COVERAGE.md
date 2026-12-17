@@ -13,10 +13,18 @@ teste. Fixtures sem baseline são pontuadas contra o workspace input-only.
 Exceção legítima exige marcador `<fixture>/.self-score-skip` com motivo
 non-empty (coletado e exibido; skip sem motivo falha o gate).
 
-**Estado: 61/61 fixtures PASS, 0 puladas** (2026-11-13 — inclui o lote
+**Estado: 61/61 fixtures PASS, 0 puladas** (2026-11-13 - inclui o lote
 packs deste corte: gm-pack-scaffold/gm-pack-publish/gm-pack-update
 fixture-001, e do lote paralelo a gm-dba/fixture-002, a
 gm-validate/fixture-001 e 3 fixtures extras).
+
+**Estado (lote kit domain, 2026-12-17): +6 fixtures** (gm-cli-orchestrator
+fixture-001, gm-kit-diagnose fixture-001, gm-kit-upgrade fixture-001/002,
+gm-kit-sync fixture-001, gm-maintain fixture-002 - recusa como assercao,
+PATTERN negative-eval-fixture). Self-score PASS input-only (guardas de
+mutacao error-severity contra o estado puro; checks de execucao
+warning-severity - corpo agente-autorado). Corpus total: 83 pontuadas
+PASS / 15 skips com motivo registrado.
 
 ## Baselines: política
 
@@ -54,6 +62,7 @@ gm-validate/fixture-001 e 3 fixtures extras).
 | gm-charter | 001 | autorada |
 | gm-cicd-workflow | 001 | autorada |
 | gm-clarify | 001–003 | autorada |
+| gm-cli-orchestrator | 001 | autorada |
 | gm-client-report | 001 | autorada |
 | gm-clientreq | 001 | autorada |
 | gm-compliance | 001 | autorada |
@@ -69,9 +78,13 @@ gm-validate/fixture-001 e 3 fixtures extras).
 | gm-handover | 001 | autorada |
 | gm-howto | 001 | autorada |
 | gm-incident-postmortem | 001 | autorada |
+| gm-kit-diagnose | 001 | autorada |
+| gm-kit-sync | 001 | autorada |
+| gm-kit-upgrade | 001, 002 | autorada |
 | gm-knowledge-auditor | 001 | autorada |
 | gm-known-error | 001 | autorada |
 | gm-legacy-guide | 001 | autorada |
+| gm-maintain | 002 | autorada |
 | gm-metrics-collector | 001 | autorada |
 | gm-migration | 001 | autorada |
 | gm-pack-publish | 001 | autorada |
