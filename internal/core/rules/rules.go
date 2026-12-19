@@ -1,5 +1,5 @@
 // Package rules implementa o enforcement do METHODOLOGY v1 §9 — uma regra =
-// um arquivo/função com nome mapeado ao METHODOLOGY (H1..H10 hard, S1..S5 soft).
+// um arquivo/função com nome mapeado ao METHODOLOGY (H1..H10 hard, S1..S6 soft).
 package rules
 
 import (
@@ -50,7 +50,7 @@ type Rule struct {
 	Fn   func(*Context) []core.GolmetError
 }
 
-// All devolve as regras na ordem normativa H1..H10, S1..S5.
+// All devolve as regras na ordem normativa H1..H10, S1..S6.
 func All() []Rule {
 	return []Rule{
 		{"H1", "PEND nunca ancora Feature", H1},
@@ -68,6 +68,7 @@ func All() []Rule {
 		{"S3", "requires de skill não satisfeitas pelo engine", S3},
 		{"S4", "Evidência legada sem hash", S4},
 		{"S5", "Capacidade kit.* declarada e ausente", S5},
+		{"S6", "PROPAGATION_STATUS.md com pendências de propagação", S6},
 	}
 }
 

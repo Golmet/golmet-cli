@@ -111,3 +111,7 @@ rules.s4_fix: "refresh para [caminho:linha @hash]"
 rules.s5_missing: "capacidade %s declarada e ausente no ambiente"
 rules.s5_jev_fix: "configure o runtime Typesafe/Jev (DR-015)"
 rules.s5_graph_fix: "ative o grafo de código do kit (DR-016)"
+
+# ---- S6 ----
+rules.s6_msg: "PROPAGATION_STATUS.md com %d linha(s) de propagação pendente"
+rules.s6_fix: "rodar a skill gm-cr-propagation-guard para reconciliar o PROPAGATION_STATUS.md (CRs approved/implemented × artefatos stale)"

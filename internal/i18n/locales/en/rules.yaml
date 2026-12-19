@@ -1,5 +1,5 @@
 # rules domain catalog - populated by the rules i18n batch (G2c).
-# EN canonical: Message/Fix of the METHODOLOGY §9 checks (H1..H10 hard, S1..S5
+# EN canonical: Message/Fix of the METHODOLOGY §9 checks (H1..H10 hard, S1..S6
 # soft). Rule IDs, entity kinds and state vocabulary (draft/active/done…)
 # are identifiers - never translated. The "estado:" directive keyword cited
 # in FIX texts is the on-disk DSL (entities directiveRe) - kept literal in
@@ -112,3 +112,7 @@ rules.s4_fix: "refresh to [path:line @hash]"
 rules.s5_missing: "capability %s declared and missing from the environment"
 rules.s5_jev_fix: "configure the Typesafe/Jev runtime (DR-015)"
 rules.s5_graph_fix: "enable the kit's code graph (DR-016)"
+
+# ---- S6 ----
+rules.s6_msg: "PROPAGATION_STATUS.md carries %d pending propagation row(s)"
+rules.s6_fix: "run the gm-cr-propagation-guard skill to reconcile PROPAGATION_STATUS.md (approved/implemented CRs × stale artifacts)"
