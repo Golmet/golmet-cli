@@ -117,7 +117,7 @@ golmet init
 # the first commands, in order
 golmet validate   # the workspace against METHODOLOGY v1 — exit ≠ 0 blocks CI
 golmet lint       # the deterministic structural sweep (L1-L15)
-golmet doctor     # environment health (S1–S5, machine checks)
+golmet doctor     # environment health (S1–S6, machine checks)
 golmet status     # the entity-state dashboard
 ```
 

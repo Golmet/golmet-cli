@@ -646,6 +646,7 @@ registry-render pattern: canonical = prose, cache = index):
 | S3 | a skill's `requires` not satisfied by the detected engine |
 | S4 | legacy evidence without a hash |
 | S5 | a kit capability (`kit.jev`/`kit.graph`) declared and absent from the environment — the `doctor` emits a WARNING with remediation (DR-015/016) |
+| S6 | `PROPAGATION_STATUS.md` carries pending propagation entries — the `validate` echoes the registered pendings as a worklist (reconcile with the gm-cr-propagation-guard; silent when the file is absent or has only resolved entries) |
 
 **Execution context (M21) — `validate` and `doctor` are context-aware.**
 The mode is detected from the given dir (its `golmet.yaml`, or the match
@@ -655,7 +656,7 @@ apply; the product-workspace grammar NEVER applies outside it:
 | Context | Detected by | `golmet validate` | `golmet doctor` |
 |---|---|---|---|
 | container | `golmet.yaml` with `container: true` | validates the **org declaration** — rule **C1**: a product declared in `products:` without a dir on disk = error (exit 0 ⇔ the declaration is intact) — and reports the adoption state: a child product with its own `golmet.yaml` = **adopted** (the product's validate available via `golmet validate <product>`), a dir without a `golmet.yaml` = **not-adopted** (a legitimate state, no finding). Report: `container <name>: N product(s) — Y adopted · Z not-adopted` | the container hierarchy checklist (§2.3) + machine checks |
-| product workspace | `golmet.yaml` without `container` | as always — the full grammar (H1–H10/S1–S5) + the §8 index | as always — index + S1–S5 + manifest + capabilities + machine (compact engine-config) |
+| product workspace | `golmet.yaml` without `container` | as always — the full grammar (H1–H10/S1–S6) + the §8 index | as always — index + S1–S6 + manifest + capabilities + machine (compact engine-config) |
 | engine-config | dir == the engine's config root (resolved by `--engine`/home; no `golmet.yaml` by nature) | not applicable — validate requires a `golmet.yaml` (the "none" context error) | **the engine config's FULL state as the main body** (managed by layer, personal-by-design listed, non-reconstructible with files, state packs) + ONLY the machine checks (git/kit.jev/kit.graph) — the product-workspace checks don't apply (the config is not a workspace; before M21 the doctor here reported an invalid "0 ok, 0 warning, 1 failure" — the failure was the missing `golmet.yaml`, which is not the config's disease) |
 | none | no `golmet.yaml` and no config-root match | a clear error (exit 2): "not a workspace nor a container — run `golmet init` on the dir, or `golmet init <product> --into <container>` to create inside an existing container" | a clear error (exit 2): uninitialized workspace (run `golmet init`) |
 
@@ -670,9 +671,12 @@ belongs to the agent/operator. Executor: the L1-L9 checks run via the
 **`golmet lint` CLI** (or the **MCP `gm_lint`** — read-only, no confirm).
 Maintenance skills that invoke it: gm-agent-health-monitor (structural
 health), gm-setup (post-install validation), gm-workflow-improver
-(post-fix gate), gm-pack-orchestrator (post publish/update). Exit 0 clean,
-2 with findings. No legacy-vocabulary check (L2 out of scope by operator
-decision).
+(post-fix gate), gm-pack-orchestrator (post publish/update). Tolerant by
+default — exit 0 clean or advisory-only; exit 2 blocking (errors — and
+warnings too under `--strict`, the opt-in CI gate). The severity
+contract (error | warning | info, envelope JSON v1, compatibility
+aliases) lives in [severity.md](reference/severity.md). No
+legacy-vocabulary check (L2 out of scope by operator decision).
 
 | Check | Severity | Statement |
 |---|---|---|
