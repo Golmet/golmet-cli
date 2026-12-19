@@ -11,31 +11,35 @@ requires: [file, glob, grep, shell]
 Walks the project document graph and validates the integrity of the
 references and coverage. Generates `<module>/<project>/quality/VALIDATION_REPORT.md`.
 
-## Step 0 — Deterministic pre-scan (R4, IMP-139)
+## Step 0 — Deterministic pre-scan (R4)
 
-Before reading the module, run the deterministic scanner and consume the JSON —
-the mechanical categories (2, coverage, confidence, links, staleness) come
-ready as evidence; judgment (cat. 1, 3, 4) remains agentic:
+Before reading the module, run the deterministic validator and consume its
+findings — the mechanical grammar checks come ready as evidence; judgment
+(cat. 1, 3, 4) remains agentic. The scanner was absorbed by the kit core
+(`internal/core/scan`) — the retired gm-scan.mjs script no longer exists:
 
 ```
-node ~/.config/opencode/skills/gm-validate/scripts/gm-scan.mjs <module-root>
+golmet validate <module-root> --json    # CLI — exit 1 = hard violations (strict by default)
+gm_validate {workspace: <module-root>}  # MCP tool — same engine
 ```
 
-- Output: `<module>/quality/scan.json` + 1-line summary on stdout.
-- `ids.quebrados` = cat. 2 ready; `ids.namespaceMismatch` = DEC→ADR suggestion.
-- `coberturaCandidatos` = cat. 1 candidates (presence per ID/range in
-  DATA_MODEL/API_CONTRACTS/UI_SPEC) — judge "does the RN involve data/API/UI?" before reporting.
-- `confidence` (contextual pairing with "Confiança") + `calibrado` = input
-  for the CONFIDENCE_REPORT — severity emojis (PEND/risks) already excluded.
-- `brokenLinks` and `staleness` = bonus findings (report them; they do not fail the gate).
-- `--strict`: exit 1 if there is a broken ref — use it as a CI gate.
-- Regenerate the scan before writing the report; never edit scan.json manually.
-- **Sibling subcommands (IMP-140):** `tasks <root>` (delivery → tasks.json),
-  `config` (workflow health → health.json), `diff <repo> --base <b>`
-  (review evidence), `prop <root>` (CRs × PROPAGATION_STATUS). The docs
-  mode also emits `sequenciaRn.gaps` (out-of-sequence numbering) and
-  appends 1 drift line to `quality/scan-history.jsonl` (consumed by the
-  gm-drift-detector; `--sem-historico` for script loops).
+- Output: findings JSON — every finding carries `rule` (H1–H10/S1–S6),
+  `severity` (`error|warning|info` — lowercase, kit-wide vocabulary),
+  `file` + `line`, `entity`, `id`, `message` and an actionable `fix`.
+- `H2`/`H10` = cat. 2 ready (broken IDs and unresolvable cross-references);
+  `H5`–`H9` = front matter, state-grammar and staleness checks, all
+  deterministic.
+- Cat. 1 candidates (does the RN involve data/API/UI?) remain YOUR
+  judgment: locate the RN in DATA_MODEL/API_CONTRACTS/UI_SPEC via `grep`
+  before reporting — the engine does not resolve downstream coverage.
+- Warnings (`S1` overdue propagation, `S2` hash ≠ HEAD, `S6` pending
+  entries registered in PROPAGATION_STATUS.md) = bonus findings — report
+  them; they do not fail the gate.
+- Confidence calibration (workflow step 4, CONFIDENCE_REPORT) remains
+  agentic — scan the markers yourself (UTF-8) and pair them with the
+  validate findings.
+- Re-run validate before writing the report; the findings JSON is
+  evidence — never hand-edit generated artifacts.
 
 ## References
 

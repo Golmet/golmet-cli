@@ -79,23 +79,25 @@ docs: guard - update PROPAGATION_STATUS.md for <module>
 
 ## Detection Algorithm
 
-### Step 0 — Deterministic evidence (R4, IMP-140)
+### Step 0 — Deterministic evidence (R4)
 
-Generate the CR × PROPAGATION_STATUS × coverage set diff and consume
-`quality/propagation-evidence.json` as input (generates `scan.json` if absent):
+Run the deterministic validator on the module and consume its findings as
+input (the retired gm-scan.mjs prop mode was absorbed by the kit core —
+`internal/core/scan`):
 
 ```
-node ~/.config/opencode/skills/gm-validate/scripts/gm-scan.mjs prop <module-root>
+golmet validate <module-root> --json    # CLI
+gm_validate {workspace: <module-root>}  # MCP tool
 ```
 
-- `evidencia[]` (approved/implemented CRs, `resolvidoEntries`,
-  `noPendentes`, `rnsSemDownstream`) and `semRegistroNoPropagationStatus` are
-  the ready candidates for Steps 3–4 and the Step 8 merge
-  (JSON keys kept verbatim — deterministic script output contract).
-- Per-artifact staleness judgment (Step 5 — "was the change
-  reflected in the text?") remains agentic: ID presence ≠ reflection.
-- `candidatosStale` intersects `coberturaCandidatos` from `scan.json` —
-  use it as the Step 5 priority queue.
+- `S1` findings (CR implemented with a stale Spec) = the
+  overdue-propagation candidates ready for Steps 3–5 and the Step 8 merge.
+- `S6` finding (PROPAGATION_STATUS.md carries pending entries) = the
+  registered pendings — seed the Step 8 merge with them.
+- The CR × PROPAGATION_STATUS intersection (Steps 2–4) and the
+  per-artifact staleness judgment (Step 5 — "was the change reflected in
+  the text?") remain agentic: ID presence ≠ reflection. Read the files
+  directly — the engine reports the registered state, not the reflection.
 
 ### Step 1 — Discover module
 

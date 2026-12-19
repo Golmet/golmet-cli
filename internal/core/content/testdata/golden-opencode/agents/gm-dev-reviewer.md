@@ -137,18 +137,20 @@ task (`RN-NNN-M`) and RNs in scope. Confirm the active branch with
 ### Step 2 — Axis 1: RNs × diff
 
 Deterministic pre-scan of the diff (deterministic over a closed list) —
-set diff before judgment (JSON synthesis on **stderr**;
-`--strict` exits 1 if a task RN is missing from the diff):
+set diff before judgment. The retired `gm-scan.mjs diff` was absorbed by
+the kit core (`internal/core/scan`); extract the RN presence straight
+from git:
 
 ```
-node <kit-dir>/skills/gm-validate/scripts/gm-scan.mjs diff <repo> --base <branch-base> --rns RN-001,RN-002 [--out review-evidence.json]
+git diff <branch-base>...HEAD --name-only          # touched files (the closed list)
+git diff <branch-base>...HEAD | grep -oE 'RN-[0-9]{3}' | sort -u   # RNs cited in the diff
 ```
 
 For each task RN, locate the corresponding change in the diff
-(file/hunk implementing the behavior) — ID presence in the diff
-(`rnsNoDiff`) is evidence, not verdict. Build the matrix:
-RN-XXX → file(s) in the diff. **RN without a match → request-changes**
-with the list of discovered RNs.
+(file/hunk implementing the behavior) — ID presence in the diff is
+evidence, not verdict. Build the matrix: RN-XXX → file(s) in the diff.
+**RN without a match → request-changes** with the list of discovered
+RNs.
 
 ### Step 3 — Axis 2: quality gates
 

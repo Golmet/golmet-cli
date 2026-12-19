@@ -100,25 +100,23 @@ with the filesystem. No condition is `strict` — diagnostics never stall the fl
 
 ## Algorithm
 
-### Step 0 — Deterministic pre-scan (R4, IMP-140)
+### Step 0 — Deterministic sources (R4)
 
-For each system in scope, run the deterministic delivery parser and
-consume `quality/tasks.json` instead of re-reading/grepping the Feature.md files:
+The retired `gm-scan.mjs tasks` parser (absorbed into the kit core as the
+validate engine — it does not emit a tasks view) no longer exists. The
+deterministic source is the delivery front matter itself (IMP-093): read
+`delivery/**/RN-NNN — <title> — Feature.md` via recursive glob — `id`,
+`title`, `status`, `repos` and the task table come straight from the
+Feature file, no intermediate JSON.
 
-```
-node ~/.config/opencode/skills/gm-validate/scripts/gm-scan.mjs tasks <system-root>
-```
-
-- `features[]` (id, title, normalized status, repos, analise, tasks[]) is the
-  ready evidence — filter by `statusNorm` (pending = `draft` +
-  `in-progress`; completed = `done`) and complete with `pendencias.abertas`.
-  (JSON keys kept verbatim — deterministic script output contract.)
-- Anomalies in the JSON (status outside the vocabulary, 0 tasks) → report as
-  "data not available" (`warn` mode), do not invent values.
-- Legacy fallbacks (IMP-040/034/032) are already resolved by the parser; the
-  Feature > Tasks > folder > flat > sprint priority is already applied (`duplicados` records
-  discards). Textual judgment (e.g. grouping for the operator,
-  issue complement via `gh`) remains yours.
+- Filter by status: pending = `draft` + `in-progress`; completed =
+  `done` (normalized in Step 2).
+- Anomalies (status outside the vocabulary, 0 tasks, corrupted doc) →
+  report "data not available" (`warn` mode), do not invent values.
+- Legacy fallbacks (IMP-040/034/032) and the Feature > Tasks > folder >
+  flat > sprint priority are applied in Steps 1–3; discarded duplicates
+  are recorded in the output. Textual judgment (grouping for the
+  operator, issue complement via `gh`) remains yours.
 
 ### Step 1 — Detect systems
 
