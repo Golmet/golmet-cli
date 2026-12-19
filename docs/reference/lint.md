@@ -18,7 +18,11 @@ health check), `gm-setup` (post-install validation), `gm-workflow-improver`
 publish/update).
 
 Severity convention: **error** = breaks the contract or the render;
-**warning** = quality/UX drift that does not block flow.
+**warning** = quality/UX drift that does not block flow. Tolerant by
+default — only errors block the exit code; `--strict` (opt-in) makes
+warnings block too. The full severity contract (error | warning | info,
+JSON envelope v1, compatibility aliases) lives in
+[severity.md](severity.md).
 
 ## The layers
 
