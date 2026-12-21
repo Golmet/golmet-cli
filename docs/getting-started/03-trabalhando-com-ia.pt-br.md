@@ -73,7 +73,7 @@ completo de quem nasce de quem está em
 [docs/concepts/artefatos.md](../concepts/artefatos.pt-br.md).
 
 O que importa aqui: **a IA não inventa o processo — ela o executa**. As
-skills têm contrato (METHODOLOGY §10): elas sabem o que podem escrever, o que
+skills têm contrato (Metodologia §10): elas sabem o que podem escrever, o que
 precisa de confirmação do operador, e quando degradar. O estado do projeto
 continua sendo declarado em documentos que humanos leem — a IA é o
 motor, não o dono.

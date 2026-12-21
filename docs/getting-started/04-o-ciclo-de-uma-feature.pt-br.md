@@ -30,7 +30,7 @@ E cria a pasta `analysis/RN-001 — Agendamento com confirmação de vaga/`
 com os dois documentos, mais o arquivo de Feature em `delivery/`. A feature
 nasce com `anchor: RN-001` — o vínculo formal: esta feature existe PARA
 esta regra. (Um feature com âncora PEND é erro bloqueante — o H1 do
-METHODOLOGY: nunca se implementa o que não foi confirmado.)
+Metodologia: nunca se implementa o que não foi confirmado.)
 
 ## 3. As tasks entram no delivery
 

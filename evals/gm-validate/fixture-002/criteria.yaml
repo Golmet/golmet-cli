@@ -1,7 +1,7 @@
 ---
 name: "Validate - CR aprovado sem reflexo downstream gera violação hard e FAIL"
 description: >
-  POSITIVA (caso CR): workspace FORMAT com CR-001 APPROVED no REQUIREMENTS
+  POSITIVA (caso CR): workspace conforme a Metodologia, com CR-001 APPROVED no REQUIREMENTS
   ("exibir a data da última atualização") e specs/DATA_MODEL.md que cobre a
   RN-001 mas NÃO reflete o CR (nenhum campo de atualização). A gm-validate
   roda o pré-scan determinístico, NÃO corrige a prosa e congela

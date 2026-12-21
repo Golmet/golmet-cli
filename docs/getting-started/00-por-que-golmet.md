@@ -2,6 +2,19 @@
 
 # 00 — Why Golmet exists
 
+Golmet checks your documentation against your code. Each business rule
+carries evidence (the file, the line and the hash of the code that
+implements it), and `golmet validate` fails the build when a rule drifts
+from the code.
+
+```bash
+golmet install    # engine, skills and MCP catalog
+golmet init       # creates your workspace
+golmet validate   # checks the docs against METHODOLOGY v1
+```
+
+The rest of this page explains why we built it.
+
 Every software project starts with good intentions: someone writes the
 requirements, someone draws the architecture, the team aligns the scope.
 Then the deadline tightens. The requirement changes in a hallway
