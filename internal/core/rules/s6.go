@@ -16,9 +16,10 @@ import (
 // pendente. Lê o Plain (fences blankados) — tabelas de exemplo em code
 // blocks não viram falso positivo.
 var (
-	s6PendingHead = regexp.MustCompile(`(?i)^#{1,6}\s+.*\bpend`)
-	s6RowIDs      = regexp.MustCompile(`(?:CR|RN)-\d{3}`)
-	s6RowSep      = regexp.MustCompile(`^:?-{2,}`)
+	s6PendingHead  = regexp.MustCompile(`(?i)^#{1,6}\s+.*\bpend`)
+	s6ResolvedHead = regexp.MustCompile(`(?i)\b(resolv|conclu|done)`)
+	s6RowIDs       = regexp.MustCompile(`(?:CR|RN)-\d{3}`)
+	s6RowSep       = regexp.MustCompile(`^:?-{2,}`)
 )
 
 // s6PropFiles — onde o PROPAGATION_STATUS.md vive (canônico primeiro,
@@ -74,8 +75,10 @@ func s6ScanPending(file *fsutil.FileDoc) (rows, firstLine int, sample []string) 
 			continue
 		}
 		if strings.HasPrefix(trimmed, "#") {
-			// novo cabeçalho: entra/exita da seção pendente
-			inPending = s6PendingHead.MatchString(trimmed)
+			// novo cabeçalho: entra/exita da seção pendente — header com
+			// âncora de resolvido ("## Pendências resolvidas",
+			// "## Resolved pendings") não abre seção pendente
+			inPending = s6PendingHead.MatchString(trimmed) && !s6ResolvedHead.MatchString(trimmed)
 			continue
 		}
 		if !inPending || !strings.HasPrefix(trimmed, "|") {

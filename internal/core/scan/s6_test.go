@@ -95,6 +95,33 @@ func TestS6ResolvedOnlySilent(t *testing.T) {
 	}
 }
 
+// TestS6ResolvedAnchoredHeaderSilent — cabeçalho com âncora de resolvido
+// ("Resolved pendings", "Pendências resolvidas") não abre seção pendente,
+// mesmo contendo linhas com IDs (achado Baixo do review pré-PR).
+func TestS6ResolvedAnchoredHeaderSilent(t *testing.T) {
+	ws := propFixture(t, `# Propagation Status
+
+## Resolved pendings
+
+| RN | CR | Artefato | Detectado em | Resolvido em |
+|---|---|---|---|---|
+| RN-001 | CR-006 | UI_SPEC | 10/12/2026 | 12/12/2026 |
+
+## Pendências resolvidas (sprint 49)
+
+| RN-002 | CR-006 | API_CONTRACTS | 11/12/2026 | 13/12/2026 |
+`)
+	res, err := Run(ws, Options{})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	for _, w := range res.Warnings {
+		if w.Rule == "S6" {
+			t.Errorf("S6 disparou com headers ancorados em resolvido: %+v", w)
+		}
+	}
+}
+
 // TestS6AbsentFileSilent — sem PROPAGATION_STATUS.md = zero ruído.
 func TestS6AbsentFileSilent(t *testing.T) {
 	ws := t.TempDir()
