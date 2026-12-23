@@ -2,13 +2,40 @@
 // erro estruturado consumível por agentes (METHODOLOGY v1 §11).
 package core
 
+import "strings"
+
 // Severity classifica um finding: hard (bloqueia) ou soft (aviso).
+// Vocabulário canônico lowercase (error|warning|info) — contrato completo
+// em docs/reference/severity.md: `error` muda veredito em strict,
+// `warning` é advisory + worklist, `info` nunca muda veredito.
 type Severity string
 
 const (
 	SeverityError   Severity = "error"
 	SeverityWarning Severity = "warning"
+	SeverityInfo    Severity = "info"
 )
+
+// severityAliases — labels legados aceitos por NormalizeSeverity por 1
+// release (compatibilidade de consumers que filtram por label). O kit
+// sempre EMITE lowercase; o alias cobre entrada de terceiros
+// (casing legado tipo Error/Warning/Info cai no ToLower; variantes
+// curtas err/warn/inf também são aceitas).
+var severityAliases = map[string]Severity{
+	"error":   SeverityError,
+	"warning": SeverityWarning,
+	"info":    SeverityInfo,
+	"err":     SeverityError,
+	"warn":    SeverityWarning,
+	"inf":     SeverityInfo,
+}
+
+// NormalizeSeverity resolve um label de severidade (possivelmente legado
+// ou fora do casing) para o vocabulário canônico lowercase. Desconhecido
+// → "" (o caller decide o default) — nunca inventa severidade.
+func NormalizeSeverity(s string) Severity {
+	return severityAliases[strings.ToLower(strings.TrimSpace(s))]
+}
 
 // GolmetError é o erro estruturado do METHODOLOGY v1 §11. Os campos file,
 // entity, id, rule, message e fix são o contrato §11; line e severity

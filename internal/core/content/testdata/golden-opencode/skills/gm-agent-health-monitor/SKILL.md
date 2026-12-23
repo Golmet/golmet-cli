@@ -103,25 +103,27 @@ docs(governance): add agent health report <timestamp>
 
 ## Algorithm
 
-### Step 0 — Deterministic config pre-scan
+### Step 0 - Deterministic config pre-scan
 
-Run the deterministic component linter (absorbed by the `golmet`
-kit) and consume `quality/health.json` (criteria: intact front matter,
-forbidden fields, permissions, required sections, orphan references,
-registry coherence):
+Run the deterministic sweeps absorbed by the `golmet` kit and consume
+their findings (the retired `gm-scan.mjs config` and the `golmet scan
+config` command no longer exist):
 
 ```
-golmet scan config [--strict]
+golmet lint             # structural sweep L1-L15 (or the MCP gm_lint)
+golmet doctor           # kit health checklist (or the MCP gm_doctor)
 ```
 
-- `findings[]` with `critical`/`warning` severity per component — fold into
-  the report as evidence; reassess context before escalating (the script
-  delivers candidates, not verdicts: e.g. a documented default path or
-  a legitimate marker in a template are not violations).
-- Semantic rules that remain yours: `description` quality (real triggers),
-  ARCHITECTURE.md views drift vs the registry,
-  staleness of module artifacts and PROPAGATION_STATUS.
-- `--strict` (exit 1 with criticals) is the publishing gate.
+- Findings carry `severity` (`error|warning` — lowercase, kit-wide
+  vocabulary) per check with an actionable `fix` — fold into the report
+  as evidence; reassess context before escalating (the engine delivers
+  candidates, not verdicts: e.g. a documented default path or a
+  legitimate marker in a template are not violations).
+- Semantic rules that remain yours: `description` quality (real
+  triggers), ARCHITECTURE.md views drift vs the registry, staleness of
+  module artifacts and PROPAGATION_STATUS.
+- `error`-severity findings are the publishing gate (exit 2; warnings
+  are advisory unless `lint --strict`).
 
 ### Step 1 — Discover module
 

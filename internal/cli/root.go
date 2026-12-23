@@ -127,8 +127,20 @@ func newValidateCmd() *cobra.Command {
 			out := cmd.OutOrStdout()
 			if jsonOut {
 				items := append(append([]core.GolmetError{}, res.Errors...), res.Warnings...)
+				summary := map[string]any{
+					"context":  res.Context,
+					"errors":   len(res.Errors),
+					"warnings": len(res.Warnings),
+				}
+				for k, v := range res.Counts {
+					summary[k] = v
+				}
+				env := core.Envelope{
+					Report:   core.NewReport("validate", res.Workspace, summary),
+					Findings: items,
+				}
 				enc := newJSONEncoder(out)
-				if err := enc.Encode(items); err != nil {
+				if err := enc.Encode(env); err != nil {
 					fmt.Fprintln(cmd.ErrOrStderr(), i18n.T("cli.err.json_encode", err.Error()))
 					return exitError(2)
 				}

@@ -80,6 +80,6 @@ A cadeia só vale se for verificada. O [METHODOLOGY v1](../../docs/METHODOLOGY.p
 checks que a impedem de apodrecer: H1 (PEND nunca ancora Feature), H3
 (Feature pronta exige RN ativa), H4 (RN ativa exige evidência), H7 (a
 evidência resolve no código), H10 (as referências cruzadas resolvem), H8 (o
-estado no índice é a história — ADR aceito não muda). O soft (S1–S5) e o
+estado no índice é a história — ADR aceito não muda). O soft (S1–S6) e o
 lint (L1–L15) vigiam o resto — a disciplina completa em
 [METHODOLOGY §9](../../docs/METHODOLOGY.pt-br.md).

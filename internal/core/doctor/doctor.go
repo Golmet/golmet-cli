@@ -84,7 +84,7 @@ func (r *Report) add(item string, st Status, detail, fix string) {
 	}
 }
 
-// Contextos do doctor (M21): workspace-produto (checks S1-S5 + índice +
+// Contextos do doctor (M21): workspace-produto (checks S1-S6 + índice +
 // manifest + capacidades + máquina), container de organização (checklist
 // de hierarquia §2.3 + máquina) e engine-config (o dir dado É o config
 // root do engine — estado INTEGRAL do config como corpo principal + só os

@@ -76,7 +76,7 @@ func NewServer() *mcp.Server {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_validate",
-		Description: "Validates the workspace against METHODOLOGY v1 (H1–H10/S1–S5) — JSON with ok, §11 errors/warnings and inventory counts",
+		Description: "Validates the workspace against METHODOLOGY v1 (H1-H10/S1-S6) - JSON with ok, §11 errors/warnings, inventory counts and the versioned report envelope (docs/reference/severity.md; legacy fields kept)",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmValidate)
 
@@ -154,7 +154,7 @@ func NewServer() *mcp.Server {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "gm_lint",
-		Description: "Deterministic structural sweep (L1 dead refs, L3 orphans, L4 stale manifest, L5 non-standard names, L6 ghost components, L7 canonical structure, L8 final↔template structural conformance, L9 stack-templates registry schema, L10 state pack internal state, L11 Mermaid diagrams, L12 encoding and broken text, L13 language anchors, L14 i18n reinforcement of full agents, L15 parseable front matter YAML) over the kit/config/packs - read-only, no confirm; findings with severity + remediation pointers",
+		Description: "Deterministic structural sweep (L1 dead refs, L3 orphans, L4 stale manifest, L5 non-standard names, L6 ghost components, L7 canonical structure, L8 final↔template structural conformance, L9 stack-templates registry schema, L10 state pack internal state, L11 Mermaid diagrams, L12 encoding and broken text, L13 language anchors, L14 i18n reinforcement of full agents, L15 parseable front matter YAML) over the kit/config/packs - read-only, no confirm; findings with severity + remediation pointers; ok=false only with errors (warnings are consultive - the CLI's blocking gate is lint --strict)",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, IdempotentHint: true, OpenWorldHint: boolPtr(false)},
 	}, gmLint)
 
@@ -306,6 +306,11 @@ type validateOut struct {
 	WarningsTotal int                `json:"warnings_total"` // real total (the list comes capped)
 	Truncated     bool               `json:"truncated"`      // true = list(s) truncated at the cap
 	Counts        map[string]int     `json:"counts"`
+	// Report — envelope versionado (docs/reference/severity.md, shape v1),
+	// campo ADITIVO: os campos legados acima permanecem (contrato com o
+	// agente é estável); o envelope é a rota de migração para o shape
+	// {report, findings} do CLI.
+	Report core.ReportMeta `json:"report"`
 }
 
 func gmValidate(ctx context.Context, req *mcp.CallToolRequest, in wsParams) (*mcp.CallToolResult, validateOut, error) {
@@ -337,6 +342,18 @@ func gmValidate(ctx context.Context, req *mcp.CallToolRequest, in wsParams) (*mc
 		Truncated:     truncated,
 		Counts:        res.Counts,
 	}
+	summary := map[string]any{
+		"context":        res.Context,
+		"errors":         errorsTotal,
+		"warnings":       warningsTotal,
+		"errors_total":   errorsTotal,
+		"warnings_total": warningsTotal,
+		"truncated":      truncated,
+	}
+	for k, v := range res.Counts {
+		summary[k] = v
+	}
+	out.Report = core.NewReport("validate", res.Workspace, summary)
 	if out.Errors == nil {
 		out.Errors = []core.GolmetError{}
 	}
@@ -849,7 +866,7 @@ func gmLint(ctx context.Context, req *mcp.CallToolRequest, in lintParams) (*mcp.
 		Workspace:     rep.Workspace,
 		ConfigRoot:    rep.ConfigRoot,
 		KitMode:       rep.KitMode,
-		OK:            rep.Errors == 0 && rep.Warnings == 0,
+		OK:            rep.Errors == 0, // warnings são consultivos (tolerante — mesmo default do CLI; --strict é concern de exit code)
 		Errors:        rep.Errors,
 		Warnings:      rep.Warnings,
 		ByCheck:       rep.ByCheck,
@@ -857,21 +874,33 @@ func gmLint(ctx context.Context, req *mcp.CallToolRequest, in lintParams) (*mcp.
 		FindingsTotal: findingsTotal,
 		Truncated:     truncated,
 	}
+	summary := map[string]any{
+		"errors":   rep.Errors,
+		"warnings": rep.Warnings,
+		"by_check": rep.ByCheck,
+	}
+	if rep.ConfigRoot != "" {
+		summary["config_root"] = rep.ConfigRoot
+	}
+	out.Report = core.NewReport("lint", rep.Workspace, summary)
 	return nil, out, nil
 }
 
 // lintOut - gm_lint payload (counts + findings capped with total).
+// Report = envelope versionado aditivo (docs/reference/severity.md) — os
+// campos legados permanecem; OK = 0 errors (warnings consultivos).
 type lintOut struct {
-	Workspace     string         `json:"workspace"`
-	ConfigRoot    string         `json:"config_root,omitempty"`
-	KitMode       bool           `json:"kit_mode"`
-	OK            bool           `json:"ok"`
-	Errors        int            `json:"errors"`
-	Warnings      int            `json:"warnings"`
-	ByCheck       map[string]int `json:"by_check"`
-	Findings      []lint.Finding `json:"findings"`
-	FindingsTotal int            `json:"findings_total"` // real total (the list comes capped)
-	Truncated     bool           `json:"truncated"`      // true = findings truncated at the cap
+	Workspace     string          `json:"workspace"`
+	ConfigRoot    string          `json:"config_root,omitempty"`
+	KitMode       bool            `json:"kit_mode"`
+	OK            bool            `json:"ok"`
+	Errors        int             `json:"errors"`
+	Warnings      int             `json:"warnings"`
+	ByCheck       map[string]int  `json:"by_check"`
+	Findings      []lint.Finding  `json:"findings"`
+	FindingsTotal int             `json:"findings_total"` // real total (the list comes capped)
+	Truncated     bool            `json:"truncated"`      // true = findings truncated at the cap
+	Report        core.ReportMeta `json:"report"`
 }
 
 // gm_graph — grafo visual do ecossistema Golmet (ADR-019): wrapper fino do

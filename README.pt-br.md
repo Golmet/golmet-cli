@@ -113,7 +113,7 @@ golmet init
 # os primeiros comandos, na ordem
 golmet validate   # o workspace contra o METHODOLOGY v1 — exit ≠ 0 bloqueia o CI
 golmet lint       # a varredura estrutural determinística (L1–L15)
-golmet doctor     # a saúde do ambiente (S1–S5, checks de máquina)
+golmet doctor     # a saúde do ambiente (S1–S6, checks de máquina)
 golmet status     # o dashboard dos estados das entidades
 ```
 

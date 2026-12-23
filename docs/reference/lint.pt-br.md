@@ -16,7 +16,11 @@ varre e corrige). As skills de manutenção também o chamam:
 `gm-pack-orchestrator` (estrutura do pack após publish/update).
 
 Convenção de severidade: **error** = quebra o contrato ou o render;
-**warning** = drift de qualidade/UX que não bloqueia o fluxo.
+**warning** = drift de qualidade/UX que não bloqueia o fluxo. Tolerante
+por default — só errors bloqueiam o exit code; `--strict` (opt-in) faz
+warnings bloquearem também. O contrato completo de severidade
+(error | warning | info, envelope JSON v1, aliases de compatibilidade)
+vive em [severity.pt-br.md](severity.pt-br.md).
 
 ## As camadas
 

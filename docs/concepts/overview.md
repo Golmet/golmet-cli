@@ -64,7 +64,7 @@ norms once; every product inherits. See
 ## 7. Deterministic self-governance
 
 Three validators with declared contracts: **`golmet validate`** (H1-H10 —
-the workspace against the METHODOLOGY), **`golmet doctor`** (S1-S5 + engine-config
+the workspace against the METHODOLOGY), **`golmet doctor`** (S1-S6 + engine-config
 state: managed / personal / pack) and **`golmet lint`** (L1-L15 — dead
 references, orphans, stale manifest, canonical names, ghost components,
 canonical structure, definitive↔template conformance, registry schema, pack

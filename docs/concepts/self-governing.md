@@ -25,7 +25,7 @@ active RN (H3), an active RN requires evidence (H4), the evidence resolves
 in the code (H7), cross-references resolve (H10), the index state is
 immutable history (H8). That is what blocks the merge.
 
-The **soft** level is the rest: the doctor's S1–S5 warnings (stale
+The **soft** level is the rest: the doctor's S1–S6 warnings (stale
 evidence, missing capabilities with declared degradation) and the lint
 L1-L15 — the docs' dead refs (L1), orphans without provenance (L3), stale
 manifest entries (L4), names off the standard (L5), cited ghost `gm-*`

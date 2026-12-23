@@ -22,8 +22,8 @@ cli.err.json_encode: "golmet: falha ao serializar JSON: %s"
 cli.err.engine_missing: "golmet: engine %q não existe — disponíveis: %s"
 
 # ---- validate (root.go) ----
-cli.validate.short: "Valida o workspace contra o METHODOLOGY v1 (H1–H10, S1–S5)"
-cli.validate.flag_json: "saída estruturada §11 (array de erros)"
+cli.validate.short: "Valida o workspace contra o METHODOLOGY v1 (H1–H10, S1–S6)"
+cli.validate.flag_json: "saída estruturada §11 (envelope versionado: report + findings)"
 cli.validate.flag_tolerant: "H4/H7 degradam para aviso com worklist"
 cli.validate.flag_strict: "bloqueia H4/H7 (default; affirmativo)"
 cli.validate.flag_fix: "recompõe o golmet.index.json mesmo com erros (recuperação pós-merge — §8)"
@@ -47,6 +47,7 @@ cli.lint.flag_workspace: "dir alvo da varredura (kit repo para os checks L1/L5/L
 cli.lint.flag_engine: "engine para resolver o config root (opencode | claude-code | cursor | gemini-cli | codex; vscode-copilot é workspace-scoped)"
 cli.lint.flag_home: "home do usuário (default: UserHomeDir — override p/ testes)"
 cli.lint.flag_json: "saída estruturada (report do lint)"
+cli.lint.flag_strict: "warnings também bloqueiam o exit code (default tolerante: só errors bloqueiam)"
 
 # ---- template ----
 cli.template.short: "Emite um template do kit (AGENTS.md, perfis de perfil) direto do embed — template vive no kit, não se instala"
@@ -143,7 +144,7 @@ cli.eval.flag_workspaces_root: "raiz dos workspaces espelhados (obrigatória com
 cli.eval.flag_json: "saída estruturada (resultado da fixture ou da suite)"
 
 # ---- doctor (camada cli) ----
-cli.doctor.short: "Verificações soft (S1–S5) e saúde do ambiente"
+cli.doctor.short: "Verificações soft (S1–S6) e saúde do ambiente"
 cli.doctor.workspace_scoped_note: "ℹ️ engine %s é workspace-scoped (.vscode/ do workspace) — check de engine-config não se aplica"
 cli.doctor.flag_json: "saída estruturada (relatório do doctor)"
 cli.doctor.flag_network: "alias de compatibilidade — o smoke do kit.jev já roda por default com key"

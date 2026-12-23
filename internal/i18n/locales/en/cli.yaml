@@ -21,8 +21,8 @@ cli.err.json_encode: "golmet: failed to encode JSON: %s"
 cli.err.engine_missing: "golmet: engine %q does not exist — available: %s"
 
 # ---- validate (root.go) ----
-cli.validate.short: "Validates the workspace against METHODOLOGY v1 (H1–H10, S1–S5)"
-cli.validate.flag_json: "structured output §11 (array of errors)"
+cli.validate.short: "Validates the workspace against METHODOLOGY v1 (H1–H10, S1–S6)"
+cli.validate.flag_json: "structured output §11 (versioned envelope: report + findings)"
 cli.validate.flag_tolerant: "H4/H7 degrade to warning with worklist"
 cli.validate.flag_strict: "blocks H4/H7 (default; affirmative)"
 cli.validate.flag_fix: "rebuilds golmet.index.json even with errors (post-merge recovery — §8)"
@@ -46,6 +46,7 @@ cli.lint.flag_workspace: "scan target dir (kit repo for the kit L1/L5/L6/L7 chec
 cli.lint.flag_engine: "engine to resolve the config root (opencode | claude-code | cursor | gemini-cli | codex; vscode-copilot is workspace-scoped)"
 cli.lint.flag_home: "user home (default: UserHomeDir — override for tests)"
 cli.lint.flag_json: "structured output (lint report)"
+cli.lint.flag_strict: "warnings also block the exit code (default tolerant: only errors block)"
 
 # ---- template ----
 cli.template.short: "Emits a kit template (AGENTS.md, profiles) straight from the embed — templates live in the kit, they are not installed"
@@ -142,7 +143,7 @@ cli.eval.flag_workspaces_root: "root of the mirrored workspaces (required with -
 cli.eval.flag_json: "structured output (fixture or suite result)"
 
 # ---- doctor (cli layer) ----
-cli.doctor.short: "Soft checks (S1–S5) and environment health"
+cli.doctor.short: "Soft checks (S1–S6) and environment health"
 cli.doctor.workspace_scoped_note: "ℹ️ engine %s is workspace-scoped (workspace .vscode/) — the engine-config check does not apply"
 cli.doctor.flag_json: "structured output (doctor report)"
 cli.doctor.flag_network: "compatibility alias — the kit.jev smoke already runs by default with key"
